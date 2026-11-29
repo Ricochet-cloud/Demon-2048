@@ -1,11 +1,11 @@
 {
   "alerts": [
     {
-      "id": "amx0c6afcb",
+      "id": "amx1esjad8",
       "type": "theme",
-      "title": "라멘 타일이 나왔어요!",
+      "title": "계급장테마가 나왔어요!",
       "on": true,
-      "text": "얼른 먹으러 갑시다!!",
+      "text": "입대하러 갑시다!!",
       "go": "shop"
     }
   ]
