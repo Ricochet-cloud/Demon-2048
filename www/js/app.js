@@ -344,6 +344,11 @@
 
   // ---------- 듀얼 상점 (카드 테두리) ----------
   let prevChamp = '';
+  document.addEventListener('click', (ev) => {
+    const t = ev.target.closest && ev.target.closest('#shopToggle'); if (!t) return;
+    const open = t.getAttribute('aria-expanded') !== 'true';
+    t.setAttribute('aria-expanded', String(open)); $('shopBody').hidden = !open;
+  });
   function drawEdgeShop() {
     const box = $('edgeGrid'); if (!box || !window.AppEdges) return;
     const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned);

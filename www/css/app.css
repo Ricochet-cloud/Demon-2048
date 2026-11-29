@@ -890,3 +890,7 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .edgeitem__row small { display: block; font-size: 11px; opacity: .8; font-weight: normal; }
 .edgeitem__btn { flex: none; width: 124px; min-height: 34px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 .edgeitem--on .edgeprev { outline: 2px solid var(--lantern); outline-offset: 2px; }
+.shophead { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.shophead h2 { margin: 0; flex: 1; }
+.shophead__arrow { transition: transform .2s; }
+.shophead[aria-expanded='true'] .shophead__arrow { transform: rotate(180deg); }

@@ -268,10 +268,15 @@
       <div class="card" id="duelPlay" hidden><h2>진행 중</h2><div id="duelPlayList"></div></div>
       <div class="card" id="duelOut" hidden><h2>보낸 신청</h2><div id="duelOutList"></div></div>
       <div class="card" id="duelShop">
-        <h2>듀얼 상점</h2>
-        <div class="dpts"><span>⚔ 듀얼 포인트</span><b id="duelPts">0</b></div>
-        <p class="dex__note" id="duelPtsNote"></p>
-        <div class="edgegrid" id="edgeGrid"></div>
+        <button type="button" class="shophead" id="shopToggle" aria-expanded="false">
+          <h2>듀얼 상점</h2>
+          <span class="dpts"><span>⚔</span><b id="duelPts">0</b></span>
+          <span class="shophead__arrow" aria-hidden="true">▾</span>
+        </button>
+        <div id="shopBody" hidden>
+          <p class="dex__note" id="duelPtsNote"></p>
+          <div class="edgegrid" id="edgeGrid"></div>
+        </div>
       </div>
       <div class="card">
         <h2>시즌 랭킹</h2>
