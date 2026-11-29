@@ -1383,7 +1383,17 @@ function drawEvent(ev, list) {
       if (!week && !chal && u.bestJk && SE.bestOf(u)) { const jm = document.createElement('small'); jm.className = 'jkmark'; jm.textContent = '조커 사용'; right.appendChild(jm); }
       item.appendChild(left); item.appendChild(right);
       box.appendChild(item);
-      if (!compact && u.uid !== C.uid) box.appendChild(cheerRow(u));
+      if (!compact && u.uid !== C.uid) {   // 응원·듀얼 신청은 평소엔 접어 두고, 친구 줄을 누르면 펼쳐져요
+        const panel = cheerRow(u); panel.hidden = true;
+        item.classList.add('rank__item--tap');
+        item.addEventListener('click', () => {
+          const open = panel.hidden;
+          box.querySelectorAll('.cheerrow').forEach((p) => { p.hidden = true; });
+          box.querySelectorAll('.rank__item--open').forEach((i) => i.classList.remove('rank__item--open'));
+          panel.hidden = !open; item.classList.toggle('rank__item--open', open);
+        });
+        box.appendChild(panel);
+      }
     });
   }
 
