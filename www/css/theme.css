@@ -45,3 +45,6 @@ body {
     linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 44px 44px,
     var(--bg);
 }
+
+/* 아이폰 상단(시계·배터리 줄) 뒤는 배경 그림 대신 짙은 갈색 띠로 덮어요 (안전 영역이 없는 기기에서는 보이지 않아요) */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 9; pointer-events: none; background: var(--bg); }
