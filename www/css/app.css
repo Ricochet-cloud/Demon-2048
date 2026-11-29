@@ -805,3 +805,44 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .homeduel[hidden] { display: none; }
 @keyframes duelpulse { from { box-shadow: 0 0 0 rgba(240, 185, 90, 0); } to { box-shadow: 0 0 10px rgba(240, 185, 90, .5); } }
 @media (prefers-reduced-motion: reduce) { .homeduel { animation: none; } }
+
+/* 듀얼 연출: 시작 전 대치 + 결과 공개 */
+.duelvs, .duelrv { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; background: radial-gradient(circle at 50% 40%, #46281a, #0a0604); }
+.duelvs[hidden], .duelrv[hidden] { display: none; }
+.duelvs__box, .duelrv__row { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 420px; }
+.duelvs__side, .duelrv__side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 0; text-align: center; }
+.duelvs__side .avatar, .duelrv__side .avatar { width: 88px; height: 88px; }
+.duelvs__side b, .duelrv__side b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.duelvs__side small, .duelrv__side small { font-size: 12px; opacity: .85; }
+.duelvs__side--l { animation: vsInL .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.duelvs__side--r { animation: vsInR .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes vsInL { from { transform: translateX(-120%) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes vsInR { from { transform: translateX(120%) rotate(8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.duelvs__mid { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: vsPop .5s .45s both; }
+.duelvs__mid b { font-size: 38px; color: var(--lantern); text-shadow: 0 0 14px rgba(240, 185, 90, .8), 0 3px 0 #000; animation: vsShake .5s .9s 2; }
+.duelvs__mid small { font-size: 12px; opacity: .9; text-align: center; }
+@keyframes vsPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes vsShake { 0%, 100% { transform: none; } 25% { transform: translateX(-3px) rotate(-3deg); } 75% { transform: translateX(3px) rotate(3deg); } }
+.duelvs__count { height: 90px; font-size: 76px; line-height: 90px; color: #fff; text-shadow: 0 0 18px rgba(240, 185, 90, .9), 0 4px 0 #000; }
+.duelvs__count span { display: inline-block; animation: vsCount .85s ease-out both; }
+@keyframes vsCount { from { transform: scale(2.2); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: .95; } }
+.duelrv__box { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 420px; }
+.duelrv__head { margin: 0; font-size: 15px; letter-spacing: 2px; color: var(--lantern); }
+.duelrv__vs { font-size: 20px; color: var(--lantern); opacity: .8; flex: none; }
+.duelrv__side--l { animation: vsInL .5s both; }
+.duelrv__side--r { animation: vsInR .5s both; }
+.duelrv__sc { font-size: 30px; color: #fff; font-variant-numeric: tabular-nums; }
+.duelrv__tag { height: 22px; font-size: 13px; letter-spacing: 1px; }
+.duelrv__side--win { animation: rvWin .6s ease-out forwards; }
+.duelrv__side--win .avatar { box-shadow: 0 0 0 3px var(--lantern), 0 0 26px rgba(240, 185, 90, .9); }
+.duelrv__side--win .duelrv__sc { color: var(--lantern); text-shadow: 0 0 12px rgba(240, 185, 90, .8); }
+.duelrv__side--win .duelrv__tag { color: var(--lantern); animation: vsPop .5s both; }
+.duelrv__side--lose { opacity: .55; filter: grayscale(.7); transition: opacity .5s, filter .5s; }
+@keyframes rvWin { 0% { transform: scale(1); } 55% { transform: scale(1.22); } 100% { transform: scale(1.14); } }
+.duelrv__delta { min-height: 26px; margin: 0; font-size: 18px; text-align: center; opacity: 0; }
+.duelrv__delta.show { animation: vsPop .5s both; opacity: 1; }
+.duelrv__delta--up { color: #7fe08a; }
+.duelrv__delta--down { color: #ff8a8a; }
+.duelrv__ok { min-width: 140px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.duelrv__ok.show { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .duelvs__side--l, .duelvs__side--r, .duelvs__mid, .duelvs__mid b, .duelvs__count span, .duelrv__side--l, .duelrv__side--r, .duelrv__side--win, .duelrv__delta.show, .duelrv__side--win .duelrv__tag { animation: none; } }

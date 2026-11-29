@@ -454,6 +454,28 @@
   </div>
 </div>
 
+<!-- 듀얼: 시작 전 대치 화면 / 결과 공개 화면 -->
+<div class="duelvs" id="duelVs" hidden>
+  <div class="duelvs__box">
+    <div class="duelvs__side duelvs__side--l" id="vsMe"></div>
+    <div class="duelvs__mid"><b>VS</b><small id="vsMode"></small></div>
+    <div class="duelvs__side duelvs__side--r" id="vsOpp"></div>
+  </div>
+  <div class="duelvs__count" id="vsCount"></div>
+</div>
+<div class="duelrv" id="duelRv" hidden>
+  <div class="duelrv__box">
+    <p class="duelrv__head" id="rvHead">듀얼 결과</p>
+    <div class="duelrv__row">
+      <div class="duelrv__side duelrv__side--l" id="rvMe"></div>
+      <b class="duelrv__vs">VS</b>
+      <div class="duelrv__side duelrv__side--r" id="rvOpp"></div>
+    </div>
+    <p class="duelrv__delta" id="rvDelta"></p>
+    <button class="btn duelrv__ok" id="rvOk" type="button">확인</button>
+  </div>
+</div>
+
 <script src="./vendor/firebase/firebase-app-compat.js"></script>
   <script src="./vendor/firebase/firebase-auth-compat.js"></script>
   <script src="./vendor/firebase/firebase-firestore-compat.js"></script>

@@ -231,9 +231,9 @@
   // 홈: 받은 신청이나 도전할 대결이 있을 때만 알려줘요
   function renderHomeDuel() {
     const box = $('homeDuel'); if (!box) return;
-    const t = A.enabled && A.user && D.ready && !D.failed ? D.todo() : { total: 0 };
-    box.hidden = !t.total;
-    if (t.total) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : ''].filter(Boolean).join(' · ')}  ›`;
+    const t = A.enabled && A.user && D.ready && !D.failed ? D.todo() : { total: 0 }, un = A.enabled && A.user ? unseenDuels().length : 0;
+    box.hidden = !(t.total || un);
+    if (t.total || un) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : '', un ? `새 결과 ${un}건` : ''].filter(Boolean).join(' · ')}  ›`;
   }
 
   let duelUsers = [], duelSeq = 0, duelSure = '';
@@ -251,12 +251,95 @@
   const duKind = (d) => `${D.KINDS[d.m].name} ${D.KINDS[d.m].rule}`;
   const duAct = (fn) => async () => { try { await fn(); } catch (e) { showMsg(DUEL_ERR(e)); } };
 
+  // 시작 전 대치 화면: 나 vs 상대, 3·2·1 뒤에 게임이 열려요
+  function playVs(d, other) {
+    return new Promise((resolve) => {
+      const fill = (box, uid) => {
+        const u = duUser(uid); box.textContent = '';
+        box.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+        box.appendChild(el('b', fxOf(u.nameFx) ? 'nm-' + u.nameFx : '', u.nickname || '이름 없음'));
+        box.appendChild(el('small', '', `레이팅 ${D.stat(uid).r}`));
+      };
+      fill($('vsMe'), C.uid); fill($('vsOpp'), other);
+      $('vsMode').textContent = duKind(d);
+      const cnt = $('vsCount'); cnt.textContent = '';
+      $('duelVs').hidden = false;
+      const say = (t) => { cnt.textContent = ''; cnt.appendChild(el('span', '', t)); };
+      [['3', 1300], ['2', 2150], ['1', 3000], ['시작!', 3850]].forEach(([t, ms]) => setTimeout(() => say(t), ms));
+      setTimeout(() => { $('duelVs').hidden = true; resolve(); }, 4500);
+    });
+  }
+
   async function startDuel(d) {
     try { await D.begin(d.id); } catch (e) { showMsg(DUEL_ERR(e)); return; }
     duelSure = '';
     const other = d.a === C.uid ? d.b : d.a;
+    await playVs(d, other);
     window.Game2048.setMode(D.KINDS[d.m].mode, { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}` } });
     go('game');
+  }
+
+  // ---------- 결과 공개 연출: 처음 보는 결과가 있으면 화면을 열 때 한 번 보여줘요 ----------
+  const SEEN_KEY = 'game2048.duelSeen';
+  const duelSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { return new Set(); } };
+  const markDuelSeen = (id) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...duelSeen(), id].slice(-80))); } catch (e) { /* 저장 공간 없음 */ } };
+  // 아직 안 본 결과 (일주일이 지난 결과는 보여주지 않아요)
+  const unseenDuels = () => {
+    if (!(D.ready && !D.failed)) return [];
+    const seen = duelSeen(), lim = Date.now() - 7 * 864e5;
+    return D.mine().recent.filter((x) => !seen.has(x.d.id) && x.s.t > lim);
+  };
+  function showReveal(x) {
+    return new Promise((resolve) => {
+      const me = C.uid, mineA = x.d.a === me;
+      const myS = (mineA ? x.d.sa : x.d.sb) || 0, thS = (mineA ? x.d.sb : x.d.sa) || 0;
+      const opp = mineA ? x.d.b : x.d.a, draw = x.s.w == null, win = x.s.w === (mineA ? 'a' : 'b');
+      const delta = mineA ? x.da : x.db, after = mineA ? x.ra : x.rb;
+      const box = $('duelRv'); box.hidden = false;
+      $('rvHead').textContent = `${duKind(x.d)} 듀얼 결과`;
+      const ok = $('rvOk'); ok.classList.remove('show');
+      const dl = $('rvDelta'); dl.className = 'duelrv__delta'; dl.textContent = '';
+      const build = (host, uid, cls) => {
+        const u = duUser(uid); host.className = 'duelrv__side ' + cls; host.textContent = '';
+        host.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+        host.appendChild(el('b', fxOf(u.nameFx) ? 'nm-' + u.nameFx : '', u.nickname || '이름 없음'));
+        const sc = el('div', 'duelrv__sc', '0'), tag = el('div', 'duelrv__tag', '');
+        host.appendChild(sc); host.appendChild(tag);
+        return { host, sc, tag };
+      };
+      const L = build($('rvMe'), me, 'duelrv__side--l'), R = build($('rvOpp'), opp, 'duelrv__side--r');
+      // 점수가 0 에서 올라가요
+      const t0 = performance.now(), DUR = 1200;
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / DUR), e = 1 - Math.pow(1 - k, 3);
+        L.sc.textContent = nf(Math.round(myS * e)); R.sc.textContent = nf(Math.round(thS * e));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => {   // 승패 공개
+        L.sc.textContent = nf(myS); R.sc.textContent = nf(thS);
+        if (draw) { L.tag.textContent = R.tag.textContent = '무승부'; }
+        else {
+          const W = win ? L : R, X = win ? R : L;
+          W.host.classList.add('duelrv__side--win'); X.host.classList.add('duelrv__side--lose');
+          W.tag.textContent = x.s.k === 'forfeit' ? '기권승' : '승리!'; X.tag.textContent = x.s.k === 'forfeit' ? '기권' : '패배';
+        }
+      }, 1450);
+      setTimeout(() => {   // 레이팅 변화
+        dl.textContent = `레이팅 ${delta > 0 ? '+' : ''}${delta}  →  ${after}`;
+        dl.classList.add('show'); dl.classList.add(delta > 0 ? 'duelrv__delta--up' : delta < 0 ? 'duelrv__delta--down' : 'x');
+      }, 2000);
+      setTimeout(() => ok.classList.add('show'), 2400);
+      ok.onclick = () => { box.hidden = true; ok.onclick = null; resolve(); };
+    });
+  }
+  let rvBusy = false;
+  function maybeReveal() {
+    if (rvBusy || effective() !== 'duel') return;
+    const x = unseenDuels()[0];
+    if (!x) return;
+    rvBusy = true;
+    showReveal(x).then(() => { markDuelSeen(x.d.id); rvBusy = false; drawDuel(); renderHomeDuel(); maybeReveal(); });
   }
 
   function drawDuel() {
@@ -342,6 +425,7 @@
     if (seq !== duelSeq || effective() !== 'duel') return;
     D.flush().catch(() => {});   // 못 올린 점수가 있으면 다시 올려요
     drawDuel();
+    maybeReveal();
     D.loadPrev().then((p) => { if (seq === duelSeq && p && p.uid) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위: ${duName(p.uid)} (${p.r}점)`; });
   }
 
@@ -1455,7 +1539,7 @@ function drawEvent(ev, list) {
     {
       id: 'duel', name: '듀얼', show: () => !!(A.enabled && A.user && C.enabled),
       sub: () => { const t = D.todo(), st = D.stat(C.uid); return t.total ? `받은 신청 ${t.incoming}건 · 도전할 대결 ${t.play}건` : st.played ? `레이팅 ${st.r} · ${st.w}승 ${st.l}패` : '친구와 같은 판으로 1:1 대결'; },
-      tag: () => (D.todo().total ? '할 일' : ''),
+      tag: () => (D.todo().total || unseenDuels().length ? '할 일' : ''),
       start: () => go('duel')
     },
     {

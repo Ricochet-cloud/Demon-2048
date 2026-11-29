@@ -1,5 +1,5 @@
 // 듀얼 — 친구와 1:1로 같은 판(같은 시작 배치·같은 새 타일 순서)을 각자 한 번씩 하고 점수를 겨뤄요
-// - 데이터: game2048_duels/{id} 문서 하나가 대결 하나예요 (a: 신청한 사람, b: 받은 사람, m: 'ta' 타임어택 | 'ml' 수 제한, seed: 같은 판을 만드는 수)
+// - 데이터: game2048_duels/{id} 문서 하나가 대결 하나예요 (a: 신청한 사람, b: 받은 사람, m: 'ta' 타임어택 | 'ml' 수 제한 | 'nm' 일반(끝까지), seed: 같은 판을 만드는 수)
 // - 흐름: 신청(st 'p') → 상대가 수락(st 'a', 마감 dl 은 수락 뒤 48시간) 또는 거절('d') / 신청한 사람이 취소('c')
 //   → 둘 다 한 번씩 도전(시작하면 sa/sb 가 0 이 되고, 끝나면 점수와 fa/fb 가 올라가요) → 점수가 높은 쪽 승
 // - 레이팅은 문서에 따로 저장하지 않고, 이번 시즌의 끝난 대결을 시간순으로 다시 계산해요 (두 사람이 따로 고쳐서 어긋날 일이 없어요)
@@ -11,7 +11,7 @@
   const A = window.AppAuth, C = window.AppCloud, SE = window.AppSeason;
   const COL = 'game2048_duels';
   const START = 1000, K = 24, OPEN_MS = 48 * 3600e3, CACHE_MS = 45e3, MAX_OPEN = 3, SCORE_MAX = 9999999;
-  const KINDS = { ta: { name: '타임어택', rule: '3분', mode: 'timeattack' }, ml: { name: '수 제한', rule: '100수', mode: 'limit' } };
+  const KINDS = { ta: { name: '타임어택', rule: '3분', mode: 'timeattack' }, ml: { name: '수 제한', rule: '100수', mode: 'limit' }, nm: { name: '일반', rule: '끝까지', mode: 'normal' } };
   const PEND_KEY = 'game2048.duelPending';
 
   let cache = { t: 0, key: '', list: [], res: null, failed: false, prev: null };
@@ -55,7 +55,7 @@
       if (s.w === 'a') { pa.w++; pb.l++; pa.streak = Math.max(1, pa.streak + 1); pb.streak = 0; }
       else if (s.w === 'b') { pb.w++; pa.l++; pb.streak = Math.max(1, pb.streak + 1); pa.streak = 0; }
       else { pa.d++; pb.d++; pa.streak = 0; pb.streak = 0; }
-      res.push({ d, s, da, db: -da });
+      res.push({ d, s, da, db: -da, ra: pa.r, rb: pb.r });   // ra·rb: 이 대결이 끝난 뒤의 레이팅
     });
     return { players, res };
   }
