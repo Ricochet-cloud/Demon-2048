@@ -1943,6 +1943,15 @@ function drawEvent(ev, list) {
       t.remove(); toastMsg(ok ? '링크를 복사했어요. 카카오톡에 붙여 넣어 열어 주세요' : url);
     }
   });
+  // 내 기록 초기화 (이번 시즌 최고 점수·플레이 횟수만. 두 번 물어봐요)
+  $('resetRecBtn').addEventListener('click', async () => {
+    if (!window.confirm('이번 시즌 최고 점수와 플레이 횟수를 0으로 되돌릴까요?\n(최고 타일·골드·꾸미기는 그대로예요)')) return;
+    if (!window.confirm('되돌릴 수 없어요. 정말 초기화할까요?')) return;
+    try {
+      if (C.enabled && C.loaded) await C.resetRecord(); else window.Game2048.resetRecord();
+      toastMsg('내 기록을 초기화했어요');
+    } catch (e) { toastMsg('서버에 반영하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요'); }
+  });
   $('logoutBtn').addEventListener('click', async () => {
     if (!window.confirm('로그아웃할까요?')) return;
     try { await A.signOut(); } catch (e) { /* 실패해도 화면은 그대로 */ }

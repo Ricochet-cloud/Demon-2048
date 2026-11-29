@@ -40,6 +40,7 @@
     me = snap.exists ? snap.data() : {};
     const S = window.AppSeason, past = S.pastOf(me);
     // 클라우드 점수는 이번 시즌 것만 합쳐요 (지난 시즌 점수가 새 시즌으로 되돌아오지 않게)
+    G.claim(A.user.uid);   // 다른 계정이 쓰던 기기면 그 점수는 버리고, 이 계정 기록만 받아요
     G.apply({ best: S.bestOf(me), bestTile: me.bestTile, plays: me.plays, bestJk: S.bestOf(me) ? me.bestJk : false, pseason: past ? past.k : '', pbest: past ? past.s : 0 });
     await push();
     loaded = true;
@@ -67,6 +68,8 @@
 
   window.AppCloud = {
     get enabled() { return on(); },
+    // 내 기록 초기화: 이번 시즌 최고 점수와 플레이 횟수를 0으로 되돌리고 계정에도 반영해요 (최고 타일은 그대로)
+    async resetRecord() { G.resetRecord(); await push(); },
     get loaded() { return loaded; },
     get failed() { return failed; },
     get uid() { return A.user ? A.user.uid : null; },

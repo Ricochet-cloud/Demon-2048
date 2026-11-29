@@ -517,6 +517,20 @@
     repaint() { tiles.forEach(paint); },
     setMode,
     get mode() { return mode; },
+    // 이 기기 기록이 누구 것인지: 다른 계정이 쓰던 기기에서 로그인하면 그 기록은 합치지 않고 버려서, 이 계정 기록만 받아요 (바뀌었으면 true)
+    // 로그인 없이 하던 기록(주인 표시가 없는 기록)은 처음 로그인한 계정이 이어받아요
+    claim(uid) {
+      const switched = !!(saved.owner && saved.owner !== uid);
+      if (switched) {
+        stopClock(); duelCtx = null; mode = 'normal';
+        saved = { best: 0, bestTile: 0, plays: 0, game: null, challenge: null, runs: {}, season: window.AppSeason ? window.AppSeason.key() : '' };
+        clearBoard(); newGame(); applyModeUI();
+      }
+      saved.owner = uid; save();
+      return switched;
+    },
+    // 이번 시즌 최고 점수와 플레이 횟수를 0으로 (최고 타일·지난 시즌 기록·주간 모드 기록은 그대로)
+    resetRecord() { saved.best = 0; saved.bestJk = false; saved.plays = 0; save(); updateHud(); },
     get duel() { return duelCtx; },
     // 듀얼 화면을 떠나면 그 판은 끝난 걸로 해요 (돌아와서 시간을 다시 쓰지 못하게)
     // 아직 끝나지 않은 판이면 지금까지의 점수를 돌려줘요 (한 번뿐인 도전이라 그 점수로 끝나요)
