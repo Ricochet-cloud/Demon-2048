@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -70,6 +70,7 @@
   const G = window.AppGold;
   const W = window.AppWeekly;
   const B = window.AppBetting;   // 배팅 이벤트 (betting.js)
+  const D = window.AppDuel;      // 듀얼 — 친구와 1:1 대결 (duel.js)
 
   function readSaved() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -124,6 +125,8 @@
     refreshStartTag();   // 이벤트 보상·참여, 없으면 오늘의 도전
     refreshSeasonReward();
     refreshHomeRank();
+    renderHomeDuel();
+    if (A.enabled && A.user && C.loaded) D.load().then(renderHomeDuel);
   }
 
   // ---------- 시즌 보상 ----------
@@ -194,6 +197,153 @@
     } catch (e) { card.hidden = true; }
   }
 
+
+  // ---------- 듀얼 (친구와 1:1 대결) ----------
+  const DUEL_ERR = (e) => (/permission|insufficient/i.test(String(e && (e.code || e.message))) ? '듀얼을 쓰려면 보안 규칙을 먼저 넣어야 해요.' : (e && e.message) || '잠시 뒤에 다시 해 주세요.');
+  // 다른 사람 줄에 붙는 '듀얼 신청' 버튼 (눌러서 종류를 고르면 바로 신청돼요)
+  function duelAsk(u) {
+    const wrap = document.createElement('div'); wrap.className = 'duelask';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn--sub cheerrow__btn';
+    const opts = document.createElement('div'); opts.className = 'cheerrow__opts'; opts.hidden = true;
+    const busy = D.ready && !D.failed && D.openWith(u.uid);
+    btn.textContent = busy ? '듀얼 진행 중' : '⚔ 듀얼 신청'; btn.disabled = !!busy || (D.ready && D.failed);
+    btn.addEventListener('click', () => { opts.hidden = !opts.hidden; });
+    Object.keys(D.KINDS).forEach((k) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = `${D.KINDS[k].name} ${D.KINDS[k].rule}`;
+      c.addEventListener('click', async () => {
+        opts.hidden = true; btn.disabled = true;
+        try { await D.challenge(u.uid, k); btn.textContent = '듀얼 신청했어요'; showMsg(`${u.nickname || '친구'}님에게 듀얼을 신청했어요!`); }
+        catch (err) { btn.disabled = false; showMsg(DUEL_ERR(err)); }
+      });
+      opts.appendChild(c);
+    });
+    wrap.appendChild(btn); wrap.appendChild(opts);
+    return wrap;
+  }
+
+  // 프로필 카드의 듀얼 레이팅 (이번 시즌에 한 번이라도 했으면 보여요)
+  function renderMeDuel() {
+    const box = $('meDuel'); if (!box) return;
+    const st = D.ready && !D.failed ? D.stat(C.uid) : null;
+    box.hidden = !(st && st.played);
+    if (st && st.played) box.textContent = `⚔ 듀얼 ${st.r} · ${st.rank}위 · ${st.w}승 ${st.l}패${st.d ? ' ' + st.d + '무' : ''}`;
+  }
+  // 홈: 받은 신청이나 도전할 대결이 있을 때만 알려줘요
+  function renderHomeDuel() {
+    const box = $('homeDuel'); if (!box) return;
+    const t = A.enabled && A.user && D.ready && !D.failed ? D.todo() : { total: 0 };
+    box.hidden = !t.total;
+    if (t.total) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : ''].filter(Boolean).join(' · ')}  ›`;
+  }
+
+  let duelUsers = [], duelSeq = 0, duelSure = '';
+  const duName = (uid) => { const u = duelUsers.find((x) => x.uid === uid); return (u && u.nickname) || '친구'; };
+  const duUser = (uid) => duelUsers.find((x) => x.uid === uid) || { uid };
+  function duelWho(uid, sub) {
+    const u = duUser(uid), wrap = el('div', 'duelrow__who');
+    wrap.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+    const t = el('div', 'duelrow__txt'); t.appendChild(el('b', fxOf(u.nameFx) ? 'nm-' + u.nameFx : '', u.nickname || '이름 없음'));
+    if (sub) t.appendChild(el('small', '', sub));
+    wrap.appendChild(t);
+    return wrap;
+  }
+  const duBtn = (text, fn, sub) => { const b = el('button', 'btn ' + (sub ? 'btn--sub ' : '') + 'duelrow__btn', text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+  const duKind = (d) => `${D.KINDS[d.m].name} ${D.KINDS[d.m].rule}`;
+  const duAct = (fn) => async () => { try { await fn(); } catch (e) { showMsg(DUEL_ERR(e)); } };
+
+  async function startDuel(d) {
+    try { await D.begin(d.id); } catch (e) { showMsg(DUEL_ERR(e)); return; }
+    duelSure = '';
+    const other = d.a === C.uid ? d.b : d.a;
+    window.Game2048.setMode(D.KINDS[d.m].mode, { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}` } });
+    go('game');
+  }
+
+  function drawDuel() {
+    const me = C.uid, M = D.mine(), st = D.stat(me);
+    const fail = D.failed;
+    $('duelMsg').textContent = fail ? '듀얼 데이터를 불러오지 못했어요. 보안 규칙(game2048_duels)이 들어갔는지 확인해 주세요.' : '';
+    $('duelRating').textContent = st.r;
+    $('duelRecord').textContent = st.played ? `${st.rank}위 · ${st.w}승 ${st.l}패${st.d ? ' ' + st.d + '무' : ''}${st.streak >= 2 ? ' · ' + st.streak + '연승' : ''}` : '아직 대결이 없어요';
+    $('duelMeNote').textContent = '레이팅은 처음 1000점이에요. 이기면 올라가고 지면 내려가요. 센 친구를 이기면 더 많이 올라요.';
+
+    const show = (id, n) => { $(id).hidden = !n; };
+    // 받은 신청
+    const inBox = $('duelInList'); inBox.textContent = '';
+    M.incoming.forEach(({ d, s }) => {
+      const row = el('div', 'duelrow'); row.appendChild(duelWho(d.a, `${duKind(d)} · ${D.leftText(s.left)}`));
+      const act = el('div', 'duelrow__act');
+      act.appendChild(duBtn('수락', duAct(async () => { await D.accept(d.id); showMsg('수락했어요! 48시간 안에 도전하세요.'); })));
+      act.appendChild(duBtn('거절', duAct(() => D.decline(d.id)), true));
+      row.appendChild(act); inBox.appendChild(row);
+    });
+    show('duelIn', M.incoming.length);
+    // 진행 중
+    const pBox = $('duelPlayList'); pBox.textContent = '';
+    M.active.forEach(({ d, s }) => {
+      const f = D.sideOf(d), mine = d['s' + f], done = d['f' + f];
+      const other = f === 'a' ? d.b : d.a;
+      const row = el('div', 'duelrow'); row.appendChild(duelWho(other, `${duKind(d)} · ${D.leftText(s.left)}`));
+      const act = el('div', 'duelrow__act');
+      if (mine == null) {
+        const sure = duelSure === d.id;
+        act.appendChild(duBtn(sure ? '한 번뿐이에요! 시작' : '도전하기', () => { if (duelSure === d.id) startDuel(d); else { duelSure = d.id; drawDuel(); } }));
+      } else if (done) act.appendChild(el('span', 'duelrow__st', `내 점수 ${nf(mine)} · 상대 기다리는 중`));
+      else act.appendChild(el('span', 'duelrow__st', '도전을 시작했어요 (나가면 그 점수로 끝나요)'));
+      row.appendChild(act); pBox.appendChild(row);
+    });
+    show('duelPlay', M.active.length);
+    // 보낸 신청
+    const oBox = $('duelOutList'); oBox.textContent = '';
+    M.outgoing.forEach(({ d, s }) => {
+      const row = el('div', 'duelrow'); row.appendChild(duelWho(d.b, `${duKind(d)} · 수락을 기다려요 (${D.leftText(s.left)})`));
+      const act = el('div', 'duelrow__act'); act.appendChild(duBtn('취소', duAct(() => D.cancel(d.id)), true));
+      row.appendChild(act); oBox.appendChild(row);
+    });
+    show('duelOut', M.outgoing.length);
+    // 시즌 랭킹: 한 번이라도 한 사람은 레이팅 순, 아직 안 한 친구는 뒤에 (신청은 여기서도 할 수 있어요)
+    const rb = $('duelRankList'); rb.textContent = '';
+    const played = D.table().map((p) => p.uid), named = duelUsers.filter((u) => u.nickname);
+    const order = played.filter((id) => named.some((u) => u.uid === id)).concat(named.map((u) => u.uid).filter((id) => !played.includes(id)));
+    order.forEach((uid, i) => {
+      const p = D.stat(uid), u = duUser(uid);
+      const row = el('div', 'duelrank' + (uid === me ? ' duelrank--me' : ''));
+      const line = el('div', 'duelrank__line');
+      line.appendChild(el('b', 'duelrank__no', p.played ? (i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)) : '-'));
+      line.appendChild(duelWho(uid, p.played ? `${p.w}승 ${p.l}패${p.d ? ' ' + p.d + '무' : ''}${p.streak >= 2 ? ' · ' + p.streak + '연승' : ''}` : '아직 대결이 없어요'));
+      line.appendChild(el('b', 'duelrank__r' + (p.played ? '' : ' duelrank__r--dim'), String(p.r)));
+      row.appendChild(line);
+      if (uid !== me) row.appendChild(duelAsk(u));
+      rb.appendChild(row);
+    });
+    if (!order.length) rb.appendChild(el('p', 'foot', '친구가 아직 없어요.'));
+    // 최근 결과
+    const cb = $('duelRecentList'); cb.textContent = '';
+    M.recent.forEach((x) => {
+      const mineA = x.d.a === me, my = mineA ? x.d.sa : x.d.sb, their = mineA ? x.d.sb : x.d.sa, delta = mineA ? x.da : x.db;
+      const win = x.s.w === (mineA ? 'a' : 'b'), draw = x.s.w == null;
+      const row = el('div', 'duelrow duelres duelres--' + (draw ? 'd' : win ? 'w' : 'l'));
+      row.appendChild(el('b', 'duelres__tag', draw ? '무' : win ? '승' : '패'));
+      row.appendChild(duelWho(mineA ? x.d.b : x.d.a, `${duKind(x.d)} · ${x.s.k === 'forfeit' ? (win ? '상대 기권' : '기권패') : `${nf(my || 0)} : ${nf(their || 0)}`}`));
+      row.appendChild(el('b', 'duelres__d', (delta > 0 ? '+' : '') + delta));
+      cb.appendChild(row);
+    });
+    show('duelRecent', M.recent.length);
+  }
+
+  async function refreshDuel() {
+    const seq = ++duelSeq;
+    $('duelSeason').textContent = `${SE.monthNo(SE.key())}월 시즌 · ${SE.leftText()}`;
+    $('duelPrev').textContent = '';
+    if (!(A.enabled && A.user)) { $('duelMsg').textContent = '로그인한 뒤에 쓸 수 있어요.'; return; }
+    if (!C.loaded) { $('duelMsg').textContent = C.failed ? '기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.' : '불러오는 중이에요...'; return; }   // 불러오면 cloud:ready 로 다시 그려요
+    try { duelUsers = await C.loadAll(); } catch (e) { $('duelMsg').textContent = '친구 목록을 불러오지 못했어요.'; return; }
+    await D.load(true);   // 화면을 열 때마다 새로 읽어요
+    if (seq !== duelSeq || effective() !== 'duel') return;
+    D.flush().catch(() => {});   // 못 올린 점수가 있으면 다시 올려요
+    drawDuel();
+    D.loadPrev().then((p) => { if (seq === duelSeq && p && p.uid) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위: ${duName(p.uid)} (${p.r}점)`; });
+  }
 
   // ---------- 배팅 이벤트 ----------
   const nf = (n) => Number(n).toLocaleString('ko-KR');
@@ -1037,7 +1187,7 @@ function drawEvent(ev, list) {
     $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '');
     const t = titleOf(C.title); $('meTitle').textContent = t ? t.name : ''; $('meTitle').hidden = !t;
     $('meBio').textContent = C.bio; $('meBio').hidden = !C.bio;
-    renderMeRank(); renderMeEv();
+    renderMeRank(); renderMeEv(); renderMeDuel();
   }
 
   // 프로필 카드의 이벤트 전적 (참가한 적이 없으면 숨겨요)
@@ -1095,6 +1245,7 @@ function drawEvent(ev, list) {
       opts.appendChild(c);
     });
     row.appendChild(btn); row.appendChild(opts);
+    row.appendChild(duelAsk(u));
     return row;
   }
 
@@ -1137,6 +1288,8 @@ function drawEvent(ev, list) {
       if (u.bio) { const e = document.createElement('span'); e.className = 'rank__bio'; e.textContent = u.bio; txt.appendChild(e); }
       const es = window.AppBetting && window.AppBetting.stats ? window.AppBetting.stats(u.owned || []) : null;
       if (es && es.w + es.l) { const e = document.createElement('span'); e.className = 'rank__ev'; e.textContent = `이벤트 ${es.w}승 ${es.l}패` + (es.streak >= 2 ? ` · ${es.streak}연승` : ''); txt.appendChild(e); }
+      const ds = !compact && D.ready && !D.failed ? D.stat(u.uid) : null;
+      if (ds && ds.played) { const e = document.createElement('span'); e.className = 'rank__ev rank__duel'; e.textContent = `듀얼 ${ds.r} · ${ds.w}승 ${ds.l}패`; txt.appendChild(e); }
       if (!compact) txt.appendChild(sub);
       left.appendChild(txt);
       const right = document.createElement('div');
@@ -1171,6 +1324,7 @@ function drawEvent(ev, list) {
     try {
       if (rankTab === 'week') await W.flush();   // 방금 얻은 점수까지 올린 뒤에 불러와요
       const list = await C.loadAll();
+      await D.load();   // 줄마다 듀얼 레이팅을 붙여요 (못 읽어도 순위는 그대로 보여요)
       renderRank(list, $('rankList'), false, rankTab);
       renderRuns(list);
       msg.textContent = '';
@@ -1224,6 +1378,7 @@ function drawEvent(ev, list) {
     $('pfTile').textContent = s.bestTile || '-';
     $('pfPlays').textContent = s.plays || '-';
     const online = A.enabled && !!A.user;
+    if (online && C.loaded && effective() === 'profile') D.load();   // 프로필의 듀얼 레이팅
     $('nickCard').hidden = !online;
     $('avatarCard').hidden = !online;
     $('boardCard').hidden = !online;
@@ -1296,6 +1451,12 @@ function drawEvent(ev, list) {
       sub: () => { const b = window.Game2048.runBest('ml'); return b ? `딱 100수 · 이번 주 내 최고 ${b.toLocaleString('ko-KR')}점` : '딱 100수 안에 최고 점수 · 이번 주 순위'; },
       tag: () => '',
       start: () => { window.Game2048.setMode('limit'); go('game'); }
+    },
+    {
+      id: 'duel', name: '듀얼', show: () => !!(A.enabled && A.user && C.enabled),
+      sub: () => { const t = D.todo(), st = D.stat(C.uid); return t.total ? `받은 신청 ${t.incoming}건 · 도전할 대결 ${t.play}건` : st.played ? `레이팅 ${st.r} · ${st.w}승 ${st.l}패` : '친구와 같은 판으로 1:1 대결'; },
+      tag: () => (D.todo().total ? '할 일' : ''),
+      start: () => go('duel')
     },
     {
       id: 'event', name: '배팅 이벤트', show: () => !!modeEvent(),
@@ -1475,7 +1636,9 @@ function drawEvent(ev, list) {
     document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('active', el.dataset.screen === name));
     window.scrollTo(0, 0);
     if (name === 'home') refreshHome();
-    if (name === 'modes') refreshModes();
+    if (name === 'modes') { refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
+    if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) D.finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 듀얼을 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
+    if (name === 'duel') refreshDuel();
     if (name === 'tips') showTip(0); else if (tipStop) { tipStop(); tipStop = null; }
     if (name === 'profile' || name === 'board') refreshProfile();
     if (name === 'settings') refreshSettings();
@@ -1512,6 +1675,13 @@ function drawEvent(ev, list) {
     if (!C.enabled || !C.loaded) return;
     G.saveRun(d.kind, d.week, d.score).catch((err) => console.warn('모드 기록 저장 실패', err));
   });
+  // 듀얼 판이 끝나면 점수를 듀얼 문서에 올려요 (못 올리면 기기에 적어 두고 듀얼 화면을 열 때 다시 올려요)
+  window.addEventListener('game2048:duel', (e) => {
+    const d = e.detail || {};
+    D.finish(d.id, d.score).then((ok) => showMsg(ok ? '듀얼 점수를 올렸어요!' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.'));
+  });
+  window.addEventListener('cloud:ready', () => { if (effective() === 'duel') refreshDuel(); });
+  window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') renderHomeDuel(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });
   // 골드·미션이 바뀌면 지금 보는 화면을 새로 그려요
   window.addEventListener('gold:change', () => { const n = effective(); if (n === 'home') refreshHome(); if (n === 'shop') refreshShop(); if (n === 'profile' || n === 'board') refreshProfile(); if (n === 'event') refreshEvent(); if (n === 'vote') refreshVote(); });

@@ -73,6 +73,7 @@
         <p id="seasonRewardText"></p>
         <button class="btn btn--sub seasonreward__btn" id="seasonRewardBtn" type="button">보상 받기</button>
       </div>
+      <button class="card homeduel" id="homeDuel" data-go="duel" hidden></button>
       <button class="card homerank" id="homeRank" data-go="board" aria-label="우리 기록 전체 보기" hidden>
         <h2>TOP3 <small class="seasontag" id="homeSeason"></small><span class="homemore">전체 보기 ›</span></h2>
         <div class="rank" id="homeRankList"></div>
@@ -250,6 +251,35 @@
     </div>
   </section>
 
+  <section class="screen screen--duel" data-screen="duel">
+    <div class="topbar">
+      <button class="topbar__back" data-back>뒤로</button>
+      <div class="topbar__title">듀얼</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap">
+      <div class="card duelme">
+        <h2>내 듀얼 <small class="seasontag" id="duelSeason"></small></h2>
+        <div class="duelme__big"><b id="duelRating">1000</b><span id="duelRecord"></span></div>
+        <p class="dex__note" id="duelMeNote"></p>
+      </div>
+      <div class="card" id="duelIn" hidden><h2>받은 신청</h2><div id="duelInList"></div></div>
+      <div class="card" id="duelPlay" hidden><h2>진행 중</h2><div id="duelPlayList"></div></div>
+      <div class="card" id="duelOut" hidden><h2>보낸 신청</h2><div id="duelOutList"></div></div>
+      <div class="card">
+        <h2>시즌 랭킹</h2>
+        <div id="duelRankList"></div>
+        <p class="dex__note" id="duelPrev"></p>
+      </div>
+      <div class="card" id="duelRecent" hidden><h2>최근 결과</h2><div id="duelRecentList"></div></div>
+      <div class="card">
+        <h2>듀얼이란?</h2>
+        <p class="dex__note duelhow">친구에게 신청하고, 수락하면 <b>같은 시작 배치</b>로 각자 한 번씩 도전해요. 점수가 높은 쪽이 이겨서 레이팅이 올라가요. 수락한 뒤 48시간 안에 도전하세요. 한 사람만 도전하면 그 사람이 이겨요. 도전은 시작하면 되돌릴 수 없고, 중간에 나가면 그때까지의 점수로 끝나요. 레이팅은 매달 1일 오전 6시에 1000점부터 새로 시작해요.</p>
+      </div>
+      <p class="form-err" id="duelMsg" role="status"></p>
+    </div>
+  </section>
+
   <section class="screen screen--profile" data-screen="profile">
     <div class="topbar">
       <button class="topbar__back" data-back>홈</button>
@@ -265,6 +295,7 @@
             <div class="me__title" id="meTitle"></div>
             <div class="me__rank" id="meRank"></div>
             <div class="me__ev" id="meEv" hidden></div>
+            <div class="me__ev me__duel" id="meDuel" data-go="duel" hidden></div>
             <div class="me__bio" id="meBio"></div>
           </div>
         </div>
@@ -441,6 +472,7 @@
   <script src="./js/alert.js"></script>
   <script src="./js/gift.js"></script>
   <script src="./js/pvote.js"></script>
+  <script src="./js/duel.js"></script>
   <script src="./js/tips.js"></script>
   <script src="./js/challenge.js"></script>
   <script src="./js/sound.js"></script>

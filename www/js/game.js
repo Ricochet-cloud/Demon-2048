@@ -52,11 +52,12 @@
   const RUN_KIND = { timeattack: 'ta', limit: 'ml' };
   const isRun = () => mode === 'timeattack' || mode === 'limit';
   let runMoves = 0, runStart = 0, runTimer = null;
+  let duelCtx = null;   // 듀얼 중이면 { id, seed, label } — 같은 시작 배치·같은 새 타일 순서로, 한 번만 해요 (기록은 듀얼 쪽으로 가요)
   const weekNow = () => (window.AppWeekly ? window.AppWeekly.key() : today());
   const today = () => (window.AppGold ? window.AppGold.dayKey() : new Date().toISOString().slice(0, 10));
   function hashSeed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function rand() {
-    if (mode !== 'challenge') return Math.random();
+    if (mode !== 'challenge' && !duelCtx) return Math.random();
     rngState = (rngState + 0x6D2B79F5) >>> 0;
     let t = rngState; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -253,6 +254,13 @@
 
   function showModal(title, win) {
     $('modalTitle').textContent = title;
+    if (isRun() && duelCtx) {
+      $('modalStats').innerHTML = `점수 <b>${score}</b> · 최고 타일 <b>${maxTile}</b>`;
+      $('modalNote').textContent = runNote;
+      $('continueBtn').style.display = 'none';
+      $('modal').classList.add('show');
+      return;
+    }
     if (isRun()) {
       const rb = (saved.runs[RUN_KIND[mode]] || {});
       $('modalStats').innerHTML = `점수 <b>${score}</b> · 최고 타일 <b>${maxTile}</b><br>이번 주 내 최고 <b>${rb.w === weekNow() ? rb.s : score}</b>`;
@@ -365,6 +373,7 @@
     stopClock();
     clearBoard();
     runMoves = 0; runStart = 0;
+    if (duelCtx) rngState = duelCtx.seed >>> 0;
     addRandomTile(); addRandomTile();
     updateHud();
   }
@@ -377,6 +386,13 @@
   function endRun() {
     if (over) return;
     over = true; stopClock();
+    if (duelCtx) {   // 듀얼 판: 주간 기록·최고 타일에는 넣지 않고 듀얼로만 보내요
+      runNote = '듀얼 점수를 올리는 중이에요. 결과는 듀얼 화면에서 봐요.';
+      emit('game2048:duel', { id: duelCtx.id, score });
+      updateHud();
+      showModal(mode === 'timeattack' ? (Date.now() - runStart >= RUN_SECONDS * 1000 ? '시간 끝!' : '더 못 움직여요') : (runMoves >= RUN_MOVES ? '수를 다 썼어요!' : '더 못 움직여요'), false);
+      return;
+    }
     const kind = RUN_KIND[mode], wk = weekNow();
     const cur = saved.runs[kind] && saved.runs[kind].w === wk ? saved.runs[kind].s : 0;
     const isBest = score > cur;
@@ -398,11 +414,11 @@
   function applyModeUI() {
     const ch = mode === 'challenge', run = isRun();
     const title = document.querySelector('#screen-game .topbar__title'), hint = document.querySelector('#screen-game .hint');
-    if (title) title.textContent = ch ? '오늘의 도전' : mode === 'timeattack' ? '타임어택' : mode === 'limit' ? '수 제한' : '2048';
-    if (hint) hint.textContent = ch ? '오늘 하루 한 판만! 모두 같은 시작 배치로 겨뤄요.' : mode === 'timeattack' ? `${RUN_SECONDS / 60}분 안에 최고 점수! 첫 수를 움직이면 시간이 시작돼요.` : mode === 'limit' ? `딱 ${RUN_MOVES}수! 수가 다 떨어지기 전에 최고 점수를 만들어요.` : '밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!';
-    $('restartBtn').style.display = ch ? 'none' : '';
+    if (title) title.textContent = duelCtx ? '듀얼' : ch ? '오늘의 도전' : mode === 'timeattack' ? '타임어택' : mode === 'limit' ? '수 제한' : '2048';
+    if (hint) hint.textContent = duelCtx ? `${duelCtx.label} · ${mode === 'timeattack' ? `${RUN_SECONDS / 60}분, 첫 수부터 시간이 가요` : `딱 ${RUN_MOVES}수`} · 단 한 번이에요!` : ch ? '오늘 하루 한 판만! 모두 같은 시작 배치로 겨뤄요.' : mode === 'timeattack' ? `${RUN_SECONDS / 60}분 안에 최고 점수! 첫 수를 움직이면 시간이 시작돼요.` : mode === 'limit' ? `딱 ${RUN_MOVES}수! 수가 다 떨어지기 전에 최고 점수를 만들어요.` : '밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!';
+    $('restartBtn').style.display = ch || duelCtx ? 'none' : '';
     $('jokers').style.display = ch || run ? 'none' : ''; $('jkNote').style.display = ch || run ? 'none' : '';
-    $('againBtn').textContent = ch ? '홈으로' : run ? '다시 하기' : '새 판';
+    $('againBtn').textContent = duelCtx ? '듀얼 화면으로' : ch ? '홈으로' : run ? '다시 하기' : '새 판';
   }
   function loadChallenge() {
     const day = today();
@@ -415,7 +431,8 @@
     addRandomTile(); addRandomTile();
     saveGame(); updateHud();
   }
-  function setMode(m) {
+  function setMode(m, ctx) {
+    duelCtx = ctx && ctx.duel && ['timeattack', 'limit'].includes(m) ? ctx.duel : null;
     if (!['challenge', 'timeattack', 'limit'].includes(m)) m = 'normal';
     if (m === mode && m === 'normal') return;
     if (m === 'challenge' && m === mode && saved.challenge && saved.challenge.day === today()) { if (saved.challenge.done) { updateHud(); showModal('오늘의 도전 완료', false); } return; }
@@ -457,7 +474,7 @@
     document.querySelectorAll('#jokers [data-joker]').forEach((b) => b.addEventListener('click', () => useJoker(b.dataset.joker)));
     window.addEventListener('gold:change', updateJokers);
     $('restartBtn').addEventListener('click', newGame);
-    $('againBtn').addEventListener('click', () => { if (mode === 'challenge') { $('modal').classList.remove('show'); emit('game2048:exit'); } else newGame(); });
+    $('againBtn').addEventListener('click', () => { if (mode === 'challenge' || duelCtx) { $('modal').classList.remove('show'); emit('game2048:exit'); } else newGame(); });
     $('continueBtn').addEventListener('click', () => $('modal').classList.remove('show'));
   }
 
@@ -478,6 +495,15 @@
     repaint() { tiles.forEach(paint); },
     setMode,
     get mode() { return mode; },
+    get duel() { return duelCtx; },
+    // 듀얼 화면을 떠나면 그 판은 끝난 걸로 해요 (돌아와서 시간을 다시 쓰지 못하게)
+    // 아직 끝나지 않은 판이면 지금까지의 점수를 돌려줘요 (한 번뿐인 도전이라 그 점수로 끝나요)
+    leaveDuel() {
+      if (!duelCtx) return null;
+      const r = over ? null : { id: duelCtx.id, score };
+      over = true; stopClock(); duelCtx = null;
+      return r;
+    },
     runBest(kind) { const r = saved.runs && saved.runs[kind]; return r && r.w === weekNow() ? r.s : 0; },
     // 오늘의 도전 상태 { done, started, score }
     challengeState() {
