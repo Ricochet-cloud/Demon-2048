@@ -13,8 +13,10 @@
   const START = 1000, K = 24, OPEN_MS = 48 * 3600e3, CACHE_MS = 45e3, MAX_OPEN = 3, SCORE_MAX = 9999999;
   const KINDS = { ta: { name: '타임어택', rule: '3분', mode: 'timeattack' }, ml: { name: '수 제한', rule: '100수', mode: 'limit' }, nm: { name: '일반', rule: '끝까지', mode: 'normal' } };
   const PEND_KEY = 'game2048.duelPending';
+  // 듀얼 포인트: 끝난 대결마다 받아요 (같은 친구끼리 돌려 가며 쌓는 걸 막으려고 하루 한도가 있어요)
+  const PTS = { win: 30, draw: 15, lose: 10 }, DAY_CAP = 5, OPP_CAP = 2;
 
-  let cache = { t: 0, key: '', list: [], res: null, failed: false, prev: null };
+  let cache = { t: 0, key: '', list: [], res: null, failed: false, prev: null, prevRes: null, awards: new Map() };
   let inflight = null;
 
   const on = () => !!(C.enabled && C.loaded && window.firebase && firebase.firestore);
@@ -60,8 +62,25 @@
     return { players, res };
   }
 
+  // 끝난 대결(시간순)에서 내가 받는 포인트: 승 30 · 무 15 · 패 10 · 기권승 30 · 기권패 0 — 하루 5판, 같은 친구와는 하루 2판까지만
+  function awardsFor(uid, results) {
+    const per = new Map(), dayN = {}, oppN = {};
+    results.filter((x) => x.d.a === uid || x.d.b === uid).forEach((x) => {
+      const mineA = x.d.a === uid, draw = x.s.w == null, win = x.s.w === (mineA ? 'a' : 'b');
+      let pts = draw ? PTS.draw : win ? PTS.win : x.s.k === 'forfeit' ? 0 : PTS.lose;
+      if (pts > 0) {
+        const day = window.AppGold.dayKey(new Date(x.s.t)), ok = day + ':' + (mineA ? x.d.b : x.d.a);
+        if ((dayN[day] || 0) >= DAY_CAP || (oppN[ok] || 0) >= OPP_CAP) pts = 0;
+        else { dayN[day] = (dayN[day] || 0) + 1; oppN[ok] = (oppN[ok] || 0) + 1; }
+      }
+      per.set(x.d.id, pts);
+    });
+    return per;
+  }
+
   function rebuild() {
     cache.res = compute(cache.list, Date.now());
+    cache.awards = me() ? awardsFor(me(), cache.res.res) : new Map();
   }
 
   // 이번 시즌 대결을 읽어요 (45초 안에는 다시 읽지 않아요). 규칙을 아직 안 넣었으면 failed 로 남고 아무 일도 없어요
@@ -73,11 +92,11 @@
     inflight = (async () => {
       try {
         const qs = await col().where('season', '==', key).get();
-        cache = { t: Date.now(), key, list: qs.docs.map((x) => Object.assign({ id: x.id }, x.data())), res: null, failed: false, prev: cache.key === key ? cache.prev : null };
+        cache = { t: Date.now(), key, list: qs.docs.map((x) => Object.assign({ id: x.id }, x.data())), res: null, failed: false, prev: cache.key === key ? cache.prev : null, prevRes: cache.key === key ? cache.prevRes : null, awards: new Map() };
         rebuild();
       } catch (e) {
         console.warn('듀얼 불러오기 실패', e);
-        cache = { t: Date.now(), key, list: [], res: null, failed: true, prev: null };
+        cache = { t: Date.now(), key, list: [], res: null, failed: true, prev: null, prevRes: null, awards: new Map() };
         rebuild();
       } finally { inflight = null; }
       fire();
@@ -86,19 +105,38 @@
     return inflight;
   }
 
-  // 지난 시즌 1위 (듀얼 화면을 열 때 한 번만 읽어요)
+  // 지난 시즌 대결을 한 번만 읽어서 계산해 둬요 (1위 표시·챔피언 테두리·못 받은 포인트 정산에 같이 써요)
+  async function prevData() {
+    if (cache.prevRes) return cache.prevRes;
+    const pk = SE.prevKey(SE.key());
+    const qs = await col().where('season', '==', pk).get();
+    const list = qs.docs.map((x) => Object.assign({ id: x.id }, x.data()));
+    cache.prevRes = Object.assign(compute(list, Date.now()), { k: pk });   // 지난 시즌은 마감이 다 지났으니 지금 시각으로 계산해도 돼요
+    return cache.prevRes;
+  }
+  // 지난 시즌 1위 (3판 이상 한 사람만 챔피언이 될 수 있어요)
   async function loadPrev() {
     if (!on() || cache.failed) return null;
     if (cache.prev !== null) return cache.prev;
     try {
-      const pk = SE.prevKey(SE.key());
-      const qs = await col().where('season', '==', pk).get();
-      const list = qs.docs.map((x) => Object.assign({ id: x.id }, x.data()));
-      // 지난 시즌은 이미 끝났으니 마감이 지난 대결까지 모두 끝난 걸로 계산해요
-      const top = [...compute(list, Date.now() + OPEN_MS * 2).players.values()].sort((a, b) => b.r - a.r || b.w - a.w)[0];
-      cache.prev = top ? { uid: top.uid, r: top.r, k: pk } : { uid: '', r: 0, k: pk };
+      const pr = await prevData();
+      const top = [...pr.players.values()].filter((p) => p.w + p.l + p.d >= 3).sort((a, b) => b.r - a.r || b.w - a.w || (a.uid < b.uid ? -1 : 1))[0];
+      cache.prev = top ? { uid: top.uid, r: top.r, k: pr.k } : { uid: '', r: 0, k: pr.k };
     } catch (e) { cache.prev = { uid: '', r: 0, k: '' }; }
     return cache.prev;
+  }
+
+  // 아직 안 받은 듀얼 포인트를 받아요 (듀얼 화면을 열 때). 지난달에 끝나서 못 받은 대결도 같이 챙겨요. 새로 받은 게 있으면 { add, bal }
+  async function settle() {
+    if (!on() || cache.failed || !cache.res || !me()) return null;
+    const G = window.AppGold, u = me(), seen0 = G.dp().seen;
+    const [y, m] = cache.key.split('-').map(Number);
+    let res = cache.res.res;
+    if (seen0 < new Date(y, m - 1, 1, 6).getTime()) { try { res = (await prevData()).res.concat(res); } catch (e) { /* 지난달을 못 읽어도 이번 달 것은 받아요 */ } }
+    const per = awardsFor(u, res), mine = res.filter((x) => x.d.a === u || x.d.b === u);
+    const latest = mine.reduce((mx, x) => Math.max(mx, x.s.t), 0);
+    if (latest <= seen0) return null;
+    return G.settleDp((seen) => ({ add: mine.filter((x) => x.s.t > seen).reduce((s, x) => s + (per.get(x.d.id) || 0), 0), seen: latest }));
   }
 
   // 한 사람의 이번 시즌 기록 { r, w, l, d, streak, played, rank } — 아직 안 했으면 played 0
@@ -203,7 +241,8 @@
     START, KINDS, OPEN_MS, MAX_OPEN,
     get failed() { return cache.failed; },
     get ready() { return !!cache.res; },
-    stateOf, load, loadPrev, stat, table, mine, openWith, todo, sideOf, leftText, flush,
+    PTS, DAY_CAP, OPP_CAP, awardOf: (id) => cache.awards.get(id) || 0,
+    stateOf, load, loadPrev, settle, stat, table, mine, openWith, todo, sideOf, leftText, flush,
     challenge, accept, decline, cancel, begin, finish
   };
 })();

@@ -1,0 +1,28 @@
+// 카드 테두리 — 프로필 줄 전체를 감싸는 테두리 (듀얼 포인트로 사는 듀얼 상점 전용 꾸미기)
+// - 산 것은 내 문서의 owned 에 'ed:<id>', 지금 쓰는 것은 'eq:<id>' 표시 하나로 남겨요 (보안 규칙을 바꾸지 않아도 돼요)
+// - 모양은 css/app.css 의 .edge-<id> 가 정해요. 새로 추가하려면 여기 목록과 CSS 를 같이 늘리면 돼요
+(() => {
+  'use strict';
+  const LIST = [
+    { id: 'steel', name: '강철 검', price: 150, desc: '은빛 칼날이 스치고 지나가요' },
+    { id: 'thorn', name: '가시덤불', price: 200, desc: '붉고 푸른 가시가 둘러싸요' },
+    { id: 'ice', name: '서리', price: 250, desc: '차갑게 반짝이며 돌아요' },
+    { id: 'flame', name: '불꽃', price: 300, desc: '활활 타올라요' },
+    { id: 'thunder', name: '번개', price: 350, desc: '번쩍번쩍 튀어요' },
+    { id: 'crown', name: '왕관', price: 450, desc: '금빛 테두리에 보석이 박혀요' },
+    { id: 'shadow', name: '그림자', price: 500, desc: '보랏빛 어둠이 휘감아요' },
+    { id: 'rainbow', name: '무지개', price: 600, desc: '일곱 빛깔로 돌아요' },
+    { id: 'champ', name: '챔피언', price: 0, champ: true, desc: '지난 시즌 듀얼 1위만 받을 수 있어요' }
+  ];
+  const byId = (id) => LIST.find((e) => e.id === id);
+  const owns = (owned, id) => (owned || []).includes('ed:' + id);
+  // 지금 쓰고 있는 테두리 id (가지고 있지 않으면 쓰지 않은 것으로 봐요)
+  function of(owned) {
+    for (const x of owned || []) {
+      const m = /^eq:([a-z0-9]{1,12})$/.exec(String(x));
+      if (m && byId(m[1]) && owns(owned, m[1])) return m[1];
+    }
+    return '';
+  }
+  window.AppEdges = { LIST, byId, owns, of, cls: (owned) => (of(owned) ? ' edge-' + of(owned) : '') };
+})();

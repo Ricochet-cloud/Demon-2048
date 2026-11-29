@@ -166,6 +166,15 @@
     return best;
   }
 
+  // 듀얼 포인트: 산 물건 목록에 'dp:<포인트>:<정산한 마지막 대결 시각>' 표시 하나로 남겨요 (바뀔 때마다 이 표시만 새로 써요)
+  const DP_RE = /^dp:(\d{1,7}):(\d{1,14})$/;
+  function dpOf(owned) {
+    let bal = 0, seen = 0;
+    (owned || []).forEach((x) => { const m = DP_RE.exec(String(x)); if (m) { bal = +m[1]; seen = +m[2]; } });
+    return { bal, seen };
+  }
+  const withDp = (owned, bal, seen) => [...owned.filter((x) => !DP_RE.test(String(x))), `dp:${bal}:${seen}`];
+
   window.AppGold = {
     dayKey,
     runOf,
@@ -178,6 +187,45 @@
         return Object.assign(cur, { owned });
       });
       return true;
+    },
+    dp() { return dpOf(S.owned); },
+    // 듀얼 포인트 정산: fn(이미 정산한 시각) → { add: 더할 포인트, seen: 이번에 정산한 마지막 시각 }. 두 기기에서 동시에 해도 한 번만 들어가요 (트랜잭션 안에서 다시 계산해요)
+    async settleDp(fn) {
+      let out = null;
+      await update((cur) => {
+        const { bal, seen } = dpOf(cur.owned);
+        const r = fn(seen) || {};
+        const add = Math.max(0, Math.floor(r.add) || 0), ns = Math.max(seen, Math.floor(r.seen) || 0);
+        if (!add && ns <= seen) return cur;
+        const nb = Math.min(9999999, bal + add);
+        out = { add, bal: nb };
+        return Object.assign(cur, { owned: withDp(cur.owned, nb, ns) });
+      });
+      return out;
+    },
+    // 카드 테두리: 사기(포인트) / 챔피언 전용 받기(무료) / 쓰기·벗기
+    async buyEdge(id) {
+      const e = window.AppEdges && window.AppEdges.byId(id);
+      if (!e || e.champ) throw userError('살 수 없는 테두리예요.');
+      await update((cur) => {
+        if (cur.owned.includes('ed:' + id)) throw userError('이미 가지고 있어요.');
+        const { bal, seen } = dpOf(cur.owned);
+        if (bal < e.price) throw userError('듀얼 포인트가 모자라요.');
+        return Object.assign(cur, { owned: [...withDp(cur.owned, bal - e.price, seen), 'ed:' + id] });
+      });
+    },
+    async claimEdge(id) {
+      const e = window.AppEdges && window.AppEdges.byId(id);
+      if (!e || !e.champ) throw userError('받을 수 없는 테두리예요.');
+      await update((cur) => (cur.owned.includes('ed:' + id) ? cur : Object.assign(cur, { owned: [...cur.owned, 'ed:' + id] })));
+    },
+    async setEdge(id) {
+      await update((cur) => {
+        if (id && !cur.owned.includes('ed:' + id)) throw userError('가지고 있지 않아요.');
+        const owned = cur.owned.filter((x) => !/^eq:/.test(String(x)));
+        if (id) owned.push('eq:' + id);
+        return Object.assign(cur, { owned });
+      });
     },
     get gold() { return S.gold || 0; },
     owns(id) { return S.owned.includes(id); },

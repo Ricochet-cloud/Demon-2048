@@ -326,7 +326,7 @@
         }
       }, 1450);
       setTimeout(() => {   // 레이팅 변화
-        dl.textContent = `레이팅 ${delta > 0 ? '+' : ''}${delta}  →  ${after}`;
+        dl.textContent = `레이팅 ${delta > 0 ? '+' : ''}${delta}  →  ${after}` + (D.awardOf && D.awardOf(x.d.id) ? `  ·  포인트 +${D.awardOf(x.d.id)}` : '');
         dl.classList.add('show'); dl.classList.add(delta > 0 ? 'duelrv__delta--up' : delta < 0 ? 'duelrv__delta--down' : 'x');
       }, 2000);
       setTimeout(() => ok.classList.add('show'), 2400);
@@ -342,7 +342,47 @@
     showReveal(x).then(() => { markDuelSeen(x.d.id); rvBusy = false; drawDuel(); renderHomeDuel(); maybeReveal(); });
   }
 
+  // ---------- 듀얼 상점 (카드 테두리) ----------
+  let prevChamp = '';
+  function drawEdgeShop() {
+    const box = $('edgeGrid'); if (!box || !window.AppEdges) return;
+    const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned);
+    $('duelPts').textContent = nf(pts);
+    $('duelPtsNote').textContent = `이기면 +${D.PTS.win} · 비기면 +${D.PTS.draw} · 지면 +${D.PTS.lose} (기권승 +${D.PTS.win}). 하루 ${D.DAY_CAP}판까지, 같은 친구와는 하루 ${D.OPP_CAP}판까지 쌓여요. 포인트와 테두리는 시즌이 바뀌어도 그대로예요.`;
+    box.textContent = '';
+    const me = duUser(C.uid);
+    E.LIST.forEach((e) => {
+      const has = E.owns(owned, e.id), on = eq === e.id;
+      const it = el('div', 'edgeitem' + (on ? ' edgeitem--on' : ''));
+      const pv = el('div', 'edgeprev edge-' + e.id);
+      pv.appendChild(avatarEl(me.avatar, me.nickname, me.frame, me.photo));
+      const nm = el('div', 'edgeprev__nm'); nm.appendChild(el('b', 'rank__name', me.nickname || '내 프로필')); nm.appendChild(el('small', '', '미리보기'));
+      pv.appendChild(nm); it.appendChild(pv);
+      const row = el('div', 'edgeitem__row');
+      const tx = el('div', ''); tx.appendChild(el('b', '', e.name)); tx.appendChild(el('small', '', e.desc)); row.appendChild(tx);
+      const btn = el('button', 'btn btn--sub edgeitem__btn'); btn.type = 'button';
+      const run = (fn, ask) => async () => {
+        if (ask && !window.confirm(ask)) return;
+        btn.disabled = true;
+        try { await fn(); } catch (err) { showMsg(DUEL_ERR(err)); }
+        drawDuel();
+      };
+      if (on) { btn.textContent = '해제'; btn.addEventListener('click', run(() => G.setEdge(''))); }
+      else if (has) { btn.textContent = '장착'; btn.classList.remove('btn--sub'); btn.addEventListener('click', run(() => G.setEdge(e.id))); }
+      else if (e.champ) {
+        const can = !!prevChamp && prevChamp === C.uid;
+        btn.textContent = can ? '챔피언 받기' : '챔피언 전용'; btn.disabled = !can;
+        if (can) btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('챔피언 테두리를 받았어요!'); }));
+      } else {
+        btn.textContent = `구매 ⚔${nf(e.price)}`; btn.disabled = pts < e.price;
+        btn.addEventListener('click', run(async () => { await G.buyEdge(e.id); showMsg(`${e.name} 테두리를 샀어요!`); }, `${e.name} 테두리를 ⚔${nf(e.price)} 포인트로 살까요?`));
+      }
+      row.appendChild(btn); it.appendChild(row); box.appendChild(it);
+    });
+  }
+
   function drawDuel() {
+    drawEdgeShop();
     const me = C.uid, M = D.mine(), st = D.stat(me);
     const fail = D.failed;
     $('duelMsg').textContent = fail ? '듀얼 데이터를 불러오지 못했어요. 보안 규칙(game2048_duels)이 들어갔는지 확인해 주세요.' : '';
@@ -389,8 +429,8 @@
     const played = D.table().map((p) => p.uid), named = duelUsers.filter((u) => u.nickname);
     const order = played.filter((id) => named.some((u) => u.uid === id)).concat(named.map((u) => u.uid).filter((id) => !played.includes(id)));
     order.forEach((uid, i) => {
-      const p = D.stat(uid), u = duUser(uid);
-      const row = el('div', 'duelrank' + (uid === me ? ' duelrank--me' : ''));
+      const p = D.stat(uid), u = uid === me ? Object.assign({}, duUser(uid), { owned: G.ownedList() }) : duUser(uid);
+      const row = el('div', 'duelrank' + (uid === me ? ' duelrank--me' : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : ''));
       const line = el('div', 'duelrank__line');
       line.appendChild(el('b', 'duelrank__no', p.played ? (i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)) : '-'));
       line.appendChild(duelWho(uid, p.played ? `${p.w}승 ${p.l}패${p.d ? ' ' + p.d + '무' : ''}${p.streak >= 2 ? ' · ' + p.streak + '연승' : ''}` : '아직 대결이 없어요'));
@@ -424,9 +464,11 @@
     await D.load(true);   // 화면을 열 때마다 새로 읽어요
     if (seq !== duelSeq || effective() !== 'duel') return;
     D.flush().catch(() => {});   // 못 올린 점수가 있으면 다시 올려요
+    try { const r = await D.settle(); if (r && r.add > 0) toastMsg(`듀얼 포인트 +${r.add}`); } catch (e) {}
+    if (seq !== duelSeq || effective() !== 'duel') return;
     drawDuel();
     maybeReveal();
-    D.loadPrev().then((p) => { if (seq === duelSeq && p && p.uid) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위: ${duName(p.uid)} (${p.r}점)`; });
+    D.loadPrev().then((p) => { prevChamp = p && p.uid ? p.uid : ''; if (seq === duelSeq && p && p.uid) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위: ${duName(p.uid)} (${p.r}점)`; if (seq === duelSeq) drawEdgeShop(); });
   }
 
   // ---------- 배팅 이벤트 ----------
@@ -1268,7 +1310,7 @@ function drawEvent(ev, list) {
     const av = $('meAvatar'); av.textContent = ''; av.appendChild(avatarEl(C.avatar, C.nickname, C.frame, C.photo));
     $('meName').textContent = C.nickname || '이름 없음';
     $('meName').className = 'me__name' + (fxOf(C.nameFx) ? ' nm-' + C.nameFx : '');
-    $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '');
+    $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
     const t = titleOf(C.title); $('meTitle').textContent = t ? t.name : ''; $('meTitle').hidden = !t;
     $('meBio').textContent = C.bio; $('meBio').hidden = !C.bio;
     renderMeRank(); renderMeEv(); renderMeDuel();
@@ -1341,7 +1383,7 @@ function drawEvent(ev, list) {
     const val = (u) => (week ? W.scoreOf(u, wk) : chal ? window.AppChallenge.scoreOf(u, cd) : SE.bestOf(u));
     list.sort((a, b) => val(b) - val(a)).forEach((u, i) => {
       const item = document.createElement('div');
-      item.className = 'rank__item' + (u.uid === C.uid ? ' rank__item--me' : '') + (bgOf(u.bg) ? ' bg-' + u.bg : '');
+      item.className = 'rank__item' + (u.uid === C.uid ? ' rank__item--me' : '') + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
       const left = document.createElement('div');
       left.className = 'rank__who';
       const king = i === 0 && val(u) > 0;
@@ -1591,7 +1633,7 @@ function drawEvent(ev, list) {
 
   function pvCard(u, votes) {
     const item = document.createElement('div');
-    item.className = 'rank__item' + (bgOf(u.bg) ? ' bg-' + u.bg : '');
+    item.className = 'rank__item' + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
     const left = document.createElement('div'); left.className = 'rank__who';
     left.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
     const txt = document.createElement('div'); txt.className = 'rank__txt';
