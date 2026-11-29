@@ -1759,9 +1759,26 @@ function drawEvent(ev, list) {
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');
     if (g) { go(g.dataset.go); return; }
-    if (e.target.closest('[data-back]')) back();
+    if (e.target.closest('[data-back]')) {
+      const guard = current() === 'game' ? window.Game2048.leaveGuard : '';   // 판 도중이면 한 번 물어봐요
+      if (guard) {
+        if (!window.confirm(guard === 'duel' ? '듀얼 도중이에요. 나가면 지금 점수로 끝나고 다시 할 수 없어요.\n나갈까요?' : '지금 판은 기록으로 남지 않아요.\n나갈까요?')) return;
+        leaveOk = !!(history.state && history.state.app);
+      }
+      back();
+    }
   });
-  window.addEventListener('popstate', render);
+  // 밀어서 뒤로 가기·시스템 뒤로 가기도 판 도중에는 막고 그 자리로 되돌려요 (나가려면 왼쪽 위 뒤로 버튼)
+  let leaveOk = false;
+  window.addEventListener('popstate', () => {
+    if (leaveOk) { leaveOk = false; render(); return; }
+    if (window.Game2048.leaveGuard && current() !== 'game') {
+      history.pushState({ app: 1 }, '', '#game');
+      toastMsg('판 도중에는 밀어서 나갈 수 없어요. 나가려면 왼쪽 위 뒤로 버튼을 눌러 주세요');
+      return;
+    }
+    render();
+  });
   // 오늘의 도전
   // 타임어택·수 제한이 끝나면 이번 주 최고 기록을 올려요 (더 높을 때만 써요)
   window.addEventListener('game2048:run', (e) => {

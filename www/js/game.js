@@ -532,6 +532,8 @@
     // 이번 시즌 최고 점수와 플레이 횟수를 0으로 (최고 타일·지난 시즌 기록·주간 모드 기록은 그대로)
     resetRecord() { saved.best = 0; saved.bestJk = false; saved.plays = 0; save(); updateHud(); },
     get duel() { return duelCtx; },
+    // 판 도중에 실수로 화면을 나가지 않게 막을 때 쓰는 값: 'duel'(듀얼 진행 중) | 'run'(타임어택·수 제한 진행 중) | ''(막을 필요 없음)
+    get leaveGuard() { if (over) return ''; if (duelCtx) return 'duel'; if (isRun() && runMoves > 0) return 'run'; return ''; },
     // 듀얼 화면을 떠나면 그 판은 끝난 걸로 해요 (돌아와서 시간을 다시 쓰지 못하게)
     // 아직 끝나지 않은 판이면 지금까지의 점수를 돌려줘요 (한 번뿐인 도전이라 그 점수로 끝나요)
     leaveDuel() {
