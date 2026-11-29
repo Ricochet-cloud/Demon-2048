@@ -192,7 +192,7 @@
   }
 
   function afterMove() {
-    if (duelCtx && mode === 'normal') { updateHud(); if (!canMove()) endDuelNormal(); return; }
+    if (duelCtx && mode === 'normal') { duelGain(); updateHud(); if (!canMove()) endDuelNormal(); return; }
     if (isRun()) { runAfterMove(); return; }
     emit('game2048:score', { score, gain: undoSnap ? Math.max(0, score - undoSnap.score) : 0 });
     recordBest();
@@ -398,6 +398,7 @@
     updateHud();
   }
   function runAfterMove() {
+    duelGain();
     updateHud();
     if (mode === 'limit' && runMoves >= RUN_MOVES) { endRun(); return; }
     if (mode === 'timeattack' && runStart && Date.now() - runStart >= RUN_SECONDS * 1000) { endRun(); return; }
@@ -430,7 +431,9 @@
     ch.done = true; ch.score = score; ch.tile = maxTile; ch.game = null; save();
     emit('game2048:challenge', { day: ch.day, score, tile: maxTile });
   }
-  function clearBoard() { $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; board().classList.remove('picking'); }
+  let dsc = 0;   // 듀얼 판에서 베팅 이벤트로 이미 보낸 점수
+  function duelGain() { if (!duelCtx) return; const gain = Math.max(0, score - dsc); dsc = score; if (gain) emit('game2048:dscore', { gain }); }
+  function clearBoard() { $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; board().classList.remove('picking'); }
   function applyModeUI() {
     const ch = mode === 'challenge', run = isRun();
     const title = document.querySelector('#screen-game .topbar__title'), hint = document.querySelector('#screen-game .hint');

@@ -176,6 +176,16 @@
     if (S.pid !== ev.id) { S.pid = ev.id; S.pending = 0; }
     S.pending += g; save(); later();
   });
+  // 듀얼(타임어택·수 제한·일반)에서 얻은 점수도 같이 모아요
+  window.addEventListener('game2048:dscore', (e) => {
+    const g = (e.detail && e.detail.gain) || 0;
+    if (!C.enabled || !g) return;
+    const ev = current();
+    if (!ev || phase(ev) !== 'live') return;
+    if (S.pid !== ev.id) { S.pid = ev.id; S.pending = 0; }
+    S.pending += g; save(); later();
+  });
+  window.addEventListener('game2048:duel', () => flush());
   window.addEventListener('game2048:undo', () => {   // 되돌리기로 얻은 점수는 빼요
     if (!C.enabled || !lastGain || !S.pid || !S.pending) return;
     S.pending -= lastGain; lastGain = 0; save(); later();
