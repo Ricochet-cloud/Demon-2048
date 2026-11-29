@@ -453,7 +453,7 @@
   }
   function setMode(m, ctx) {
     const nd = ctx && ctx.duel && ['timeattack', 'limit', 'normal'].includes(m) ? ctx.duel : null;   // 듀얼 판이면 { id, seed, label }
-    if (!['challenge', 'timeattack', 'limit'].includes(m)) m = 'normal';
+    if (m !== 'challenge' && !nd) m = 'normal';   // 타임어택·수 제한은 듀얼에서만 해요
     if (!nd && m === mode && m === 'normal' && !duelCtx) return;
     if (m === 'challenge' && m === mode && saved.challenge && saved.challenge.day === today()) { if (saved.challenge.done) { updateHud(); showModal('오늘의 도전 완료', false); } return; }
     saveGame();   // 지금 하던 일반 판 저장 (듀얼 판이었다면 저장하지 않아요)
