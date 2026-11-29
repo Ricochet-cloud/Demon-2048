@@ -16,13 +16,13 @@
 }
 
 /* ---------- 화면별 배경 ----------
-   내가 만든 이미지를 넣으려면 images/bg/ 에 파일을 두고, 아래 블록 앞뒤의 주석 기호를 지워요.
-   --veil 은 이미지 위에 깔리는 어두운 막(0~1)이라 글자가 잘 보이게 해줘요.
-.screen--home    { --bg-img: url("../images/bg/home.webp");    --veil: .45; }
-.screen--game    { --bg-img: url("../images/bg/game.webp");    --veil: .55; }
-.screen--profile { --bg-img: url("../images/bg/profile.webp"); --veil: .55; }
-.screen--shop    { --bg-img: url("../images/bg/shop.webp");    --veil: .55; }
-*/
+   images/bg/ 의 그림이 화면 뒤에 깔려요. 파일을 바꾸면 그림이 바뀌고, 줄을 지우면 기본 배경으로 돌아가요.
+   --veil 은 이미지 위에 깔리는 어두운 막(0~1)이라 글자가 잘 보이게 해줘요. */
+.screen--home    { --bg-img: url("../images/bg/home.webp");    --veil: .42; }
+.screen--game    { --bg-img: url("../images/bg/game.webp");    --veil: .2; }
+.screen--profile { --bg-img: url("../images/bg/profile.webp"); --veil: .5; }
+.screen--shop    { --bg-img: url("../images/bg/shop.webp");    --veil: .5; }
+.screen::before { image-rendering: pixelated; }
 
 html, body { margin: 0; min-height: 100%; background: var(--bg); overscroll-behavior: none; }
 body {
