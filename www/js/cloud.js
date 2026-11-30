@@ -114,7 +114,8 @@
     },
     // 테마 아이디어(댓글): 하루 3개까지(문서 id 가 내uid_날짜_번호), 내 것만 지울 수 있어요
     async loadIdeas() {
-      const qs = await store().collection('game2048_ideas').get();
+      // 화면에는 최근 100개만 보이니까 최근 것만 읽어요 (전부 읽으면 쌓일수록 읽기가 계속 늘어요)
+      const qs = await store().collection('game2048_ideas').orderBy('at', 'desc').limit(100).get();
       return qs.docs.map((d) => Object.assign({ id: d.id }, d.data()));
     },
     async addIdea(text, day, n) {
