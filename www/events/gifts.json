@@ -1,13 +1,16 @@
 {
   "gifts": [
     {
-      "id": "gmww3depwz",
-      "title": "점검보상",
-      "gold": 100,
+      "id": "gmx2t9jvcz",
+      "title": "생일선물",
+      "gold": 150,
       "on": true,
-      "text": "기다려주셔서 감사합니다.",
-      "start": "2026-11-25",
-      "end": "2026-11-27"
+      "text": "옛다 여깃슴다~!",
+      "to": [
+        "BlWzvAOEokXndFaSwjjXV386ZRD2"
+      ],
+      "start": "2026-11-30",
+      "end": "2026-12-01"
     }
   ]
 }
