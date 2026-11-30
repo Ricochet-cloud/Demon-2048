@@ -1,14 +1,11 @@
 {
   "gifts": [
     {
-      "id": "gmx2t9jvcz",
-      "title": "생일선물",
-      "gold": 150,
+      "id": "gmx381kc90",
+      "title": "오류기념보상",
+      "gold": 100,
       "on": true,
-      "text": "옛다 여깃슴다~!",
-      "to": [
-        "BlWzvAOEokXndFaSwjjXV386ZRD2"
-      ],
+      "text": "죄송합니다...",
       "start": "2026-11-30",
       "end": "2026-12-01"
     }
