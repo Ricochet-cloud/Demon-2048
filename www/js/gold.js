@@ -216,7 +216,7 @@
     },
     async claimEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || !e.champ) throw userError('받을 수 없는 테두리예요.');
+      if (!e || !(e.champ || e.tourney)) throw userError('받을 수 없는 테두리예요.');
       await update((cur) => (cur.owned.includes('ed:' + id) ? cur : Object.assign(cur, { owned: [...cur.owned, 'ed:' + id] })));
     },
     async setEdge(id) {

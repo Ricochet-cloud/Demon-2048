@@ -12,7 +12,8 @@
     { id: 'crown', name: '왕관', price: 450, desc: '금빛 테두리에 보석이 박혀요' },
     { id: 'shadow', name: '그림자', price: 500, desc: '보랏빛 어둠이 휘감아요' },
     { id: 'rainbow', name: '무지개', price: 600, desc: '일곱 빛깔로 돌아요' },
-    { id: 'champ', name: '챔피언', price: 0, champ: true, desc: '지난 시즌 듀얼 1위만 받을 수 있어요' }
+    { id: 'champ', name: '챔피언', price: 0, champ: true, desc: '지난 시즌 듀얼 1위만 받을 수 있어요' },
+    { id: 'trophy', name: '우승 트로피', price: 0, tourney: true, desc: '토너먼트에서 우승한 사람만 받을 수 있어요' }
   ];
   const byId = (id) => LIST.find((e) => e.id === id);
   const owns = (owned, id) => (owned || []).includes('ed:' + id);

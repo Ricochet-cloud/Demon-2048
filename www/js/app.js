@@ -71,6 +71,7 @@
   const W = window.AppWeekly;
   const B = window.AppBetting;   // 배팅 이벤트 (betting.js)
   const D = window.AppDuel;      // 듀얼 — 친구와 1:1 대결 (duel.js)
+  const TN = window.AppTourney;   // 토너먼트 — 6명이 올라가는 단판 승부 (tourney.js)
 
   function readSaved() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -407,6 +408,7 @@
       };
       if (on) { btn.textContent = '해제'; btn.addEventListener('click', run(() => G.setEdge(''))); }
       else if (has) { btn.textContent = '장착'; btn.classList.remove('btn--sub'); btn.addEventListener('click', run(() => G.setEdge(e.id))); }
+      else if (e.tourney) { btn.textContent = '우승 전용'; btn.disabled = true; }
       else if (e.champ) {
         const can = !!prevChamp && prevChamp === C.uid;
         btn.textContent = can ? '챔피언 받기' : '챔피언 전용'; btn.disabled = !can;
@@ -419,8 +421,135 @@
     });
   }
 
+  // ---------- 토너먼트 ----------
+  const isTn = (id) => /^t:/.test(String(id || ''));
+  // 대진표(트리): 결승이 맨 위, 1라운드가 맨 아래예요. 이긴 사람이 위로 올라가요
+  function tnLine(uid, score, mark) {
+    const row = el('div', 'tnt__p' + (mark === 'win' ? ' tnt__p--win' : mark === 'lose' ? ' tnt__p--lose' : ''));
+    if (!uid) { row.appendChild(el('span', 'tnt__empty', '?')); row.appendChild(el('b', 'tnt__name tnt__name--wait', '상대 대기')); return row; }
+    const u = duUser(uid);
+    row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+    row.appendChild(el('b', 'tnt__name' + (uid === C.uid ? ' tnt__me' : ''), u.nickname || '이름 없음'));
+    row.appendChild(el('span', 'tnt__sc', score != null ? nf(score) : ''));
+    return row;
+  }
+  function tnCell(r, cls) {
+    const fin = r.state === 'done' || r.state === 'forfeit', rec = r.rec || {};
+    const mine = r.state === 'active' && (r.pa === C.uid || r.pb === C.uid);
+    const box = el('div', 'tnt__m tnt__m--' + r.state + (mine ? ' tnt__m--mine' : '') + ' ' + cls);
+    const mk = (u) => (!fin ? '' : r.win === u ? 'win' : 'lose');
+    const shown = (side) => (rec['f' + side] || fin ? (rec['s' + side] || 0) : null);
+    box.appendChild(tnLine(r.pa, r.pa ? shown('a') : null, r.pa ? mk(r.pa) : ''));
+    box.appendChild(tnLine(r.pb, r.pb ? shown('b') : null, r.pb ? mk(r.pb) : ''));
+    const note = el('div', 'tnt__note');
+    note.appendChild(el('small', '', TN.LABEL[r.k]));
+    note.appendChild(el('small', '', r.state === 'active' ? TN.leftText(r.dl - Date.now()) : r.state === 'forfeit' ? '마감 결정' : r.state === 'done' ? '끝' : ''));
+    box.appendChild(note);
+    return box;
+  }
+  function tnTree(v) {
+    const wrap = el('div', 'tntree');
+    // 선: 가로 300 x 세로 246 칸에 맞춘 좌표 (칸 모양이 바뀌면 같이 고쳐요)
+    const svg = '<svg class="tntree__lines" viewBox="0 0 300 246" preserveAspectRatio="none" aria-hidden="true"><path d="M75 180V156M225 180V156M75 90V78H150V66M225 90V78H150" fill="none" vector-effect="non-scaling-stroke"/></svg>';
+    wrap.innerHTML = svg;
+    [['f', 'tnt__f'], ['s1', 'tnt__s1'], ['s2', 'tnt__s2'], ['a', 'tnt__a'], ['b', 'tnt__b']].forEach(([k, c]) => wrap.appendChild(tnCell(v.ms[k], c)));
+    return wrap;
+  }
+  // 응원 한마디: 입력 중인 글이 지워지지 않게 대진표와 따로 그려요
+  const cmTime = (at) => { const d = new Date(at), p2 = (n) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  function drawChat() {
+    const box = $('tnChat'); if (!box) return;
+    const v = A.enabled && A.user && C.loaded && !TN.failed && TN.loaded ? TN.view() : null;
+    box.hidden = !v; if (!v) return;
+    const list = $('tnChatList'), cm = TN.comments().slice(-30);
+    list.textContent = '';
+    if (!cm.length) list.appendChild(el('p', 'dex__note', '아직 댓글이 없어요. 첫 응원을 남겨 보세요!'));
+    cm.forEach((c) => {
+      const u = duUser(c.by), row = el('div', 'tnchat__row');
+      row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+      const tx = el('div', 'tnchat__txt'), head = el('div', 'tnchat__head');
+      head.appendChild(el('b', c.by === C.uid ? 'tnm__me' : '', u.nickname || '이름 없음')); head.appendChild(el('small', '', cmTime(c.at)));
+      tx.appendChild(head); tx.appendChild(el('p', '', String(c.msg || ''))); row.appendChild(tx); list.appendChild(row);
+    });
+    list.scrollTop = list.scrollHeight;
+  }
+  document.addEventListener('submit', async (ev) => {
+    if (!ev.target || ev.target.id !== 'tnChatForm') return;
+    ev.preventDefault();
+    const inp = $('tnChatIn'), btn = ev.target.querySelector('button'), text = inp.value;
+    if (!text.trim() || btn.disabled) return;
+    btn.disabled = true;
+    try { await TN.comment(text); inp.value = ''; } catch (e) { showMsg(DUEL_ERR(e)); }
+    setTimeout(() => { btn.disabled = false; }, 1500);   // 연달아 올리는 걸 막아요
+  });
+  function drawTourney() {
+    const body = $('tnBody'); if (!body) return;
+    drawChat();
+    body.textContent = '';
+    if (!(A.enabled && A.user && C.loaded)) { body.appendChild(el('p', 'dex__note', '로그인한 뒤에 쓸 수 있어요.')); return; }
+    if (TN.failed) { body.appendChild(el('p', 'dex__note', '토너먼트를 쓰려면 보안 규칙을 먼저 넣어야 해요.')); return; }
+    if (!TN.loaded) { body.appendChild(el('p', 'dex__note', '불러오는 중이에요...')); return; }
+    const v = TN.view();
+    if (!v) {
+      body.appendChild(el('p', 'dex__note', '6명이 모이면 대진이 랜덤으로 뽑히고, 일반(끝까지) 듀얼을 단판으로 겨뤄 올라가요. 한 경기는 24시간 안에 각자 한 번씩 해요. 우승하면 한정 테두리를 받아요!'));
+      const b = el('button', 'btn btn--wide', '토너먼트 열기'); b.type = 'button';
+      b.addEventListener('click', async () => { b.disabled = true; try { await TN.create(); showMsg('모집을 열었어요! 친구들이 들어오면 시작돼요.'); } catch (e) { b.disabled = false; showMsg(DUEL_ERR(e)); } });
+      body.appendChild(b); return;
+    }
+    const t = v.t, joined = TN.mineIn(t);
+    if (v.phase === 'reg') {
+      body.appendChild(el('p', 'dex__note', `참가자를 모으는 중이에요 (${(t.pl || []).length}/${TN.SIZE}). 6명이 차면 대진이 랜덤으로 뽑히고 바로 시작해요.`));
+      const grid = el('div', 'tnreg');
+      for (let i = 0; i < TN.SIZE; i++) {
+        const uid = (t.pl || [])[i], slot = el('div', 'tnreg__slot');
+        if (uid) { const u = duUser(uid); slot.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); slot.appendChild(el('small', '', u.nickname || '이름 없음')); }
+        else { slot.appendChild(el('span', 'tnm__empty', '?')); slot.appendChild(el('small', '', '빈 자리')); }
+        grid.appendChild(slot);
+      }
+      body.appendChild(grid);
+      if (!joined) {
+        const b = el('button', 'btn btn--wide', '참가하기'); b.type = 'button';
+        b.addEventListener('click', async () => { b.disabled = true; try { await TN.join(); showMsg('참가했어요!'); } catch (e) { b.disabled = false; showMsg(DUEL_ERR(e)); } });
+        body.appendChild(b);
+      } else body.appendChild(el('p', 'dex__note', '참가 중이에요. 친구들을 불러 주세요!'));
+      if (t.by === C.uid) {
+        const c = el('button', 'btn btn--sub btn--wide', '모집 취소'); c.type = 'button';
+        c.addEventListener('click', async () => { if (!window.confirm('모집을 취소할까요?')) return; c.disabled = true; try { await TN.cancel(); } catch (e) { c.disabled = false; showMsg(DUEL_ERR(e)); } });
+        body.appendChild(c);
+      }
+      return;
+    }
+    // 진행 중 · 끝남
+    if (v.phase === 'done') {
+      const cu = duUser(v.champ), ban = el('div', 'tnchamp');
+      ban.appendChild(avatarEl(cu.avatar, cu.nickname, cu.frame, cu.photo));
+      const tx = el('div', ''); tx.appendChild(el('small', '', '🏆 우승')); tx.appendChild(el('b', '', cu.nickname || '이름 없음'));
+      ban.appendChild(tx); body.appendChild(ban);
+    } else {
+      const my = TN.myMatch();
+      if (my) {
+        const other = my.side === 'a' ? my.r.pb : my.r.pa;
+        body.appendChild(el('p', 'dex__note', `내 경기: ${TN.LABEL[my.k]} · vs ${duName(other)} · ${TN.leftText(my.r.dl - Date.now())}`));
+        const b = el('button', 'btn btn--wide', my.started ? '이미 시작했어요 (점수 올리는 중)' : '내 경기 시작'); b.type = 'button'; b.disabled = my.started;
+        b.addEventListener('click', () => startTourney(my.k));
+        body.appendChild(b);
+      } else if (joined) body.appendChild(el('p', 'dex__note', '지금 할 경기가 없어요. 상대가 정해지거나 결과가 나오면 알려 드릴게요.'));
+    }
+    body.appendChild(tnTree(v));
+    body.appendChild(el('p', 'dex__note', '위로 올라가는 대진표예요. 맨 아래가 1라운드이고, 준결승의 윗줄 한 명은 1라운드를 건너뛴 부전승이에요.'));
+  }
+  async function startTourney(k) {
+    const my = TN.myMatch(); if (!my || my.k !== k) { showMsg('지금 할 수 있는 경기가 아니에요.'); return; }
+    try { await TN.begin(k); } catch (e) { showMsg(DUEL_ERR(e)); return; }
+    duelSure = '';
+    const other = my.side === 'a' ? my.r.pb : my.r.pa;
+    await playVs({ m: 'nm' }, other);
+    window.Game2048.setMode('normal', { duel: { id: TN.matchId(k), seed: TN.seedOf(k), label: `토너먼트 · vs ${duName(other)}` } });
+    go('game');
+  }
+
   function drawDuel() {
-    drawEdgeShop();
+    drawEdgeShop(); drawTourney();
     const me = C.uid, M = D.mine(), st = D.stat(me);
     const fail = D.failed;
     $('duelMsg').textContent = fail ? '듀얼 데이터를 불러오지 못했어요. 보안 규칙(game2048_duels)이 들어갔는지 확인해 주세요.' : '';
@@ -502,6 +631,7 @@
     await D.load(true);   // 화면을 열 때마다 새로 읽어요
     if (seq !== duelSeq || effective() !== 'duel') return;
     D.flush().catch(() => {});   // 못 올린 점수가 있으면 다시 올려요
+    TN.listen(); TN.flush().catch(() => {}); TN.maybeClaim();
     try { const r = await D.settle(); if (r && r.add > 0) toastMsg(`듀얼 포인트 +${r.add}`); } catch (e) {}
     if (seq !== duelSeq || effective() !== 'duel') return;
     drawDuel();
@@ -1805,7 +1935,7 @@ function drawEvent(ev, list) {
     window.scrollTo(0, 0);
     if (name === 'home') refreshHome();
     if (name === 'modes') { refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
-    if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) D.finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 듀얼을 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
+    if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) (isTn(lv.id) ? TN : D).finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
     if (name === 'duel') refreshDuel();
     if (name === 'tips') showTip(0); else if (tipStop) { tipStop(); tipStop = null; }
     if (name === 'profile' || name === 'board') refreshProfile();
@@ -1857,9 +1987,11 @@ function drawEvent(ev, list) {
   // 듀얼 판이 끝나면 점수를 듀얼 문서에 올려요 (못 올리면 기기에 적어 두고 듀얼 화면을 열 때 다시 올려요)
   window.addEventListener('game2048:duel', (e) => {
     const d = e.detail || {};
-    D.finish(d.id, d.score).then((ok) => showMsg(ok ? '듀얼 점수를 올렸어요!' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.'));
+    (isTn(d.id) ? TN : D).finish(d.id, d.score).then((ok) => showMsg(ok ? (isTn(d.id) ? '토너먼트 점수를 올렸어요!' : '듀얼 점수를 올렸어요!') : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.'));
   });
   window.addEventListener('cloud:ready', () => { if (effective() === 'duel') refreshDuel(); });
+  window.addEventListener('tourney:change', () => { if (effective() === 'duel') drawTourney(); });
+  window.addEventListener('tourney:champ', () => { toastMsg('🏆 토너먼트 우승! 우승 트로피 테두리를 받았어요'); if (effective() === 'duel') drawEdgeShop(); });
   window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') renderHomeDuel(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });
   // 골드·미션이 바뀌면 지금 보는 화면을 새로 그려요
