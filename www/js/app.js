@@ -422,6 +422,8 @@
   }
 
   // ---------- 토너먼트 ----------
+  // 쓰기가 거부되면 보안 규칙이 최신이 아니라는 뜻이에요 (듀얼 문구와 헷갈리지 않게 따로 안내해요)
+  const TN_ERR = (e) => (/permission|insufficient/i.test(String(e && (e.code || e.message))) ? '저장이 거부됐어요. Firestore 규칙에 토너먼트(응원 한마디 포함) 부분이 최신인지 확인해 주세요.' : (e && e.message) || '잠시 뒤에 다시 해 주세요.');
   const isTn = (id) => /^t:/.test(String(id || ''));
   // 대진표(트리): 결승이 맨 위, 1라운드가 맨 아래예요. 이긴 사람이 위로 올라가요
   function tnLine(uid, score, mark) {
@@ -479,7 +481,7 @@
     const inp = $('tnChatIn'), btn = ev.target.querySelector('button'), text = inp.value;
     if (!text.trim() || btn.disabled) return;
     btn.disabled = true;
-    try { await TN.comment(text); inp.value = ''; } catch (e) { showMsg(DUEL_ERR(e)); }
+    try { await TN.comment(text); inp.value = ''; } catch (e) { showMsg(TN_ERR(e)); }
     setTimeout(() => { btn.disabled = false; }, 1500);   // 연달아 올리는 걸 막아요
   });
   function drawTourney() {
@@ -493,7 +495,7 @@
     if (!v) {
       body.appendChild(el('p', 'dex__note', '6명이 모이면 대진이 랜덤으로 뽑히고, 일반(끝까지) 듀얼을 단판으로 겨뤄 올라가요. 한 경기는 24시간 안에 각자 한 번씩 해요. 우승하면 한정 테두리를 받아요!'));
       const b = el('button', 'btn btn--wide', '토너먼트 열기'); b.type = 'button';
-      b.addEventListener('click', async () => { b.disabled = true; try { await TN.create(); showMsg('모집을 열었어요! 친구들이 들어오면 시작돼요.'); } catch (e) { b.disabled = false; showMsg(DUEL_ERR(e)); } });
+      b.addEventListener('click', async () => { b.disabled = true; try { await TN.create(); showMsg('모집을 열었어요! 친구들이 들어오면 시작돼요.'); } catch (e) { b.disabled = false; showMsg(TN_ERR(e)); } });
       body.appendChild(b); return;
     }
     const t = v.t, joined = TN.mineIn(t);
@@ -509,12 +511,12 @@
       body.appendChild(grid);
       if (!joined) {
         const b = el('button', 'btn btn--wide', '참가하기'); b.type = 'button';
-        b.addEventListener('click', async () => { b.disabled = true; try { await TN.join(); showMsg('참가했어요!'); } catch (e) { b.disabled = false; showMsg(DUEL_ERR(e)); } });
+        b.addEventListener('click', async () => { b.disabled = true; try { await TN.join(); showMsg('참가했어요!'); } catch (e) { b.disabled = false; showMsg(TN_ERR(e)); } });
         body.appendChild(b);
       } else body.appendChild(el('p', 'dex__note', '참가 중이에요. 친구들을 불러 주세요!'));
       if (t.by === C.uid) {
         const c = el('button', 'btn btn--sub btn--wide', '모집 취소'); c.type = 'button';
-        c.addEventListener('click', async () => { if (!window.confirm('모집을 취소할까요?')) return; c.disabled = true; try { await TN.cancel(); } catch (e) { c.disabled = false; showMsg(DUEL_ERR(e)); } });
+        c.addEventListener('click', async () => { if (!window.confirm('모집을 취소할까요?')) return; c.disabled = true; try { await TN.cancel(); } catch (e) { c.disabled = false; showMsg(TN_ERR(e)); } });
         body.appendChild(c);
       }
       return;
@@ -552,7 +554,7 @@
   }
   async function startTourney(k) {
     const my = TN.myMatch(); if (!my || my.k !== k) { showMsg('지금 할 수 있는 경기가 아니에요.'); return; }
-    try { await TN.begin(k); } catch (e) { showMsg(DUEL_ERR(e)); return; }
+    try { await TN.begin(k); } catch (e) { showMsg(TN_ERR(e)); return; }
     duelSure = '';
     const other = my.side === 'a' ? my.r.pb : my.r.pa;
     await playVs({ m: 'nm' }, other);
