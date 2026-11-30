@@ -119,12 +119,13 @@
     const e = u.ev && u.ev.id === ev.id ? u.ev : null, t = tally(ev, list);
     const side = e && t.a.side.id === e.side ? t.a.side.id : e && t.b.side.id === e.side ? t.b.side.id : '';
     const win = !!side && phase(ev) === 'ended' && t.winners.includes(side);
+    const final = phase(ev) === 'ended' && Date.now() > endsAt(ev).getTime() + GRACE_MS;   // 늦게 올라가는 점수까지 끝난 뒤에야 결과가 확정돼요
     const claimed = u.evClaim === ev.id;
-    if (!ev.stake) return { side, score: side ? (e.s || 0) : 0, win, claimed, claimable: win && ev.reward > 0 && !claimed, stake: 0, payout: 0, refunded: false };
+    if (!ev.stake) return { side, score: side ? (e.s || 0) : 0, win, final, claimed, claimable: final && win && ev.reward > 0 && !claimed, stake: 0, payout: 0, refunded: false };
     // 골드 걸기: 정산 결과 (끝난 뒤에만 의미가 있어요)
     const g = side ? Math.max(0, Math.min(ev.stake.max, Number.isInteger(e.g) ? e.g : 0)) : 0, ended = phase(ev) === 'ended';
     const sc = settle(ev, t), payout = side && ended ? payoutOf(sc, side, g) : 0;
-    return { side, score: side ? (e.s || 0) : 0, win: win && !sc.refund, claimed, claimable: ended && !!side && g > 0 && payout > 0 && !claimed, stake: g, payout, refunded: !!side && ended && sc.refund };
+    return { side, score: side ? (e.s || 0) : 0, win: win && !sc.refund, final, claimed, claimable: final && ended && !!side && g > 0 && payout > 0 && !claimed, stake: g, payout, refunded: !!side && ended && sc.refund };
   }
   // 골드 걸기 정산 방법: 이긴 편이 한 편으로 가려지고 양쪽에 건 골드가 있어야 나눠요. 아니면 모두 돌려받아요
   function settle(ev, t) {
@@ -210,6 +211,7 @@
         if (e.id === skipId || phase(e) !== 'ended') continue;
         const m = mine(e, list, C.uid);
         if (!m.side) continue;   // 참가하지 않은 이벤트
+        if (!m.final) continue;   // 아직 점수가 더 올라올 수 있어서 확정 뒤에 받고 기록해요 (사람마다 승패가 달라지지 않게)
         if (m.claimable) {
           const amount = e.stake ? m.payout : e.reward;
           try { await window.AppGold.claimEvent(e.id, amount); got.push(Object.assign({}, e, { reward: amount })); } catch (err) { if (!err.user) { console.warn('이벤트 보상 받기 실패', err); continue; } }
@@ -235,6 +237,10 @@
     const me = list.find((u) => u.uid === C.uid);
     const prev = me && me.ev && me.ev.id !== ev.id ? events.find((e) => e.id === me.ev.id) : null;
     if (prev && phase(prev) === 'ended' && !got.some((e) => e.id === prev.id) && mine(prev, list, C.uid).claimable) throw userError('앞 이벤트 보상을 먼저 받아야 해요. 잠시 뒤에 다시 해 주세요.');
+    if (prev && phase(prev) === 'ended') {   // 앞 이벤트 결과가 확정되기 전에 새로 참가하면 앞 기록이 사라져서, 확정될 때까지 기다려요
+      const pm = mine(prev, list, C.uid);
+      if (pm.side && !pm.final && !window.AppGold.owns('ew:' + prev.id) && !window.AppGold.owns('el:' + prev.id)) throw userError('앞 이벤트 결과를 정리하는 중이에요. 끝난 뒤 1시간쯤 지나면 참가할 수 있어요.');
+    }
     S.pending = 0; S.pid = ev.id; save();   // 참가하기 전에 얻은 점수는 세지 않아요
     try {
       if (ev.stake) await window.AppGold.joinStake(ev.id, sideId, stake, ev.stake.min, ev.stake.max);   // 골드 빼기 + 참가 기록을 한 번에
