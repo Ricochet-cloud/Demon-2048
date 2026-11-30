@@ -211,6 +211,7 @@
     Object.keys(D.KINDS).forEach((k) => {
       const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = `${D.KINDS[k].name} ${D.KINDS[k].rule}`;
       c.addEventListener('click', async () => {
+        if (btn.disabled) return;   // 연타 막기
         opts.hidden = true; btn.disabled = true;
         try { await D.challenge(u.uid, k); btn.textContent = '듀얼 신청했어요'; showMsg(`${u.nickname || '친구'}님에게 듀얼을 신청했어요!`); }
         catch (err) { btn.disabled = false; showMsg(DUEL_ERR(err)); }

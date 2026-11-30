@@ -256,17 +256,22 @@
   }
 
   // ---------- 하는 일 ----------
+  const asking = new Set();   // 지금 신청을 올리는 중인 상대 (연타나 두 화면에서 동시에 눌러도 한 번만 올라가요)
   async function challenge(toUid, kind) {
     if (!on()) throw new Error('로그인 후에 쓸 수 있어요.');
     if (!KINDS[kind] || !toUid || toUid === me()) throw new Error('신청할 수 없어요.');
-    await load();
-    if (cache.failed) throw new Error('듀얼을 쓰려면 보안 규칙을 먼저 넣어야 해요.');
-    if (openWith(toUid)) throw new Error('이 친구와는 이미 진행 중인 대결이 있어요.');
-    const out = mine();
-    if (out.outgoing.length >= MAX_OPEN) throw new Error(`동시에 ${MAX_OPEN}명까지만 신청할 수 있어요.`);
-    const d = { a: me(), b: toUid, m: kind, season: SE.key(), seed: Math.floor(Math.random() * 2147483647), st: 'p', at: Date.now(), dl: 0, sa: null, sb: null, fa: false, fb: false, ea: 0, eb: 0 };
-    const ref = await col().add(d);
-    cache.list.push(Object.assign({ id: ref.id }, d)); rebuild(); fire();
+    if (asking.has(toUid)) throw new Error('신청을 올리는 중이에요.');
+    asking.add(toUid);
+    try {
+      await load();
+      if (cache.failed) throw new Error('듀얼을 쓰려면 보안 규칙을 먼저 넣어야 해요.');
+      if (openWith(toUid)) throw new Error('이 친구와는 이미 진행 중인 대결이 있어요.');
+      const out = mine();
+      if (out.outgoing.length >= MAX_OPEN) throw new Error(`동시에 ${MAX_OPEN}명까지만 신청할 수 있어요.`);
+      const d = { a: me(), b: toUid, m: kind, season: SE.key(), seed: Math.floor(Math.random() * 2147483647), st: 'p', at: Date.now(), dl: 0, sa: null, sb: null, fa: false, fb: false, ea: 0, eb: 0 };
+      const ref = await col().add(d);
+      cache.list.push(Object.assign({ id: ref.id }, d)); rebuild(); fire();
+    } finally { asking.delete(toUid); }
   }
   async function accept(id) {
     const dl = Date.now() + OPEN_MS;
