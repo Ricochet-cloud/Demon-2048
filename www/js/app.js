@@ -474,6 +474,33 @@
       tx.appendChild(head); tx.appendChild(el('p', '', String(c.msg || ''))); row.appendChild(tx); list.appendChild(row);
     });
     list.scrollTop = list.scrollHeight;
+    flyFeed(cm);
+  }
+  // 흘러가는 응원: 댓글이 카드 위를 오른쪽에서 왼쪽으로 지나가요 (새 댓글은 바로, 옛 댓글은 돌아가며)
+  const fly = { q: [], seen: null, timer: 0, lane: 0 };
+  const flyKey = (c) => `${c.by}:${c.at}`;
+  function flyOne(c) {
+    const layer = $('tnFly'); if (!layer || !layer.offsetWidth || !layer.animate) return;
+    const u = duUser(c.by), sp = el('span', 'tnfly__c' + (c.by === C.uid ? ' tnfly__me' : ''));
+    sp.appendChild(el('b', '', u.nickname || '이름 없음')); sp.appendChild(document.createTextNode(String(c.msg || '')));
+    fly.lane = (fly.lane + 1 + Math.floor(Math.random() * 3)) % 7;
+    sp.style.top = `${fly.lane * 13 + 1}%`;
+    layer.appendChild(sp);
+    const w = layer.offsetWidth, sw = sp.offsetWidth;
+    const a = sp.animate([{ transform: `translateX(${w}px)` }, { transform: `translateX(${-sw - 8}px)` }], { duration: 8000 + Math.random() * 3000 + sw * 6, easing: 'linear' });
+    a.onfinish = () => sp.remove();
+  }
+  function flyFeed(cm) {
+    const first = !fly.seen; if (first) fly.seen = new Set();
+    cm.forEach((c) => { const k = flyKey(c); if (!fly.seen.has(k)) { fly.seen.add(k); if (!first) fly.q.unshift(c); } });
+    fly.all = cm;
+    if (fly.timer || !cm.length || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    fly.timer = setInterval(() => {
+      const card = $('tnCard'), scr = card && card.closest('.screen');
+      if (!scr || !scr.classList.contains('active') || document.hidden) return;
+      if (!fly.q.length) fly.q = (fly.all || []).slice(-15).sort(() => Math.random() - 0.5);
+      const c = fly.q.shift(); if (c) flyOne(c);
+    }, 1600);
   }
   document.addEventListener('submit', async (ev) => {
     if (!ev.target || ev.target.id !== 'tnChatForm') return;
