@@ -501,9 +501,31 @@
     try { await TN.comment(text); inp.value = ''; } catch (e) { showMsg(TN_ERR(e)); }
     setTimeout(() => { btn.disabled = false; }, 1500);   // 연달아 올리는 걸 막아요
   });
+  // 사회자: 지금 상황을 한 줄로 중계해요. 새 상황이 되면 글자가 한 자씩 나오고 효과음이 한 번 나요
+  const TH = window.AppTnHost, host = { key: '', timer: 0 };
+  function drawHost() {
+    const box = $('tnHost'); if (!box || !TH) return;
+    const v = A.enabled && A.user && C.loaded && !TN.failed && TN.loaded ? TN.view() : null;
+    const ln = v ? TH.line(v, duName, Date.now()) : null;
+    box.hidden = !ln; if (!ln) { host.key = ''; return; }
+    if (ln.key === host.key) return;
+    host.key = ln.key;
+    $('tnHostImg').src = TH.HOST.img; $('tnHostName').textContent = TH.HOST.name;
+    const tx = $('tnHostTx'); clearInterval(host.timer); tx.textContent = '';
+    const a = el('span', ''), b = el('span', 'tnhost__rest', ln.text); tx.appendChild(a); tx.appendChild(b);
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const active = document.querySelector('.screen--tourney.active');
+    let fresh = false; try { fresh = localStorage.getItem('game2048.tnHostSeen') !== ln.key; if (fresh) localStorage.setItem('game2048.tnHostSeen', ln.key); } catch (e) { fresh = true; }
+    if (fresh && active && window.AppSound) window.AppSound.play(ln.snd);
+    box.classList.toggle('tnhost--hype', fresh && ln.snd === 'hype' && !calm);
+    if (calm) { a.textContent = ln.text; b.textContent = ''; return; }
+    let i = 0;
+    host.timer = setInterval(() => { i += 1; a.textContent = ln.text.slice(0, i); b.textContent = ln.text.slice(i); if (i >= ln.text.length) clearInterval(host.timer); }, 28);
+  }
+  setInterval(() => { if (document.querySelector('.screen--tourney.active') && !document.hidden) drawHost(); }, 60000);   // 마감이 가까워지면 멘트가 바뀌어요
   function drawTourney() {
     const body = $('tnBody'); if (!body) return;
-    drawChat();
+    drawChat(); drawHost();
     body.textContent = '';
     if (!(A.enabled && A.user && C.loaded)) { body.appendChild(el('p', 'dex__note', '로그인한 뒤에 쓸 수 있어요.')); return; }
     if (TN.failed) { body.appendChild(el('p', 'dex__note', '토너먼트를 쓰려면 보안 규칙을 먼저 넣어야 해요.')); return; }

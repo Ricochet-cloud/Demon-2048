@@ -932,10 +932,22 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 
 .tnround { margin: 16px 0 8px; font-size: 12px; letter-spacing: 2px; color: var(--gold); }
 #tnCard { position: relative; overflow: hidden; }
-.tnfly { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.tnfly { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .tnfly__c { position: absolute; left: 0; white-space: nowrap; font-size: 13px; font-weight: 700; color: #fff; padding: 2px 8px; background: rgba(20, 12, 56, .55); border-radius: 10px; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); opacity: .92; will-change: transform; }
 .tnfly__c b { margin-right: 6px; font-size: 11px; color: var(--lantern); }
 .tnfly__me { box-shadow: 0 0 0 1px var(--lantern); }
+/* 사회자 */
+.tnhost { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 12px; margin: 2px 0 14px; }
+.tnhost[hidden] { display: none; }
+.tnhost__img { flex: none; width: 64px; height: 64px; object-fit: cover; image-rendering: pixelated; background: rgb(24, 16, 62); border: 2px solid var(--gold); }
+.tnhost__bub { position: relative; flex: 1; min-width: 0; padding: 8px 10px; background: rgb(24, 16, 62); border: 2px solid var(--gold); }
+.tnhost__bub::before { content: ''; position: absolute; left: -9px; bottom: 14px; width: 0; height: 0; border: 8px solid transparent; border-left: 0; border-right-color: var(--gold); }
+.tnhost__bub small { display: block; margin-bottom: 2px; font-size: 10px; letter-spacing: 1px; color: var(--lantern); }
+.tnhost__bub p { margin: 0; font-size: 13px; line-height: 1.55; color: #fff; word-break: keep-all; }
+.tnhost__rest { visibility: hidden; }
+.tnhost--hype .tnhost__img { animation: tnhostHop .5s ease-in-out 3; }
+@keyframes tnhostHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .tnhost--hype .tnhost__img { animation: none; } }
 #tnChatList { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
 .tnchat__row { display: flex; gap: 8px; align-items: flex-start; }
 .tnchat__row .avatar { width: 30px; height: 30px; flex: none; font-size: 13px; }

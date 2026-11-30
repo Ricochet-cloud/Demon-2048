@@ -151,6 +151,15 @@
       osc('sine', 170, 55, t, 0.28, 0.6); noise(t, 0.05, 0.55, 3500, 0.7, 'highpass');
       for (let i = 0; i < 5; i++) noise(t + 0.12 + i * 0.05, 0.05, 0.22 - i * 0.03, 2400 + i * 500, 1.2);   // 파편이 흩어지는 소리
     },
+    host() {                                           // 사회자 멘트: 띠링 두 번
+      const t = ctx.currentTime;
+      osc('triangle', 660, 660, t, 0.14, 0.4); osc('triangle', 990, 990, t + 0.12, 0.22, 0.4); osc('sine', 1980, 1980, t + 0.12, 0.16, 0.12);
+    },
+    hype() {                                           // 흥분 멘트: 북소리 + 팡파르 + 환호
+      const t = ctx.currentTime; taiko(t, 0.4);
+      [4, 6, 7, 9].forEach((n, i) => pluck(noteFreq(n), t + 0.08 + i * 0.08, 0.28));
+      noise(t + 0.1, 0.5, 0.22, 2200, 0.8, 'bandpass');
+    },
     win() {
       const t = ctx.currentTime; taiko(t, 0.5);
       [2, 3, 4, 5, 6, 7, 9].forEach((n, i) => pluck(noteFreq(n), t + i * 0.09, 0.25));

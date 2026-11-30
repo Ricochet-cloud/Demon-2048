@@ -294,7 +294,9 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <div class="wrap">
-      <div class="card" id="tnCard"><div id="tnFly" class="tnfly" aria-hidden="true"></div><h2>토너먼트 <small class="seasontag">6명 · 단판 · 라운드당 24시간</small></h2><div id="tnBody"></div>
+      <div class="card" id="tnCard"><div id="tnFly" class="tnfly" aria-hidden="true"></div><h2>토너먼트 <small class="seasontag">6명 · 단판 · 라운드당 24시간</small></h2>
+        <div id="tnHost" class="tnhost" hidden><img id="tnHostImg" class="tnhost__img" alt="" draggable="false"><div class="tnhost__bub"><small id="tnHostName"></small><p id="tnHostTx"></p></div></div>
+        <div id="tnBody"></div>
         <div id="tnChat" hidden>
           <h3 class="tnround">응원 한마디 <small class="seasontag">남기면 위로 흘러가요</small></h3>
           <form id="tnChatForm" class="tnchat__form" autocomplete="off">
@@ -545,6 +547,7 @@
   <script src="./js/push.js"></script>
   <script src="./js/duel.js"></script>
   <script src="./js/tourney.js"></script>
+  <script src="./js/tnhost.js"></script>
   <script src="./js/tips.js"></script>
   <script src="./js/challenge.js"></script>
   <script src="./js/sound.js"></script>
