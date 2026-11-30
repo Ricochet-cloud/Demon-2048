@@ -83,10 +83,33 @@
     cache.awards = me() ? awardsFor(me(), cache.res.res) : new Map();
   }
 
-  // 이번 시즌 대결을 읽어요 (45초 안에는 다시 읽지 않아요). 규칙을 아직 안 넣었으면 failed 로 남고 아무 일도 없어요
+  // 이번 시즌 대결을 실시간으로 받아요: 처음 한 번 읽고, 그 뒤에는 바뀐 문서만 받아서 신청·점수가 바로 보여요.
+  // 구독이 안 되면(규칙을 아직 안 넣었거나 끊겼을 때) 예전처럼 45초 캐시로 직접 읽어요. 규칙을 아직 안 넣었으면 failed 로 남고 아무 일도 없어요
+  let unsub = null, subKey = '', live = false, firstSnap = null, polling = false;
+  function stopListen() { if (unsub) { try { unsub(); } catch (e) { /* 무시 */ } } unsub = null; subKey = ''; live = false; firstSnap = null; }
+  function listen(key) {
+    if (unsub && subKey === key) return firstSnap;
+    stopListen(); subKey = key;
+    let done; firstSnap = new Promise((r) => { done = r; });
+    try {
+      unsub = col().where('season', '==', key).onSnapshot((qs) => {
+        const keep = cache.key === key;
+        cache = { t: Date.now(), key, list: qs.docs.map((x) => Object.assign({ id: x.id }, x.data())), res: null, failed: false, prev: keep ? cache.prev : null, prevRes: keep ? cache.prevRes : null, awards: new Map() };
+        rebuild(); live = true; polling = false; fire(); done();
+      }, (e) => {
+        console.warn('듀얼 실시간 구독 실패, 직접 읽기로 바꿔요', e);
+        stopListen(); polling = true; done();
+      });
+    } catch (e) { stopListen(); polling = true; done(); }
+    return firstSnap;
+  }
   async function load(force) {
-    if (!on()) return cache;
+    if (!on()) { if (unsub) stopListen(); return cache; }
     const key = SE.key();
+    if (!polling) {
+      await listen(key);
+      if (live && subKey === key) return cache;   // 구독 중이면 이미 최신이에요 (읽기도 늘지 않아요)
+    }
     if (!force && cache.key === key && Date.now() - cache.t < CACHE_MS && cache.res) return cache;
     if (inflight) return inflight;
     inflight = (async () => {
@@ -104,6 +127,8 @@
     })();
     return inflight;
   }
+  // 앱이 켜지면 바로 구독을 시작해서 홈 알림도 실시간으로 떠요. 로그아웃하면 끊어요
+  window.addEventListener('cloud:ready', () => { if (on()) load().catch(() => {}); else stopListen(); });
 
   // 지난 시즌 대결을 한 번만 읽어서 계산해 둬요 (1위 표시·챔피언 테두리·못 받은 포인트 정산에 같이 써요)
   async function prevData() {
