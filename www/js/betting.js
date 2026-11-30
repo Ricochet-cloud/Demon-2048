@@ -232,7 +232,7 @@
     if (phase(ev) === 'ended') throw userError('이미 끝난 이벤트예요.');
     if (!ev.sides.some((s) => s.id === sideId)) throw userError('없는 편이에요.');
     let list;
-    try { list = await C.loadAll(); } catch (e) { throw needNet(); }   // 앞 이벤트 결과를 확인하지 못하면 참가하지 않아요
+    try { list = await C.loadAll(true); } catch (e) { throw needNet(); }   // 앞 이벤트 결과를 확인하지 못하면 참가하지 않아요
     const got = await claimOld(list, ev.id);
     const me = list.find((u) => u.uid === C.uid);
     const prev = me && me.ev && me.ev.id !== ev.id ? events.find((e) => e.id === me.ev.id) : null;

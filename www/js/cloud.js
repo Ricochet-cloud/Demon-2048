@@ -7,6 +7,7 @@
 
   const A = window.AppAuth, G = window.Game2048;
   const COL = 'game2048_users';
+  const ALL_MS = 60e3, allCache = { t: 0, list: null, inflight: null };
   const NICK_MAX = 5;
   const BIO_MAX = 20;
   const PHOTO_MAX = 60000;   // 직접 올린 사진(작게 줄인 data URL) 글자 수 상한 — 규칙과 같아야 해요
@@ -32,6 +33,7 @@
       extra || {}
     ), { merge: true });
     if (extra) Object.assign(me, extra);
+    allCache.t = 0;   // 내 기록이 바뀌었으니 다음에 모두를 읽을 때 새로 읽어요
   }
 
   // 로그인 직후: 클라우드 기록을 받아서 이 기기 기록과 합치고, 높은 쪽을 다시 올려요
@@ -120,10 +122,22 @@
     },
     async removeIdea(id) { await store().collection('game2048_ideas').doc(id).delete(); },
     // 내 문서를 읽고 고치는 트랜잭션 (골드 받기·구매처럼 한 번만 반영돼야 할 때 써요)
-    async tx(fn) { return store().runTransaction((t) => fn(t, mine())); },
-    async loadAll() {
-      const qs = await store().collection(COL).get();
-      return qs.docs.map((d) => Object.assign({ uid: d.id }, d.data()));
+    async tx(fn) { const r = await store().runTransaction((t) => fn(t, mine())); allCache.t = 0; return r; },
+    // 모두의 문서를 읽어요. 읽기 횟수를 아끼려고 60초 안에는 같은 결과를 같이 써요 (동시에 여러 곳에서 불러도 한 번만 읽어요).
+    // 내 문서를 고치면 캐시를 버리고, 꼭 최신이 필요하면 loadAll(true) 로 불러요
+    async loadAll(force) {
+      if (!force && allCache.list && Date.now() - allCache.t < ALL_MS) return allCache.list.map((u) => Object.assign({}, u));
+      if (!allCache.inflight || force) {
+        const p = (async () => {
+          const qs = await store().collection(COL).get();
+          allCache.list = qs.docs.map((d) => Object.assign({ uid: d.id }, d.data())); allCache.t = Date.now();
+          return allCache.list;
+        })();
+        allCache.inflight = p;
+        p.then(() => { if (allCache.inflight === p) allCache.inflight = null; }, () => { if (allCache.inflight === p) allCache.inflight = null; });
+      }
+      const list = await allCache.inflight;
+      return list.map((u) => Object.assign({}, u));   // 받은 쪽이 정렬하거나 고쳐도 캐시는 그대로 두려고 복사해요
     },
     async saveNickname(name) {
       const n = String(name || '').trim();
