@@ -463,17 +463,7 @@
     const box = $('tnChat'); if (!box) return;
     const v = A.enabled && A.user && C.loaded && !TN.failed && TN.loaded ? TN.view() : null;
     box.hidden = !v; if (!v) return;
-    const list = $('tnChatList'), cm = TN.comments().slice(-30);
-    list.textContent = '';
-    if (!cm.length) list.appendChild(el('p', 'dex__note', '아직 댓글이 없어요. 첫 응원을 남겨 보세요!'));
-    cm.forEach((c) => {
-      const u = duUser(c.by), row = el('div', 'tnchat__row');
-      row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-      const tx = el('div', 'tnchat__txt'), head = el('div', 'tnchat__head');
-      head.appendChild(el('b', c.by === C.uid ? 'tnm__me' : '', u.nickname || '이름 없음')); head.appendChild(el('small', '', cmTime(c.at)));
-      tx.appendChild(head); tx.appendChild(el('p', '', String(c.msg || ''))); row.appendChild(tx); list.appendChild(row);
-    });
-    list.scrollTop = list.scrollHeight;
+    const cm = TN.comments().slice(-30);
     flyFeed(cm);
   }
   // 흘러가는 응원: 댓글이 카드 위를 오른쪽에서 왼쪽으로 지나가요 (새 댓글은 바로, 옛 댓글은 돌아가며)
