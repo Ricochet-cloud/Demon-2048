@@ -270,7 +270,8 @@
       if (out.outgoing.length >= MAX_OPEN) throw new Error(`동시에 ${MAX_OPEN}명까지만 신청할 수 있어요.`);
       const d = { a: me(), b: toUid, m: kind, season: SE.key(), seed: Math.floor(Math.random() * 2147483647), st: 'p', at: Date.now(), dl: 0, sa: null, sb: null, fa: false, fb: false, ea: 0, eb: 0 };
       const ref = await col().add(d);
-      cache.list.push(Object.assign({ id: ref.id }, d)); rebuild(); fire();
+      if (!cache.list.some((x) => x.id === ref.id)) cache.list.push(Object.assign({ id: ref.id }, d));   // 실시간 구독이 먼저 이 문서를 보내왔으면 또 넣지 않아요 (같은 신청이 두 줄로 보이던 문제)
+      rebuild(); fire();
     } finally { asking.delete(toUid); }
   }
   async function accept(id) {
