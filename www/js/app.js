@@ -1723,7 +1723,43 @@ function drawEvent(ev, list) {
     card.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) showTip(tipIdx + (dx < 0 ? 1 : -1)); }, { passive: true });
   })();
 
+  // 알림 카드 (설정): 켜기/끄기와 종류별 스위치
+  const PUSH_NOTE = {
+    'ios-install': '아이폰은 사파리 아래 공유 버튼에서 "홈 화면에 추가"를 한 뒤, 홈 화면에 생긴 앱에서 열어야 알림을 켤 수 있어요.',
+    unsupported: '이 브라우저는 알림을 지원하지 않아요. 크롬이나 삼성 인터넷, 사파리(홈 화면 앱)에서 열어 주세요.',
+    denied: '알림이 막혀 있어요. 기기 설정에서 이 앱의 알림을 허용한 뒤 다시 열어 주세요.',
+    off: '듀얼 신청이 오거나 결과가 났을 때, 그리고 저녁에 한 판 하라고 알려 줘요.',
+    on: '알림이 켜져 있어요. 이 기기에서만 적용돼요.'
+  };
+  function drawPush() {
+    const P = window.AppPush, card = $('pushCard'); if (!P || !card) return;
+    const st = P.state();
+    card.hidden = st === 'hidden';
+    if (st === 'hidden') return;
+    $('pushNote').textContent = PUSH_NOTE[st] || '';
+    $('pushBtn').hidden = st === 'ios-install' || st === 'unsupported' || st === 'denied';
+    $('pushBtn').disabled = false;
+    $('pushBtn').textContent = st === 'on' ? '알림 끄기' : '알림 켜기';
+    $('pushBtn').classList.toggle('btn--sub', st === 'on');
+    $('pushOpts').hidden = st !== 'on';
+    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; });
+  }
+  $('pushBtn').addEventListener('click', async () => {
+    const P = window.AppPush; if (!P) return;
+    const on = P.state() === 'on';
+    $('pushBtn').disabled = true;
+    try {
+      if (on) { await P.disable(); showMsg('알림을 껐어요.'); }
+      else { await P.enable(); showMsg('알림을 켰어요!'); }
+    } catch (e) { showMsg(e && e.message ? e.message : '알림을 바꾸지 못했어요.'); }
+    drawPush();
+  });
+  [['optPushDuel', 'duel'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
+    $(id).addEventListener('change', () => { window.AppPush.setPref(k, $(id).checked).catch(() => { showMsg('저장하지 못했어요.'); drawPush(); }); });
+  });
+
   function refreshSettings() {
+    drawPush();
     const online = A.enabled && !!A.user;
     $('stAccount').textContent = online ? `로그인: ${A.user.email}` : '로그인 없이 이 기기에서만 쓰는 중이에요.';
     $('logoutBtn').hidden = !online;

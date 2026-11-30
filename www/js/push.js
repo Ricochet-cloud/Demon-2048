@@ -1,0 +1,103 @@
+// 푸시 알림 (웹): 알림 허용 → 이 기기의 알림 주소(토큰)를 내 알림 문서에 저장해요. 보내는 건 서버(functions)가 해요
+// - 문서: game2048_push/{내 uid} = { tk: [기기 주소들], duel: 듀얼 알림, daily: 저녁 복귀 알림, at }
+// - 안드로이드 앱(APK)에서는 쓰지 않아요 (웹뷰라서 웹 푸시가 안 돼요). 아이폰은 "홈 화면에 추가"한 앱에서만 돼요
+(() => {
+  'use strict';
+
+  const KEY = 'game2048.push.v1';
+  const COL = 'game2048_push';
+  const A = window.AppAuth;
+  const cfg = () => window.PUSH_CONFIG || {};
+  const native = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const hasApi = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const fbOk = () => !!(window.firebase && firebase.messaging && typeof firebase.messaging.isSupported === 'function' && firebase.messaging.isSupported());
+
+  const readSaved = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  const writeSaved = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { /* 무시 */ } };
+  const ref = () => firebase.firestore().collection(COL).doc(A.user.uid);
+  const stamp = () => firebase.firestore.FieldValue.serverTimestamp();
+
+  let reg = null, msg = null;
+  async function swReg() {
+    if (reg) return reg;
+    const o = firebase.app().options;
+    const c = encodeURIComponent(JSON.stringify({ apiKey: o.apiKey, projectId: o.projectId, appId: o.appId, messagingSenderId: o.messagingSenderId }));
+    reg = await navigator.serviceWorker.register('./sw.js?c=' + c, { scope: './' });
+    await navigator.serviceWorker.ready;
+    return reg;
+  }
+  async function token() {
+    const r = await swReg();
+    if (!msg) msg = firebase.messaging();
+    const tk = await msg.getToken({ vapidKey: cfg().vapidKey, serviceWorkerRegistration: r });
+    if (!tk) throw new Error('알림 주소를 받지 못했어요.');
+    return tk;
+  }
+
+  // hidden: 카드를 숨겨요 | ios-install: 홈 화면에 추가 필요 | unsupported | denied | off | on
+  function state() {
+    if (native() || !cfg().vapidKey || !(A && A.enabled && A.user)) return 'hidden';
+    if (isIos() && !standalone()) return 'ios-install';
+    if (!hasApi() || !fbOk()) return 'unsupported';
+    if (Notification.permission === 'denied') return 'denied';
+    const s = readSaved();
+    return Notification.permission === 'granted' && s && s.uid === A.user.uid && s.token ? 'on' : 'off';
+  }
+
+  async function enable() {
+    if (state() === 'hidden') throw new Error('알림을 켤 수 없어요.');
+    const p = await Notification.requestPermission();   // 버튼을 누른 바로 그 순간에 물어야 아이폰에서도 떠요
+    if (p !== 'granted') throw new Error(p === 'denied' ? '알림이 막혀 있어요. 기기 설정에서 허용해 주세요.' : '알림을 허용하지 않았어요.');
+    let tk;
+    try { tk = await token(); } catch (e) { throw new Error(e && e.message && !/messaging\//.test(e.message) ? e.message : '알림 주소를 받지 못했어요. 잠시 뒤에 다시 해 주세요.'); }
+    try {
+      await ref().set({ tk: firebase.firestore.FieldValue.arrayUnion(tk), duel: true, daily: true, at: stamp() }, { merge: true });
+    } catch (e) { throw new Error('알림을 저장하지 못했어요. (규칙 설정이 필요할 수 있어요)'); }
+    writeSaved({ uid: A.user.uid, token: tk });
+  }
+
+  async function disable() {
+    const s = readSaved();
+    if (s && s.token && A && A.user) { try { await ref().set({ tk: firebase.firestore.FieldValue.arrayRemove(s.token), at: stamp() }, { merge: true }); } catch (e) { /* 서버가 나중에 정리해요 */ } }
+    try { if (!msg && window.firebase && firebase.messaging) msg = firebase.messaging(); if (msg) await msg.deleteToken(); } catch (e) { /* 무시 */ }
+    writeSaved(null);
+  }
+
+  async function prefs() {
+    try {
+      const d = await ref().get(), v = d.exists ? d.data() : {};
+      return { duel: v.duel !== false, daily: v.daily !== false };
+    } catch (e) { return { duel: true, daily: true }; }
+  }
+  async function setPref(k, v) {
+    if (k !== 'duel' && k !== 'daily') return;
+    await ref().set({ [k]: !!v, at: stamp() }, { merge: true });
+  }
+
+  // 앱을 켤 때: 이미 켜 둔 기기는 주소가 바뀌었는지 살짝 확인하고, 다른 계정으로 바뀌었으면 그 계정에도 이 기기를 등록해요
+  async function sync() {
+    if (native() || !cfg().vapidKey || !(A && A.enabled && A.user) || !hasApi() || !fbOk()) return;
+    const s = readSaved();
+    if (!s || Notification.permission !== 'granted') return;
+    try {
+      const tk = await token();
+      if (tk !== s.token || s.uid !== A.user.uid) {
+        await ref().set({ tk: firebase.firestore.FieldValue.arrayUnion(tk), at: stamp() }, { merge: true });
+        writeSaved({ uid: A.user.uid, token: tk });
+      }
+    } catch (e) { /* 조용히 넘어가요 */ }
+  }
+  window.addEventListener('cloud:ready', () => { sync(); });
+
+  // 알림을 눌러서 앱이 앞으로 오면 그 화면으로 가요
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      const go = e && e.data && e.data.go;
+      if (typeof go === 'string' && /^#[a-z]{2,12}$/.test(go)) location.hash = go;
+    });
+  }
+
+  window.AppPush = { state, enable, disable, prefs, setPref };
+})();
