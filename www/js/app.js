@@ -752,7 +752,10 @@ function drawEvent(ev, list) {
       s.style.setProperty('--c', x.side.color);
       s.appendChild(sideFace(x.side));
       s.appendChild(el('b', 'evside__name', x.side.name));
-      s.appendChild(el('span', 'evside__score', blind ? '비공개' : `${ev.avg ? '평균 ' : ''}${nf(x.val)}점`));
+      const sc = el('span', 'evside__score');
+      if (!blind && ev.avg) sc.appendChild(el('small', 'evside__avg', '평균'));
+      sc.appendChild(document.createTextNode(blind ? '비공개' : `${nf(x.val)}점`));
+      s.appendChild(sc);
       s.appendChild(el('small', 'evside__n', `${blind ? '' : x.members.length + '명'}${!blind && ev.stake ? ' · 건 골드 ' + nf(x.gold) : ''}${my.side === x.side.id ? (blind ? '내 편' : ' · 내 편') : ''}`));
       vs.appendChild(s);
       if (!i) vs.appendChild(el('div', 'evvs__vs', 'VS'));
