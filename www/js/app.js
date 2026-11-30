@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -538,6 +538,18 @@
     body.appendChild(tnTree(v));
     body.appendChild(el('p', 'dex__note', '위로 올라가는 대진표예요. 맨 아래가 1라운드이고, 준결승의 윗줄 한 명은 1라운드를 건너뛴 부전승이에요.'));
   }
+  let tnSeq = 0;
+  // 토너먼트 화면을 열 때: 친구 목록(이름·아바타)과 듀얼 레이팅(동점 가르기용)을 받고, 못 올린 점수·우승 보상을 챙겨요
+  async function refreshTourney() {
+    const seq = ++tnSeq;
+    drawTourney();
+    if (!(A.enabled && A.user && C.loaded)) return;
+    try { duelUsers = await C.loadAll(); } catch (e) { /* 이름이 '친구'로 보일 뿐이에요 */ }
+    D.load().catch(() => {});
+    if (seq !== tnSeq || effective() !== 'tourney') return;
+    TN.listen(); TN.flush().catch(() => {}); TN.maybeClaim();
+    drawTourney();
+  }
   async function startTourney(k) {
     const my = TN.myMatch(); if (!my || my.k !== k) { showMsg('지금 할 수 있는 경기가 아니에요.'); return; }
     try { await TN.begin(k); } catch (e) { showMsg(DUEL_ERR(e)); return; }
@@ -549,7 +561,7 @@
   }
 
   function drawDuel() {
-    drawEdgeShop(); drawTourney();
+    drawEdgeShop();
     const me = C.uid, M = D.mine(), st = D.stat(me);
     const fail = D.failed;
     $('duelMsg').textContent = fail ? '듀얼 데이터를 불러오지 못했어요. 보안 규칙(game2048_duels)이 들어갔는지 확인해 주세요.' : '';
@@ -631,7 +643,6 @@
     await D.load(true);   // 화면을 열 때마다 새로 읽어요
     if (seq !== duelSeq || effective() !== 'duel') return;
     D.flush().catch(() => {});   // 못 올린 점수가 있으면 다시 올려요
-    TN.listen(); TN.flush().catch(() => {}); TN.maybeClaim();
     try { const r = await D.settle(); if (r && r.add > 0) toastMsg(`듀얼 포인트 +${r.add}`); } catch (e) {}
     if (seq !== duelSeq || effective() !== 'duel') return;
     drawDuel();
@@ -1721,6 +1732,25 @@ function drawEvent(ev, list) {
       start: () => go('duel')
     },
     {
+      id: 'tourney', name: '토너먼트', cls: 'menu__btn--tn', show: () => !!(A.enabled && A.user && C.enabled),
+      sub: () => {
+        const v = TN.failed ? null : TN.view();
+        if (!v) return '6명이 올라가는 단판 승부 · 우승하면 한정 테두리';
+        if (v.phase === 'reg') return `참가자 모집 중 ${(v.t.pl || []).length}/${TN.SIZE}`;
+        if (v.phase === 'done') return '대회 끝 · 우승자 확인하기';
+        const my = TN.myMatch();
+        return my ? `내 경기: ${TN.LABEL[my.k]} · ${TN.leftText(my.r.dl - Date.now())}` : '대회 진행 중';
+      },
+      tag: () => {
+        const v = TN.failed ? null : TN.view();
+        if (!v) return '';
+        if (v.phase === 'reg') return TN.mineIn(v.t) ? '' : '참가 모집';
+        const my = v.phase === 'run' ? TN.myMatch() : null;
+        return my && !my.started ? '내 경기' : '';
+      },
+      start: () => go('tourney')
+    },
+    {
       id: 'event', name: '배팅 이벤트', show: () => !!modeEvent(),
       sub: () => { const ev = modeEvent(); return ev ? `${ev.title} · ${B.period(ev)}` : ''; },
       tag: () => { const ev = modeEvent(); if (!ev) return ''; const ph = B.phase(ev); return ph === 'ended' ? (evClaimable ? '보상 받기' : '결과') : ph === 'live' ? '진행 중' : '곧 시작'; },
@@ -1836,7 +1866,7 @@ function drawEvent(ev, list) {
     box.textContent = '';
     MODES.filter((m) => !m.show || m.show()).forEach((m, i) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'menu__btn' + (i === 0 ? ' menu__btn--main' : '');
+      b.type = 'button'; b.className = 'menu__btn' + (i === 0 ? ' menu__btn--main' : '') + (m.cls ? ' ' + m.cls : '');
       const sp = document.createElement('span'); sp.textContent = m.name;
       const sub = document.createElement('small'); sub.className = 'menu__sub'; sub.textContent = m.sub();
       sp.appendChild(sub); b.appendChild(sp);
@@ -1934,9 +1964,10 @@ function drawEvent(ev, list) {
     document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('active', el.dataset.screen === name));
     window.scrollTo(0, 0);
     if (name === 'home') refreshHome();
-    if (name === 'modes') { refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
+    if (name === 'modes') { if (A.enabled && A.user && C.loaded) TN.listen(); refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
     if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) (isTn(lv.id) ? TN : D).finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
     if (name === 'duel') refreshDuel();
+    if (name === 'tourney') refreshTourney();
     if (name === 'tips') showTip(0); else if (tipStop) { tipStop(); tipStop = null; }
     if (name === 'profile' || name === 'board') refreshProfile();
     if (name === 'settings') refreshSettings();
@@ -1989,8 +2020,8 @@ function drawEvent(ev, list) {
     const d = e.detail || {};
     (isTn(d.id) ? TN : D).finish(d.id, d.score).then((ok) => showMsg(ok ? (isTn(d.id) ? '토너먼트 점수를 올렸어요!' : '듀얼 점수를 올렸어요!') : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.'));
   });
-  window.addEventListener('cloud:ready', () => { if (effective() === 'duel') refreshDuel(); });
-  window.addEventListener('tourney:change', () => { if (effective() === 'duel') drawTourney(); });
+  window.addEventListener('cloud:ready', () => { if (effective() === 'duel') refreshDuel(); if (effective() === 'tourney') refreshTourney(); });
+  window.addEventListener('tourney:change', () => { const n = effective(); if (n === 'tourney') drawTourney(); if (n === 'modes') refreshModes(); });
   window.addEventListener('tourney:champ', () => { toastMsg('🏆 토너먼트 우승! 우승 트로피 테두리를 받았어요'); if (effective() === 'duel') drawEdgeShop(); });
   window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') renderHomeDuel(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });

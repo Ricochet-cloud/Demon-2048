@@ -258,16 +258,6 @@
         <div class="duelme__big"><b id="duelRating">1000</b><span id="duelRecord"></span></div>
         <p class="dex__note" id="duelMeNote"></p>
       </div>
-      <div class="card" id="tnCard"><h2>토너먼트</h2><div id="tnBody"></div>
-        <div id="tnChat" hidden>
-          <h3 class="tnround">응원 한마디</h3>
-          <div id="tnChatList"></div>
-          <form id="tnChatForm" class="tnchat__form" autocomplete="off">
-            <input id="tnChatIn" class="tnchat__in" type="text" maxlength="60" placeholder="한마디 남기기 (60자)" enterkeyhint="send">
-            <button class="btn btn--sub tnchat__btn" type="submit">등록</button>
-          </form>
-        </div>
-      </div>
       <div class="card" id="duelIn" hidden><h2>받은 신청</h2><div id="duelInList"></div></div>
       <div class="card" id="duelPlay" hidden><h2>진행 중</h2><div id="duelPlayList"></div></div>
       <div class="card" id="duelOut" hidden><h2>보낸 신청</h2><div id="duelOutList"></div></div>
@@ -293,6 +283,27 @@
         <p class="dex__note duelhow">친구에게 신청하고, 수락하면 <b>같은 시작 배치</b>로 각자 한 번씩 도전해요. 점수가 높은 쪽이 이겨서 레이팅이 올라가요. 수락한 뒤 48시간 안에 도전하세요. 한 사람만 도전하면 그 사람이 이겨요. 도전은 시작하면 되돌릴 수 없고, 중간에 나가면 그때까지의 점수로 끝나요. 레이팅은 매달 1일 오전 6시에 1000점부터 새로 시작해요.</p>
       </div>
       <p class="form-err" id="duelMsg" role="status"></p>
+    </div>
+  </section>
+
+  <!-- 토너먼트 (6명이 올라가는 단판 승부. 내용은 js/tourney.js) -->
+  <section class="screen screen--tourney" data-screen="tourney">
+    <div class="topbar">
+      <button class="topbar__back" data-back>게임 모드</button>
+      <div class="topbar__title">토너먼트</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap">
+      <div class="card" id="tnCard"><h2>토너먼트 <small class="seasontag">6명 · 단판 · 라운드당 24시간</small></h2><div id="tnBody"></div>
+        <div id="tnChat" hidden>
+          <h3 class="tnround">응원 한마디</h3>
+          <div id="tnChatList"></div>
+          <form id="tnChatForm" class="tnchat__form" autocomplete="off">
+            <input id="tnChatIn" class="tnchat__in" type="text" maxlength="60" placeholder="한마디 남기기 (60자)" enterkeyhint="send">
+            <button class="btn btn--sub tnchat__btn" type="submit">등록</button>
+          </form>
+        </div>
+      </div>
     </div>
   </section>
 
