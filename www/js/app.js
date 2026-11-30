@@ -738,7 +738,7 @@
 function drawEvent(ev, list) {
     const body = $('evBody'); body.textContent = '';
     const ph = B.phase(ev), t = B.tally(ev, list), my = B.mine(ev, list, C.uid), tot = t.a.val + t.b.val;
-    const blind = !!ev.stake && ph !== 'ended' && !my.side;   // 골드 걸기는 참가하기 전까지 편별 점수·인원을 숨겨요 (골라서 건 뒤에는 보여요)
+    const blind = ph !== 'ended' && !my.side;   // 모든 이벤트는 편을 고르기 전까지 편별 점수·인원을 숨겨요 (고른 뒤에는 보여요)
     const card = el('div', 'card evcard');
     if (ev.image) { const i = document.createElement('img'); i.className = 'ev__banner'; i.src = ev.image; i.alt = ''; i.draggable = false; i.addEventListener('error', () => i.remove()); card.appendChild(i); }
     card.appendChild(el('h2', 'ev__title', ev.title));
@@ -769,7 +769,7 @@ function drawEvent(ev, list) {
     bar.appendChild(ba); bar.appendChild(bb); if (!blind) card.appendChild(bar);
     const tug = !blind && tot > 0 && ph !== 'upcoming' && tugged !== ev.id && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (tug) tugged = ev.id;
-    const realLead = blind && ph === 'live' ? `블라인드 이벤트예요. 참가 ${t.a.members.length + t.b.members.length}명 · 편을 고르고 골드를 걸면 현재 상황이 보여요`
+    const realLead = blind && ph === 'live' ? `블라인드 이벤트예요. 편을 고르면 현재 상황이 보여요`
       : ev.stake && ph === 'ended' && !my.refunded && t.winners.length === 1 && t.a.gold && t.b.gold ? `${t.lead.side.name} 편이 이겼어요! 진 편이 잃은 골드의 절반을 이긴 편이 건 금액대로 나눠 가졌어요`
       : ev.stake && ph === 'ended' && (t.winners.length !== 1 || !t.a.gold || !t.b.gold) ? '무승부이거나 한쪽에만 걸어서, 건 골드를 모두 돌려받아요'
       : ph === 'upcoming' ? '아직 시작 전이에요. 시작하면 점수가 쌓여요'
@@ -830,7 +830,7 @@ function drawEvent(ev, list) {
     body.appendChild(card);
 
     // 응원단: 편마다 누가 얼마나 모았는지 (골드 걸기는 끝난 뒤에 공개)
-    if (blind) { body.appendChild(el('p', 'ev__rule evblind', '편별 점수와 응원단, 건 골드는 편을 고르고 골드를 건 뒤에 보여요.')); return; }
+    if (blind) { body.appendChild(el('p', 'ev__rule evblind', (ev.stake ? '편별 점수와 응원단, 건 골드는 편을 고르고 골드를 건 뒤에 보여요.' : '편별 점수와 응원단은 편을 고른 뒤에 보여요.'))); return; }
     const teams = el('div', 'card evteams');
     teams.appendChild(el('h2', null, '응원단'));
     const cols = el('div', 'evteams__cols');
