@@ -83,24 +83,66 @@
     cache.awards = me() ? awardsFor(me(), cache.res.res) : new Map();
   }
 
-  // 이번 시즌 대결을 실시간으로 받아요: 처음 한 번 읽고, 그 뒤에는 바뀐 문서만 받아서 신청·점수가 바로 보여요.
-  // 구독이 안 되면(규칙을 아직 안 넣었거나 끊겼을 때) 예전처럼 45초 캐시로 직접 읽어요. 규칙을 아직 안 넣었으면 failed 로 남고 아무 일도 없어요
+  // 이번 시즌 대결을 실시간으로 받아요. 읽는 양을 줄이려고 둘로 나눠요
+  // - 오래된 대결(만든 지 98시간 넘음): 더는 바뀔 수 없어요(수락 뒤 48시간 + 점수 올리는 여유까지 지남). 한 번 읽어서 이 기기에 저장해 두고 다시 읽지 않아요
+  // - 최근 대결(98시간 안): 실시간으로 받아요 → 신청·점수가 바로 보여요
+  // 저장해 둔 건 레이팅 계산에 그대로 쓰니까 순위·전적은 전과 똑같아요. 색인이 아직 없거나 구독이 안 되면 예전처럼 시즌 전체를 읽어요
+  const HOLD_MS = 98 * 3600e3, STORE = 'game2048.duelStore', PSTORE = 'game2048.duelPrevStore';
+  let incOK = true, frozen = [];
+  function readJson(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 공간 없음 — 다음에 다시 읽어요 */ } }
+  function readStore(key) {
+    const s = readJson(STORE);
+    return s && s.key === key && Array.isArray(s.docs) && typeof s.covered === 'number' ? s : { key, covered: 0, docs: [] };
+  }
+  const toDoc = (x) => Object.assign({ id: x.id }, x.data());
+
   let unsub = null, subKey = '', live = false, firstSnap = null, polling = false;
-  function stopListen() { if (unsub) { try { unsub(); } catch (e) { /* 무시 */ } } unsub = null; subKey = ''; live = false; firstSnap = null; }
-  function listen(key) {
-    if (unsub && subKey === key) return firstSnap;
-    stopListen(); subKey = key;
-    let done; firstSnap = new Promise((r) => { done = r; });
+  function stopListen() { if (unsub) { try { unsub(); } catch (e) { /* 무시 */ } } unsub = null; subKey = ''; live = false; firstSnap = null; frozen = []; }
+  function apply(key, list) {
+    const keep = cache.key === key;
+    cache = { t: Date.now(), key, list, res: null, failed: false, prev: keep ? cache.prev : null, prevRes: keep ? cache.prevRes : null, awards: new Map() };
+    rebuild(); live = true; polling = false; fire();
+  }
+  // 예전 방식: 시즌 전체를 구독해요 (색인이 없을 때 대신 써요)
+  function listenFull(key, done) {
     try {
       unsub = col().where('season', '==', key).onSnapshot((qs) => {
-        const keep = cache.key === key;
-        cache = { t: Date.now(), key, list: qs.docs.map((x) => Object.assign({ id: x.id }, x.data())), res: null, failed: false, prev: keep ? cache.prev : null, prevRes: keep ? cache.prevRes : null, awards: new Map() };
-        rebuild(); live = true; polling = false; fire(); done();
+        frozen = [];
+        apply(key, qs.docs.map(toDoc)); done();
       }, (e) => {
         console.warn('듀얼 실시간 구독 실패, 직접 읽기로 바꿔요', e);
         stopListen(); polling = true; done();
       });
     } catch (e) { stopListen(); polling = true; done(); }
+  }
+  function listen(key) {
+    if (unsub && subKey === key) return firstSnap;
+    stopListen(); subKey = key;
+    let done; firstSnap = new Promise((r) => { done = r; });
+    if (!incOK) { listenFull(key, done); return firstSnap; }
+    const fallback = (e) => {
+      console.warn('듀얼 증분 읽기를 못 써서 시즌 전체를 읽어요 (Firestore 색인이 필요해요)', e);
+      incOK = false;
+      if (subKey !== key) { done(); return; }
+      stopListen(); subKey = key; listenFull(key, done);
+    };
+    (async () => {
+      const st = readStore(key), cutoff = Date.now() - HOLD_MS;
+      if (cutoff > st.covered) {   // 새로 오래된 쪽으로 넘어간 대결을 한 번만 읽어서 저장해요
+        let q = col().where('season', '==', key).where('at', '<=', cutoff);
+        if (st.covered) q = q.where('at', '>', st.covered);
+        const qs = await q.get(), have = new Set(st.docs.map((d) => d.id));
+        qs.docs.forEach((x) => { if (!have.has(x.id)) st.docs.push(toDoc(x)); });
+        st.covered = cutoff; writeJson(STORE, st);
+      }
+      if (subKey !== key) { done(); return; }
+      const old = st.docs;
+      unsub = col().where('season', '==', key).where('at', '>', st.covered).onSnapshot((qs) => {
+        frozen = old;
+        apply(key, old.concat(qs.docs.map(toDoc))); done();
+      }, fallback);
+    })().catch(fallback);
     return firstSnap;
   }
   async function load(force) {
@@ -134,8 +176,15 @@
   async function prevData() {
     if (cache.prevRes) return cache.prevRes;
     const pk = SE.prevKey(SE.key());
-    const qs = await col().where('season', '==', pk).get();
-    const list = qs.docs.map((x) => Object.assign({ id: x.id }, x.data()));
+    let list = null;
+    const sv = readJson(PSTORE);
+    if (sv && sv.key === pk && Array.isArray(sv.docs)) list = sv.docs;   // 지난 시즌은 이 기기에 저장해 둔 걸 써요
+    if (!list) {
+      const qs = await col().where('season', '==', pk).get();
+      list = qs.docs.map(toDoc);
+      const [y, m] = SE.key().split('-').map(Number);
+      if (Date.now() > new Date(y, m - 1, 1, 6).getTime() + HOLD_MS) writeJson(PSTORE, { key: pk, docs: list });   // 새 시즌 4일이 지나 마지막 대결까지 확정된 뒤에만 저장해요
+    }
     cache.prevRes = Object.assign(compute(list, Date.now()), { k: pk });   // 지난 시즌은 마감이 다 지났으니 지금 시각으로 계산해도 돼요
     return cache.prevRes;
   }
