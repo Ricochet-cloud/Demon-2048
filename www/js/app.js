@@ -290,6 +290,36 @@
     const seen = duelSeen(), lim = Date.now() - 7 * 864e5;
     return D.mine().recent.filter((x) => !seen.has(x.d.id) && x.s.t > lim);
   };
+  // 진 사람의 아바타를 망치로 깨뜨리는 연출: 망치가 휘둘러지고(깡) → 금이 가고 → 조각이 흩어져요. 끝나는 시간(ms)을 돌려줘요
+  const HAMMER = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="1" height="4" fill="#2b2f36"/><rect x="13" y="1" width="1" height="4" fill="#2b2f36"/><rect x="1" y="0" width="12" height="6" fill="#8d96a3"/><rect x="1" y="0" width="12" height="2" fill="#d3dae3"/><rect x="1" y="4" width="12" height="2" fill="#566070"/><rect x="1" y="6" width="12" height="1" fill="#2b2f36"/><rect x="6" y="7" width="2" height="9" fill="#a8703a"/><rect x="6" y="7" width="1" height="9" fill="#cf9558"/><rect x="6" y="12" width="2" height="1" fill="#6b4220"/><rect x="5" y="15" width="4" height="1" fill="#6b4220"/></svg>';
+  const SHARDS = [
+    ['polygon(0 0, 55% 0, 40% 38%, 0 45%)', -46, -10, -40], ['polygon(55% 0, 100% 0, 100% 40%, 62% 52%, 40% 38%)', 44, -22, 55],
+    ['polygon(0 45%, 40% 38%, 62% 52%, 48% 100%, 0 100%)', -28, 10, -25], ['polygon(100% 40%, 100% 100%, 48% 100%, 62% 52%)', 34, 4, 35]
+  ];
+  function smashAvatar(host, box) {
+    const av = host.querySelector('.avatar');
+    if (!av || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return 0;
+    const wrap = el('div', 'smash'); av.parentNode.insertBefore(wrap, av); wrap.appendChild(av);
+    const hm = el('div', 'smash__hammer'); hm.innerHTML = HAMMER; wrap.appendChild(hm);
+    setTimeout(() => {   // 깡!
+      if (window.AppSound) { AppSound.play('smash'); if (!navigator.userActivation || navigator.userActivation.hasBeenActive) AppSound.buzz([50, 30, 110]); }
+      box.classList.add('duelrv__box--hit'); setTimeout(() => box.classList.remove('duelrv__box--hit'), 380);
+      wrap.appendChild(el('div', 'smash__flash'));
+      const crack = el('div', 'smash__crack'); crack.innerHTML = '<svg viewBox="0 0 88 88" shape-rendering="crispEdges" aria-hidden="true"><path d="M44 8 L40 28 L50 38 L38 52 L48 64 L42 82" fill="none" stroke="#fff" stroke-width="3"/><path d="M50 38 L70 34 M38 52 L18 58 M40 28 L22 20" fill="none" stroke="#fff" stroke-width="2"/></svg>';
+      wrap.appendChild(crack);
+      setTimeout(() => {   // 조각이 흩어져요
+        av.style.visibility = 'hidden'; crack.remove();
+        SHARDS.forEach(([clip, dx, dy, rot]) => {
+          const c = av.cloneNode(true); c.style.visibility = 'visible'; c.classList.add('smash__piece');
+          c.style.clipPath = clip; c.style.setProperty('--dx', dx * 1.6 + 'px'); c.style.setProperty('--dy', dy + 'px'); c.style.setProperty('--rot', rot + 'deg');
+          wrap.appendChild(c);
+        });
+        hm.classList.add('smash__hammer--out');
+      }, 220);
+    }, 620);
+    return 1750;
+  }
+
   function showReveal(x) {
     return new Promise((resolve) => {
       const me = C.uid, mineA = x.d.a === me;
@@ -298,7 +328,7 @@
       const delta = mineA ? x.da : x.db, after = mineA ? x.ra : x.rb;
       const box = $('duelRv'); box.hidden = false;
       $('rvHead').textContent = `${duKind(x.d)} 듀얼 결과`;
-      const ok = $('rvOk'); ok.classList.remove('show');
+      const ok = $('rvOk'); ok.classList.remove('show'); let smashDur = 0;
       const dl = $('rvDelta'); dl.className = 'duelrv__delta'; dl.textContent = '';
       const build = (host, uid, cls) => {
         const u = duUser(uid); host.className = 'duelrv__side ' + cls; host.textContent = '';
@@ -324,13 +354,15 @@
           const W = win ? L : R, X = win ? R : L;
           W.host.classList.add('duelrv__side--win'); X.host.classList.add('duelrv__side--lose');
           W.tag.textContent = x.s.k === 'forfeit' ? '기권승' : '승리!'; X.tag.textContent = x.s.k === 'forfeit' ? '기권' : '패배';
+          smashDur = smashAvatar(X.host, box.querySelector('.duelrv__box'));   // 진 쪽 아바타를 망치로 깨요
+          if (smashDur) setTimeout(() => ok.classList.add('show'), Math.max(0, smashDur - 300));
         }
       }, 1450);
       setTimeout(() => {   // 레이팅 변화
         dl.textContent = `레이팅 ${delta > 0 ? '+' : ''}${delta}  →  ${after}` + (D.awardOf && D.awardOf(x.d.id) ? `  ·  포인트 +${D.awardOf(x.d.id)}` : '');
         dl.classList.add('show'); dl.classList.add(delta > 0 ? 'duelrv__delta--up' : delta < 0 ? 'duelrv__delta--down' : 'x');
       }, 2000);
-      setTimeout(() => ok.classList.add('show'), 2400);
+      setTimeout(() => { if (!smashDur) ok.classList.add('show'); }, 2400);   // 망치 연출이 있으면 그게 끝난 뒤에 보여요
       ok.onclick = () => { box.hidden = true; ok.onclick = null; resolve(); };
     });
   }

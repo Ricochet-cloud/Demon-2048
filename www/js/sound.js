@@ -145,6 +145,12 @@
     },
     undo() { const t = ctx.currentTime; osc('sine', 520, 240, t, 0.16, 0.5); osc('triangle', 780, 360, t, 0.16, 0.2); },
     over() { const t = ctx.currentTime; taiko(t, 0.55); [7, 5, 3, 0].forEach((n, i) => pluck(noteFreq(n), t + 0.25 + i * 0.2, 0.4)); },
+    smash() {                                          // 망치로 '깡' 하고 깨지는 소리
+      const t = ctx.currentTime;
+      osc('square', 1900, 820, t, 0.12, 0.45); osc('triangle', 1250, 600, t, 0.2, 0.3);   // 금속이 부딪히는 소리
+      osc('sine', 170, 55, t, 0.28, 0.6); noise(t, 0.05, 0.55, 3500, 0.7, 'highpass');
+      for (let i = 0; i < 5; i++) noise(t + 0.12 + i * 0.05, 0.05, 0.22 - i * 0.03, 2400 + i * 500, 1.2);   // 파편이 흩어지는 소리
+    },
     win() {
       const t = ctx.currentTime; taiko(t, 0.5);
       [2, 3, 4, 5, 6, 7, 9].forEach((n, i) => pluck(noteFreq(n), t + i * 0.09, 0.25));
@@ -211,6 +217,7 @@
 
   // 확인용 (콘솔에서 AppSound.status() 로 볼 수 있어요)
   window.AppSound = {
+    play, buzz,
     status() { return { state: ctx ? ctx.state : 'locked', track: cur ? cur.name : null, settings: Object.assign({}, s) }; }
   };
 })();
