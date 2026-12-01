@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <rect width="64" height="64" fill="#2a2f4a"/>
+  <rect x="30" y="6" width="4" height="8" fill="#8fa0d8"/>
+  <rect x="26" y="4" width="12" height="4" fill="#ff7a8a"/>
+  <rect x="12" y="14" width="40" height="32" fill="#b9c4ee"/>
+  <rect x="12" y="14" width="40" height="4" fill="#dfe6ff"/>
+  <rect x="18" y="22" width="10" height="10" fill="#14183a"/>
+  <rect x="36" y="22" width="10" height="10" fill="#14183a"/>
+  <rect x="21" y="25" width="4" height="4" fill="#7af0ff"/>
+  <rect x="39" y="25" width="4" height="4" fill="#7af0ff"/>
+  <rect x="20" y="38" width="24" height="4" fill="#14183a"/>
+  <rect x="24" y="38" width="2" height="4" fill="#b9c4ee"/>
+  <rect x="30" y="38" width="2" height="4" fill="#b9c4ee"/>
+  <rect x="36" y="38" width="2" height="4" fill="#b9c4ee"/>
+  <rect x="6" y="24" width="6" height="12" fill="#8fa0d8"/>
+  <rect x="52" y="24" width="6" height="12" fill="#8fa0d8"/>
+  <rect x="20" y="48" width="24" height="10" fill="#8fa0d8"/>
+</svg>

@@ -239,8 +239,9 @@
   }
 
   let duelUsers = [], duelSeq = 0, duelSure = '';
-  const duName = (uid) => { const u = duelUsers.find((x) => x.uid === uid); return (u && u.nickname) || '친구'; };
-  const duUser = (uid) => duelUsers.find((x) => x.uid === uid) || { uid };
+  const tnBot = (uid) => (window.AppTourney && window.AppTourney.botOf ? window.AppTourney.botOf(uid) : null);   // 토너먼트봇 (사람 목록에는 없어요)
+  const duName = (uid) => { const b = tnBot(uid); if (b) return b.nickname; const u = duelUsers.find((x) => x.uid === uid); return (u && u.nickname) || '친구'; };
+  const duUser = (uid) => tnBot(uid) || duelUsers.find((x) => x.uid === uid) || { uid };
   function duelWho(uid, sub) {
     const u = duUser(uid), wrap = el('div', 'duelrow__who');
     wrap.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
@@ -440,7 +441,7 @@
     const mine = r.state === 'active' && (r.pa === C.uid || r.pb === C.uid);
     const box = el('div', 'tnt__m tnt__m--' + r.state + (mine ? ' tnt__m--mine' : '') + ' ' + cls);
     const mk = (u) => (!fin ? '' : r.win === u ? 'win' : 'lose');
-    const shown = (side) => (rec['f' + side] || fin ? (rec['s' + side] || 0) : null);
+    const shown = (side) => (r.bot.includes(side) ? TN.BOT_SCORE : rec['f' + side] || fin ? (rec['s' + side] || 0) : null);
     box.appendChild(tnLine(r.pa, r.pa ? shown('a') : null, r.pa ? mk(r.pa) : ''));
     box.appendChild(tnLine(r.pb, r.pb ? shown('b') : null, r.pb ? mk(r.pb) : ''));
     const note = el('div', 'tnt__note');
@@ -450,11 +451,13 @@
     return box;
   }
   function tnTree(v) {
-    const wrap = el('div', 'tntree');
-    // 선: 가로 300 x 세로 246 칸에 맞춘 좌표 (칸 모양이 바뀌면 같이 고쳐요)
-    const svg = '<svg class="tntree__lines" viewBox="0 0 300 246" preserveAspectRatio="none" aria-hidden="true"><path d="M75 180V156M225 180V156M75 90V78H150V66M225 90V78H150" fill="none" vector-effect="non-scaling-stroke"/></svg>';
-    wrap.innerHTML = svg;
-    [['f', 'tnt__f'], ['s1', 'tnt__s1'], ['s2', 'tnt__s2'], ['a', 'tnt__a'], ['b', 'tnt__b']].forEach(([k, c]) => wrap.appendChild(tnCell(v.ms[k], c)));
+    const eight = TN.fmt8(v.t), wrap = el('div', 'tntree' + (eight ? ' tntree--8' : ''));
+    // 선: 가로 300 x 세로 246(예전 방식)·336(봇 방식) 칸에 맞춘 좌표 (칸 모양이 바뀌면 같이 고쳐요)
+    wrap.innerHTML = eight
+      ? '<svg class="tntree__lines" viewBox="0 0 300 336" preserveAspectRatio="none" aria-hidden="true"><path d="M75 156V270M225 156V270M75 90V78H150V66M225 90V78H150" fill="none" vector-effect="non-scaling-stroke"/></svg>'
+      : '<svg class="tntree__lines" viewBox="0 0 300 246" preserveAspectRatio="none" aria-hidden="true"><path d="M75 180V156M225 180V156M75 90V78H150V66M225 90V78H150" fill="none" vector-effect="non-scaling-stroke"/></svg>';
+    const cells = eight ? [['f', 'tnt__f'], ['s1', 'tnt__s1'], ['s2', 'tnt__s2'], ['a', 'tnt__a'], ['b', 'tnt__b'], ['c', 'tnt__c'], ['d', 'tnt__d']] : [['f', 'tnt__f'], ['s1', 'tnt__s1'], ['s2', 'tnt__s2'], ['a', 'tnt__a'], ['b', 'tnt__b']];
+    cells.forEach(([k, c]) => wrap.appendChild(tnCell(v.ms[k], c)));
     return wrap;
   }
   // 응원 한마디: 입력 중인 글이 지워지지 않게 대진표와 따로 그려요
@@ -542,7 +545,7 @@
     }
     const t = v.t, joined = TN.mineIn(t);
     if (v.phase === 'reg') {
-      body.appendChild(el('p', 'dex__note', `참가자를 모으는 중이에요 (${(t.pl || []).length}/${TN.SIZE}). 6명이 차면 대진이 랜덤으로 뽑히고 바로 시작해요.`));
+      body.appendChild(el('p', 'dex__note', `참가자를 모으는 중이에요 (${(t.pl || []).length}/${TN.SIZE}). 6명이 차면 토너먼트봇 2명이 합류해서 대진이 랜덤으로 뽑히고 바로 시작해요. 봇과 붙는 사람은 ${nf(TN.BOT_SCORE)}점을 넘어야 올라가요.`));
       const grid = el('div', 'tnreg');
       for (let i = 0; i < TN.SIZE; i++) {
         const uid = (t.pl || [])[i], slot = el('div', 'tnreg__slot');
@@ -567,7 +570,7 @@
     if (v.phase === 'done') {
       const cu = duUser(v.champ), ban = el('div', 'tnchamp');
       ban.appendChild(avatarEl(cu.avatar, cu.nickname, cu.frame, cu.photo));
-      const tx = el('div', ''); tx.appendChild(el('small', '', '🏆 우승')); tx.appendChild(el('b', '', cu.nickname || '이름 없음'));
+      const tx = el('div', ''); tx.appendChild(el('small', '', TN.isBot(v.champ) ? '🤖 봇이 끝까지 올라갔어요 · 우승자 없음' : '🏆 우승')); tx.appendChild(el('b', '', cu.nickname || '이름 없음'));
       ban.appendChild(tx); body.appendChild(ban);
     } else {
       const my = TN.myMatch();
@@ -580,7 +583,7 @@
       } else if (joined) body.appendChild(el('p', 'dex__note', '지금 할 경기가 없어요. 상대가 정해지거나 결과가 나오면 알려 드릴게요.'));
     }
     body.appendChild(tnTree(v));
-    body.appendChild(el('p', 'dex__note', '위로 올라가는 대진표예요. 맨 아래가 1라운드이고, 준결승의 윗줄 한 명은 1라운드를 건너뛴 부전승이에요.'));
+    body.appendChild(el('p', 'dex__note', TN.fmt8(v.t) ? `위로 올라가는 대진표예요. 1라운드 3·4경기는 토너먼트봇과의 승부예요. 봇은 ${nf(TN.BOT_SCORE)}점이라서 넘어야 올라가고, 같거나 못 넘으면 봇이 올라가요.` : '위로 올라가는 대진표예요. 맨 아래가 1라운드이고, 준결승의 윗줄 한 명은 1라운드를 건너뛴 부전승이에요.'));
   }
   let tnSeq = 0;
   // 토너먼트 화면을 열 때: 친구 목록(이름·아바타)과 듀얼 레이팅(동점 가르기용)을 받고, 못 올린 점수·우승 보상을 챙겨요
@@ -1376,7 +1379,7 @@ function drawEvent(ev, list) {
   function avatarEl(id, nickname, frame, photo) {
     const box = document.createElement('div');
     box.className = 'avatar' + (frameOf(frame) ? ' fr-' + frame : '');
-    if (photo && PHOTO_RE.test(photo)) {
+    if (photo && (PHOTO_RE.test(photo) || /^images\/tn-[\w-]+\.(svg|png|webp)$/.test(photo))) {
       const img = document.createElement('img');
       img.src = photo; img.alt = ''; img.draggable = false;
       box.appendChild(img);

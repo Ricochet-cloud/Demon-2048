@@ -3,8 +3,9 @@
 //   st: 'reg'(모집 중) | 'run'(진행 중) | 'x'(모집 취소) · pl: 참가자 uid · br: 뽑힌 순서(6명) · rt: 시작 때 듀얼 레이팅(동점 가르기용)
 //   sd: 같은 판을 만드는 수 · t0: 시작한 시각 · m: 경기별 기록 { sa, sb, fa, fb, ea, eb } (점수·끝남·끝난 시각)
 //   cm: 응원 한마디 목록 [{ by, msg, at }]
-// - 대진(6명): br[0]·br[1] 은 1라운드를 건너뛰고(부전승), br[2]~br[5] 가 1라운드 두 경기를 해요
-//     a: br2 vs br3 · b: br4 vs br5 · 준결승 s1: br0 vs a 승자 · s2: br1 vs b 승자 · 결승 f: s1 승자 vs s2 승자
+// - 대진(새 방식, br 가 8칸): 사람 6명 + 토너먼트봇 2명(br[6], br[7]). 봇은 점수가 항상 BOT_SCORE 라서 사람이 넘어야 올라가요(같으면 봇)
+//     1라운드 a: br0 vs br1 · b: br2 vs br3 · c: br4 vs 봇1 · d: br5 vs 봇2 → 준결승 s1: a승자 vs c승자 · s2: b승자 vs d승자 → 결승 f
+//   (예전 방식, br 가 6칸: br[0]·br[1] 은 부전승 · a: br2 vs br3 · b: br4 vs br5 · s1: br0 vs a승자 · s2: br1 vs b승자 · f. 이미 시작한 대회는 이대로 끝까지 가요)
 // - 이긴 사람을 문서에 따로 적지 않아요. 점수와 시각만 적어 두고, 승자·마감·다음 상대는 읽을 때마다 계산해요
 //   (두 사람이 동시에 올려도 어긋날 일이 없고, 서버 함수도 필요 없어요)
 // - 한 경기는 24시간 안에 각자 한 번씩 해요. 마감까지 한 사람만 끝냈으면 그 사람이 이기고, 둘 다 안 했으면 시작 때 레이팅이 높은 쪽이 올라가요
@@ -14,10 +15,17 @@
   const C = window.AppCloud, D = window.AppDuel;
   const COL = 'game2048_tourney';
   const SIZE = 6, DAY = 24 * 3600e3, REG_MS = 48 * 3600e3, SHOW_MS = 3 * 24 * 3600e3, MAX_SEED = 2147483647;
-  const KEYS = ['a', 'b', 's1', 's2', 'f'];
-  const LABEL = { a: '1라운드 1경기', b: '1라운드 2경기', s1: '준결승 1', s2: '준결승 2', f: '결승' };
+  const KEYS6 = ['a', 'b', 's1', 's2', 'f'], KEYS8 = ['a', 'b', 'c', 'd', 's1', 's2', 'f'], KEYS = KEYS8;
+  const LABEL = { a: '1라운드 1경기', b: '1라운드 2경기', c: '1라운드 3경기', d: '1라운드 4경기', s1: '준결승 1', s2: '준결승 2', f: '결승' };
+  // 토너먼트봇: 이름·사진은 여기서 바꿔요 (사진은 images/ 안의 파일 경로)
+  const BOT_SCORE = 10000;
+  const BOTS = { bot1: { uid: 'bot1', nickname: '토너먼트봇 1', photo: 'images/tn-bot.svg' }, bot2: { uid: 'bot2', nickname: '토너먼트봇 2', photo: 'images/tn-bot.svg' } };
+  const isBot = (u) => typeof u === 'string' && Object.prototype.hasOwnProperty.call(BOTS, u);
+  const botOf = (u) => (isBot(u) ? BOTS[u] : null);
+  const fmt8 = (t) => !!t && Array.isArray(t.br) && t.br.length === 8;
+  const keysOf = (t) => (fmt8(t) ? KEYS8 : KEYS6);
   const PEND_KEY = 'game2048.tnPending';
-  const ID_RE = /^t:([A-Za-z0-9]{1,30}):(a|b|s1|s2|f)$/;
+  const ID_RE = /^t:([A-Za-z0-9]{1,30}):(a|b|c|d|s1|s2|f)$/;
   const TROPHY = 'trophy';
 
   const on = () => !!(C.enabled && C.loaded && window.firebase && firebase.firestore);
@@ -30,6 +38,7 @@
   // ---------- 대진 계산 (서버와 상관없이 문서 내용만으로 정해져요) ----------
   const slotsOf = (t) => {
     const br = t.br || [];
+    if (fmt8(t)) return { a: [br[0], br[1]], b: [br[2], br[3]], c: [br[4], br[6]], d: [br[5], br[7]], s1: [{ w: 'a' }, { w: 'c' }], s2: [{ w: 'b' }, { w: 'd' }], f: [{ w: 's1' }, { w: 's2' }] };
     return { a: [br[2], br[3]], b: [br[4], br[5]], s1: [br[0], { w: 'a' }], s2: [br[1], { w: 'b' }], f: [{ w: 's1' }, { w: 's2' }] };
   };
 
@@ -38,18 +47,24 @@
   function resolve(t, now) {
     now = now || Date.now();
     const out = {};
-    if (!t || t.st !== 'run' || !Array.isArray(t.br) || t.br.length !== SIZE) return out;
+    if (!t || t.st !== 'run' || !Array.isArray(t.br) || (t.br.length !== SIZE && t.br.length !== 8)) return out;
     const def = slotsOf(t), m = t.m || {}, rt = t.rt || {};
     const player = (s) => (typeof s === 'string' ? s : (out[s.w] && out[s.w].win) || '');
     const readyAt = (s) => (typeof s === 'string' ? t.t0 : (out[s.w] && out[s.w].end) || 0);
     const tie = (pa, pb) => ((rt[pb] || 0) > (rt[pa] || 0) ? pb : pa);
-    KEYS.forEach((k) => {
+    keysOf(t).forEach((k) => {
       const [x, y] = def[k], pa = player(x), pb = player(y), rec = m[k] || {};
-      const r = { k, pa, pb, rec, state: 'wait', win: '', end: 0, dl: 0 };
+      const r = { k, pa, pb, rec, state: 'wait', win: '', end: 0, dl: 0, bot: (isBot(pa) ? 'a' : '') + (isBot(pb) ? 'b' : '') };
       if (pa && pb) {
         r.dl = Math.max(readyAt(x), readyAt(y)) + DAY;
         const fa = !!rec.fa, fb = !!rec.fb;
-        if (fa && fb) {
+        if (r.bot === 'ab') { r.state = 'done'; r.end = r.dl - DAY; r.win = pa; }   // 봇끼리는 사람이 할 게 없어요: 앞 봇이 올라가요
+        else if (r.bot) {   // 봇과의 경기: 사람이 BOT_SCORE 를 넘어야 이겨요 (못 넘기거나 마감까지 안 하면 봇이 올라가요)
+          const hs = r.bot === 'a' ? 'b' : 'a', human = hs === 'a' ? pa : pb, bot = hs === 'a' ? pb : pa;
+          if (rec['f' + hs]) { r.state = 'done'; r.end = rec['e' + hs] || r.dl; r.win = (rec['s' + hs] || 0) > BOT_SCORE ? human : bot; }
+          else if (now > r.dl) { r.state = 'forfeit'; r.end = r.dl; r.win = bot; }
+          else r.state = 'active';
+        } else if (fa && fb) {
           r.state = 'done'; r.end = Math.max(rec.ea || 0, rec.eb || 0) || r.dl;
           r.win = (rec.sa || 0) > (rec.sb || 0) ? pa : (rec.sb || 0) > (rec.sa || 0) ? pb : tie(pa, pb);
         } else if (now > r.dl) {
@@ -135,8 +150,8 @@
       const s = await tx.get(ref), d = s.data();
       if (!d || d.st !== 'reg' || (d.pl || []).length !== SIZE) return;
       const rt = {}; d.pl.forEach((u) => { rt[u] = D && D.stat ? D.stat(u).r : 1000; });
-      const m = {}; KEYS.forEach((k) => { m[k] = { sa: null, sb: null, fa: false, fb: false, ea: 0, eb: 0 }; });
-      tx.update(ref, { st: 'run', br: shuffle(d.pl), rt, sd: 1 + Math.floor(Math.random() * (MAX_SEED - 1)), t0: Date.now(), m });
+      const m = {}; KEYS8.forEach((k) => { m[k] = { sa: null, sb: null, fa: false, fb: false, ea: 0, eb: 0 }; });
+      tx.update(ref, { st: 'run', br: [...shuffle(d.pl), 'bot1', 'bot2'], rt, sd: 1 + Math.floor(Math.random() * (MAX_SEED - 1)), t0: Date.now(), m });
     });
   }
   function maybeStart() {
@@ -150,7 +165,7 @@
   function myMatch() {
     const v = view();
     if (!v || v.phase !== 'run' || !me()) return null;
-    for (const k of KEYS) {
+    for (const k of keysOf(v.t)) {
       const r = v.ms[k];
       if (!r || r.state !== 'active' || (r.pa !== me() && r.pb !== me())) continue;
       const side = r.pa === me() ? 'a' : 'b';
@@ -159,7 +174,7 @@
     return null;
   }
   const matchId = (k) => `t:${cache.t ? cache.t.id : ''}:${k}`;
-  const seedOf = (k) => { const t = cache.t; return (((t && t.sd) || 1) + KEYS.indexOf(k) * 7919) % MAX_SEED || 1; };
+  const seedOf = (k) => { const t = cache.t; return (((t && t.sd) || 1) + keysOf(t).indexOf(k) * 7919) % MAX_SEED || 1; };
 
   // 도전을 시작해요: 시작하는 순간 0점으로 기록돼서, 중간에 나가면 그 점수로 끝나요 (다시 할 수 없어요)
   async function begin(k) {
@@ -228,7 +243,7 @@
   const leftText = (ms) => (ms >= 3600e3 ? `${Math.floor(ms / 3600e3)}시간 남음` : `${Math.max(1, Math.ceil(ms / 60e3))}분 남음`);
 
   window.AppTourney = {
-    SIZE, KEYS, LABEL, TROPHY,
+    SIZE, KEYS, LABEL, TROPHY, BOT_SCORE, BOTS, isBot, botOf, fmt8, keysOf,
     get failed() { return cache.failed; },
     get loaded() { return cache.loaded; },
     view, myMatch, matchId, seedOf, mineIn, leftText, resolve, viewOf, champOf,

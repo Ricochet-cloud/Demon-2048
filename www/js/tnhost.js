@@ -6,8 +6,9 @@
   'use strict';
 
   const HOST = { name: '사회자 번개', img: 'images/tn-host.svg' };
-  const DAY = 24 * 3600e3, NEAR = 3 * 3600e3;
-  const NEXT = { a: 's1', b: 's2', s1: 'f', s2: 'f' };
+  const DAY = 24 * 3600e3, NEAR = 3 * 3600e3, BOT_SCORE = 10000;
+  const NEXT = { a: 's1', c: 's1', b: 's2', d: 's2', s1: 'f', s2: 'f' };
+  const isBot = (u) => /^bot\d$/.test(String(u || ''));
 
   const T = {
     reg: [
@@ -21,6 +22,13 @@
     ],
     start: ['대진 추첨 완료!!! 부전승은 {b0}님, {b1}님! 1라운드는 {a0} 대 {a1}, 그리고 {b2} 대 {b3}! 불꽃 튀는 승부가 시작됩니다!',
       '추첨이 끝났습니다!!! {b0}님과 {b1}님은 부전승으로 한숨 돌리고, 1라운드는 {a0} 대 {a1}, {b2} 대 {b3}!'],
+    start8: ['대진 추첨 완료!!! 1라운드는 {a0} 대 {a1}, {b0} 대 {b1}! 그리고 {c0}님과 {d0}님은 토너먼트봇에게 도전합니다! 봇의 {bs}점을 넘어야 올라가요!!!',
+      '추첨이 끝났습니다!!! {a0} 대 {a1}, {b0} 대 {b1}! 봇의 벽에 도전하는 건 {c0}님과 {d0}님! {bs}점을 넘지 못하면 봇이 올라갑니다!!!'],
+    botBeat: ['{W}님 {ws}점!!! 봇의 {bs}점을 넘었습니다!!! 사람의 힘을 보여 줬어요!', '돌파!!! {W}님이 {ws}점으로 {L}의 {bs}점 벽을 넘었습니다!!!'],
+    botWin: ['{L}님 {ls}점... 봇의 {bs}점 벽을 넘지 못했습니다!!! 봇이 올라갑니다!!!', '무릎 꿇었습니다!!! {L}님 {ls}점으로 {W}에게 패배!!! 봇이 {bs}점 벽을 지켜냈어요!'],
+    botAway: ['{L}님이 도전하지 않아 {W}이 그대로 올라갑니다!!! 마감 종료!', '마감!!! {L}님은 끝내 나타나지 않았고 {W}이 부전승으로 올라갑니다!'],
+    botChamp: ['믿을 수 없어요!!! {W}이 끝까지 올라가 우승했습니다!!! 이번에는 우승자가 없어요!!!', '로봇의 반란!!! {W}이 모든 사람을 제치고 정상에 섰습니다!!!'],
+    warnBot: ['{x}님, {y}에게 아직 도전하지 않았어요!!! 마감까지 {h}시간!!!', '시간이 없어요!!! {x}님, 봇이 기다립니다! 마감 {h}시간 전!!!'],
     win: ['{W}님 {ws}점 대 {L}님 {ls}점!!! {W}님이 {k}를 가져갑니다!', '{k} 종료!!! {W}님이 {ws}점으로 {L}님을 꺾었습니다!', '점수 나왔습니다!!! {ws}점 대 {ls}점, 승자는 {W}님!!!'],
     close: ['이럴 수가!!! 단 {d}점 차!!! {W}님이 간발의 차로 {k}를 잡았습니다!', '숨 막히는 접전!!! {W}님 {ws}점, {L}님 {ls}점!!! 딱 {d}점 차이였어요!'],
     big: ['압도적!!! {W}님이 {ws}점 대 {ls}점으로 {L}님을 완전히 누르고 {k}를 가져갑니다!', '이건 학살이에요!!! {W}님 {ws}점!!! {L}님은 {ls}점에 그쳤습니다!'],
@@ -52,16 +60,23 @@
     }
     const nm = (u) => (u ? nameOf(u) : '?') + '', ms = v.ms || {}, ev = [];
     const br = t.br || [];
-    ev.push({ at: 0, key: `${id}:start`, text: fill(pick(T.start, id), { b0: nm(br[0]), b1: nm(br[1]), a0: nm(br[2]), a1: nm(br[3]), b2: nm(br[4]), b3: nm(br[5]) }), snd: 'host' });
+    const eight = br.length === 8;
+    ev.push({ at: 0, key: `${id}:start`, snd: 'host', text: eight
+      ? fill(pick(T.start8, id), { a0: nm(br[0]), a1: nm(br[1]), b0: nm(br[2]), b1: nm(br[3]), c0: nm(br[4]), d0: nm(br[5]), bs: nf(BOT_SCORE) })
+      : fill(pick(T.start, id), { b0: nm(br[0]), b1: nm(br[1]), a0: nm(br[2]), a1: nm(br[3]), b2: nm(br[4]), b3: nm(br[5]) }) });
     Object.keys(ms).forEach((k) => {
       const r = ms[k]; if (!r || !r.pa || !r.pb) return;
-      const rec = r.rec || {}, key = `${id}:${k}`;
+      const rec = r.rec || {}, key = `${id}:${k}`; r.bot = r.bot || '';
       const ctx = { k: LABEL[k], x: nm(r.pa), y: nm(r.pb) };
       if (fin(r)) {
-        const W = r.win, L = W === r.pa ? r.pb : r.pa, ws = W === r.pa ? rec.sa : rec.sb, ls = W === r.pa ? rec.sb : rec.sa;
+        const sa = r.bot.includes('a') ? BOT_SCORE : rec.sa, sb = r.bot.includes('b') ? BOT_SCORE : rec.sb;   // 봇 점수는 늘 같아요
+        const W = r.win, L = W === r.pa ? r.pb : r.pa, ws = W === r.pa ? sa : sb, ls = W === r.pa ? sb : sa;
         const o = Object.assign({}, ctx, { W: nm(W), L: nm(L), ws: nf(ws), ls: nf(ls), d: nf(Math.abs((rec.sa || 0) - (rec.sb || 0))) });
         let text, snd = 'host';
-        if (k === 'f') { text = pick(T.champ, key); snd = 'hype'; }
+        o.bs = nf(BOT_SCORE);
+        if (r.bot === 'ab') return;   // 봇끼리는 멘트가 없어요
+        if (k === 'f') { text = pick(isBot(W) ? T.botChamp : T.champ, key); snd = 'hype'; }
+        else if (r.bot) { text = pick(r.state === 'forfeit' ? T.botAway : isBot(W) ? T.botWin : T.botBeat, key); snd = r.state !== 'forfeit' && !isBot(W) ? 'hype' : 'host'; }
         else if (r.state === 'forfeit') text = pick(rec.fa || rec.fb ? T.solo : T.none, key);
         else {
           const hi = Math.max(rec.sa || 0, rec.sb || 0), diff = Math.abs((rec.sa || 0) - (rec.sb || 0)), rt = t.rt || {};
@@ -80,11 +95,12 @@
           const px = one === 'a' ? r.pa : r.pb, py = one === 'a' ? r.pb : r.pa, at = (one === 'a' ? rec.ea : rec.eb) || 0;
           ev.push({ at, key: `${key}:played`, text: fill(pick(T.played, key), { x: nm(px), y: nm(py), xs: nf(one === 'a' ? rec.sa : rec.sb) }), snd: 'host' });
         }
-        if (now >= r.dl - NEAR) {
+        if (r.bot !== 'ab' && now >= r.dl - NEAR) {
           const h = Math.max(1, Math.ceil((r.dl - now) / 3600e3));
           const o = Object.assign({}, ctx, { h });
           if (one) { o.x = nm(one === 'a' ? r.pa : r.pb); o.y = nm(one === 'a' ? r.pb : r.pa); }
-          ev.push({ at: r.dl - NEAR + 1, key: `${key}:warn`, text: fill(pick(one ? T.warnOne : T.warnNone, key + 'w'), o), snd: 'host' });
+          if (r.bot) { const hu = r.bot === 'a' ? r.pb : r.pa, bu = r.bot === 'a' ? r.pa : r.pb; o.x = nm(hu); o.y = nm(bu); }
+          ev.push({ at: r.dl - NEAR + 1, key: `${key}:warn`, text: fill(pick(r.bot ? T.warnBot : one ? T.warnOne : T.warnNone, key + 'w'), o), snd: 'host' });
         }
       }
     });
