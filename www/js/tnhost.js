@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const HOST = { name: '성주', img: 'images/tn-host.png' };
+  const HOST = { name: '사회자 성주', img: 'images/tn-host.png' };
   const DAY = 24 * 3600e3, NEAR = 3 * 3600e3, BOT_SCORE = 10000;
   const NEXT = { a: 's1', c: 's1', b: 's2', d: 's2', s1: 'f', s2: 'f' };
   const isBot = (u) => /^bot\d$/.test(String(u || ''));
