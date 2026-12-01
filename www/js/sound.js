@@ -94,8 +94,8 @@
   window.addEventListener('screenchange', () => { syncMusic(); });   // 곡이 하나라서 화면이 바뀌어도 끊기지 않아요
 
   // ---------- 효과음 합성 ----------
-  const SCALE = [0, 2, 3, 7, 8];                       // 일본풍 음계(히라조시) — 어떤 음을 눌러도 어울려요
-  const noteFreq = (i) => 293.66 * Math.pow(2, (SCALE[i % 5] + 12 * Math.floor(i / 5)) / 12);   // 레(D4)부터
+  const SCALE = [0, 2, 4, 7, 9];                       // 도레미솔라(장조 펜타토닉) — 배경음악(다장조)과 어떤 음을 눌러도 어울려요
+  const noteFreq = (i) => 261.63 * Math.pow(2, (SCALE[i % 5] + 12 * Math.floor(i / 5)) / 12);   // 도(C4)부터
 
   function osc(type, f0, f1, t, dur, peak, dest, attack) {
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -119,11 +119,12 @@
     src.start(t); src.stop(t + dur + 0.05);
   }
 
-  function pluck(freq, t, peak) {                      // 고토를 뜯는 듯한 소리
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.connect(sfxBus);
-    osc('triangle', freq * 1.012, freq, t, 1.0, peak, lp, 0.003);
-    osc('sine', freq * 2, freq * 2, t, 0.45, peak * 0.35, lp, 0.003);
-    osc('triangle', freq * 3.01, freq * 3, t, 0.12, peak * 0.12, lp, 0.002);
+  function pluck(freq, t, peak) {                      // 따뜻한 전자 피아노 + 칼림바 같은 작은 울림 (배경음악과 같은 결)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(sfxBus);
+    osc('sine', freq, freq, t, 1.3, peak, lp, 0.012);
+    osc('sine', freq * 1.0035, freq * 1.0035, t, 1.3, peak * 0.6, lp, 0.012);       // 살짝 어긋난 소리를 겹쳐 포근하게
+    osc('sine', freq * 2, freq * 2, t, 0.5, peak * 0.16, lp, 0.012);
+    osc('sine', freq * 4, freq * 4, t, 0.09, peak * 0.07, sfxBus, 0.002);             // 칼림바 같은 톡 하는 끝소리
   }
 
   function taiko(t, peak) {                            // 큰북
@@ -133,15 +134,21 @@
 
   const SFX = {
     click() { const t = ctx.currentTime; osc('triangle', 700, 420, t, 0.06, 0.4); noise(t, 0.02, 0.12, 3000, 1); },
-    move() { noise(ctx.currentTime, 0.09, 0.45, 1800, 0.9); },
-    merge(values) {                                    // 합쳐진 숫자가 클수록 높은 음
+    move() {                                           // 카페 테이블을 살짝 스치는 나무 소리 (매번 높이를 조금씩 달리해요)
+      const t = ctx.currentTime, f = 235 * (0.93 + Math.random() * 0.14);
+      osc('sine', f, f * 0.7, t, 0.075, 0.5, sfxBus, 0.004);
+      noise(t, 0.06, 0.22, 900, 0.7, 'lowpass');
+    },
+    merge(values) {                                    // 합쳐진 숫자가 클수록 높은 음, 큰 숫자는 부드러운 화음
       const t = ctx.currentTime;
       const top = [...new Set(values)].sort((a, b) => b - a).slice(0, 2);
       top.forEach((v, i) => {
         const idx = Math.min(12, Math.max(0, Math.round(Math.log2(v)) - 2));
-        pluck(noteFreq(idx), t + i * 0.05, 0.30 + Math.min(0.10, idx * 0.008));
+        pluck(noteFreq(idx), t + i * 0.06, 0.26 + Math.min(0.10, idx * 0.008));
       });
-      if (top[0] >= 512) taiko(t, 0.25);
+      const best = Math.round(Math.log2(top[0])) - 2;
+      if (top[0] >= 128) pluck(noteFreq(Math.min(14, best + 2)), t + 0.09, 0.14);
+      if (top[0] >= 512) { [2, 4].forEach((d, i) => pluck(noteFreq(Math.min(16, best + d)), t + 0.16 + i * 0.07, 0.12)); osc('sine', 98, 62, t, 0.35, 0.3, sfxBus, 0.01); }
     },
     undo() { const t = ctx.currentTime; osc('sine', 520, 240, t, 0.16, 0.5); osc('triangle', 780, 360, t, 0.16, 0.2); },
     over() { const t = ctx.currentTime; taiko(t, 0.55); [7, 5, 3, 0].forEach((n, i) => pluck(noteFreq(n), t + 0.25 + i * 0.2, 0.4)); },
