@@ -6,7 +6,7 @@
   'use strict';
 
   const KEY = 'game2048.sound.v1';
-  const TRACKS = { home: './audio/bgm-home.mp3', game: './audio/bgm-game.mp3' };
+  const TRACKS = { bgm: './audio/bgm-cafe.mp3' };   // 모든 화면에서 같은 곡이 이어져요
   const DEFAULTS = { muted: false, music: true, sfx: true, vibrate: true, musicVol: 0.6, sfxVol: 0.8 };
   let s = Object.assign({}, DEFAULTS);
   try { s = Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 저장소를 못 써도 소리는 나요 */ }
@@ -15,7 +15,7 @@
   const $ = (id) => document.getElementById(id);
 
   let ctx = null, musicBus = null, sfxBus = null, noiseBuf = null;
-  let want = 'home';          // 지금 화면에 어울리는 곡
+  const want = 'bgm';           // 곡은 하나예요
   let cur = null;             // 재생 중인 곡 { name, src, gain }
   let token = 0;
   const loading = {};         // 곡 이름 -> 디코딩 Promise
@@ -91,7 +91,7 @@
     cur = { name: want, src, gain: g };
   }
 
-  window.addEventListener('screenchange', (e) => { want = e.detail === 'game' ? 'game' : 'home'; syncMusic(); });
+  window.addEventListener('screenchange', () => { syncMusic(); });   // 곡이 하나라서 화면이 바뀌어도 끊기지 않아요
 
   // ---------- 효과음 합성 ----------
   const SCALE = [0, 2, 3, 7, 8];                       // 일본풍 음계(히라조시) — 어떤 음을 눌러도 어울려요
