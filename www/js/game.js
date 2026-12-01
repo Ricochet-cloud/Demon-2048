@@ -8,7 +8,10 @@
   const SIZE = 4;
   const WIN_TILE = 2048;
   const SWIPE_MIN = 24;     // 이 거리(px) 이상 밀어야 스와이프로 인정
-  const ANIM_MS = 120;      // 타일 이동 시간 (css 의 .tile transition 과 같아야 해요)
+  const ANIM_MS = 110;      // 타일 이동 시간 (css 의 .tile transition 과 같아야 해요)
+  const SETTLE_MS = ANIM_MS + 24;   // 이동이 끝까지 간 뒤에 합치기·새 타일을 처리해요 (애니메이션은 다음 화면 갱신부터 시작해서 딱 맞추면 도착 전에 끊겨 보여요)
+  let sliding = false;      // 타일이 미끄러지는 중인지 (조커 처리 중에는 눌러 둔 방향을 기억하지 않아요)
+  let pend = '';            // 이동 중에 눌린 마지막 방향 한 번을 기억해 뒀다가 바로 이어서 해요
   const FOUR_RATE = 0.1;    // 새 타일이 4 로 나올 확률
   const STORE_KEY = 'game2048.v1';
   // 타일 이미지는 js/themes.js 의 테마가 정해요 (파일 이름이 타일 숫자, 범위를 넘으면 big). 없으면 색깔 타일로 나와요.
@@ -145,7 +148,8 @@
   }
 
   function move(dirName) {
-    if (locked || over) return;
+    if (locked) { if (sliding && !over) pend = dirName; return; }
+    if (over) return;
     const [dr, dc] = DIRS[dirName];
     const m = cellMap(), before = snapshot();
     let moved = false;
@@ -177,7 +181,7 @@
     }
 
     if (!moved) return;
-    undoSnap = before; locked = true;
+    undoSnap = before; locked = true; sliding = true;
     if (isRun()) { runMoves++; if (mode === 'timeattack' && !runStart) startClock(); }
     emit('game2048:move');
     tiles.forEach(setPos);
@@ -202,9 +206,10 @@
         }
       }
       addRandomTile();
-      locked = false;
+      locked = false; sliding = false;
       afterMove();
-    }, ANIM_MS);
+      if (pend) { const d = pend; pend = ''; if (!over && !$('modal').classList.contains('show')) move(d); }
+    }, SETTLE_MS);
   }
 
   function afterMove() {
@@ -300,7 +305,7 @@
     if (isRun()) { startRun(); return; }
     $('modal').classList.remove('show');
     $('tiles').innerHTML = '';
-    tiles = []; score = 0; maxTile = 0; over = false; locked = false; winShown = false;
+    tiles = []; score = 0; maxTile = 0; over = false; locked = false; sliding = false; pend = ''; winShown = false;
     undoSnap = null; jk = 0; picking = null; board().classList.remove('picking');
     addRandomTile(); addRandomTile();
     saveGame(); updateHud();
@@ -453,7 +458,7 @@
     try { localStorage.setItem('game2048.duelLive', JSON.stringify({ id: duelCtx.id, score })); } catch (e) { /* 저장 공간 없음 */ }   // 앱이 갑자기 꺼져도 다음에 이 점수로 끝낼 수 있게
     const gain = Math.max(0, score - dsc); dsc = score; if (gain) emit('game2048:dscore', { gain });
   }
-  function clearBoard() { $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; board().classList.remove('picking'); }
+  function clearBoard() { pend = ''; $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; board().classList.remove('picking'); }
   function applyModeUI() {
     const ch = mode === 'challenge', run = isRun();
     const title = document.querySelector('#screen-game .topbar__title'), hint = document.querySelector('#screen-game .hint');
