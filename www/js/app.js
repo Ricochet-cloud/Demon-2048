@@ -470,7 +470,7 @@
   }
   // 관중석: 댓글을 남긴 친구는 자기 아바타로 앉고, 빈자리는 이름 없는 관중이 채워요.
   // 새 댓글이 오면 그 친구가 일어나 뛰고 머리 위에 말풍선이 떠요. 큰 순간에는 관중 전체가 함께 뛰어요
-  const SEATS = 22, stand = { key: '', seat: {}, seen: null, q: [], all: [], timer: 0, bubs: [], cheerT: 0 };
+  const SEATS = 22, stand = { key: '', seat: {}, seen: null, q: [], all: [], timer: 0, bubs: [], anon: 0, cheerT: 0 };
   const hash32 = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return h; };
   const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const CROWD = ['#e5484d', '#f0b95a', '#5ac8fa', '#9b8cff', '#6fdc8c', '#ff8fb8'], SKIN = ['#ffd9a8', '#f2c08d', '#d9a066', '#fbe3c4'];
@@ -509,9 +509,24 @@
     if (stand.bubs.length > 3) { const o = stand.bubs.shift(); o.remove(); }
     setTimeout(() => { bub.classList.add('tnstand__bub--out'); setTimeout(() => { bub.remove(); stand.bubs = stand.bubs.filter((x) => x !== bub); }, 400); }, 4200);
   }
+  // 이름 없는 관중의 웅성거림: 작고 흐린 말풍선이 잠깐 떴다 사라져요
+  const MURMUR = ['웅성웅성', '오오~', '와아', '헐', '두근두근', '가자!', '누가 이길까?', '꿀잼', '아슬아슬..', '쉿!', '오늘 분위기 좋다', '결승 가자~', '봇 이겨라!'];
+  const ROAR = ['와아아!!', '대박!!', '미쳤다!!', '우와~!!', '짝짝짝!', '이변이다!', '가즈아!!'];
+  function murmur(pool) {
+    const box = $('tnStand'); if (!box || box.hidden || !box.offsetWidth) return;
+    const anon = [...box.querySelectorAll('.seat > .seat__anon')]; if (!anon.length) return;
+    const seat = anon[Math.floor(Math.random() * anon.length)].parentNode, list = pool || MURMUR;
+    const bub = el('div', 'tnstand__bub tnstand__bub--anon', list[Math.floor(Math.random() * list.length)]);
+    bub.style.top = '28px'; bub.style.visibility = 'hidden'; box.appendChild(bub); stand.anon += 1;
+    const cx = seat.offsetLeft + seat.offsetWidth / 2, w = bub.offsetWidth;
+    bub.style.left = `${Math.max(2, Math.min(box.offsetWidth - w - 2, cx - w / 2))}px`; bub.style.visibility = '';
+    if (!calmMotion()) { seat.classList.remove('seat--hop'); void seat.offsetWidth; seat.classList.add('seat--hop'); setTimeout(() => seat.classList.remove('seat--hop'), 600); }
+    setTimeout(() => { bub.classList.add('tnstand__bub--out'); setTimeout(() => { bub.remove(); stand.anon -= 1; }, 400); }, 1900);
+  }
   function cheerStand() {
     const box = $('tnStand'); if (!box || box.hidden || calmMotion()) return;
     box.classList.add('tnstand--cheer'); clearTimeout(stand.cheerT);
+    for (let i = 0; i < 5; i++) setTimeout(() => murmur(ROAR), 150 + i * 220);
     stand.cheerT = setTimeout(() => box.classList.remove('tnstand--cheer'), 2000);
   }
   function standFeed(v, cm) {
@@ -527,7 +542,8 @@
       const card = $('tnCard'), scr = card && card.closest('.screen');
       if (!scr || !scr.classList.contains('active') || document.hidden) return;
       if (stand.q.length) { speak(stand.q.shift()); return; }
-      if (stand.all.length && stand.bubs.length < 2 && Math.random() < 0.6) speak(stand.all[Math.floor(Math.random() * Math.min(15, stand.all.length)) + Math.max(0, stand.all.length - 15)]);
+      if (stand.all.length && stand.bubs.length < 2 && Math.random() < 0.4) { speak(stand.all[Math.floor(Math.random() * Math.min(15, stand.all.length)) + Math.max(0, stand.all.length - 15)]); return; }
+      if (stand.anon < 2 && Math.random() < 0.7) murmur();
     }, 1800);
   }
   document.addEventListener('submit', async (ev) => {
