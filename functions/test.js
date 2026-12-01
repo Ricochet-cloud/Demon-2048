@@ -1,7 +1,7 @@
 // 알림 내용 시험: node test.js
 'use strict';
 const assert = require('assert');
-const { duelMessages, dailyMessage, dayKey } = require('./logic');
+const { duelMessages, dailyMessage, dayKey, tourneyMessages } = require('./logic');
 const nm = (u) => ({ a: '켄시', b: '대장' }[u] || '?');
 
 // 새 신청
@@ -42,4 +42,40 @@ assert.strictEqual(dailyMessage({ streak: { last: '2026-11-30', n: 3 } }, now), 
 assert.ok(dailyMessage({ streak: { last: '2026-11-29', n: 3 } }, now).title.includes('3일'));
 assert.ok(dailyMessage({ streak: { last: '2026-11-20', n: 9 } }, now).title.includes('한 판'));
 assert.ok(dailyMessage(null, now));
+
+// ---------- 토너먼트 ----------
+const tn = (u) => ({ p1: '하나', p2: '둘', p3: '셋', p4: '넷', p5: '다섯', p6: '여섯' }[u] || '?');
+const fin = (sa, sb) => ({ sa, sb, fa: true, fb: true, ea: 5, eb: 6 });
+const mk = (m) => ({ by: 'p1', st: 'run', pl: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], br: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'bot1', 'bot2'], rt: {}, t0: 1000, m: Object.assign({}, m) });
+// 모집이 열리면 모두에게 (만든 사람 빼고)
+r = tourneyMessages(null, { by: 'p1', st: 'reg', pl: ['p1'] }, 't1', tn);
+assert.strictEqual(r.length, 1); assert.strictEqual(r[0].to, '*'); assert.strictEqual(r[0].except, 'p1');
+// 모집 중 참가자만 늘면 알림 없음
+assert.strictEqual(tourneyMessages({ by: 'p1', st: 'reg', pl: ['p1'] }, { by: 'p1', st: 'reg', pl: ['p1', 'p2'] }, 't1', tn).length, 0);
+// 시작: 사람 6명에게 각자 상대 (봇 상대는 봇 안내)
+r = tourneyMessages({ by: 'p1', st: 'reg', pl: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'] }, mk({}), 't1', tn);
+assert.strictEqual(r.length, 6);
+const to = (u) => r.find((x) => x.to === u);
+assert.ok(to('p1').body.includes('둘님') && to('p2').body.includes('하나님'));
+assert.ok(to('p5').body.includes('토너먼트봇 1') && to('p5').body.includes('10,000'));
+assert.ok(to('p6').body.includes('토너먼트봇 2'));
+// 1라운드 1경기만 끝나도 준결승 상대는 아직 없음 (c 가 안 끝남)
+const a1 = mk({ a: fin(900, 100) });
+assert.strictEqual(tourneyMessages(mk({}), a1, 't1', tn).length, 0);
+// 3경기(봇)까지 끝나면 준결승 1 상대가 정해져 두 사람에게 알림
+const c1 = mk({ a: fin(900, 100), c: { sb: 0, fb: false, sa: 20000, fa: true, ea: 7, eb: 0 } });
+r = tourneyMessages(a1, c1, 't1', tn);
+assert.strictEqual(r.length, 2); assert.ok(r.every((x) => x.title.includes('내 차례')));
+assert.ok(r.find((x) => x.to === 'p1').body.includes('준결승 1') && r.find((x) => x.to === 'p1').body.includes('다섯님'));
+// 사람이 봇 점수를 못 넘기면 봇이 올라가서 준결승 상대가 봇
+const c2 = mk({ a: fin(900, 100), c: { sa: 0, fa: false, sb: 0, fb: false } });
+c2.m.c = { sa: 0, sb: 0, fa: false, fb: false };
+const c3 = mk({ a: fin(900, 100), c: { sa: 5000, fa: true, ea: 7, fb: false } });   // p5 는 c 의 사람 쪽(br4=p5)
+r = tourneyMessages(a1, c3, 't1', tn);
+assert.strictEqual(r.length, 1); assert.strictEqual(r[0].to, 'p1'); assert.ok(r[0].body.includes('토너먼트봇 1'));
+// 이미 정해진 경기는 다시 알리지 않고, 점수·댓글만 바뀌면 알림 없음
+assert.strictEqual(tourneyMessages(c3, Object.assign({}, c3, { cm: [{ by: 'p1', msg: 'hi', at: 1 }] }), 't1', tn).length, 0);
+assert.strictEqual(tourneyMessages(c1, c1, 't1', tn).length, 0);
+// 취소·종료는 알림 없음
+assert.strictEqual(tourneyMessages({ st: 'reg', by: 'p1', pl: ['p1'] }, { st: 'x', by: 'p1', pl: ['p1'] }, 't1', tn).length, 0);
 console.log('모두 통과');

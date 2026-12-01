@@ -2098,7 +2098,7 @@ function drawEvent(ev, list) {
     'ios-install': '아이폰은 사파리 아래 공유 버튼에서 "홈 화면에 추가"를 한 뒤, 홈 화면에 생긴 앱에서 열어야 알림을 켤 수 있어요.',
     unsupported: '이 브라우저는 알림을 지원하지 않아요. 크롬이나 삼성 인터넷, 사파리(홈 화면 앱)에서 열어 주세요.',
     denied: '알림이 막혀 있어요. 기기 설정에서 이 앱의 알림을 허용한 뒤 다시 열어 주세요.',
-    off: '듀얼 신청이 오거나 결과가 났을 때, 그리고 저녁에 한 판 하라고 알려 줘요.',
+    off: '듀얼 신청이 오거나 결과가 났을 때, 토너먼트가 열리거나 내 차례가 됐을 때, 그리고 저녁에 한 판 하라고 알려 줘요.',
     on: '알림이 켜져 있어요. 이 기기에서만 적용돼요.'
   };
   function drawPush() {
@@ -2112,7 +2112,7 @@ function drawEvent(ev, list) {
     $('pushBtn').textContent = st === 'on' ? '알림 끄기' : '알림 켜기';
     $('pushBtn').classList.toggle('btn--sub', st === 'on');
     $('pushOpts').hidden = st !== 'on';
-    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; });
+    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; $('optPushTn').checked = p.tn; });
   }
   $('pushBtn').addEventListener('click', async () => {
     const P = window.AppPush; if (!P) return;
@@ -2124,7 +2124,7 @@ function drawEvent(ev, list) {
     } catch (e) { showMsg(e && e.message ? e.message : '알림을 바꾸지 못했어요.'); }
     drawPush();
   });
-  [['optPushDuel', 'duel'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
+  [['optPushDuel', 'duel'], ['optPushTn', 'tn'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
     $(id).addEventListener('change', () => { window.AppPush.setPref(k, $(id).checked).catch(() => { showMsg('저장하지 못했어요.'); drawPush(); }); });
   });
 

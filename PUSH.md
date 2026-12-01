@@ -4,9 +4,10 @@
 
 ## 구조
 - 앱: `www/sw.js`(서비스 워커), `www/js/push.js`(알림 켜기/끄기), `www/js/push-config.js`(키), 설정 화면의 "알림" 카드
-- 데이터: `game2048_push/{uid}` = `{ tk: [기기 주소], duel: bool, daily: bool, at }` (내 문서만 읽고 쓸 수 있어요)
+- 데이터: `game2048_push/{uid}` = `{ tk: [기기 주소], duel: bool, daily: bool, tn: bool, at }` (내 문서만 읽고 쓸 수 있어요)
 - 서버: `functions/` (Cloud Functions 2세대(Node 22), 코드베이스 이름 `game2048`)
   - `g2048DuelPush`: 듀얼 신청·수락·거절·한쪽 완료·결과 알림
+  - `g2048TourneyPush`: 토너먼트 모집 시작(알림 켠 모두에게)·대진 나옴·내 차례(경기 상대가 정해짐) 알림. 마감 시간이 지나서 정해지는 경우는 알리지 않아요(문서가 안 바뀌어서 서버가 몰라요)
   - `g2048DailyPush`: 매일 오후 8시(한국) 오늘 한 판도 안 한 사람에게 복귀 알림
   - `g2048PushDedupe`: 같은 기기 주소가 두 계정에 남으면 예전 계정 쪽을 정리
 

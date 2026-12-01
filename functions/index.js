@@ -1,5 +1,6 @@
 // 2048 앱 푸시 알림 서버 함수 (Cloud Functions 2세대)
 // - 듀얼 문서가 만들어지거나 바뀔 때 상대에게 알림
+// - 토너먼트 모집·대진·내 차례 알림
 // - 매일 저녁 8시(한국)에 오늘 한 판도 안 한 사람에게 복귀 알림
 // - 알림 문서가 바뀌면 같은 기기 주소가 다른 계정에 남아 있는 것을 정리
 // 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily (false 면 안 보내요)
@@ -9,7 +10,7 @@ const admin = require('firebase-admin');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { duelMessages, dailyMessage } = require('./logic');
+const { duelMessages, dailyMessage, tourneyMessages } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -23,9 +24,9 @@ async function nickOf(uid) {
 }
 
 // 한 사람에게 보내요. kind: 'duel' | 'daily' (그 사람이 끈 종류면 안 보내요). 만료된 주소는 문서에서 지워요
-async function sendTo(uid, kind, msg) {
+async function sendTo(uid, kind, msg, known) {
   const ref = db.collection('game2048_push').doc(uid);
-  const snap = await ref.get();
+  const snap = known || await ref.get();
   if (!snap.exists) return;
   const d = snap.data() || {};
   if (d[kind] === false) return;
@@ -54,6 +55,28 @@ exports.g2048DuelPush = onDocumentWritten('game2048_duels/{id}', async (event) =
   const list = duelMessages(before, after, event.params.id, (u) => names[u] || '친구');
   for (const m of list) {
     try { await sendTo(m.to, 'duel', m); } catch (e) { logger.error('듀얼 푸시 실패', e); }
+  }
+});
+
+// 토너먼트: 모집이 열릴 때(모두에게) · 대진이 뽑힐 때 · 내 경기 상대가 정해질 때(내 차례). 알림 종류 스위치는 tn
+// 점수·댓글만 바뀌는 대부분의 쓰기는 읽기 없이 바로 끝나요
+exports.g2048TourneyPush = onDocumentWritten('game2048_tourney/{id}', async (event) => {
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  if (!after) return;
+  const id = event.params.id;
+  if (!tourneyMessages(before, after, id, (u) => u).length) return;   // 보낼 게 없으면 여기서 끝 (닉네임도 안 읽어요)
+  const names = {};
+  for (const u of new Set([...(after.pl || []), ...(after.br || [])])) if (typeof u === 'string' && !/^bot\d$/.test(u)) names[u] = await nickOf(u);
+  const list = tourneyMessages(before, after, id, (u) => names[u] || '친구');
+  let all = null;
+  for (const m of list) {
+    try {
+      if (m.to === '*') {
+        if (!all) all = (await db.collection('game2048_push').get()).docs;
+        for (const d of all) { if (d.id !== m.except) await sendTo(d.id, 'tn', m, d); }
+      } else await sendTo(m.to, 'tn', m);
+    } catch (e) { logger.error('토너먼트 푸시 실패', e); }
   }
 });
 

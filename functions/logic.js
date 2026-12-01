@@ -66,4 +66,79 @@ function dailyMessage(user, now) {
   return { title: '오늘 한 판 어때요?', body: '오늘의 도전과 미션이 기다리고 있어요.', tag: 'daily', go: '#home' };
 }
 
-module.exports = { duelMessages, dailyMessage, dayKey, shiftDay, kindOf };
+
+// ---------- 토너먼트 알림 ----------
+// 앱(www/js/tourney.js)의 대진 계산과 같은 규칙이에요. 단, 서버는 '마감 시간이 지나서 정해지는 것'은 몰라요(문서가 안 바뀌니까요): 문서에 점수가 적혀서 정해지는 경우만 알려요
+const BOT_SCORE = 10000;
+const T_LABEL = { a: '1라운드 1경기', b: '1라운드 2경기', c: '1라운드 3경기', d: '1라운드 4경기', s1: '준결승 1', s2: '준결승 2', f: '결승' };
+const isBot = (u) => /^bot\d$/.test(String(u || ''));
+// 점수로 정해진 경기만 계산해서 경기마다 { pa, pb, state: 'wait'|'active'|'done', win } 를 돌려줘요 (8자리 대진만)
+function tourneyState(t) {
+  const out = {};
+  if (!t || t.st !== 'run' || !Array.isArray(t.br) || t.br.length !== 8) return out;
+  const br = t.br, m = t.m || {}, rt = t.rt || {};
+  const def = { a: [br[0], br[1]], b: [br[2], br[3]], c: [br[4], br[6]], d: [br[5], br[7]], s1: [{ w: 'a' }, { w: 'c' }], s2: [{ w: 'b' }, { w: 'd' }], f: [{ w: 's1' }, { w: 's2' }] };
+  const pl = (x) => (typeof x === 'string' ? x : (out[x.w] && out[x.w].win) || '');
+  const tie = (pa, pb) => ((rt[pb] || 0) > (rt[pa] || 0) ? pb : pa);
+  ['a', 'b', 'c', 'd', 's1', 's2', 'f'].forEach((k) => {
+    const pa = pl(def[k][0]), pb = pl(def[k][1]), rec = m[k] || {};
+    const r = { pa, pb, state: 'wait', win: '' };
+    if (pa && pb) {
+      const ba = isBot(pa), bb = isBot(pb);
+      if (ba && bb) { r.state = 'done'; r.win = pa; }
+      else if (ba || bb) {
+        const hs = ba ? 'b' : 'a', human = ba ? pb : pa, bot = ba ? pa : pb;
+        if (rec['f' + hs]) { r.state = 'done'; r.win = (rec['s' + hs] || 0) > BOT_SCORE ? human : bot; } else r.state = 'active';
+      } else if (rec.fa && rec.fb) {
+        r.state = 'done'; r.win = (rec.sa || 0) > (rec.sb || 0) ? pa : (rec.sb || 0) > (rec.sa || 0) ? pb : tie(pa, pb);
+      } else r.state = 'active';
+    }
+    out[k] = r;
+  });
+  return out;
+}
+const botName = (u) => `토너먼트봇 ${String(u).replace(/\D/g, '')}`;
+const whoName = (u, nameOf) => (isBot(u) ? botName(u) : `${nameOf(u)}님`);
+
+// 토너먼트 문서가 바뀌었을 때 보낼 알림 목록
+//  - { to: uid, ... }: 그 사람에게  - { to: '*', except: uid, ... }: 알림을 켠 모두에게 (그 사람은 빼고)
+function tourneyMessages(before, after, id, nameOf) {
+  const out = [];
+  if (!after) return out;
+  const tag = 'tn-' + id, go = '#tourney';
+  if (!before) {
+    if (after.st === 'reg') out.push({ to: '*', except: after.by, title: '토너먼트 모집이 시작됐어요', body: '6명이 모이면 바로 대진이 뽑혀요. 지금 들어가 보세요!', tag, go });
+    return out;
+  }
+  if (before.st === 'reg' && after.st === 'run' && Array.isArray(after.br) && after.br.length === 8) {
+    const ms = tourneyState(after);
+    ['a', 'b', 'c', 'd'].forEach((k) => {
+      const r = ms[k]; if (!r) return;
+      [[r.pa, r.pb], [r.pb, r.pa]].forEach(([me, other]) => {
+        if (isBot(me)) return;
+        const body = isBot(other)
+          ? `${botName(other)}에게 도전해요! ${num(BOT_SCORE)}점을 넘어야 올라가요. 24시간 안에 해 주세요.`
+          : `${T_LABEL[k]} 상대는 ${nameOf(other)}님이에요. 24시간 안에 도전하세요!`;
+        out.push({ to: me, title: '토너먼트 대진이 나왔어요', body, tag: tag + '-' + k, go });
+      });
+    });
+    return out;
+  }
+  if (before.st === 'run' && after.st === 'run') {
+    const was = tourneyState(before), now = tourneyState(after);
+    Object.keys(now).forEach((k) => {
+      const n = now[k], w = was[k];
+      if (!n || n.state !== 'active' || (w && w.state !== 'wait')) return;   // 방금 상대가 정해진 경기만
+      [[n.pa, n.pb], [n.pb, n.pa]].forEach(([me, other]) => {
+        if (isBot(me)) return;
+        const body = isBot(other)
+          ? `${T_LABEL[k]}: ${botName(other)}가 기다려요. ${num(BOT_SCORE)}점을 넘어야 올라가요! 24시간 안에 해 주세요.`
+          : `${T_LABEL[k]} 상대가 정해졌어요: ${nameOf(other)}님. 24시간 안에 도전하세요!`;
+        out.push({ to: me, title: '내 차례예요!', body, tag: tag + '-' + k, go });
+      });
+    });
+  }
+  return out;
+}
+
+module.exports = { duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState };

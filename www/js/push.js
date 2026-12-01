@@ -1,5 +1,5 @@
 // 푸시 알림 (웹): 알림 허용 → 이 기기의 알림 주소(토큰)를 내 알림 문서에 저장해요. 보내는 건 서버(functions)가 해요
-// - 문서: game2048_push/{내 uid} = { tk: [기기 주소들], duel: 듀얼 알림, daily: 저녁 복귀 알림, at }
+// - 문서: game2048_push/{내 uid} = { tk: [기기 주소들], duel: 듀얼 알림, daily: 저녁 복귀 알림, tn: 토너먼트 알림, at }
 // - 안드로이드 앱(APK)에서는 쓰지 않아요 (웹뷰라서 웹 푸시가 안 돼요). 아이폰은 "홈 화면에 추가"한 앱에서만 돼요
 (() => {
   'use strict';
@@ -53,7 +53,7 @@
     let tk;
     try { tk = await token(); } catch (e) { throw new Error(e && e.message && !/messaging\//.test(e.message) ? e.message : '알림 주소를 받지 못했어요. 잠시 뒤에 다시 해 주세요.'); }
     try {
-      await ref().set({ tk: firebase.firestore.FieldValue.arrayUnion(tk), duel: true, daily: true, at: stamp() }, { merge: true });
+      await ref().set({ tk: firebase.firestore.FieldValue.arrayUnion(tk), duel: true, daily: true, tn: true, at: stamp() }, { merge: true });
     } catch (e) { throw new Error('알림을 저장하지 못했어요. (규칙 설정이 필요할 수 있어요)'); }
     writeSaved({ uid: A.user.uid, token: tk });
   }
@@ -68,11 +68,11 @@
   async function prefs() {
     try {
       const d = await ref().get(), v = d.exists ? d.data() : {};
-      return { duel: v.duel !== false, daily: v.daily !== false };
-    } catch (e) { return { duel: true, daily: true }; }
+      return { duel: v.duel !== false, daily: v.daily !== false, tn: v.tn !== false };
+    } catch (e) { return { duel: true, daily: true, tn: true }; }
   }
   async function setPref(k, v) {
-    if (k !== 'duel' && k !== 'daily') return;
+    if (k !== 'duel' && k !== 'daily' && k !== 'tn') return;
     await ref().set({ [k]: !!v, at: stamp() }, { merge: true });
   }
 
