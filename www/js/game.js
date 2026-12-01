@@ -8,7 +8,7 @@
   const SIZE = 4;
   const WIN_TILE = 2048;
   const SWIPE_MIN = 24;     // 이 거리(px) 이상 밀어야 스와이프로 인정
-  const ANIM_MS = 110;      // 타일 이동 시간 (css 의 .tile transition 과 같아야 해요)
+  const ANIM_MS = 150;      // 타일 이동 시간 (css 의 .tile transition 과 같아야 해요)
   const SETTLE_MS = ANIM_MS + 24;   // 이동이 끝까지 간 뒤에 합치기·새 타일을 처리해요 (애니메이션은 다음 화면 갱신부터 시작해서 딱 맞추면 도착 전에 끊겨 보여요)
   let sliding = false;      // 타일이 미끄러지는 중인지 (조커 처리 중에는 눌러 둔 방향을 기억하지 않아요)
   let pend = '';            // 이동 중에 눌린 마지막 방향 한 번을 기억해 뒀다가 바로 이어서 해요
