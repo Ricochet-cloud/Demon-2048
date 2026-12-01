@@ -629,8 +629,13 @@
       if (my) {
         const other = my.side === 'a' ? my.r.pb : my.r.pa;
         body.appendChild(el('p', 'dex__note', `내 경기: ${TN.LABEL[my.k]} · vs ${duName(other)} · ${TN.leftText(my.r.dl - Date.now())}`));
-        const b = el('button', 'btn btn--wide', my.started ? '이미 시작했어요 (점수 올리는 중)' : '내 경기 시작'); b.type = 'button'; b.disabled = my.started;
-        b.addEventListener('click', () => startTourney(my.k));
+        const g = window.Game2048, playing = my.started && g && g.duel && g.duel.id === TN.matchId(my.k), ms = my.r.rec['s' + my.side] || 0;
+        const b = el('button', 'btn btn--wide', playing ? '지금 하는 중이에요' : my.started ? `지금 점수로 끝내기 (${nf(ms)}점)` : '내 경기 시작'); b.type = 'button'; b.disabled = playing;
+        b.addEventListener('click', async () => {
+          if (!my.started) { startTourney(my.k); return; }
+          if (!window.confirm(`${nf(ms)}점으로 경기를 끝낼까요?`)) return;
+          b.disabled = true; try { await TN.finish(TN.matchId(my.k), ms); } catch (e) { /* finish는 실패해도 기기에 적어 둬요 */ } drawTourney();
+        });
         body.appendChild(b);
       } else if (joined) body.appendChild(el('p', 'dex__note', '지금 할 경기가 없어요. 상대가 정해지거나 결과가 나오면 알려 드릴게요.'));
     }

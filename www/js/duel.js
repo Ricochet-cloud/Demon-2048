@@ -312,7 +312,7 @@
     try {
       const lv = JSON.parse(localStorage.getItem('game2048.duelLive') || 'null');
       const g = window.Game2048;
-      if (lv && lv.id && !(g && g.duel && g.duel.id === lv.id)) {
+      if (lv && lv.id && !String(lv.id).startsWith('t:') && !(g && g.duel && g.duel.id === lv.id)) {
         localStorage.removeItem('game2048.duelLive');
         if (on()) {
           const d = cache.list.find((x) => x.id === lv.id);

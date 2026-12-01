@@ -197,7 +197,7 @@
       const now = Date.now();
       await col().doc(cache.t.id).update({ [`m.${k}.s${side}`]: score, [`m.${k}.f${side}`]: true, [`m.${k}.e${side}`]: now });
       patch((t) => { const m = JSON.parse(JSON.stringify(t.m || {})); m[k] = Object.assign({}, m[k], { ['s' + side]: score, ['f' + side]: true, ['e' + side]: now }); return Object.assign({}, t, { m }); });
-      try { localStorage.removeItem(PEND_KEY); } catch (e) { /* 무시 */ }
+      try { localStorage.removeItem(PEND_KEY); localStorage.removeItem('game2048.duelLive'); } catch (e) { /* 무시 */ }
       return true;
     } catch (e) {
       try { localStorage.setItem(PEND_KEY, JSON.stringify({ id, score })); } catch (x) { /* 저장 공간 없음 */ }
@@ -206,6 +206,15 @@
     }
   }
   async function flush() {
+    // 판 도중 앱이 꺼졌으면 마지막으로 저장해 둔 점수로 끝내요 (지금 하고 있는 판이 아닐 때만)
+    try {
+      const lv = JSON.parse(localStorage.getItem('game2048.duelLive') || 'null');
+      const g = window.Game2048;
+      if (lv && lv.id && String(lv.id).startsWith('t:') && !(g && g.duel && g.duel.id === lv.id)) {
+        localStorage.removeItem('game2048.duelLive');
+        if (on()) await finish(lv.id, lv.score);
+      }
+    } catch (e) { /* 무시 */ }
     let p = null;
     try { p = JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); } catch (e) { p = null; }
     if (!p || !p.id || !on()) return;
