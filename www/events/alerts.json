@@ -1,11 +1,11 @@
 {
   "alerts": [
     {
-      "id": "amx1esjad8",
+      "id": "amx3yxwxxa",
       "type": "theme",
-      "title": "다양한 테마 추가!!",
+      "title": "새타일추가!!",
       "on": true,
-      "text": "짱구,검정고무신이 추가!!",
+      "text": "한마바키,리듬세상 타일 추가!!",
       "go": "shop"
     }
   ]
