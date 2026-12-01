@@ -84,18 +84,25 @@
 }
 
 /* 기본 숫자 테마: 숫자마다 색이 뚜렷하게 달라요 (2048 은 금색 빛, 그 이상은 어두운 바탕에 금색 글자) */
-[data-theme="plain"] .tile[data-v="2"] span, .theme-card__prev .tilepv[data-v="2"] span { background: #6f7f8f; color: #f5efe0; }
-[data-theme="plain"] .tile[data-v="4"] span, .theme-card__prev .tilepv[data-v="4"] span { background: #3f9aa0; color: #0e1a1c; }
-[data-theme="plain"] .tile[data-v="8"] span, .theme-card__prev .tilepv[data-v="8"] span { background: #3f9e5a; color: #0b1a10; }
-[data-theme="plain"] .tile[data-v="16"] span, .theme-card__prev .tilepv[data-v="16"] span { background: #a3b52f; color: #1a1d08; }
-[data-theme="plain"] .tile[data-v="32"] span, .theme-card__prev .tilepv[data-v="32"] span { background: #e3c12e; color: #241c05; }
-[data-theme="plain"] .tile[data-v="64"] span, .theme-card__prev .tilepv[data-v="64"] span { background: #f08a24; color: #2a1604; }
-[data-theme="plain"] .tile[data-v="128"] span, .theme-card__prev .tilepv[data-v="128"] span { background: #e9532b; color: #fff3e6; }
-[data-theme="plain"] .tile[data-v="256"] span, .theme-card__prev .tilepv[data-v="256"] span { background: #c8232c; color: #fff3e6; }
-[data-theme="plain"] .tile[data-v="512"] span, .theme-card__prev .tilepv[data-v="512"] span { background: #d9408f; color: #fff0f7; }
-[data-theme="plain"] .tile[data-v="1024"] span, .theme-card__prev .tilepv[data-v="1024"] span { background: #8a4cc8; color: #f7eeff; }
-[data-theme="plain"] .tile[data-v="2048"] span, .theme-card__prev .tilepv[data-v="2048"] span { background: #3d72e6; color: #f4f8ff; box-shadow: 0 0 12px rgba(255, 207, 128, .95), 2px 2px 0 rgba(0, 0, 0, .45); border-color: var(--lantern); }
-[data-theme="plain"] .tile[data-v="big"] span { background: #120c0a; color: var(--lantern); border-color: var(--lantern); box-shadow: 0 0 10px rgba(255, 207, 128, .6), 2px 2px 0 rgba(0, 0, 0, .45); }
+
+/* 기본 숫자 타일: 2~64는 따뜻한 계열, 128부터는 차분한 쿨톤 · 모서리 둥글게, 글자는 명암비 맞춤 */
+[data-theme="plain"] .tile span, .theme-card__prev .tilepv span { border: 0; border-radius: 10px; box-shadow: 0 2px 0 rgba(0, 0, 0, .22); font-weight: 800; letter-spacing: -.02em; }
+[data-theme="plain"] .tile[data-v="2"] span, .theme-card__prev .tilepv[data-v="2"] span { background: #fbf1dc; color: #5b4632; }
+[data-theme="plain"] .tile[data-v="4"] span, .theme-card__prev .tilepv[data-v="4"] span { background: #f6dfb4; color: #5b4632; }
+[data-theme="plain"] .tile[data-v="8"] span, .theme-card__prev .tilepv[data-v="8"] span { background: #f7c48a; color: #4a2f1a; }
+[data-theme="plain"] .tile[data-v="16"] span, .theme-card__prev .tilepv[data-v="16"] span { background: #f2a572; color: #47260f; }
+[data-theme="plain"] .tile[data-v="32"] span, .theme-card__prev .tilepv[data-v="32"] span { background: #e8845f; color: #3d1a0c; }
+[data-theme="plain"] .tile[data-v="64"] span, .theme-card__prev .tilepv[data-v="64"] span { background: #c4503f; color: #ffffff; }
+[data-theme="plain"] .tile[data-v="128"] span, .theme-card__prev .tilepv[data-v="128"] span { background: #a6dccb; color: #14362c; }
+[data-theme="plain"] .tile[data-v="256"] span, .theme-card__prev .tilepv[data-v="256"] span { background: #74c6cb; color: #0c3036; }
+[data-theme="plain"] .tile[data-v="512"] span, .theme-card__prev .tilepv[data-v="512"] span { background: #5aa3dc; color: #08263f; }
+[data-theme="plain"] .tile[data-v="1024"] span, .theme-card__prev .tilepv[data-v="1024"] span { background: #4d5fc2; color: #ffffff; }
+[data-theme="plain"] .tile[data-v="128"] span, .theme-card__prev .tilepv[data-v="128"] span { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 2px 0 rgba(0, 0, 0, .22); }
+[data-theme="plain"] .tile[data-v="256"] span, .theme-card__prev .tilepv[data-v="256"] span { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 2px 0 rgba(0, 0, 0, .22); }
+[data-theme="plain"] .tile[data-v="512"] span, .theme-card__prev .tilepv[data-v="512"] span { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .6), 0 0 10px rgba(90, 163, 220, .55), 0 2px 0 rgba(0, 0, 0, .22); }
+[data-theme="plain"] .tile[data-v="1024"] span, .theme-card__prev .tilepv[data-v="1024"] span { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .6), 0 0 12px rgba(120, 140, 240, .7), 0 2px 0 rgba(0, 0, 0, .22); }
+[data-theme="plain"] .tile[data-v="2048"] span, .theme-card__prev .tilepv[data-v="2048"] span { background: #f6c945; color: #3a2905; box-shadow: inset 0 0 0 3px #fff3c4, 0 0 14px rgba(255, 207, 100, .95), 0 2px 0 rgba(0, 0, 0, .22); }
+[data-theme="plain"] .tile[data-v="big"] span { background: #2b2540; color: #ffe08a; box-shadow: inset 0 0 0 3px #f6c945, 0 0 12px rgba(255, 207, 100, .7), 0 2px 0 rgba(0, 0, 0, .22); }
 
 /* 조커카드 */
 .jokers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
