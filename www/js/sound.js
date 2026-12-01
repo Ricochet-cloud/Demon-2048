@@ -127,13 +127,23 @@
     osc('sine', freq * 4, freq * 4, t, 0.09, peak * 0.07, sfxBus, 0.002);             // 칼림바 같은 톡 하는 끝소리
   }
 
+  function thump(t, peak) {                            // 부드러운 낮은 울림 (북 대신)
+    osc('sine', 120, 62, t, 0.4, peak, sfxBus, 0.006);
+    noise(t, 0.05, peak * 0.25, 400, 0.8, 'lowpass');
+  }
+
   function taiko(t, peak) {                            // 큰북
     osc('sine', 150, 48, t, 0.45, peak, sfxBus, 0.002);
     noise(t, 0.08, peak * 0.5, 500, 0.8, 'lowpass');
   }
 
   const SFX = {
-    click() { const t = ctx.currentTime; osc('triangle', 700, 420, t, 0.06, 0.4); noise(t, 0.02, 0.12, 3000, 1); },
+    click() {                                          // 부드러운 나무 "톡" (매번 높이를 조금씩 달리해요)
+      const t = ctx.currentTime, f = 500 * (0.94 + Math.random() * 0.12);
+      osc('sine', f, f * 0.72, t, 0.05, 0.5, sfxBus, 0.003);
+      osc('sine', f * 2.6, f * 2.6, t, 0.02, 0.07, sfxBus, 0.002);
+      noise(t, 0.015, 0.1, 1800, 0.7, 'lowpass');
+    },
     move() {                                           // 카페 테이블을 살짝 스치는 나무 소리 (매번 높이를 조금씩 달리해요)
       const t = ctx.currentTime, f = 235 * (0.93 + Math.random() * 0.14);
       osc('sine', f, f * 0.7, t, 0.075, 0.5, sfxBus, 0.004);
@@ -150,22 +160,29 @@
       if (top[0] >= 128) pluck(noteFreq(Math.min(14, best + 2)), t + 0.09, 0.14);
       if (top[0] >= 512) { [2, 4].forEach((d, i) => pluck(noteFreq(Math.min(16, best + d)), t + 0.16 + i * 0.07, 0.12)); osc('sine', 98, 62, t, 0.35, 0.3, sfxBus, 0.01); }
     },
-    undo() { const t = ctx.currentTime; osc('sine', 520, 240, t, 0.16, 0.5); osc('triangle', 780, 360, t, 0.16, 0.2); },
-    over() { const t = ctx.currentTime; taiko(t, 0.55); [7, 5, 3, 0].forEach((n, i) => pluck(noteFreq(n), t + 0.25 + i * 0.2, 0.4)); },
-    smash() {                                          // 망치로 '깡' 하고 깨지는 소리
+    undo() {                                           // 되감는 듯한 부드러운 두 음 (내려가요)
       const t = ctx.currentTime;
-      osc('square', 1900, 820, t, 0.12, 0.45); osc('triangle', 1250, 600, t, 0.2, 0.3);   // 금속이 부딪히는 소리
-      osc('sine', 170, 55, t, 0.28, 0.6); noise(t, 0.05, 0.55, 3500, 0.7, 'highpass');
-      for (let i = 0; i < 5; i++) noise(t + 0.12 + i * 0.05, 0.05, 0.22 - i * 0.03, 2400 + i * 500, 1.2);   // 파편이 흩어지는 소리
+      pluck(noteFreq(6), t, 0.17); pluck(noteFreq(3), t + 0.1, 0.17);
     },
-    host() {                                           // 사회자 멘트: 띠링 두 번
+    over() {                                           // 게임 오버: 낮은 울림 뒤에 천천히 내려오는 네 음
+      const t = ctx.currentTime; thump(t, 0.3);
+      [9, 7, 4, 2].forEach((n, i) => pluck(noteFreq(n), t + 0.22 + i * 0.24, 0.26 - i * 0.02));
+    },
+    smash() {                                          // 나무망치로 "퍽" 부수고 작은 방울이 "띵"
       const t = ctx.currentTime;
-      osc('triangle', 660, 660, t, 0.14, 0.4); osc('triangle', 990, 990, t + 0.12, 0.22, 0.4); osc('sine', 1980, 1980, t + 0.12, 0.16, 0.12);
+      osc('sine', 170, 55, t, 0.22, 0.65, sfxBus, 0.002); osc('triangle', 430, 250, t, 0.09, 0.36, sfxBus, 0.002);
+      noise(t, 0.07, 0.5, 1500, 0.7, 'lowpass');
+      for (let i = 0; i < 4; i++) noise(t + 0.1 + i * 0.05, 0.04, 0.14 - i * 0.025, 2800 + i * 400, 1.1);   // 작은 조각들
+      pluck(noteFreq(12), t + 0.13, 0.12);
     },
-    hype() {                                           // 흥분 멘트: 북소리 + 팡파르 + 환호
-      const t = ctx.currentTime; taiko(t, 0.4);
-      [4, 6, 7, 9].forEach((n, i) => pluck(noteFreq(n), t + 0.08 + i * 0.08, 0.28));
-      noise(t + 0.1, 0.5, 0.22, 2200, 0.8, 'bandpass');
+    host() {                                           // 사회자 멘트: 따뜻한 두 음
+      const t = ctx.currentTime;
+      pluck(noteFreq(7), t, 0.2); pluck(noteFreq(10), t + 0.1, 0.18);
+    },
+    hype() {                                           // 흥분 멘트: 둥 울림 + 밝은 팡파르 + 환호
+      const t = ctx.currentTime; thump(t, 0.3);
+      [5, 7, 8, 10].forEach((n, i) => pluck(noteFreq(n), t + 0.08 + i * 0.08, 0.22));
+      noise(t + 0.1, 0.5, 0.2, 2200, 0.8, 'bandpass');
     },
     roll() {                                           // 시상식 북 연타: 점점 빨라지다가 쿵
       const t = ctx.currentTime; let at = 0, gap = 0.17;
@@ -175,10 +192,11 @@
     boo() {                                            // 봇이 우승했을 때: 맥빠진 뿌우
       const t = ctx.currentTime; osc('sawtooth', 240, 120, t, 0.6, 0.22); osc('sawtooth', 180, 90, t + 0.1, 0.6, 0.18);
     },
-    win() {
-      const t = ctx.currentTime; taiko(t, 0.5);
-      [2, 3, 4, 5, 6, 7, 9].forEach((n, i) => pluck(noteFreq(n), t + i * 0.09, 0.25));
-      pluck(noteFreq(10), t + 0.75, 0.3); pluck(noteFreq(7), t + 0.75, 0.2);
+    win() {                                            // 승리: 올라가는 펜타토닉 뒤에 밝은 화음 + 심벌 같은 반짝임
+      const t = ctx.currentTime; thump(t, 0.32);
+      [0, 1, 2, 3, 5].forEach((n, i) => pluck(noteFreq(n), t + i * 0.1, 0.22));
+      [5, 7, 8, 10].forEach((n, i) => pluck(noteFreq(n), t + 0.62 + i * 0.03, 0.2));
+      noise(t + 0.62, 1.0, 0.1, 6500, 0.6, 'highpass');
     }
   };
 
