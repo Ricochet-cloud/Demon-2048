@@ -299,6 +299,7 @@
       await col().doc(id).update(fields);
       patch(id, fields);
       localStorage.removeItem(PEND_KEY);
+      try { localStorage.removeItem('game2048.duelLive'); } catch (e) { /* 무시 */ }
       return true;
     } catch (e) {
       try { localStorage.setItem(PEND_KEY, JSON.stringify({ id, score })); } catch (x) { /* 저장 공간 없음 */ }
@@ -307,6 +308,18 @@
     }
   }
   async function flush() {
+    // 판 도중 앱이 꺼졌으면 마지막으로 저장해 둔 점수로 끝내요 (지금 하고 있는 판이 아닐 때만)
+    try {
+      const lv = JSON.parse(localStorage.getItem('game2048.duelLive') || 'null');
+      const g = window.Game2048;
+      if (lv && lv.id && !(g && g.duel && g.duel.id === lv.id)) {
+        localStorage.removeItem('game2048.duelLive');
+        if (on()) {
+          const d = cache.list.find((x) => x.id === lv.id);
+          if (d && !(d.a === me() ? d.fa : d.fb)) await finish(lv.id, lv.score);
+        }
+      }
+    } catch (e) { /* 무시 */ }
     let p = null;
     try { p = JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); } catch (e) { p = null; }
     if (!p || !p.id || !on()) return;

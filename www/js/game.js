@@ -432,7 +432,11 @@
     emit('game2048:challenge', { day: ch.day, score, tile: maxTile });
   }
   let dsc = 0;   // 듀얼 판에서 베팅 이벤트로 이미 보낸 점수
-  function duelGain() { if (!duelCtx) return; const gain = Math.max(0, score - dsc); dsc = score; if (gain) emit('game2048:dscore', { gain }); }
+  function duelGain() {
+    if (!duelCtx) return;
+    try { localStorage.setItem('game2048.duelLive', JSON.stringify({ id: duelCtx.id, score })); } catch (e) { /* 저장 공간 없음 */ }   // 앱이 갑자기 꺼져도 다음에 이 점수로 끝낼 수 있게
+    const gain = Math.max(0, score - dsc); dsc = score; if (gain) emit('game2048:dscore', { gain });
+  }
   function clearBoard() { $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; board().classList.remove('picking'); }
   function applyModeUI() {
     const ch = mode === 'challenge', run = isRun();
@@ -542,6 +546,7 @@
     leaveDuel() {
       if (!duelCtx) return null;
       const r = over ? null : { id: duelCtx.id, score };
+      try { localStorage.removeItem('game2048.duelLive'); } catch (e) { /* 무시 */ }
       over = true; stopClock(); duelCtx = null;
       return r;
     },
