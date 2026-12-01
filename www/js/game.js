@@ -88,18 +88,33 @@
 
   // 합쳐진 타일 효과: 숫자가 클수록 크게 통통, 128부터 빛 고리, 512부터 반짝임 (모션 줄이기 설정이면 크기 변화 없이 조용히)
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  function popFx(t) {
-    const el = t.el, v = t.v;
-    el.style.setProperty('--pop', v <= 16 ? 1.12 : v <= 64 ? 1.16 : v <= 256 ? 1.2 : 1.26);
-    el.classList.remove('is-pop', 'fx-ring'); void el.offsetWidth; el.classList.add('is-pop');
-    if (v >= 128) el.classList.add('fx-ring');
-    if (v >= 512 && !calm()) {
-      for (let i = 0; i < 6; i++) {
-        const sp = document.createElement('i'), a = (Math.PI * 2 * i) / 6 + Math.random() * 0.5, d = 38 + Math.random() * 18;
-        sp.className = 'spark'; sp.style.setProperty('--dx', `${Math.cos(a) * d}px`); sp.style.setProperty('--dy', `${Math.sin(a) * d}px`);
-        el.appendChild(sp); setTimeout(() => sp.remove(), 700);
+  function addFx(el, cls, ms) { const i = document.createElement('i'); i.className = cls; el.appendChild(i); setTimeout(() => i.remove(), ms); return i; }
+  function popFx(t) {   // 강제 리플로우 없이 (웹 애니메이션 + 삽입되는 요소의 CSS 애니메이션만 써서 폰에서도 가벼워요)
+    const el = t.el, v = t.v, pop = v <= 16 ? 1.12 : v <= 64 ? 1.16 : v <= 256 ? 1.2 : 1.26;
+    el.classList.add('is-pop'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('is-pop'), 260);
+    if (calm()) return;
+    const sp = el.firstChild;
+    if (sp && sp.animate) sp.animate([{ transform: 'scale(1)' }, { transform: `scale(${pop})`, offset: 0.42 }, { transform: 'scale(1)' }], { duration: 200, easing: 'ease-out' });
+    if (v >= 128) addFx(el, 'ring', 500);
+    if (v >= 512) {
+      for (let i = 0; i < 4; i++) {
+        const a = (Math.PI * 2 * i) / 4 + Math.PI / 4 + Math.random() * 0.4, d = 38 + Math.random() * 14, sp2 = addFx(el, 'spark', 700);
+        sp2.style.setProperty('--dx', `${Math.cos(a) * d}px`); sp2.style.setProperty('--dy', `${Math.sin(a) * d}px`);
       }
     }
+  }
+
+  // 테마 그림을 미리 읽어 두면 처음 그 숫자가 나올 때 끊기지 않아요 (폰은 그림을 풀어 그리는 데 시간이 걸려요)
+  let kept = [];
+  function preloadImgs() {
+    try {
+      const T = window.AppThemes; if (!T || !T.imgOf) return;
+      const seen = new Set(); kept = [];
+      for (let k = 1; k <= 17; k++) {
+        const u = T.imgOf(Math.pow(2, k)); if (!u || seen.has(u)) continue;
+        seen.add(u); const im = new Image(); im.src = new URL(u, document.baseURI).href; if (im.decode) im.decode().catch(() => {}); kept.push(im);
+      }
+    } catch (e) { /* 미리 읽기는 없어도 돼요 */ }
   }
 
   function makeTile(v, r, c, cls) {
@@ -578,7 +593,8 @@
       return { done: !!(ch && ch.done), started: !!(ch && (ch.done || ch.game)), score: ch ? (ch.done ? ch.score : (ch.game ? ch.game.score : 0)) : 0 };
     }   // 테마를 바꾸면 보드 위 타일 그림도 바꿔요
   };
-  window.addEventListener('themechange', () => window.Game2048.repaint());
+  window.addEventListener('themechange', () => { window.Game2048.repaint(); preloadImgs(); });
+  preloadImgs();
 
   start();
 })();
