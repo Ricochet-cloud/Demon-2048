@@ -496,7 +496,7 @@
     }
   }
   const cmKey = (c) => `${c.by}:${c.at}`;
-  function speak(c) {
+  function speak(c, long) {
     const box = $('tnStand'), seat = stand.seat[c.by];
     if (!box || !seat || box.hidden || !box.offsetWidth) return;
     seat.classList.remove('seat--jump'); void seat.offsetWidth; seat.classList.add('seat--jump');
@@ -507,7 +507,7 @@
     const cx = seat.offsetLeft + seat.offsetWidth / 2, w = bub.offsetWidth;
     bub.style.left = `${Math.max(2, Math.min(box.offsetWidth - w - 2, cx - w / 2))}px`; bub.style.visibility = '';
     if (stand.bubs.length > 3) { const o = stand.bubs.shift(); o.remove(); }
-    setTimeout(() => { bub.classList.add('tnstand__bub--out'); setTimeout(() => { bub.remove(); stand.bubs = stand.bubs.filter((x) => x !== bub); }, 400); }, 4200);
+    setTimeout(() => { bub.classList.add('tnstand__bub--out'); setTimeout(() => { bub.remove(); stand.bubs = stand.bubs.filter((x) => x !== bub); }, 400); }, long ? 7000 : 4200);
   }
   // 이름 없는 관중의 웅성거림: 작고 흐린 말풍선이 잠깐 떴다 사라져요
   const MURMUR = ['웅성웅성', '오오~', '와아', '헐', '두근두근', '가자!', '누가 이길까?', '꿀잼', '아슬아슬..', '쉿!', '오늘 분위기 좋다', '결승 가자~', '봇 이겨라!',
@@ -544,7 +544,7 @@
     stand.timer = setInterval(() => {
       const card = $('tnCard'), scr = card && card.closest('.screen');
       if (!scr || !scr.classList.contains('active') || document.hidden) return;
-      if (stand.q.length) { speak(stand.q.shift()); return; }
+      if (stand.q.length) { const c = stand.q.shift(); speak(c, c.by === C.uid); return; }
       if (stand.all.length && stand.bubs.length < 2 && Math.random() < 0.4) { speak(stand.all[Math.floor(Math.random() * Math.min(15, stand.all.length)) + Math.max(0, stand.all.length - 15)]); return; }
       if (stand.anon < 2 && Math.random() < 0.7) murmur();
     }, 1800);
@@ -555,7 +555,7 @@
     const inp = $('tnChatIn'), btn = ev.target.querySelector('button'), text = inp.value;
     if (!text.trim() || btn.disabled) return;
     btn.disabled = true;
-    try { await TN.comment(text); inp.value = ''; } catch (e) { showMsg(TN_ERR(e)); }
+    try { await TN.comment(text); inp.value = ''; toastMsg('관중석에 올렸어요!'); } catch (e) { showMsg(TN_ERR(e)); }
     setTimeout(() => { btn.disabled = false; }, 1500);   // 연달아 올리는 걸 막아요
   });
 
@@ -689,7 +689,15 @@
       const cu = duUser(v.champ), ban = el('div', 'tnchamp');
       ban.appendChild(avatarEl(cu.avatar, cu.nickname, cu.frame, cu.photo));
       const tx = el('div', ''); tx.appendChild(el('small', '', TN.isBot(v.champ) ? '🤖 봇이 끝까지 올라갔어요 · 우승자 없음' : '🏆 우승')); tx.appendChild(el('b', '', (cu.nickname || '이름 없음') + (!TN.isBot(v.champ) && awardWins[v.champ] ? ` ⭐×${awardWins[v.champ]}` : '')));
+      if (!TN.isBot(v.champ)) {   // 우승 소감: 우승이 정해진 뒤에 우승자가 남긴 마지막 응원 한마디
+        const fin = (v.ms && v.ms.f && v.ms.f.end) || 0, mine = TN.comments().filter((c) => c.by === v.champ && (c.at || 0) >= fin - 60000);
+        if (mine.length) tx.appendChild(el('p', 'tnchamp__say', `“${String(mine[mine.length - 1].msg || '')}”`));
+      }
       ban.appendChild(tx); body.appendChild(ban);
+      const nb = el('button', 'btn btn--wide', '새 토너먼트 열기'); nb.type = 'button';
+      nb.addEventListener('click', async () => { nb.disabled = true; try { await TN.create(); showMsg('모집을 열었어요! 친구들에게 알림이 가요.'); } catch (e) { nb.disabled = false; showMsg(TN_ERR(e)); } });
+      body.appendChild(nb);
+      body.appendChild(el('p', 'dex__note', '다음 토너먼트를 열면 지금 대진표는 사라지고 새 모집이 시작돼요. 6명이 모이면 바로 대진이 뽑혀요.'));
     } else {
       const my = TN.myMatch();
       if (my) {

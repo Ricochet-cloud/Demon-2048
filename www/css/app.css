@@ -1067,3 +1067,5 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 @keyframes awPop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes awFall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 1; transform: translate(var(--w, 0), 105vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { .tnaward, .tnaward__who, .tnaward__badge { animation: none; } .tnaward__conf { display: none; } }
+
+.tnchamp__say { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: #fff6e0; word-break: keep-all; }
