@@ -502,14 +502,17 @@
     setTimeout(() => { btn.disabled = false; }, 1500);   // 연달아 올리는 걸 막아요
   });
   // 사회자: 지금 상황을 한 줄로 중계해요. 새 상황이 되면 글자가 한 자씩 나오고 효과음이 한 번 나요
-  const TH = window.AppTnHost, host = { key: '', timer: 0 };
+  const TH = window.AppTnHost, host = { key: '', text: '', timer: 0 };
   function drawHost() {
     const box = $('tnHost'); if (!box || !TH) return;
     const v = A.enabled && A.user && C.loaded && !TN.failed && TN.loaded ? TN.view() : null;
     const ln = v ? TH.line(v, duName, Date.now()) : null;
     box.hidden = !ln; if (!ln) { host.key = ''; return; }
-    if (ln.key === host.key) return;
-    host.key = ln.key;
+    if (ln.key === host.key && ln.text === host.text) return;
+    if (ln.key === host.key) {   // 같은 상황인데 글만 달라진 경우(이름이 늦게 불러와짐): 소리·타이핑 없이 글만 바꿔요
+      host.text = ln.text; clearInterval(host.timer); const tx2 = $('tnHostTx'); tx2.textContent = ln.text; return;
+    }
+    host.key = ln.key; host.text = ln.text;
     $('tnHostImg').src = TH.HOST.img; $('tnHostName').textContent = TH.HOST.name;
     const tx = $('tnHostTx'); clearInterval(host.timer); tx.textContent = '';
     const a = el('span', ''), b = el('span', 'tnhost__rest', ln.text); tx.appendChild(a); tx.appendChild(b);
