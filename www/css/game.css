@@ -19,7 +19,7 @@
   position: absolute; left: 0; top: 0; z-index: 1;
   width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4);
   transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
-  transition: transform 110ms ease-out;
+  transition: transform 120ms cubic-bezier(.2, .9, .3, 1.1);   /* 끝에서 살짝 쫀득하게 */
 }
 .tile span {
   display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
@@ -27,11 +27,16 @@
   background: #3a2a20; border: 2px solid var(--gold); box-shadow: 2px 2px 0 rgba(0, 0, 0, .45);
 }
 .tile.long span { font-size: clamp(15px, 5.2vw, 21px); }
-.tile.is-new span { animation: tNew 160ms ease-out; }
+.tile.is-new span { animation: tNew 200ms cubic-bezier(.2, .9, .3, 1); }
 .tile.is-pop { z-index: 2; }
-.tile.is-pop span { animation: tPop 160ms ease-out; }
-@keyframes tNew { from { transform: scale(0); } to { transform: scale(1); } }
-@keyframes tPop { 50% { transform: scale(1.18); } }
+.tile.is-pop span { animation: tPop 200ms ease-out; }
+@keyframes tNew { from { transform: translateY(10%) scale(.55); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tPop { 0% { transform: scale(1); } 42% { transform: scale(var(--pop, 1.18)); } 100% { transform: scale(1); } }
+/* 큰 숫자를 합치면 따뜻한 빛 고리가 한 번 퍼지고(128~), 반짝임이 흩어져요(512~) */
+.tile.fx-ring::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: 4px; box-shadow: 0 0 0 2px rgba(255, 236, 180, .85), 0 0 14px 4px rgba(255, 214, 140, .55); animation: tRing 480ms ease-out forwards; }
+@keyframes tRing { from { transform: scale(1); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+.tile .spark { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; pointer-events: none; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 6px 2px rgba(255, 220, 140, .9); animation: tSpark 650ms ease-out forwards; }
+@keyframes tSpark { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
 /* 그림이 없을 때만 보이는 대체 색 (낮은 숫자 = 어두운 목재, 높은 숫자 = 옻칠·금) */
 .tile[data-v="4"] span { background: #4a3626; }
 .tile[data-v="8"] span { background: #6b4326; }
@@ -75,7 +80,7 @@
 .modal__stats b { color: var(--lantern); }
 .modal__note { min-height: 20px; margin: 0 0 14px; font-size: 12px; color: var(--lantern); font-weight: 700; word-break: keep-all; }
 .modal__card .btn { width: 100%; }
-@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile span { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile span { animation: none !important; } .tile.fx-ring::after, .tile .spark { display: none; } }
 
 /* 그림이 타일 전체를 채우는 테마(shopdata 의 full: true): 숫자는 아래쪽에 어두운 그라데이션 위로 겹쳐요 */
 [data-full="1"] .tile.has-img[data-v] span {

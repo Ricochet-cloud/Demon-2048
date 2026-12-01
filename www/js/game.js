@@ -8,7 +8,7 @@
   const SIZE = 4;
   const WIN_TILE = 2048;
   const SWIPE_MIN = 24;     // 이 거리(px) 이상 밀어야 스와이프로 인정
-  const ANIM_MS = 110;      // 타일 이동 시간
+  const ANIM_MS = 120;      // 타일 이동 시간 (css 의 .tile transition 과 같아야 해요)
   const FOUR_RATE = 0.1;    // 새 타일이 4 로 나올 확률
   const STORE_KEY = 'game2048.v1';
   // 타일 이미지는 js/themes.js 의 테마가 정해요 (파일 이름이 타일 숫자, 범위를 넘으면 big). 없으면 색깔 타일로 나와요.
@@ -81,6 +81,22 @@
     // CSS 변수 안의 url() 은 CSS 파일 위치 기준이라, 페이지 기준 절대 주소로 바꿔 넣어요
     if (img) t.el.style.setProperty('--img', `url("${new URL(img, document.baseURI).href}")`);
     else t.el.style.removeProperty('--img');
+  }
+
+  // 합쳐진 타일 효과: 숫자가 클수록 크게 통통, 128부터 빛 고리, 512부터 반짝임 (모션 줄이기 설정이면 크기 변화 없이 조용히)
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function popFx(t) {
+    const el = t.el, v = t.v;
+    el.style.setProperty('--pop', v <= 16 ? 1.12 : v <= 64 ? 1.16 : v <= 256 ? 1.2 : 1.26);
+    el.classList.remove('is-pop', 'fx-ring'); void el.offsetWidth; el.classList.add('is-pop');
+    if (v >= 128) el.classList.add('fx-ring');
+    if (v >= 512 && !calm()) {
+      for (let i = 0; i < 6; i++) {
+        const sp = document.createElement('i'), a = (Math.PI * 2 * i) / 6 + Math.random() * 0.5, d = 38 + Math.random() * 18;
+        sp.className = 'spark'; sp.style.setProperty('--dx', `${Math.cos(a) * d}px`); sp.style.setProperty('--dy', `${Math.sin(a) * d}px`);
+        el.appendChild(sp); setTimeout(() => sp.remove(), 700);
+      }
+    }
   }
 
   function makeTile(v, r, c, cls) {
@@ -173,7 +189,7 @@
       grown.forEach((t) => {
         paint(t);
         if (t.v > maxTile) maxTile = t.v;
-        t.el.classList.remove('is-pop'); void t.el.offsetWidth; t.el.classList.add('is-pop');
+        popFx(t);
       });
       if (grown.length) {
         emit('game2048:merge', { values: grown.map((t) => t.v) });
@@ -339,7 +355,7 @@
       if (kind === 'erase') { t.el.remove(); tiles = tiles.filter((x) => x !== t); }
       else {
         t.v *= 2; paint(t); if (t.v > maxTile) maxTile = t.v;
-        t.el.classList.remove('is-pop'); void t.el.offsetWidth; t.el.classList.add('is-pop');
+        popFx(t);
       }
       afterMove();
     });
