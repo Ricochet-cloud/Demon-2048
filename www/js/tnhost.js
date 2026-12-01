@@ -1,11 +1,11 @@
 // 토너먼트 사회자 — 대회 상황(모집·대진·점수·마감·우승)을 보고 신나게 중계해요
 // - 멘트는 여기 적힌 문장 틀에서 골라요 (AI·서버·저장 없음). 같은 상황이면 모든 사람 화면에서 같은 멘트가 나와요
-// - 사회자 이름·사진은 바로 아래 HOST 에서 바꿔요. 사진은 images/tn-host.svg 를 같은 이름으로 덮어쓰거나, img 경로를 다른 파일로 바꾸면 돼요
+// - 사회자 이름·사진은 바로 아래 HOST 에서 바꿔요. 사진은 images/tn-host.png 를 같은 이름으로 덮어쓰거나, img 경로를 다른 파일로 바꾸면 돼요
 // - 문장을 늘리려면 아래 T 에 줄을 추가해요. {W}=이긴 사람 {L}=진 사람 {ws}/{ls}=점수 {d}=점수 차 {x}/{y}=선수 {k}=경기 이름
 (() => {
   'use strict';
 
-  const HOST = { name: '사회자 번개', img: 'images/tn-host.svg' };
+  const HOST = { name: '성주', img: 'images/tn-host.png' };
   const DAY = 24 * 3600e3, NEAR = 3 * 3600e3, BOT_SCORE = 10000;
   const NEXT = { a: 's1', c: 's1', b: 's2', d: 's2', s1: 'f', s2: 'f' };
   const isBot = (u) => /^bot\d$/.test(String(u || ''));

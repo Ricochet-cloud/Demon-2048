@@ -954,7 +954,7 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 /* 사회자 */
 .tnhost { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 12px; margin: 2px 0 14px; }
 .tnhost[hidden] { display: none; }
-.tnhost__img { flex: none; width: 64px; height: 64px; object-fit: cover; image-rendering: pixelated; background: rgb(24, 16, 62); border: 2px solid var(--gold); }
+.tnhost__img { flex: none; width: 64px; height: 64px; object-fit: cover; background: rgb(24, 16, 62); border: 2px solid var(--gold); }
 .tnhost__bub { position: relative; flex: 1; min-width: 0; padding: 8px 10px; background: rgb(24, 16, 62); border: 2px solid var(--gold); }
 .tnhost__bub::before { content: ''; position: absolute; left: -9px; bottom: 14px; width: 0; height: 0; border: 8px solid transparent; border-left: 0; border-right-color: var(--gold); }
 .tnhost__bub small { display: block; margin-bottom: 2px; font-size: 10px; letter-spacing: 1px; color: var(--lantern); }
