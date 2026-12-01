@@ -510,8 +510,11 @@
     setTimeout(() => { bub.classList.add('tnstand__bub--out'); setTimeout(() => { bub.remove(); stand.bubs = stand.bubs.filter((x) => x !== bub); }, 400); }, 4200);
   }
   // 이름 없는 관중의 웅성거림: 작고 흐린 말풍선이 잠깐 떴다 사라져요
-  const MURMUR = ['웅성웅성', '오오~', '와아', '헐', '두근두근', '가자!', '누가 이길까?', '꿀잼', '아슬아슬..', '쉿!', '오늘 분위기 좋다', '결승 가자~', '봇 이겨라!'];
-  const ROAR = ['와아아!!', '대박!!', '미쳤다!!', '우와~!!', '짝짝짝!', '이변이다!', '가즈아!!'];
+  const MURMUR = ['웅성웅성', '오오~', '와아', '헐', '두근두근', '가자!', '누가 이길까?', '꿀잼', '아슬아슬..', '쉿!', '오늘 분위기 좋다', '결승 가자~', '봇 이겨라!',
+    '팝콘 가져와', '손에 땀이..', '이거 실화냐', '나도 나가볼걸', '점수 뭐야?', '조용조용', '어어어?', '심장 아파', '다들 긴장했네', '저 사람 요즘 잘하던데', '아 못 보겠다', '잠깐만 방금', '응원합니다!', '오늘 대진 좋다', '떨려 떨려', '화이팅~', '한 판 더!', '느낌 온다', '숨 참는 중'];
+  const ROAR = ['와아아!!', '대박!!', '미쳤다!!', '우와~!!', '짝짝짝!', '이변이다!', '가즈아!!', '소름!!', '꺄아악!!', '레전드!!', '앙코르!!', '말도 안 돼!!', '역시!!'];
+  const BOO = ['…?', '어…?', '봇이?', '이게 되네', '어색..', '다음엔 이겨요', '허허', '로봇 축하해', '시스템 오류?', '인간 파이팅..'];
+  const CHEER = ['우승!!', '챔피언!!', '최고야!!', '와아아아!!', '축하해요!!', '짝짝짝짝!', '올해의 선수!', '인정!!', '멋있다!!', '소리질러~!!', '앙코르!!', '팬 됐어요!!'];
   function murmur(pool) {
     const box = $('tnStand'); if (!box || box.hidden || !box.offsetWidth) return;
     const anon = [...box.querySelectorAll('.seat > .seat__anon')]; if (!anon.length) return;
@@ -523,10 +526,10 @@
     if (!calmMotion()) { seat.classList.remove('seat--hop'); void seat.offsetWidth; seat.classList.add('seat--hop'); setTimeout(() => seat.classList.remove('seat--hop'), 600); }
     setTimeout(() => { bub.classList.add('tnstand__bub--out'); setTimeout(() => { bub.remove(); stand.anon -= 1; }, 400); }, 1900);
   }
-  function cheerStand() {
+  function cheerStand(pool, n) {
     const box = $('tnStand'); if (!box || box.hidden || calmMotion()) return;
     box.classList.add('tnstand--cheer'); clearTimeout(stand.cheerT);
-    for (let i = 0; i < 5; i++) setTimeout(() => murmur(ROAR), 150 + i * 220);
+    for (let i = 0; i < (n || 5); i++) setTimeout(() => murmur(pool || ROAR), 150 + i * 220);
     stand.cheerT = setTimeout(() => box.classList.remove('tnstand--cheer'), 2000);
   }
   function standFeed(v, cm) {
@@ -555,6 +558,68 @@
     try { await TN.comment(text); inp.value = ''; } catch (e) { showMsg(TN_ERR(e)); }
     setTimeout(() => { btn.disabled = false; }, 1500);   // 연달아 올리는 걸 막아요
   });
+
+  // 시상식: 우승이 정해지고 처음 이 화면을 열면 한 번만 보여줘요 (내가 우승이면 긴 버전, 아니면 짧은 버전)
+  let awardWins = {}, awardRun = 0, awardOn = false;
+  const awardSeen = (id) => { try { return localStorage.getItem('game2048.tnAwardSeen') === id; } catch (e) { return true; } };
+  const awardPending = (v) => !!v && v.phase === 'done' && !awardSeen(v.t.id);
+  function awardConfetti(n) {
+    const box = $('tnAwardConf'); box.textContent = '';
+    const cols = ['#f6c945', '#ff8a7a', '#74c6cb', '#a6dccb', '#b9a2ff', '#ffffff'];
+    for (let i = 0; i < n; i++) {
+      const c = el('i', ''); c.style.left = `${Math.random() * 100}%`; c.style.background = cols[i % cols.length];
+      c.style.setProperty('--d', `${1.6 + Math.random() * 1.8}s`); c.style.setProperty('--w', `${(Math.random() - 0.5) * 120}px`); c.style.animationDelay = `${Math.random() * 0.6}s`;
+      box.appendChild(c);
+    }
+  }
+  function playAward(v) {
+    const root = $('tnAward'); if (!root) return;
+    try { localStorage.setItem('game2048.tnAwardSeen', v.t.id); } catch (e) { /* 무시 */ }
+    awardOn = true;
+    const run = ++awardRun, bot = TN.isBot(v.champ), mine = !bot && v.champ === C.uid, calm = calmMotion();
+    const cu = duUser(v.champ), n = awardWins[v.champ] || 1;
+    const ln = TH ? TH.line(v, duName, Date.now()) : null;
+    const top = $('tnAwardTop'), who = $('tnAwardWho'), hostP = $('tnAwardHost'), badge = $('tnAwardBadge'), skip = $('tnAwardSkip');
+    const timers = [];
+    const at = (ms, fn) => timers.push(setTimeout(() => { if (run === awardRun) fn(); }, calm ? Math.min(ms, 300) : ms));
+    root.hidden = false; root.className = 'tnaward' + (bot ? ' tnaward--bot' : ''); who.hidden = true; who.textContent = ''; badge.hidden = true; hostP.textContent = ''; $('tnAwardConf').textContent = '';
+    top.textContent = bot ? '…우승자는?' : '…우승자는!'; skip.textContent = '건너뛰기';
+    const close = () => {
+      if (run !== awardRun) return;
+      awardRun += 1; awardOn = false; timers.forEach(clearTimeout); root.hidden = true;
+      const inp = $('tnChatIn'); if (mine && inp) inp.placeholder = '우승 소감을 한마디 남겨 보세요!';
+      drawTourney();
+    };
+    skip.onclick = close; root.onclick = (e) => { if (e.target === root || e.target.id === 'tnAwardConf') { if (root.classList.contains('tnaward--done')) close(); } };
+    const lead = mine && !calm ? 2000 : bot ? 1200 : 900;
+    if (window.AppSound) window.AppSound.play(mine ? 'roll' : 'host');
+    at(lead, () => {
+      who.hidden = false; root.classList.add('tnaward--rev');
+      who.appendChild(avatarEl(cu.avatar, cu.nickname, cu.frame, cu.photo));
+      who.appendChild(el('b', '', bot ? duName(v.champ) : (cu.nickname || '이름 없음')));
+      if (!bot) who.appendChild(el('small', '', '⭐'.repeat(Math.min(5, n)) + (n > 1 ? ` ${n}번째 우승` : ' 첫 우승')));
+      top.textContent = bot ? '🤖 봇!?' : '🏆 우승!';
+      if (window.AppSound) window.AppSound.play(bot ? 'boo' : 'win');
+      if (!bot) { awardConfetti(mine ? 46 : 22); setTimeout(() => { if (run === awardRun && window.AppSound) window.AppSound.play('hype'); }, 500); }
+      let txt = ln ? ln.text : '';
+      if (!bot && n >= 2) txt += ` ${n}번째 우승이에요!!! ${mine ? '또 당신이에요!' : '벌써 우승 경력 ' + n + '회!'}`;
+      hostP.textContent = txt;
+      cheerStand(bot ? BOO : CHEER, mine ? 9 : 5);
+    });
+    if (mine) at(lead + 2300, () => { badge.hidden = false; badge.textContent = '🏆 우승 트로피 테두리를 받았어요!'; });
+    at(lead + 900, () => { root.classList.add('tnaward--done'); skip.textContent = mine ? '받았다!' : '닫기'; });
+    at(lead + (mine ? 10000 : 5500), close);
+  }
+  function maybeAward(v) {
+    if (!awardPending(v) || awardOn) return;
+    const act = document.querySelector('.screen--tourney.active'); if (!act) return;
+    if (awardWins[v.champ] == null && !TN.isBot(v.champ)) {
+      awardWins[v.champ] = 0;   // 중복 요청을 막아요
+      TN.loadWins().then((m) => { awardWins = Object.assign({}, awardWins, m); if (!awardWins[v.champ]) awardWins[v.champ] = 1; playAward(TN.view() || v); drawTourney(); }).catch(() => { awardWins[v.champ] = 1; playAward(v); });
+      return;
+    }
+    playAward(v);
+  }
   // 사회자: 지금 상황을 한 줄로 중계해요. 새 상황이 되면 글자가 한 자씩 나오고 효과음이 한 번 나요
   const TH = window.AppTnHost, host = { key: '', text: '', timer: 0 };
   function drawHost() {
@@ -573,9 +638,9 @@
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const active = document.querySelector('.screen--tourney.active');
     let fresh = false; try { fresh = localStorage.getItem('game2048.tnHostSeen') !== ln.key; if (fresh) localStorage.setItem('game2048.tnHostSeen', ln.key); } catch (e) { fresh = true; }
-    if (fresh && active && window.AppSound) window.AppSound.play(ln.snd);
+    if (fresh && active && window.AppSound && !awardPending(v)) window.AppSound.play(ln.snd);
     box.classList.toggle('tnhost--hype', fresh && ln.snd === 'hype' && !calm);
-    if (fresh && ln.snd === 'hype') cheerStand();
+    if (fresh && ln.snd === 'hype' && !awardPending(v)) cheerStand();
     if (calm) { a.textContent = ln.text; b.textContent = ''; return; }
     let i = 0;
     host.timer = setInterval(() => { i += 1; a.textContent = ln.text.slice(0, i); b.textContent = ln.text.slice(i); if (i >= ln.text.length) clearInterval(host.timer); }, 28);
@@ -589,6 +654,7 @@
     if (TN.failed) { body.appendChild(el('p', 'dex__note', '토너먼트를 쓰려면 보안 규칙을 먼저 넣어야 해요.')); return; }
     if (!TN.loaded) { body.appendChild(el('p', 'dex__note', '불러오는 중이에요...')); return; }
     const v = TN.view();
+    if (v) maybeAward(v);
     if (!v) {
       body.appendChild(el('p', 'dex__note', '6명이 모이면 대진이 랜덤으로 뽑히고, 일반(끝까지) 듀얼을 단판으로 겨뤄 올라가요. 한 경기는 24시간 안에 각자 한 번씩 해요. 우승하면 한정 테두리를 받아요!'));
       const b = el('button', 'btn btn--wide', '토너먼트 열기'); b.type = 'button';
@@ -622,7 +688,7 @@
     if (v.phase === 'done') {
       const cu = duUser(v.champ), ban = el('div', 'tnchamp');
       ban.appendChild(avatarEl(cu.avatar, cu.nickname, cu.frame, cu.photo));
-      const tx = el('div', ''); tx.appendChild(el('small', '', TN.isBot(v.champ) ? '🤖 봇이 끝까지 올라갔어요 · 우승자 없음' : '🏆 우승')); tx.appendChild(el('b', '', cu.nickname || '이름 없음'));
+      const tx = el('div', ''); tx.appendChild(el('small', '', TN.isBot(v.champ) ? '🤖 봇이 끝까지 올라갔어요 · 우승자 없음' : '🏆 우승')); tx.appendChild(el('b', '', (cu.nickname || '이름 없음') + (!TN.isBot(v.champ) && awardWins[v.champ] ? ` ⭐×${awardWins[v.champ]}` : '')));
       ban.appendChild(tx); body.appendChild(ban);
     } else {
       const my = TN.myMatch();

@@ -1045,3 +1045,25 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .bg-party { background: radial-gradient(circle, #ff5b7a 0 2px, transparent 3px) 0 0 / 38px 34px, radial-gradient(circle, #ffd36b 0 2px, transparent 3px) 13px 11px / 41px 37px, radial-gradient(circle, #5bd0ff 0 2px, transparent 3px) 24px 22px / 47px 43px, radial-gradient(circle, #9b8cff 0 2px, transparent 3px) 6px 26px / 35px 39px, linear-gradient(135deg, #2a1450, #14082a); }
 .bg-quilt { background: repeating-linear-gradient(45deg, rgba(255, 230, 190, .35) 0 1px, transparent 1px 17px), repeating-linear-gradient(-45deg, rgba(255, 230, 190, .35) 0 1px, transparent 1px 17px), linear-gradient(135deg, #8a4a5e, #5d2f46); }
 .bg-arcade { background: radial-gradient(circle at 25% 25%, rgba(60, 220, 255, .6) 0 3px, transparent 4px) 0 0 / 40px 40px, linear-gradient(45deg, rgba(255, 60, 200, .38) 25%, transparent 25%) 0 0 / 40px 40px, linear-gradient(-45deg, rgba(255, 230, 60, .3) 25%, transparent 25%) 20px 0 / 40px 40px, #1a0d3a; }
+
+/* 토너먼트 시상식 */
+.tnaward { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(8, 5, 12, .88); animation: awFade .4s ease-out; }
+.tnaward[hidden] { display: none; }
+.tnaward__stage { position: relative; z-index: 1; width: min(360px, 90vw); text-align: center; color: #fff6e0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tnaward__top { margin: 0; font: 800 26px 'Galmuri', sans-serif; letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+.tnaward__who { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 28px; border-radius: 16px; background: radial-gradient(circle at 50% 30%, rgba(255, 224, 138, .35), rgba(255, 224, 138, 0) 70%); animation: awPop .7s cubic-bezier(.2, 1.4, .4, 1); }
+.tnaward__who[hidden] { display: none; }
+.tnaward__who .avatar, .tnaward__who > :first-child { transform: scale(1.9); margin: 18px 0 14px; }
+.tnaward__who b { font: 800 22px 'Galmuri', sans-serif; }
+.tnaward__who small { font-size: 14px; color: #f6c945; }
+.tnaward__host { margin: 0; min-height: 3.2em; padding: 0 6px; font-size: 14px; line-height: 1.5; color: #ffeec0; }
+.tnaward__badge { margin: 0; padding: 8px 14px; border-radius: 999px; background: #f6c945; color: #3a2905; font-weight: 800; font-size: 13px; animation: awPop .5s ease-out; }
+.tnaward__badge[hidden] { display: none; }
+.tnaward__skip { opacity: .8; }
+.tnaward--bot .tnaward__who { background: radial-gradient(circle at 50% 30%, rgba(160, 170, 200, .3), rgba(0, 0, 0, 0) 70%); }
+.tnaward__conf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.tnaward__conf i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: awFall var(--d, 2.4s) linear forwards; }
+@keyframes awFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes awPop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes awFall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 1; transform: translate(var(--w, 0), 105vh) rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { .tnaward, .tnaward__who, .tnaward__badge { animation: none; } .tnaward__conf { display: none; } }

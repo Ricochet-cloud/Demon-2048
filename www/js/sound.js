@@ -160,6 +160,14 @@
       [4, 6, 7, 9].forEach((n, i) => pluck(noteFreq(n), t + 0.08 + i * 0.08, 0.28));
       noise(t + 0.1, 0.5, 0.22, 2200, 0.8, 'bandpass');
     },
+    roll() {                                           // 시상식 북 연타: 점점 빨라지다가 쿵
+      const t = ctx.currentTime; let at = 0, gap = 0.17;
+      for (let i = 0; at < 1.7; i++) { noise(t + at, 0.06, 0.14 + i * 0.012, 900, 0.8, 'lowpass'); at += gap; gap = Math.max(0.045, gap * 0.9); }
+      taiko(t + 1.75, 0.55);
+    },
+    boo() {                                            // 봇이 우승했을 때: 맥빠진 뿌우
+      const t = ctx.currentTime; osc('sawtooth', 240, 120, t, 0.6, 0.22); osc('sawtooth', 180, 90, t + 0.1, 0.6, 0.18);
+    },
     win() {
       const t = ctx.currentTime; taiko(t, 0.5);
       [2, 3, 4, 5, 6, 7, 9].forEach((n, i) => pluck(noteFreq(n), t + i * 0.09, 0.25));

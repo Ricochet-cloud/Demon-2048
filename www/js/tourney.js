@@ -221,6 +221,20 @@
     await finish(p.id, p.score);
   }
 
+  // 지금까지 우승 횟수 (최근 대회 40개까지만 봐요. 10분 동안은 다시 읽지 않아요)
+  let winsC = null;
+  async function loadWins() {
+    if (!on()) return {};
+    if (winsC && Date.now() - winsC.at < 600000) return winsC.map;
+    const qs = await col().orderBy('at', 'desc').limit(40).get(), map = {}, now = Date.now();
+    qs.docs.forEach((x) => {
+      const t = Object.assign({ id: x.id }, x.data()); if (t.st !== 'run') return;
+      let c = ''; try { c = champOf(resolve(t, now)); } catch (e) { c = ''; }
+      if (c && !isBot(c)) map[c] = (map[c] || 0) + 1;
+    });
+    winsC = { at: Date.now(), map }; return map;
+  }
+
   // 우승하면 전용 테두리를 받아요
   let claiming = false;
   function maybeClaim() {
@@ -257,6 +271,6 @@
     get loaded() { return cache.loaded; },
     view, myMatch, matchId, seedOf, mineIn, leftText, resolve, viewOf, champOf,
     CM_LEN, CM_MAX, comments, comment,
-    create, join, cancel, begin, finish, flush, listen, maybeClaim
+    create, join, cancel, begin, finish, flush, listen, maybeClaim, loadWins
   };
 })();
