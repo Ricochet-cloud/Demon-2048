@@ -1,32 +1,6 @@
 {
   "events": [
     {
-      "id": "first11",
-      "title": "손오공 vs 사이타마",
-      "start": "2026-11-24",
-      "end": "2026-11-29",
-      "reward": 0,
-      "sides": [
-        {
-          "id": "a",
-          "name": "손오공",
-          "color": "#4f86f7"
-        },
-        {
-          "id": "b",
-          "name": "사이타마",
-          "color": "#ff6b5b"
-        }
-      ],
-      "avg": true,
-      "desc": "지구의 최강자들의 격돌!! 과연 누가 이길까요?",
-      "stake": {
-        "min": 10,
-        "max": 200
-      },
-      "image": "first11-mwub0gn2.webp"
-    },
-    {
       "id": "electric",
       "title": "키르아 vs 사스케",
       "start": "2026-11-30",

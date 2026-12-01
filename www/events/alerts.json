@@ -1,11 +1,11 @@
 {
   "alerts": [
     {
-      "id": "amx3yxwxxa",
+      "id": "amx4pg7kjk",
       "type": "theme",
-      "title": "새타일추가!!",
+      "title": "새타일 추가!!",
       "on": true,
-      "text": "한마바키,리듬세상 타일 추가!!",
+      "text": "지브리, 마블히어로 추가!",
       "go": "shop"
     }
   ]
