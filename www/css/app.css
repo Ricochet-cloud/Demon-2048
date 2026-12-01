@@ -982,7 +982,12 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .tnt__sc { flex: none; font-size: 11px; font-variant-numeric: tabular-nums; }
 .tnt__p--win .tnt__name, .tnt__p--win .tnt__sc { color: var(--lantern); }
 .tnt__p--win .tnt__sc::after { content: ' ✔'; }
-.tnt__p--lose { opacity: .45; }
+.tnt__p { position: relative; }
+.tnt__p--lose > * { opacity: .5; }
+.tnt__p--lose::after { content: ''; position: absolute; left: -3px; right: -3px; top: -2px; bottom: -2px; pointer-events: none;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1.5px), #e5484d calc(50% - 1.5px), #e5484d calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(to bottom right, transparent calc(50% - 1.5px), #e5484d calc(50% - 1.5px), #e5484d calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
 .tnt__note { display: flex; justify-content: space-between; gap: 4px; margin-top: 1px; }
 .tnt__note small { font-size: 9px; color: var(--muted); white-space: nowrap; }
 
