@@ -694,10 +694,16 @@
         if (mine.length) tx.appendChild(el('p', 'tnchamp__say', `“${String(mine[mine.length - 1].msg || '')}”`));
       }
       ban.appendChild(tx); body.appendChild(ban);
-      const nb = el('button', 'btn btn--wide', '새 토너먼트 열기'); nb.type = 'button';
-      nb.addEventListener('click', async () => { nb.disabled = true; try { await TN.create(); showMsg('모집을 열었어요! 친구들에게 알림이 가요.'); } catch (e) { nb.disabled = false; showMsg(TN_ERR(e)); } });
-      body.appendChild(nb);
-      body.appendChild(el('p', 'dex__note', '다음 토너먼트를 열면 지금 대진표는 사라지고 새 모집이 시작돼요. 6명이 모이면 바로 대진이 뽑혀요.'));
+      const wait = TN.openWait(v);
+      if (wait > 0) {   // 끝난 뒤 24시간은 우승자가 먼저 열 수 있어요
+        const who = (cu.nickname || '우승자');
+        body.appendChild(el('p', 'dex__note', `다음 토너먼트는 우승자 ${who}님이 먼저 열 수 있어요. ${TN.leftText(wait).replace(' 남음', '')} 뒤에는 누구나 열 수 있어요.`));
+      } else {
+        const nb = el('button', 'btn btn--wide', '새 토너먼트 열기'); nb.type = 'button';
+        nb.addEventListener('click', async () => { nb.disabled = true; try { await TN.create(); showMsg('모집을 열었어요! 친구들에게 알림이 가요.'); } catch (e) { nb.disabled = false; showMsg(TN_ERR(e)); } });
+        body.appendChild(nb);
+        body.appendChild(el('p', 'dex__note', '다음 토너먼트를 열면 지금 대진표는 사라지고 새 모집이 시작돼요. 6명이 모이면 바로 대진이 뽑혀요.'));
+      }
     } else {
       const my = TN.myMatch();
       if (my) {

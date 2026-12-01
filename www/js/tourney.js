@@ -14,7 +14,7 @@
 
   const C = window.AppCloud, D = window.AppDuel;
   const COL = 'game2048_tourney';
-  const SIZE = 6, DAY = 24 * 3600e3, REG_MS = 48 * 3600e3, SHOW_MS = 3 * 24 * 3600e3, MAX_SEED = 2147483647;
+  const SIZE = 6, DAY = 24 * 3600e3, REG_MS = 48 * 3600e3, SHOW_MS = 3 * 24 * 3600e3, LOCK_MS = 24 * 3600e3, MAX_SEED = 2147483647;
   const KEYS6 = ['a', 'b', 's1', 's2', 'f'], KEYS8 = ['a', 'b', 'c', 'd', 's1', 's2', 'f'], KEYS = KEYS8;
   const LABEL = { a: '1라운드 1경기', b: '1라운드 2경기', c: '1라운드 3경기', d: '1라운드 4경기', s1: '준결승 1', s2: '준결승 2', f: '결승' };
   // 토너먼트봇: 이름·사진은 여기서 바꿔요 (사진은 images/ 안의 파일 경로)
@@ -114,11 +114,19 @@
   }
 
   // ---------- 하는 일 ----------
+  // 끝난 토너먼트의 다음 토너먼트는 우승한 사람이 먼저 열 수 있어요 (끝난 뒤 24시간). 봇이 우승했거나 24시간이 지나면 누구나 열 수 있어요
+  function openWait(v) {
+    v = v || view();
+    if (!v || v.phase !== 'done' || !v.champ || isBot(v.champ) || v.champ === me()) return 0;
+    const end = (v.ms && v.ms.f && v.ms.f.end) || 0;
+    return Math.max(0, end + LOCK_MS - Date.now());
+  }
   async function create() {
     if (!on()) throw userError('로그인 후에 쓸 수 있어요.');
     if (cache.failed) throw userError('토너먼트를 쓰려면 보안 규칙을 먼저 넣어야 해요.');
     const v = view();
     if (v && v.phase !== 'done') throw userError('이미 열려 있는 토너먼트가 있어요.');
+    if (openWait(v) > 0) throw userError('우승자가 먼저 다음 토너먼트를 열 수 있어요.');
     await col().add({ by: me(), at: Date.now(), st: 'reg', pl: [me()] });
   }
   async function join() {
@@ -269,7 +277,7 @@
     SIZE, KEYS, LABEL, TROPHY, BOT_SCORE, BOTS, isBot, botOf, fmt8, keysOf,
     get failed() { return cache.failed; },
     get loaded() { return cache.loaded; },
-    view, myMatch, matchId, seedOf, mineIn, leftText, resolve, viewOf, champOf,
+    view, myMatch, openWait, matchId, seedOf, mineIn, leftText, resolve, viewOf, champOf,
     CM_LEN, CM_MAX, comments, comment,
     create, join, cancel, begin, finish, flush, listen, maybeClaim, loadWins
   };
