@@ -931,11 +931,24 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .tnchamp b { font-size: 16px; }
 
 .tnround { margin: 16px 0 8px; font-size: 12px; letter-spacing: 2px; color: var(--gold); }
-#tnCard { position: relative; overflow: hidden; }
-.tnfly { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.tnfly__c { position: absolute; left: 0; white-space: nowrap; font-size: 13px; font-weight: 700; color: #fff; padding: 2px 8px; background: rgba(20, 12, 56, .55); border-radius: 10px; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); opacity: .92; will-change: transform; }
-.tnfly__c b { margin-right: 6px; font-size: 11px; color: var(--lantern); }
-.tnfly__me { box-shadow: 0 0 0 1px var(--lantern); }
+/* 관중석 */
+.tnstand { position: relative; z-index: 2; margin: 0 0 14px; padding-top: 48px; background: linear-gradient(to bottom, transparent 40%, rgba(14, 8, 40, .45)); border-bottom: 3px solid rgba(185, 164, 255, .55); }
+.tnstand[hidden] { display: none; }
+.tnstand__rows { display: grid; grid-template-columns: repeat(11, 1fr); grid-auto-rows: 27px; gap: 0 2px; padding: 0 4px; }
+.seat { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; }
+.seat:nth-child(n+12) { background: rgba(0, 0, 0, .22); }
+.seat > * { animation: seatBob var(--d, 1.6s) ease-in-out var(--dl, 0s) infinite; }
+.seat .avatar { width: 22px; height: 22px; font-size: 11px; }
+.seat__anon { display: block; width: 16px; height: 22px; opacity: .8;
+  background: linear-gradient(var(--sk, #ffd9a8), var(--sk, #ffd9a8)) 4px 0 / 8px 8px no-repeat, linear-gradient(var(--c, #9b8cff), var(--c, #9b8cff)) 0 9px / 16px 13px no-repeat; }
+.seat--jump > * { animation: seatJump .45s ease-out 3; z-index: 2; }
+.tnstand--cheer .seat > * { animation: seatJump .4s ease-out calc(var(--dl, 0s) * -0.1) 4; }
+@keyframes seatBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes seatJump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-13px); } }
+.tnstand__bub { position: absolute; z-index: 3; max-width: 88%; padding: 2px 9px; font-size: 12px; font-weight: 700; line-height: 1.5; color: #2b1f5e; background: #fff; border-radius: 10px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: bubIn .22s ease-out; transition: opacity .4s; }
+.tnstand__bub--out { opacity: 0; }
+@keyframes bubIn { from { transform: translateY(6px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .seat > *, .seat--jump > *, .tnstand--cheer .seat > * { animation: none; } .tnstand__bub { animation: none; } }
 /* 사회자 */
 .tnhost { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 12px; margin: 2px 0 14px; }
 .tnhost[hidden] { display: none; }

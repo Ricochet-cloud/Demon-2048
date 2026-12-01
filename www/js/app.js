@@ -466,34 +466,69 @@
     const box = $('tnChat'); if (!box) return;
     const v = A.enabled && A.user && C.loaded && !TN.failed && TN.loaded ? TN.view() : null;
     box.hidden = !v; if (!v) return;
-    const cm = TN.comments().slice(-30);
-    flyFeed(cm);
+    standFeed(v, TN.comments().slice(-30));
   }
-  // 흘러가는 응원: 댓글이 카드 위를 오른쪽에서 왼쪽으로 지나가요 (새 댓글은 바로, 옛 댓글은 돌아가며)
-  const fly = { q: [], seen: null, timer: 0, lane: 0 };
-  const flyKey = (c) => `${c.by}:${c.at}`;
-  function flyOne(c) {
-    const layer = $('tnFly'); if (!layer || !layer.offsetWidth || !layer.animate) return;
-    const u = duUser(c.by), sp = el('span', 'tnfly__c' + (c.by === C.uid ? ' tnfly__me' : ''));
-    sp.appendChild(el('b', '', u.nickname || '이름 없음')); sp.appendChild(document.createTextNode(String(c.msg || '')));
-    fly.lane = (fly.lane + 1 + Math.floor(Math.random() * 3)) % 7;
-    sp.style.top = `${fly.lane * 13 + 1}%`;
-    layer.appendChild(sp);
-    const w = layer.offsetWidth, sw = sp.offsetWidth;
-    const a = sp.animate([{ transform: `translateX(${w}px)` }, { transform: `translateX(${-sw - 8}px)` }], { duration: 8000 + Math.random() * 3000 + sw * 6, easing: 'linear' });
-    a.onfinish = () => sp.remove();
+  // 관중석: 댓글을 남긴 친구는 자기 아바타로 앉고, 빈자리는 이름 없는 관중이 채워요.
+  // 새 댓글이 오면 그 친구가 일어나 뛰고 머리 위에 말풍선이 떠요. 큰 순간에는 관중 전체가 함께 뛰어요
+  const SEATS = 22, stand = { key: '', seat: {}, seen: null, q: [], all: [], timer: 0, bubs: [], cheerT: 0 };
+  const hash32 = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return h; };
+  const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const CROWD = ['#e5484d', '#f0b95a', '#5ac8fa', '#9b8cff', '#6fdc8c', '#ff8fb8'], SKIN = ['#ffd9a8', '#f2c08d', '#d9a066', '#fbe3c4'];
+  function buildStand(v, cm) {
+    const rows = $('tnStandRows'); rows.textContent = '';
+    stand.seat = {};
+    const taken = new Array(SEATS).fill(null), authors = [...new Set(cm.map((c) => c.by))].slice(-SEATS);
+    authors.forEach((uid) => { let i = hash32(String(uid)) % SEATS; while (taken[i]) i = (i + 1) % SEATS; taken[i] = uid; });
+    const tid = String(v.t.id || '');
+    for (let i = 0; i < SEATS; i++) {
+      const seat = el('div', 'seat'), uid = taken[i];
+      seat.style.setProperty('--d', `${(1.3 + (hash32(tid + i) % 9) / 10).toFixed(1)}s`);
+      seat.style.setProperty('--dl', `-${((hash32(tid + 'd' + i) % 20) / 10).toFixed(1)}s`);
+      if (uid) {
+        const u = duUser(uid); seat.classList.add('seat--real'); seat.dataset.uid = uid;
+        seat.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+        stand.seat[uid] = seat;
+      } else if (hash32(tid + 'a' + i) % 10 < 8) {
+        const a = el('span', 'seat__anon'); a.style.setProperty('--c', CROWD[hash32(tid + 'c' + i) % CROWD.length]); a.style.setProperty('--sk', SKIN[hash32(tid + 's' + i) % SKIN.length]);
+        seat.appendChild(a);
+      }
+      rows.appendChild(seat);
+    }
   }
-  function flyFeed(cm) {
-    const first = !fly.seen; if (first) fly.seen = new Set();
-    cm.forEach((c) => { const k = flyKey(c); if (!fly.seen.has(k)) { fly.seen.add(k); if (!first) fly.q.unshift(c); } });
-    fly.all = cm;
-    if (fly.timer || !cm.length || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    fly.timer = setInterval(() => {
+  const cmKey = (c) => `${c.by}:${c.at}`;
+  function speak(c) {
+    const box = $('tnStand'), seat = stand.seat[c.by];
+    if (!box || !seat || box.hidden || !box.offsetWidth) return;
+    seat.classList.remove('seat--jump'); void seat.offsetWidth; seat.classList.add('seat--jump');
+    setTimeout(() => seat.classList.remove('seat--jump'), 1500);
+    const bub = el('div', 'tnstand__bub', String(c.msg || '')), lane = stand.bubs.length % 2;
+    bub.style.top = `${2 + lane * 22}px`; bub.style.visibility = 'hidden';
+    box.appendChild(bub); stand.bubs.push(bub);
+    const cx = seat.offsetLeft + seat.offsetWidth / 2, w = bub.offsetWidth;
+    bub.style.left = `${Math.max(2, Math.min(box.offsetWidth - w - 2, cx - w / 2))}px`; bub.style.visibility = '';
+    if (stand.bubs.length > 3) { const o = stand.bubs.shift(); o.remove(); }
+    setTimeout(() => { bub.classList.add('tnstand__bub--out'); setTimeout(() => { bub.remove(); stand.bubs = stand.bubs.filter((x) => x !== bub); }, 400); }, 4200);
+  }
+  function cheerStand() {
+    const box = $('tnStand'); if (!box || box.hidden || calmMotion()) return;
+    box.classList.add('tnstand--cheer'); clearTimeout(stand.cheerT);
+    stand.cheerT = setTimeout(() => box.classList.remove('tnstand--cheer'), 2000);
+  }
+  function standFeed(v, cm) {
+    const box = $('tnStand'); if (!box) return;
+    box.hidden = !v; if (!v) return;
+    const key = `${v.t.id}|${[...new Set(cm.map((c) => c.by))].join(',')}|${duelUsers.length}`;
+    if (key !== stand.key) { stand.key = key; buildStand(v, cm); }
+    const first = !stand.seen; if (first) stand.seen = new Set();
+    cm.forEach((c) => { const k = cmKey(c); if (!stand.seen.has(k)) { stand.seen.add(k); if (!first) stand.q.push(c); } });
+    stand.all = cm;
+    if (stand.timer) return;
+    stand.timer = setInterval(() => {
       const card = $('tnCard'), scr = card && card.closest('.screen');
       if (!scr || !scr.classList.contains('active') || document.hidden) return;
-      if (!fly.q.length) fly.q = (fly.all || []).slice(-15).sort(() => Math.random() - 0.5);
-      const c = fly.q.shift(); if (c) flyOne(c);
-    }, 1600);
+      if (stand.q.length) { speak(stand.q.shift()); return; }
+      if (stand.all.length && stand.bubs.length < 2 && Math.random() < 0.6) speak(stand.all[Math.floor(Math.random() * Math.min(15, stand.all.length)) + Math.max(0, stand.all.length - 15)]);
+    }, 1800);
   }
   document.addEventListener('submit', async (ev) => {
     if (!ev.target || ev.target.id !== 'tnChatForm') return;
@@ -524,6 +559,7 @@
     let fresh = false; try { fresh = localStorage.getItem('game2048.tnHostSeen') !== ln.key; if (fresh) localStorage.setItem('game2048.tnHostSeen', ln.key); } catch (e) { fresh = true; }
     if (fresh && active && window.AppSound) window.AppSound.play(ln.snd);
     box.classList.toggle('tnhost--hype', fresh && ln.snd === 'hype' && !calm);
+    if (fresh && ln.snd === 'hype') cheerStand();
     if (calm) { a.textContent = ln.text; b.textContent = ''; return; }
     let i = 0;
     host.timer = setInterval(() => { i += 1; a.textContent = ln.text.slice(0, i); b.textContent = ln.text.slice(i); if (i >= ln.text.length) clearInterval(host.timer); }, 28);
