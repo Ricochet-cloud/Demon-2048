@@ -116,7 +116,12 @@ window.SHOP = {
     { id: 'chess', name: '체스판', price: 130 },
     { id: 'zipper', name: '지퍼', price: 110 },
     { id: 'rune', name: '룬', price: 190 },
-    { id: 'sticker', name: '스티커', price: 100 }
+    { id: 'sticker', name: '스티커', price: 100 },
+    { id: 'memorial', name: '영정사진', price: 200 },
+    { id: 'wanted', name: '현상수배', price: 180 },
+    { id: 'bread', name: '식빵 테두리', price: 120 },
+    { id: 'heaven', name: '승천', price: 220 },
+    { id: 'censor', name: '흐림 처리', price: 150 }
   ],
   titles: [
     { id: 'beginner', name: '귀살대 신입', price: 50, group: '일반' },
@@ -231,7 +236,12 @@ window.SHOP = {
     { id: 'mountain', name: '설산', price: 140 },
     { id: 'party', name: '파티 폭죽', price: 130 },
     { id: 'quilt', name: '퀼트', price: 110 },
-    { id: 'arcade', name: '오락실', price: 160 }
+    { id: 'arcade', name: '오락실', price: 160 },
+    { id: 'gukhwa', name: '국화 한 송이', price: 150 },
+    { id: 'afterlife', name: '저승 출근길', price: 160 },
+    { id: 'jail', name: '철창', price: 130 },
+    { id: 'bsod', name: '블루스크린', price: 140 },
+    { id: 'ramen', name: '라면 국물', price: 110 }
   ],
   nameFx: [
     { id: 'gold', name: '금빛', price: 80 },
@@ -285,7 +295,12 @@ window.SHOP = {
     { id: 'cream', name: '크림', price: 120 },
     { id: 'sapphire', name: '사파이어', price: 200 },
     { id: 'spotlight', name: '스포트라이트', price: 220 },
-    { id: 'matcha', name: '말차', price: 90 }
+    { id: 'matcha', name: '말차', price: 90 },
+    { id: 'soul', name: '영혼 이탈', price: 200 },
+    { id: 'shiver', name: '덜덜', price: 120 },
+    { id: 'blurry', name: '흐린 눈', price: 150 },
+    { id: 'subtitle', name: '예능 자막', price: 170 },
+    { id: 'heartbeat', name: '두근두근', price: 130 }
   ],
   themes: [
     { id: 'default', name: '12귀월', desc: '십이귀월과 싸워 올라가요', cat: '기본', dir: './images/', full: false, max: 16384, bigName: '', ver: 1,
