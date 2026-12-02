@@ -702,8 +702,7 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .rank__name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; overflow: visible; text-overflow: clip; white-space: normal; }
 .rank__name > * { margin-left: 0 !important; flex: none; }
 .rank__name > span:first-child { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.homerank .rank__name { flex-wrap: nowrap; overflow: hidden; }
-.homerank .rank__name > span:first-child { flex: 0 1 auto; min-width: 0; }
+/* 홈 TOP3 도 전체 순위와 똑같이 줄바꿈해서 이름이 "국…" 처럼 잘리지 않게 해요 */
 
 /* 게임 잘하는 법 (꿀팁 카드) */
 .tipcard { text-align: center; }
