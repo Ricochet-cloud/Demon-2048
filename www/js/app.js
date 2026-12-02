@@ -996,6 +996,7 @@
   function barFight(bar, ba, bb, pa, tug, realText, leadEl, live) {
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const set = (v) => { const x = Math.max(6, Math.min(94, v)); ba.style.width = x + '%'; bb.style.width = (100 - x) + '%'; };
+    const sfx = (name, arg) => { if (location.hash === '#event' && !document.hidden && window.AppSound) window.AppSound.play(name, arg); };   // 줄다리기 효과음 (이벤트 화면을 보고 있을 때만)
     let alive = true;
     const later = (fn, ms) => setTimeout(() => { if (alive && bar.isConnected) fn(); else alive = false; }, ms);
     const idle = () => {
@@ -1008,8 +1009,8 @@
     const P = [0, .08, .22, .4, .65, 1], A = [17, 15, 11, 8, 5, 0];
     let k = 0;
     const step = () => {
-      if (k >= P.length) { bar.classList.remove('evbar--tug'); leadEl.textContent = realText; later(idle, 1400); return; }
-      set(50 + (pa - 50) * P[k] + (k % 2 ? -1 : 1) * A[k]); k++; later(step, k === P.length ? 700 : 430);
+      if (k >= P.length) { bar.classList.remove('evbar--tug'); leadEl.textContent = realText; sfx('tugEnd'); later(idle, 1400); return; }
+      set(50 + (pa - 50) * P[k] + (k % 2 ? -1 : 1) * A[k]); sfx('tug', k); k++; later(step, k === P.length ? 700 : 430);
     };
     later(step, 500);
   }

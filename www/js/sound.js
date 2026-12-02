@@ -199,6 +199,17 @@
       for (let i = 0; at < 1.7; i++) { noise(t + at, 0.06, 0.14 + i * 0.012, 900, 0.8, 'lowpass'); at += gap; gap = Math.max(0.045, gap * 0.9); }
       taiko(t + 1.75, 0.55);
     },
+    tug(k) {                                           // 배팅 이벤트 대결 바 줄다리기: 영차! 하고 줄을 당기는 '쓱-턱' (당길수록 조금씩 높아지고 세져요)
+      const t = ctx.currentTime, n = Math.max(0, Math.min(6, k || 0));
+      noise(t, 0.13, 0.16 + n * 0.02, 600 + n * 110, 1.4, 'bandpass');                 // 줄이 손에 쓸리는 소리
+      osc('triangle', 150 + n * 16, 105 + n * 12, t + 0.03, 0.14, 0.26 + n * 0.02, sfxBus, 0.004);   // 발을 버티는 '턱'
+      osc('sine', 82, 60, t + 0.03, 0.18, 0.2, sfxBus, 0.006);
+    },
+    tugEnd() {                                         // 줄다리기가 끝나고 진짜 비율에 자리 잡을 때: 쿵 + 밝은 두 음 + 짧은 웅성임
+      const t = ctx.currentTime; taiko(t, 0.42);
+      pluck(noteFreq(7), t + 0.08, 0.2); pluck(noteFreq(10), t + 0.17, 0.2);
+      noise(t + 0.1, 0.4, 0.1, 2000, 0.7, 'bandpass');
+    },
     boo() {                                            // 봇이 우승했을 때: 맥빠진 뿌우
       const t = ctx.currentTime; osc('sawtooth', 240, 120, t, 0.6, 0.22); osc('sawtooth', 180, 90, t + 0.1, 0.6, 0.18);
     },
