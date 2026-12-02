@@ -175,6 +175,8 @@
   }
   const withDp = (owned, bal, seen) => [...owned.filter((x) => !DP_RE.test(String(x))), `dp:${bal}:${seen}`];
 
+  const GIFT_ITEM_RE = /^title:[A-Za-z0-9_-]{1,40}$/;   // 선물로 줄 수 있는 물건 (지금은 칭호만)
+
   window.AppGold = {
     dayKey,
     runOf,
@@ -331,13 +333,17 @@
       return amount;
     },
     // 관리자가 보낸 골드 선물 (선물마다 한 번): 받았다는 표시를 산 물건 목록에 'gf:선물id' 로 남겨요
-    async claimGift(giftId, amount) {
-      const id = String(giftId || ''), mark = 'gf:' + id;
-      if (!/^[a-z0-9_-]{1,20}$/.test(id) || !Number.isInteger(amount) || amount < 1 || amount > 100000) throw userError('받을 수 없는 선물이에요.');
+    // item: 함께 주는 물건 (예: 'title:sp-patron' 후원자 칭호). 물건 선물은 골드가 0 이어도 돼요
+    async claimGift(giftId, amount, item) {
+      const id = String(giftId || ''), mark = 'gf:' + id, it = item ? String(item) : '';
+      if (it && !GIFT_ITEM_RE.test(it)) throw userError('받을 수 없는 선물이에요.');
+      if (!/^[a-z0-9_-]{1,20}$/.test(id) || !Number.isInteger(amount) || amount < (it ? 0 : 1) || amount > 100000) throw userError('받을 수 없는 선물이에요.');
       await update((cur) => {
         if (cur.owned.includes(mark)) throw userError('이미 받았어요.');
         if ((cur.gold || 0) + amount > 1000000) throw userError('골드가 너무 많아서 더 받을 수 없어요.');
-        return Object.assign(cur, { gold: (cur.gold || 0) + amount, owned: [...cur.owned, mark] });
+        const owned = [...cur.owned, mark];
+        if (it && !owned.includes(it)) owned.push(it);
+        return Object.assign(cur, { gold: (cur.gold || 0) + amount, owned });
       });
       return amount;
     },

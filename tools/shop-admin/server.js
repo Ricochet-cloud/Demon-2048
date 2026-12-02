@@ -323,22 +323,31 @@ const api = {
     return { ok: true, log: [`알림 ${list.length}개 저장 (alerts.json)`], alerts: list };
   },
 
-  // ---- 골드 선물 (www/events/gifts.json) — 목록 전체를 한 번에 저장해요. 받는 사람은 선물 id 로 한 번만 받아요 ----
+  // ---- 선물 (www/events/gifts.json) — 목록 전체를 한 번에 저장해요. 받는 사람은 선물 id 로 한 번만 받아요 ----
+  //   item: 'title:<칭호id>' 를 주면 그 칭호를 줘요 (후원자 칭호처럼 골드로 못 사는 칭호). 칭호 선물은 골드 없이 보내요
   async 'GET /api/gifts'() { return { gifts: readGifts() }; },
   async 'POST /api/gifts/save'(req) {
     const b = await readJson(req);
     if (!Array.isArray(b.gifts) || b.gifts.length > 30) throw fail('선물은 30개까지예요.');
-    const seenId = new Set();
+    const seenId = new Set(), titles = lib.load(DATA).titles;
     const list = b.gifts.map((g, i) => {
       const n = i + 1, title = clean(g && g.title, 24);
       if (!title) throw fail(`${n}번 선물의 제목을 적어 주세요. (안 쓸 선물은 줄을 지워 주세요)`);
-      const gold = Number(g.gold);
-      if (!Number.isInteger(gold) || gold < 1 || gold > 100000) throw fail(`${n}번 선물의 골드는 1~100000 사이 정수로 적어 주세요.`);
+      const item = String((g && g.item) || '');
+      if (item) {
+        const m = /^title:([A-Za-z0-9_-]{1,40})$/.exec(item), t = m && titles.find((x) => x.id === m[1]);
+        if (!t) throw fail(`${n}번 선물의 칭호를 찾지 못했어요. 다시 골라 주세요.`);
+      }
+      const gold = g.gold === '' || g.gold == null ? 0 : Number(g.gold);
+      // 칭호 선물에 골드를 같이 넣으면, 아직 업데이트 안 된 앱이 골드만 받고 칭호를 놓쳐요. 그래서 따로 보내요
+      if (item && gold) throw fail(`${n}번 선물: 칭호 선물에는 골드를 같이 넣을 수 없어요. 골드 칸을 비우고, 골드는 선물을 하나 더 만들어 보내 주세요.`);
+      if (!item && (!Number.isInteger(gold) || gold < 1 || gold > 100000)) throw fail(`${n}번 선물의 골드는 1~100000 사이 정수로 적어 주세요.`);
       let id = String(g.id || '');
       if (!/^[a-z0-9_-]{1,20}$/.test(id)) id = 'g' + Date.now().toString(36) + i;
       if (seenId.has(id)) throw fail(`${n}번 선물의 id 가 겹쳐요.`);
       seenId.add(id);
       const r = { id, title, gold, on: !(g && g.on === false) };
+      if (item) r.item = item;
       const text = clean(g.text, 100); if (text) r.text = text;
       const to = String(g.to || '').split(/[\s,]+/).filter(Boolean);
       if (to.length > 50) throw fail(`${n}번 선물의 받는 사람은 50명까지예요.`);
@@ -468,6 +477,7 @@ const SECTION = {
 // 건드리면 안 되는 물건 (price: 가격 바꾸기 불가 / off: 판매 중지 불가 / del: 삭제 불가)
 function isLocked(section, it) {
   if (section === 'themes' && (it.id === 'default' || it.plain)) return { price: true, off: true, del: true };   // 기본 테마들은 항상 있어야 해요
+  if (section === 'titles' && it.sponsor) return { price: true };                                                    // 후원자 칭호는 골드로 팔지 않아요 (판매 중지·삭제는 돼요)
   if (section === 'titles' && !it.price) return { price: true, off: true, del: true };                           // 업적·미션 칭호는 이름만 바꿀 수 있어요
   return {};
 }

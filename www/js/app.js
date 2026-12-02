@@ -115,8 +115,13 @@
     const env = {
       uid: A.enabled && A.user && C.enabled ? A.user.uid : '',
       owns: (k) => G.owns(k),
-      claim: (id, gold) => G.claimGift(id, gold),
-      done: (gold) => { toastMsg(`선물! 골드 ${gold.toLocaleString('ko-KR')}을 받았어요`); refreshHome(); }
+      claim: (id, gold, item) => G.claimGift(id, gold, item),
+      done: (gold, item) => {
+        const t = item && /^title:/.test(item) ? titleOf(item.slice(6)) : null;
+        const parts = [t ? `'${t.name}' 칭호` : '', gold ? `골드 ${gold.toLocaleString('ko-KR')}` : ''].filter(Boolean);
+        toastMsg(`선물! ${parts.join('와 ')}을 받았어요${t ? ' (프로필에서 달 수 있어요)' : ''}`);
+        refreshHome();
+      }
     };
     GF.render(box, env); GF.load().then(() => GF.render(box, env)).catch(() => {});
   }
@@ -1343,7 +1348,8 @@ function drawEvent(ev, list) {
     const card = document.createElement('div'); card.className = 'card';
     const h = document.createElement('h2'); h.textContent = '칭호'; card.appendChild(h);
     let grp = null;
-    TITLES.filter((t) => t.price && !t.off).concat(TITLES.filter((t) => !t.price && !t.off)).forEach((t) => {
+    const on = TITLES.filter((t) => !t.off);   // 순서: 골드로 사는 칭호 → 업적 칭호 → 후원자 칭호
+    on.filter((t) => t.price).concat(on.filter((t) => !t.price && !t.sponsor), on.filter((t) => t.sponsor)).forEach((t) => {
       const g = t.group || '업적';
       if (g !== grp) { grp = g; const hh = document.createElement('h3'); hh.className = 'shop__group'; hh.textContent = g; card.appendChild(hh); }
       const own = ownsTitle(t);
@@ -1353,7 +1359,7 @@ function drawEvent(ev, list) {
       if (!t.price) { const how = document.createElement('span'); how.className = 'dex__note'; how.textContent = '얻는 법 · ' + t.how; txt.appendChild(how); }
       row.appendChild(txt);
       if (t.price) row.appendChild(buyTag(own, t.price, () => buy(`${t.name} 칭호`, t.price, 'title:' + t.id)));
-      else { const tag = document.createElement('em'); tag.className = 'tag'; tag.textContent = own ? '보유' : '잠김'; row.appendChild(tag); }
+      else { const tag = document.createElement('em'); tag.className = 'tag' + (t.sponsor && !own ? ' tag--sponsor' : ''); tag.textContent = own ? '보유' : t.sponsor ? '후원하기' : '잠김'; row.appendChild(tag); }   // 후원자 칭호는 골드로 못 사요 (관리자가 선물로 보내요)
       card.appendChild(row);
     });
     box.appendChild(card);

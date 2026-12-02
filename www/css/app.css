@@ -159,6 +159,7 @@
 .wallet { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; font-size: 12px; color: var(--muted); }
 .wallet .gold b { font-size: 20px; }
 .tag--alert { color: #ff8a7a; border-color: #ff8a7a; }
+.tag--sponsor { color: #f3c969; border-color: #f3c969; }   /* 후원자 칭호: 골드로 못 사고 후원하면 받아요 */
 .mission { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px dashed rgba(240, 185, 90, .3); }
 .mission:last-of-type { border-bottom: 0; }
 .mission__txt { min-width: 0; }
