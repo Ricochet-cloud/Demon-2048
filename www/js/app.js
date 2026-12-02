@@ -1854,10 +1854,13 @@ function drawEvent(ev, list) {
 
   function refreshProfile() {
     const s = readSaved();
-    $('seasonLine').textContent = `${SE.monthNo(SE.key())}월 시즌 · ${SE.leftText()} · 매달 1일 오전 6시에 점수와 랭크가 새로 시작해요`;
+    $('seasonLine').textContent = `${SE.monthNo(SE.key())}월 시즌 · ${SE.leftText()}\n매달 1일 오전 6시에 점수와 랭크가 새로 시작해요`;
     $('boardSeason').textContent = `${SE.monthNo(SE.key())}월 시즌 · ${SE.leftText()}`;
     $('pfPastRow').hidden = !(s.pseason && s.pbest);
-    if (s.pseason && s.pbest) $('pfPast').textContent = `${s.pbest.toLocaleString('ko-KR')} (${SE.monthNo(s.pseason)}월${rankOf(s.pbest) ? ' · ' + rankOf(s.pbest).name : ''})`;
+    if (s.pseason && s.pbest) {   // 점수는 크게 오른쪽에, 몇 월·랭크는 이름 아래 작은 글씨로
+      $('pfPast').textContent = s.pbest.toLocaleString('ko-KR');
+      $('pfPastNote').textContent = `${SE.monthNo(s.pseason)}월${rankOf(s.pbest) ? ' · ' + rankOf(s.pbest).name : ''}`;
+    }
     $('pfBest').textContent = s.best || '-';
     if (s.best && s.bestJk) { const jm = document.createElement('small'); jm.className = 'jkmark'; jm.textContent = '(조커사용)'; $('pfBest').appendChild(jm); }
     $('pfTile').textContent = s.bestTile || '-';

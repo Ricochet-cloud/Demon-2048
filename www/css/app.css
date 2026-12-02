@@ -42,6 +42,11 @@
 .row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px dashed rgba(240, 185, 90, .3); font-size: 12px; color: var(--muted); }
 .row:last-child { border-bottom: 0; }
 .row b { font-size: 20px; color: var(--lantern); }
+/* 내 기록: 이름은 왼쪽, 점수는 오른쪽 한 줄 (긴 설명은 이름 아래 작은 글씨로) */
+.rows--rec .row { align-items: center; gap: 12px; }
+.rows--rec .row__l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rows--rec .row__l small { font-size: 11px; color: var(--muted); opacity: .85; }
+.rows--rec .row b { flex: none; white-space: nowrap; }
 .empty { padding: 36px 8px; text-align: center; }
 .empty b { display: block; margin-bottom: 8px; font-size: 16px; color: var(--paper); }
 
@@ -409,7 +414,7 @@
 
 /* 시즌 표시 */
 .seasontag { margin-left: 6px; padding: 1px 8px; border: 1px solid #6b5326; border-radius: 10px; font-size: 10px; font-weight: normal; letter-spacing: 0; color: var(--lantern); background: rgba(240, 194, 74, .1); vertical-align: middle; }
-.seasonline { margin: 0 0 10px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.seasonline { white-space: pre-line; margin: 0 0 10px; font-size: 11px; line-height: 1.5; color: var(--muted); }
 
 /* ---------- 배팅 이벤트 ---------- */
 .menu__btn--event[hidden] { display: none; }
