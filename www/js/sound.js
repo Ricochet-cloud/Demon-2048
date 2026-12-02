@@ -44,9 +44,19 @@
   }
   ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, unlock, { capture: true, passive: true }));
 
-  document.addEventListener('visibilitychange', () => {   // 앱을 내리면 멈추고, 돌아오면 이어서
+  // 앱을 내리면 멈추고, 돌아오면 이어서. 소리가 나는 도중에 갑자기 끊으면 '삑' 하는 잡음이 나서, 먼저 아주 짧게 줄인 다음 멈춰요
+  let fadeT = 0;
+  document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+    clearTimeout(fadeT);
+    const t = ctx.currentTime;
+    if (document.hidden) {
+      [musicBus, sfxBus].forEach((b) => { b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(0, t, 0.02); });
+      fadeT = setTimeout(() => { ctx.suspend().catch(() => {}); }, 160);
+    } else {
+      [musicBus, sfxBus].forEach((b) => { b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); });
+      ctx.resume().then(() => applyVolumes(false)).catch(() => {});   // 조용한 데서 서서히 올려요
+    }
   });
 
   function applyVolumes(instant) {
@@ -260,6 +270,6 @@
   // 확인용 (콘솔에서 AppSound.status() 로 볼 수 있어요)
   window.AppSound = {
     play, buzz,
-    status() { return { state: ctx ? ctx.state : 'locked', track: cur ? cur.name : null, settings: Object.assign({}, s) }; }
+    status() { return { state: ctx ? ctx.state : 'locked', music: ctx ? +musicBus.gain.value.toFixed(3) : 0, track: cur ? cur.name : null, settings: Object.assign({}, s) }; }
   };
 })();
