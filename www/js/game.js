@@ -528,6 +528,12 @@
       e.preventDefault(); move(d);
     });
 
+    // 게임 화면에서는 손가락을 움직여도 페이지가 스크롤되지 않게 막아요 (아이폰은 CSS 만으로는 안 막혀요).
+    // 탭(조커·버튼 누르기)은 그대로 되고, 스와이프는 여전히 보드 위에서만 인식해요.
+    $('screen-game').addEventListener('touchmove', (e) => {
+      if ($('screen-game').classList.contains('active') && e.cancelable) e.preventDefault();
+    }, { passive: false });
+
     const board = $('board');
     let sx = 0, sy = 0, tracking = false;
     board.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; tracking = true; });

@@ -2165,6 +2165,7 @@ function drawEvent(ev, list) {
     if (name !== 'boot' && name !== current()) history.replaceState({}, '', '#' + name);
     document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('active', el.dataset.screen === name));
     window.scrollTo(0, 0);
+    document.documentElement.classList.toggle('lock-scroll', name === 'game');   // 게임 중에는 페이지가 스크롤되지 않게 잠가요 (game.css)
     if (name === 'home') refreshHome();
     if (name === 'modes') { if (A.enabled && A.user && C.loaded) TN.listen(); refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
     if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) (isTn(lv.id) ? TN : D).finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
