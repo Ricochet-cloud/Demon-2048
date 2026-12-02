@@ -60,6 +60,14 @@
     el.title = r ? `최고 점수 ${r.min.toLocaleString('ko-KR')}점 이상` : `최고 점수 ${RANKS[0].min.toLocaleString('ko-KR')}점부터 랭크가 생겨요`;
     return el;
   }
+  // 프로필 이름 줄: 어디서나 같은 모양 (이름 효과가 입혀진 이름 + 랭크 배지). 자리가 모자라면 배지가 아래 줄로 내려가요
+  const fxCls = (u) => (u && fxOf(u.nameFx) ? 'nm-' + u.nameFx : '');
+  function nameLine(u, cls, noBadge) {
+    const line = document.createElement('div'); line.className = 'pname' + (cls ? ' ' + cls : '');
+    const n = document.createElement('span'); n.className = fxCls(u); n.textContent = (u && u.nickname) || '이름 없음'; line.appendChild(n);
+    if (!noBadge && u && !(window.AppTourney && window.AppTourney.isBot(u.uid)) && rankOf(SE.bestOf(u))) line.appendChild(rankBadge(SE.bestOf(u)));
+    return line;
+  }
   const ownsFrame = (f) => !f.price || G.owns('frame:' + f.id) || f.id === C.frame;
   const ownsTitle = (t) => (t.when ? t.when() : false) || G.owns('title:' + t.id) || t.id === C.title;
   const STORE_KEY = 'game2048.v1';   // game.js 와 같은 키
@@ -172,7 +180,7 @@
         const row = document.createElement('div'); row.className = 'cheer';
         row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
         const t = document.createElement('div'); t.className = 'cheer__txt';
-        const n = document.createElement('b'); n.textContent = u.nickname || '이름 없음';
+        const n = nameLine(u, 'pname--cheer');
         t.appendChild(n); t.appendChild(document.createTextNode(c.msg || '화이팅!'));
         row.appendChild(t); wrap.appendChild(row);
       });
@@ -245,7 +253,7 @@
   function duelWho(uid, sub) {
     const u = duUser(uid), wrap = el('div', 'duelrow__who');
     wrap.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-    const t = el('div', 'duelrow__txt'); t.appendChild(el('b', fxOf(u.nameFx) ? 'nm-' + u.nameFx : '', u.nickname || '이름 없음'));
+    const t = el('div', 'duelrow__txt'); t.appendChild(nameLine(u, 'pname--row'));
     if (sub) t.appendChild(el('small', '', sub));
     wrap.appendChild(t);
     return wrap;
@@ -260,7 +268,7 @@
       const fill = (box, uid) => {
         const u = duUser(uid); box.textContent = '';
         box.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-        box.appendChild(el('b', fxOf(u.nameFx) ? 'nm-' + u.nameFx : '', u.nickname || '이름 없음'));
+        box.appendChild(nameLine(u, 'pname--big'));
         box.appendChild(el('small', '', `레이팅 ${D.stat(uid).r}`));
       };
       fill($('vsMe'), C.uid); fill($('vsOpp'), other);
@@ -335,7 +343,7 @@
       const build = (host, uid, cls) => {
         const u = duUser(uid); host.className = 'duelrv__side ' + cls; host.textContent = '';
         host.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-        host.appendChild(el('b', fxOf(u.nameFx) ? 'nm-' + u.nameFx : '', u.nickname || '이름 없음'));
+        host.appendChild(nameLine(u, 'pname--big'));
         const sc = el('div', 'duelrv__sc', '0'), tag = el('div', 'duelrv__tag', '');
         host.appendChild(sc); host.appendChild(tag);
         return { host, sc, tag };
@@ -432,7 +440,7 @@
     if (!uid) { row.appendChild(el('span', 'tnt__empty', '?')); row.appendChild(el('b', 'tnt__name tnt__name--wait', '상대 대기')); return row; }
     const u = duUser(uid);
     row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-    row.appendChild(el('b', 'tnt__name' + (uid === C.uid ? ' tnt__me' : ''), u.nickname || '이름 없음'));
+    row.appendChild(el('b', 'tnt__name' + (uid === C.uid ? ' tnt__me' : ''))).appendChild(nameLine(u, 'pname--bare', true));
     row.appendChild(el('span', 'tnt__sc', score != null ? nf(score) : ''));
     return row;
   }
@@ -667,7 +675,7 @@
       const grid = el('div', 'tnreg');
       for (let i = 0; i < TN.SIZE; i++) {
         const uid = (t.pl || [])[i], slot = el('div', 'tnreg__slot');
-        if (uid) { const u = duUser(uid); slot.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); slot.appendChild(el('small', '', u.nickname || '이름 없음')); }
+        if (uid) { const u = duUser(uid); slot.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); slot.appendChild(nameLine(u, 'pname--slot')); }
         else { slot.appendChild(el('span', 'tnm__empty', '?')); slot.appendChild(el('small', '', '빈 자리')); }
         grid.appendChild(slot);
       }
@@ -1010,7 +1018,7 @@ function drawEvent(ev, list) {
       x.members.forEach((m) => {
         const r = el('div', 'evmem' + (m.user.uid === C.uid ? ' evmem--me' : ''));
         r.appendChild(avatarEl(m.user.avatar, m.user.nickname, m.user.frame, m.user.photo));
-        const nm = el('span', 'evmem__name', m.user.nickname || '이름 없음');
+        const nm = el('span', 'evmem__name'); nm.appendChild(nameLine(m.user, 'pname--bare', true));
         r.appendChild(nm); if (ev.stake) r.appendChild(el('small', 'evmem__gold', `골드 ${nf(m.gold)}`)); r.appendChild(el('b', null, nf(m.score)));
         col.appendChild(r);
       });
@@ -1105,7 +1113,7 @@ function drawEvent(ev, list) {
       const row = el('div', 'idea' + (i.uid === C.uid ? ' idea--me' : ''));
       row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
       const tx = el('div', 'idea__txt');
-      const who = el('b', null, u.nickname || '이름 없음'); who.appendChild(el('small', null, ago(i.at))); tx.appendChild(who);
+      const who = el('b', null); who.appendChild(nameLine(u, 'pname--bare', true)); who.appendChild(el('small', null, ago(i.at))); tx.appendChild(who);
       tx.appendChild(el('span', null, i.text)); row.appendChild(tx);
       if (i.uid === C.uid) {
         const d = el('button', 'idea__del', '삭제'); d.type = 'button'; d.setAttribute('aria-label', '내 아이디어 지우기');

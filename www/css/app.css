@@ -1068,3 +1068,15 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 @media (prefers-reduced-motion: reduce) { .tnaward, .tnaward__who, .tnaward__badge { animation: none; } .tnaward__conf { display: none; } }
 
 .tnchamp__say { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: #fff6e0; word-break: keep-all; }
+
+/* 프로필 이름 줄 (nameLine): 어디서나 같은 모양. 이름 효과 + 랭크 배지, 자리가 모자라면 배지가 아래 줄로 내려가요 */
+.pname { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; line-height: 1.3; }
+.pname > span:first-child { flex: 0 1 auto; max-width: 100%; overflow-wrap: anywhere; }
+.pname > [class*="nm-"] { display: inline-block; }
+.pname .rk { margin-left: 0; flex: none; }
+.pname--row { font-size: 14px; font-weight: 700; color: var(--paper); }
+.pname--cheer { font-size: 11px; color: var(--lantern); }
+.pname--big { justify-content: center; font-size: 16px; font-weight: 700; max-width: 100%; }
+.pname--slot { justify-content: center; font-size: 11px; color: var(--muted); text-align: center; max-width: 100%; }
+.pname--bare { display: inline; }
+.pname--bare > span:first-child { display: inline; }
