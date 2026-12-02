@@ -1,13 +1,17 @@
 {
   "gifts": [
     {
-      "id": "gmx381kc90",
-      "title": "오류기념보상",
-      "gold": 100,
+      "id": "gmx68ux1dz",
+      "title": "후원감사합니다!!",
+      "gold": 0,
       "on": true,
-      "text": "죄송합니다...",
-      "start": "2026-11-30",
-      "end": "2026-12-01"
+      "item": "title:sp-patron",
+      "text": "후원자만 드리는 특별칭호 입니다!",
+      "to": [
+        "dAMJNZKCq8f9BGJAaVVqSuxxK942",
+        "BlWzvAOEokXndFaSwjjXV386ZRD2",
+        "DCRHAeMPIXUYoZBuJHuGqUUTn0b2"
+      ]
     }
   ]
 }
