@@ -675,7 +675,7 @@
       const grid = el('div', 'tnreg');
       for (let i = 0; i < TN.SIZE; i++) {
         const uid = (t.pl || [])[i], slot = el('div', 'tnreg__slot');
-        if (uid) { const u = duUser(uid); slot.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); slot.appendChild(nameLine(u, 'pname--slot')); }
+        if (uid) { const u = duUser(uid); slot.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); slot.appendChild(nameLine(u, 'pname--slot', true)); }
         else { slot.appendChild(el('span', 'tnm__empty', '?')); slot.appendChild(el('small', '', '빈 자리')); }
         grid.appendChild(slot);
       }
