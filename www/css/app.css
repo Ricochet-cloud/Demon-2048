@@ -920,6 +920,36 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .duelrv__box--hit { animation: rvHit .38s linear; }
 @keyframes rvHit { 0%, 100% { transform: none; } 15% { transform: translate(-6px, 4px); } 35% { transform: translate(5px, -4px); } 55% { transform: translate(-4px, 2px); } 75% { transform: translate(3px, -2px); } }
 @media (prefers-reduced-motion: reduce) { .smash__hammer, .smash__flash, .smash__piece, .duelrv__box--hit { animation: none; } }
+/* 망치가 닿는 순간 "깡!" 글자가 튀어나와요 (간략 모션이면 흔들림·빛 줄기 없이 짧게) */
+.smash__kang { position: fixed; left: 50%; top: 50%; z-index: 95; width: 0; height: 0; pointer-events: none; }
+.smash__kang b { position: absolute; left: 0; top: 0; display: block; max-width: none; overflow: visible; font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: 1px; white-space: nowrap; color: #fff36b; -webkit-text-stroke: 2px #3a1606; paint-order: stroke fill; text-shadow: 3px 3px 0 #3a1606, 0 0 14px rgba(255, 200, 60, .9); transform: translate(-50%, -50%) rotate(-12deg); animation: kangPop 1.05s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+.smash__burst { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: repeating-conic-gradient(from 8deg, rgba(255, 236, 140, .95) 0 7deg, transparent 7deg 30deg); -webkit-mask: radial-gradient(circle, transparent 0 26%, #000 27% 62%, transparent 64%); mask: radial-gradient(circle, transparent 0 26%, #000 27% 62%, transparent 64%); animation: kangBurst .45s ease-out forwards; }
+@keyframes kangPop { 0% { transform: translate(-50%, -50%) rotate(-12deg) scale(.2); opacity: 0; } 14% { transform: translate(-50%, -62%) rotate(-12deg) scale(1.35); opacity: 1; } 28% { transform: translate(-50%, -58%) rotate(-8deg) scale(1); } 75% { transform: translate(-50%, -64%) rotate(-8deg) scale(1); opacity: 1; } 100% { transform: translate(-50%, -82%) rotate(-6deg) scale(.95); opacity: 0; } }
+@keyframes kangBurst { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+.smash__kang--lite b { font-size: 34px; text-shadow: 2px 2px 0 #3a1606; animation: kangLite .8s ease-out forwards; }
+@keyframes kangLite { 0% { opacity: 0; } 12%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 듀얼 승자의 한마디 */
+.duelrv { overflow-y: auto; }
+.saybub { margin: 0; padding: 8px 12px; max-width: 100%; font-size: 14px; line-height: 1.45; text-align: left; word-break: break-all; overflow-wrap: anywhere; background: rgba(255, 243, 214, .1); border: 1px solid rgba(240, 185, 90, .45); }
+.saybub__who { display: block; font-size: 11px; color: var(--lantern); }
+.saybub__txt { color: #fff; }
+.duelrv__say { max-width: 360px; }
+.duelrv__say.show { animation: vsPop .5s both; }
+.duelrv__say[hidden], .duelrv__form[hidden] { display: none; }
+.duelrv__form { width: 100%; max-width: 380px; }
+.sayform__hd { margin: 0 0 6px; font-size: 12px; opacity: .9; }
+.sayform__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.sayform__chips .chip { flex: none; min-height: 30px; padding: 0 10px; font-size: 11px; color: var(--paper); }
+.sayform__row { display: flex; gap: 8px; }
+.sayform__in { flex: 1; min-width: 0; margin-bottom: 0; padding: 10px; font-size: 16px; }
+.sayform__btn { flex: none; min-width: 72px; }
+.duelres { flex-wrap: wrap; }
+.duelres__say { flex: 1 1 100%; margin: 2px 0 0; }
+.duelres__say.saybub { padding: 6px 10px; font-size: 13px; }
+.saybub--mine { opacity: .75; }
+.duelres__saybtn { width: 100%; min-height: 30px; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .smash__kang b, .smash__burst, .duelrv__say.show { animation: none; } }
 
 /* 토너먼트 */
 .edge-trophy::before { padding: 4px; background: conic-gradient(from var(--ea), #f6e27a, #3fae5b, #fff6c9, #d99a00, #2f8f4a, #f6e27a); animation: edgespin 2.8s linear infinite; }

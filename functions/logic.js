@@ -52,6 +52,17 @@ function duelMessages(before, after, id, nameOf) {
       out.push({ to: a, title: `${nb}님이 먼저 끝냈어요`, body: `${kind} 듀얼 ${num(after.sb)}점! 이제 내 차례예요.`, tag: tag + '-first', go: '#duel' });
     }
   }
+
+  // 이긴 사람이 한마디를 남겼으면 진 사람에게 알려요 (wm: 30자까지)
+  const wm = typeof after.wm === 'string' ? Array.from(after.wm.replace(/\s+/g, ' ').trim()).slice(0, 30).join('') : '';
+  if (wm && !was.wm) {
+    const aWin = after.fa === true && (after.fb === true ? after.sa > after.sb : true);
+    const bWin = after.fb === true && (after.fa === true ? after.sb > after.sa : true);
+    if (aWin !== bWin) {
+      const loser = aWin ? b : a, wn = aWin ? na : nb;
+      out.push({ to: loser, title: `${wn}님의 한마디 💬`, body: `“${wm}” (${kind} 듀얼)`, tag: tag + '-wm', go: '#duel' });
+    }
+  }
   return out;
 }
 

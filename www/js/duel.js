@@ -328,6 +328,25 @@
     await finish(p.id, p.score);
   }
 
+  // ---------- 승자의 한마디 ----------
+  // 이긴 사람이 진 사람에게 짧은 말을 한 번 남겨요 (대결 문서의 wm 필드, 30자까지). 화면에는 항상 글자로만 넣어요(textContent)
+  const SAY_MAX = 30;
+  const cleanSay = (t) => Array.from(String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, SAY_MAX).join('');
+  const winnerOf = (x) => (x.s.w === 'a' ? x.d.a : x.s.w === 'b' ? x.d.b : '');
+  // 아직 남길 수 있는지: 내가 이겼고, 아직 안 남겼고, 상대가 실시간으로 받을 수 있는 대결(만든 지 98시간 안)일 때만
+  const canSay = (x) => !!(x && me() && winnerOf(x) === me() && !x.d.wm && x.d.at > Date.now() - HOLD_MS + 60e3);
+  async function say(id, text) {
+    const t = cleanSay(text);
+    if (!t) throw new Error('한마디를 적어 주세요.');
+    const x = cache.res && cache.res.res.find((r) => r.d.id === id);
+    if (!x || winnerOf(x) !== me()) throw new Error('이긴 사람만 한마디를 남길 수 있어요.');
+    if (x.d.wm) throw new Error('이미 한마디를 남겼어요.');
+    if (!canSay(x)) throw new Error('너무 오래된 대결이라 남길 수 없어요.');
+    await col().doc(id).update({ wm: t });
+    patch(id, { wm: t });
+    return t;
+  }
+
   const leftText = (ms) => (ms >= 3600e3 ? `${Math.floor(ms / 3600e3)}시간 남음` : `${Math.max(1, Math.ceil(ms / 60e3))}분 남음`);
 
   window.AppDuel = {
@@ -336,6 +355,7 @@
     get ready() { return !!cache.res; },
     PTS, DAY_CAP, OPP_CAP, awardOf: (id) => cache.awards.get(id) || 0,
     stateOf, load, loadPrev, settle, stat, table, mine, openWith, todo, sideOf, leftText, flush,
-    challenge, accept, decline, cancel, begin, finish
+    challenge, accept, decline, cancel, begin, finish,
+    SAY_MAX, cleanSay, winnerOf, canSay, say
   };
 })();

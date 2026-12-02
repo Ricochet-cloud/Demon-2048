@@ -26,6 +26,19 @@ assert.strictEqual(r.length, 1); assert.strictEqual(r[0].to, 'a'); assert.ok(r[0
 const mid2 = Object.assign({}, act, { fb: true, sb: 700, eb: 10 });
 r = duelMessages(mid2, Object.assign({}, mid2, { fa: true, sa: 100, ea: 20 }), 'd1', nm);
 assert.strictEqual(r[0].to, 'b'); assert.ok(r[0].body.includes('이겼어요'));
+// 승자의 한마디 → 진 사람에게 (한 번만)
+const wFin = Object.assign({}, act, { fa: true, fb: true, sa: 500, sb: 100, ea: 1, eb: 2 });
+r = duelMessages(wFin, Object.assign({}, wFin, { wm: '  GG!   다음에 또 ' }), 'd1', nm);
+assert.strictEqual(r.length, 1); assert.strictEqual(r[0].to, 'b'); assert.ok(r[0].title.includes('켄시')); assert.ok(r[0].body.includes('“GG! 다음에 또”')); assert.strictEqual(r[0].tag, 'duel-d1-wm');
+r = duelMessages(Object.assign({}, wFin, { wm: 'GG' }), Object.assign({}, wFin, { wm: 'GG' }), 'd1', nm);
+assert.strictEqual(r.length, 0);
+// 기권승(b 만 끝냄)에도 a 에게
+const wFf = Object.assign({}, act, { fb: true, sb: 300, eb: 2 });
+r = duelMessages(wFf, Object.assign({}, wFf, { wm: '깡!' }), 'd1', nm);
+assert.strictEqual(r.length, 1); assert.strictEqual(r[0].to, 'a'); assert.ok(r[0].title.includes('대장'));
+// 비긴 대결엔 안 보내요
+const wTie = Object.assign({}, wFin, { sb: 500 });
+assert.strictEqual(duelMessages(wTie, Object.assign({}, wTie, { wm: 'x' }), 'd1', nm).length, 0);
 // 점수만 바뀐 경우(이미 끝난 뒤 변경)에는 알림 없음
 const done = Object.assign({}, act, { fa: true, fb: true, sa: 5, sb: 4, ea: 1, eb: 2 });
 assert.strictEqual(duelMessages(done, Object.assign({}, done, { sa: 6 }), 'd1', nm).length, 0);

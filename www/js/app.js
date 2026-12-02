@@ -247,8 +247,9 @@
   function renderHomeDuel() {
     const box = $('homeDuel'); if (!box) return;
     const t = A.enabled && A.user && D.ready && !D.failed ? D.todo() : { total: 0 }, un = A.enabled && A.user ? unseenDuels().length : 0;
-    box.hidden = !(t.total || un);
-    if (t.total || un) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : '', un ? `새 결과 ${un}건` : ''].filter(Boolean).join(' · ')}  ›`;
+    const sy = A.enabled && A.user ? unseenSays().length : 0;
+    box.hidden = !(t.total || un || sy);
+    if (t.total || un || sy) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : '', un ? `새 결과 ${un}건` : '', sy ? `새 한마디 ${sy}건` : ''].filter(Boolean).join(' · ')}  ›`;
   }
 
   let duelUsers = [], duelSeq = 0, duelSure = '';
@@ -311,14 +312,27 @@
     ['polygon(0 0, 55% 0, 40% 38%, 0 45%)', -46, -10, -40], ['polygon(55% 0, 100% 0, 100% 40%, 62% 52%, 40% 38%)', 44, -22, 55],
     ['polygon(0 45%, 40% 38%, 62% 52%, 48% 100%, 0 100%)', -28, 10, -25], ['polygon(100% 40%, 100% 100%, 48% 100%, 62% 52%)', 34, 4, 35]
   ];
+  // 모션 '간략'(game2048.motion = 'lite')이면 화면 흔들림·빛 줄기를 빼고 깡! 글자도 짧게 떠요
+  const motionLite = () => { try { return localStorage.getItem('game2048.motion') === 'lite'; } catch (e) { return false; } };
+  function kangText(wrap, lite) {
+    // 진 쪽 칸은 흐리게(회색) 바뀌니까, 글자는 화면 맨 위 층에 따로 띄워서 노란색 그대로 보이게 해요
+    const k = el('div', 'smash__kang' + (lite ? ' smash__kang--lite' : '')), r = wrap.getBoundingClientRect();
+    k.style.left = Math.round(r.left + r.width / 2) + 'px'; k.style.top = Math.round(r.top - 6) + 'px';
+    if (!lite) k.appendChild(el('i', 'smash__burst'));
+    k.appendChild(el('b', '', '깡!'));
+    document.body.appendChild(k);
+    setTimeout(() => k.remove(), lite ? 800 : 1100);
+  }
   function smashAvatar(host, box) {
     const av = host.querySelector('.avatar');
     if (!av || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return 0;
+    const lite = motionLite();
     const wrap = el('div', 'smash'); av.parentNode.insertBefore(wrap, av); wrap.appendChild(av);
     const hm = el('div', 'smash__hammer'); hm.innerHTML = HAMMER; wrap.appendChild(hm);
     setTimeout(() => {   // 깡!
       if (window.AppSound) { AppSound.play('smash'); if (!navigator.userActivation || navigator.userActivation.hasBeenActive) AppSound.buzz([50, 30, 110]); }
-      box.classList.add('duelrv__box--hit'); setTimeout(() => box.classList.remove('duelrv__box--hit'), 380);
+      if (!lite) { box.classList.add('duelrv__box--hit'); setTimeout(() => box.classList.remove('duelrv__box--hit'), 380); }
+      kangText(wrap, lite);
       wrap.appendChild(el('div', 'smash__flash'));
       const crack = el('div', 'smash__crack'); crack.innerHTML = '<svg viewBox="0 0 88 88" shape-rendering="crispEdges" aria-hidden="true"><path d="M44 8 L40 28 L50 38 L38 52 L48 64 L42 82" fill="none" stroke="#fff" stroke-width="3"/><path d="M50 38 L70 34 M38 52 L18 58 M40 28 L22 20" fill="none" stroke="#fff" stroke-width="2"/></svg>';
       wrap.appendChild(crack);
@@ -344,6 +358,7 @@
       const box = $('duelRv'); box.hidden = false;
       $('rvHead').textContent = `${duKind(x.d)} 듀얼 결과`;
       const ok = $('rvOk'); ok.classList.remove('show'); let smashDur = 0;
+      const sayP = $('rvSay'), form = $('rvSayForm'); sayP.hidden = true; sayP.textContent = ''; sayP.classList.remove('show'); form.hidden = true;
       const dl = $('rvDelta'); dl.className = 'duelrv__delta'; dl.textContent = '';
       const build = (host, uid, cls) => {
         const u = duUser(uid); host.className = 'duelrv__side ' + cls; host.textContent = '';
@@ -371,6 +386,10 @@
           W.tag.textContent = x.s.k === 'forfeit' ? '기권승' : '승리!'; X.tag.textContent = x.s.k === 'forfeit' ? '기권' : '패배';
           smashDur = smashAvatar(X.host, box.querySelector('.duelrv__box'));   // 진 쪽 아바타를 망치로 깨요
           if (smashDur) setTimeout(() => ok.classList.add('show'), Math.max(0, smashDur - 300));
+          setTimeout(() => {   // 승자의 한마디: 진 쪽이면 보여주고, 이긴 쪽이면 남길 수 있게 열어요
+            if (!win && x.d.wm) { fillSay(sayP, opp, x.d.wm); sayP.hidden = false; sayP.classList.add('show'); }
+            else if (win && D.canSay(x)) openRevealSay(x, opp);
+          }, (smashDur || 900) - 200);
         }
       }, 1450);
       setTimeout(() => {   // 레이팅 변화
@@ -378,16 +397,65 @@
         dl.classList.add('show'); dl.classList.add(delta > 0 ? 'duelrv__delta--up' : delta < 0 ? 'duelrv__delta--down' : 'x');
       }, 2000);
       setTimeout(() => { if (!smashDur) ok.classList.add('show'); }, 2400);   // 망치 연출이 있으면 그게 끝난 뒤에 보여요
-      ok.onclick = () => { box.hidden = true; ok.onclick = null; resolve(); };
+      ok.onclick = () => { box.hidden = true; ok.onclick = null; form.hidden = true; resolve(); };
     });
   }
+  // "누구: “한마디”" 줄을 채워요 (글자는 textContent 로만 넣어요)
+  function fillSay(host, uid, text) {
+    host.textContent = '';
+    host.appendChild(el('span', 'saybub__who', `💬 ${duName(uid)}`));
+    host.appendChild(el('span', 'saybub__txt', `“${D.cleanSay(text)}”`));
+  }
+  const SAY_QUICK = ['GG!', '좋은 승부였어요', '한 판 더?', '다음엔 봐줄게요 😎', '깡! 🔨'];
+  // 한마디 입력칸 (결과 화면과 최근 결과 목록에서 같이 써요). 보내면 done(보낸 글) 을 불러요
+  function sayForm(x, opp, done) {
+    const f = el('div', 'sayform');
+    f.appendChild(el('p', 'sayform__hd', `${duName(opp)}님에게 한마디 남길까요? (한 번만, ${D.SAY_MAX}자까지)`));
+    const chips = el('div', 'sayform__chips');
+    const row = el('div', 'sayform__row');
+    const inp = el('input', 'field sayform__in'); inp.type = 'text'; inp.maxLength = D.SAY_MAX; inp.autocomplete = 'off'; inp.placeholder = '예: 다음에 또 붙자!'; inp.setAttribute('enterkeyhint', 'send');
+    const btn = el('button', 'btn sayform__btn', '보내기'); btn.type = 'button';
+    const send = async () => {
+      if (btn.disabled) return;
+      const t = D.cleanSay(inp.value);
+      if (!t) { inp.focus(); return; }
+      btn.disabled = true;
+      try { const sent = await D.say(x.d.id, t); toastMsg('한마디를 보냈어요!'); done(sent); }
+      catch (e) { btn.disabled = false; showMsg(/permission|insufficient/i.test(String(e && (e.code || e.message))) ? '한마디를 저장하려면 보안 규칙에 한마디(wm) 줄을 먼저 넣어야 해요.' : (e && e.message) || '보내지 못했어요. 잠시 뒤에 다시 해 주세요.'); }
+    };
+    SAY_QUICK.forEach((q) => { const c = el('button', 'chip', q); c.type = 'button'; c.addEventListener('click', () => { inp.value = q; inp.focus(); }); chips.appendChild(c); });
+    btn.addEventListener('click', send);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } });
+    row.appendChild(inp); row.appendChild(btn);
+    f.appendChild(chips); f.appendChild(row);
+    return f;
+  }
+  function openRevealSay(x, opp) {
+    const form = $('rvSayForm'), sayP = $('rvSay');
+    form.textContent = '';
+    form.appendChild(sayForm(x, opp, (t) => {
+      form.hidden = true;
+      sayP.textContent = ''; sayP.appendChild(el('span', 'saybub__who', '💬 내 한마디')); sayP.appendChild(el('span', 'saybub__txt', `“${t}”`));
+      sayP.hidden = false; sayP.classList.add('show');
+    }));
+    form.hidden = false;
+  }
+  // 아직 안 읽은, 나에게 온 한마디 (홈 알림에 같이 세요)
+  const SAY_SEEN = 'game2048.duelSaySeen';
+  const saySeen = () => { try { return new Set(JSON.parse(localStorage.getItem(SAY_SEEN) || '[]')); } catch (e) { return new Set(); } };
+  const markSaySeen = (ids) => { if (!ids.length) return; try { localStorage.setItem(SAY_SEEN, JSON.stringify([...saySeen(), ...ids].slice(-80))); } catch (e) { /* 저장 공간 없음 */ } };
+  const unseenSays = () => {
+    if (!(D.ready && !D.failed)) return [];
+    const seen = saySeen(), rv = duelSeen();
+    return D.mine().recent.filter((x) => x.d.wm && D.winnerOf(x) && D.winnerOf(x) !== C.uid && !seen.has(x.d.id) && rv.has(x.d.id));   // 결과 화면에서 이미 본 건 빼요
+  };
   let rvBusy = false;
   function maybeReveal() {
     if (rvBusy || effective() !== 'duel') return;
     const x = unseenDuels()[0];
     if (!x) return;
     rvBusy = true;
-    showReveal(x).then(() => { markDuelSeen(x.d.id); rvBusy = false; drawDuel(); renderHomeDuel(); maybeReveal(); });
+    showReveal(x).then(() => { markDuelSeen(x.d.id); if (x.d.wm) markSaySeen([x.d.id]); rvBusy = false; drawDuel(); renderHomeDuel(); maybeReveal(); });
   }
 
   // ---------- 듀얼 상점 (카드 테두리) ----------
@@ -833,9 +901,24 @@
       row.appendChild(el('b', 'duelres__tag', draw ? '무' : win ? '승' : '패'));
       row.appendChild(duelWho(mineA ? x.d.b : x.d.a, `${duKind(x.d)} · ${x.s.k === 'forfeit' ? (win ? '상대 기권' : '기권패') : `${nf(my || 0)} : ${nf(their || 0)}`}`));
       row.appendChild(el('b', 'duelres__d', (delta > 0 ? '+' : '') + delta));
+      // 승자의 한마디: 받은 건 보여주고, 내가 이겼는데 아직 안 남겼으면 남기기 버튼
+      const opp = mineA ? x.d.b : x.d.a;
+      if (x.d.wm) {
+        const p = el('p', 'duelres__say saybub' + (win ? ' saybub--mine' : ''));
+        if (win) { p.appendChild(el('span', 'saybub__who', '💬 내 한마디')); p.appendChild(el('span', 'saybub__txt', `“${D.cleanSay(x.d.wm)}”`)); } else fillSay(p, opp, x.d.wm);
+        row.appendChild(p);
+      } else if (D.canSay(x)) {
+        const slot = el('div', 'duelres__say');
+        const b = el('button', 'btn btn--sub duelres__saybtn', '💬 한마디 남기기'); b.type = 'button';
+        b.addEventListener('click', () => { slot.textContent = ''; slot.appendChild(sayForm(x, opp, () => drawDuel())); const i = slot.querySelector('input'); if (i) i.focus(); });
+        slot.appendChild(b); row.appendChild(slot);
+      }
       cb.appendChild(row);
     });
     show('duelRecent', M.recent.length);
+    // 결과 화면을 이미 본 대결에 온 한마디는 여기서 보이니 읽은 걸로 쳐요
+    const said = unseenSays().map((x) => x.d.id);
+    if (said.length) { markSaySeen(said); renderHomeDuel(); }
   }
 
   async function refreshDuel() {
