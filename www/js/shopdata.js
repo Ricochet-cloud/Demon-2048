@@ -4,6 +4,7 @@
 // - off: true 는 '판매 중지'예요. 상점에서는 사라지지만, 이미 가진 사람은 계속 쓸 수 있어요.
 // - ver: 그림을 바꿀 때마다 올라가는 번호예요 (옛 그림이 앱에 남지 않게 주소 뒤에 붙어요).
 // - titles 의 cond 는 업적 조건 이름이에요 (win2048 / dexHalf / dexFull) — app.js 의 CONDS 에서 정해요.
+// - titles 의 plays 는 끝까지 한 판 수 조건이에요 — 채우면 상점 칭호 탭에서 받아요 (add-play-titles.js 가 넣어요).
 // - frames / bgs / nameFx 의 모양(CSS)은 css/app.css 의 .fr-<id> / .bg-<id> / .nm-<id> 에 있어요.
 // - themes: max 는 이 테마에 그림이 있는 가장 큰 타일 숫자, cat 은 상점 분류(귀멸/일본/기본), dir 은 이미지 폴더예요.
 window.SHOP = {
@@ -174,7 +175,12 @@ window.SHOP = {
     { id: 'k-legend', name: '전설의 합병가', price: 450, group: '멋진 칭호' },
     { id: 'k-emperor', name: '타일의 황제', price: 600, group: '멋진 칭호' },
     { id: 'k-abyss', name: '심연의 지배자', price: 800, group: '멋진 칭호' },
-    { id: 'sp-patron', name: '명예 후원자', group: '후원자 칭호', how: '후원하기', sponsor: true }
+    { id: 'sp-patron', name: '명예 후원자', group: '후원자 칭호', how: '후원하기', sponsor: true },
+    { id: 'pl-10', name: '일단 해보는 사람', group: '노력 칭호', how: '10판 플레이', plays: 10 },
+    { id: 'pl-50', name: '포기를 모르는 손가락', group: '노력 칭호', how: '50판 플레이', plays: 50 },
+    { id: 'pl-150', name: '노력의 천재', group: '노력 칭호', how: '150판 플레이', plays: 150 },
+    { id: 'pl-400', name: '근성 하나로 버팀', group: '노력 칭호', how: '400판 플레이', plays: 400 },
+    { id: 'pl-1000', name: '진흙탕에서 올라온 자', group: '노력 칭호', how: '1000판 플레이', plays: 1000 }
   ],
   bgs: [
     { id: 'check', name: '이치마쓰', price: 80 },
