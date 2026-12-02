@@ -446,6 +446,11 @@
           <label class="opt"><span>저녁 복귀 알림 (오후 8시)</span><input class="switch" id="optPushDaily" type="checkbox"></label>
         </div>
       </div>
+      <div class="card" id="noteCard">
+        <h2>업데이트 소식</h2>
+        <p>가장 최근에 알려 드린 업데이트 내용을 다시 볼 수 있어요.</p>
+        <button class="btn btn--sub btn--wide" id="noteAgain" type="button">지난 소식 보기</button>
+      </div>
       <div class="card" id="resetCard">
         <h2>내 기록</h2>
         <p>이번 시즌 최고 점수와 플레이 횟수를 0으로 되돌려요. 최고 타일(도감), 골드, 꾸미기는 그대로예요.</p>
@@ -501,6 +506,14 @@
   <div id="toast"></div>
 
   <!-- file:// / Android WebView 에서도 열리도록 ES module 을 쓰지 않아요 -->
+  <!-- 업데이트 소식 (events/patchnote.json 을 켠 때만 홈에서 한 번 떠요) -->
+  <div class="modal" id="noteModal" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+    <div class="modal__card notecard">
+      <h2 id="noteTitle">업데이트 소식</h2>
+      <ul class="notecard__list" id="noteList"></ul>
+      <button class="btn" id="noteOk" type="button">확인</button>
+    </div>
+  </div>
   <div class="modal" id="cropper" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
   <div class="modal__card cropcard">
     <h2 id="cropTitle">사진 자르기</h2>
@@ -563,5 +576,6 @@
   <script src="./js/challenge.js"></script>
   <script src="./js/sound.js"></script>
   <script src="./js/app.js"></script>
+  <script src="./js/patchnote.js"></script>
 </body>
 </html>
