@@ -173,7 +173,8 @@ window.SHOP = {
     { id: 'k-dawn', name: '새벽을 가르는 칼날', price: 350, group: '멋진 칭호' },
     { id: 'k-legend', name: '전설의 합병가', price: 450, group: '멋진 칭호' },
     { id: 'k-emperor', name: '타일의 황제', price: 600, group: '멋진 칭호' },
-    { id: 'k-abyss', name: '심연의 지배자', price: 800, group: '멋진 칭호' }
+    { id: 'k-abyss', name: '심연의 지배자', price: 800, group: '멋진 칭호' },
+    { id: 'sp-patron', name: '명예 후원자', group: '후원자 칭호', how: '후원하기', sponsor: true }
   ],
   bgs: [
     { id: 'check', name: '이치마쓰', price: 80 },
