@@ -141,3 +141,7 @@ html.lock-scroll .screen--game .app {
 @media (max-height: 740px) {
   html.lock-scroll .screen--game .hint { display: none; }
 }
+/* 아이폰 홈화면 앱에서 스크롤을 잠그면 배경 그림이 홈 막대(맨 아래 안전 영역) 위에서 끊겨 빈 띠가 보여요.
+   배경 막을 그 높이만큼 아래로 늘려서 화면 끝까지 덮어요 (안전 영역이 없는 기기에서는 0 이라 그대로예요) */
+html.lock-scroll .screen--game::before { bottom: calc(-1 * env(safe-area-inset-bottom)); }
+html.lock-scroll { background: #2e2119; }   /* 혹시 남는 틈이 있어도 선반 아래 색과 비슷하게 */
