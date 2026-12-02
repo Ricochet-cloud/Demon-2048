@@ -8,8 +8,12 @@
   const SIZE = 4;
   const WIN_TILE = 2048;
   const SWIPE_MIN = 24;     // 이 거리(px) 이상 밀어야 스와이프로 인정
-  const ANIM_MS = 150;      // 타일 이동 시간 (css 의 .tile transition 과 같아야 해요)
-  const SETTLE_MS = ANIM_MS + 24;   // 이동이 끝까지 간 뒤에 합치기·새 타일을 처리해요 (애니메이션은 다음 화면 갱신부터 시작해서 딱 맞추면 도착 전에 끊겨 보여요)
+  // 타일 움직임: 기본 / 간략 (간략은 빠르게 이동하고 효과 없이 단순하게). 설정 화면에서 바꾸고 이 기기에 기억해요
+  const MOTION_KEY = 'game2048.motion';
+  let lite = false;
+  try { lite = localStorage.getItem(MOTION_KEY) === 'lite'; } catch (e) { /* 저장소를 못 써도 게임은 돼요 */ }
+  const animMs = () => (lite ? 70 : 150);   // 타일 이동 시간 (css 의 --tms 로 같은 값이 들어가요)
+  const SETTLE_GAP = 24;   // 이동이 끝까지 간 뒤에 합치기·새 타일을 처리해요 (애니메이션은 다음 화면 갱신부터 시작해서 딱 맞추면 도착 전에 끊겨 보여요)
   let sliding = false;      // 타일이 미끄러지는 중인지 (조커 처리 중에는 눌러 둔 방향을 기억하지 않아요)
   let pend = '';            // 이동 중에 눌린 마지막 방향 한 번을 기억해 뒀다가 바로 이어서 해요
   const FOUR_RATE = 0.1;    // 새 타일이 4 로 나올 확률
@@ -90,6 +94,7 @@
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function addFx(el, cls, ms) { const i = document.createElement('i'); i.className = cls; el.appendChild(i); setTimeout(() => i.remove(), ms); return i; }
   function popFx(t) {   // 강제 리플로우 없이 (웹 애니메이션 + 삽입되는 요소의 CSS 애니메이션만 써서 폰에서도 가벼워요)
+    if (lite) return;   // 간략 모드: 합쳐져도 아무 효과 없이
     const el = t.el, v = t.v, pop = v <= 16 ? 1.12 : v <= 64 ? 1.16 : v <= 256 ? 1.2 : 1.26;
     el.classList.add('is-pop'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('is-pop'), 260);
     if (calm()) return;
@@ -224,7 +229,7 @@
       locked = false; sliding = false;
       afterMove();
       if (pend) { const d = pend; pend = ''; if (!over && !$('modal').classList.contains('show')) move(d); }
-    }, SETTLE_MS);
+    }, animMs() + SETTLE_GAP);
   }
 
   function afterMove() {
@@ -542,6 +547,18 @@
     $('againBtn').addEventListener('click', () => { if (mode === 'challenge' || duelCtx) { $('modal').classList.remove('show'); emit('game2048:exit'); } else newGame(); });
     $('continueBtn').addEventListener('click', () => $('modal').classList.remove('show'));
   }
+
+  function applyMotion() {
+    document.documentElement.dataset.motion = lite ? 'lite' : 'full';
+    document.documentElement.style.setProperty('--tms', animMs() + 'ms');
+    document.querySelectorAll('#motionChips [data-motion]').forEach((b) => b.classList.toggle('on', (b.dataset.motion === 'lite') === lite));
+  }
+  document.querySelectorAll('#motionChips [data-motion]').forEach((b) => b.addEventListener('click', () => {
+    lite = b.dataset.motion === 'lite';
+    try { localStorage.setItem(MOTION_KEY, lite ? 'lite' : 'full'); } catch (e) { /* 무시 */ }
+    applyMotion();
+  }));
+  applyMotion();
 
   // 다른 파일(cloud.js)이 기록을 읽고 합칠 수 있게 열어 둬요 — 기록은 올라가기만 해요
   window.Game2048 = {

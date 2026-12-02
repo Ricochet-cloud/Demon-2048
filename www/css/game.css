@@ -19,7 +19,7 @@
   position: absolute; left: 0; top: 0; z-index: 1;
   width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4);
   transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
-  transition: transform 150ms cubic-bezier(.25, .1, .25, 1);   /* 끝에서 부드럽게 멈춰요 (되튐 없음) */
+  transition: transform var(--tms, 150ms) cubic-bezier(.25, .1, .25, 1);   /* 끝에서 부드럽게 멈춰요 (되튐 없음) */
 }
 .tile span {
   display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
@@ -120,3 +120,8 @@
 .joker:active:not(:disabled) { transform: translate(2px, 2px); }
 .jokers__note { margin: 0; min-height: 16px; font-size: 11px; text-align: center; color: var(--lantern); }
 .board.picking .tile { cursor: pointer; outline: 2px dashed var(--lantern); outline-offset: -3px; }
+
+/* 간략 모드: 빠르게 움직이고, 새 타일·합쳐지는 효과 없이 단순하게 */
+[data-motion="lite"] .tile { transition-timing-function: ease-out; }
+[data-motion="lite"] .tile.is-new span { animation: none; }
+[data-motion="lite"] .tile .ring, [data-motion="lite"] .tile .spark { display: none; }

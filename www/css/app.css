@@ -117,7 +117,7 @@
 .range { -webkit-appearance: none; appearance: none; width: 52%; height: 6px; margin: 0; background: rgba(240, 185, 90, .35); outline: none; cursor: pointer; }
 .range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; background: var(--lantern); border: 2px solid var(--gold); }
 .range::-moz-range-thumb { width: 16px; height: 16px; background: var(--lantern); border: 2px solid var(--gold); border-radius: 0; }
-#soundCard p { margin-top: 10px; }
+#soundCard p, #motionCard p { margin-top: 10px; }
 
 /* ---------- 도감 / 꾸미기 ---------- */
 .chips { display: flex; gap: 8px; margin-top: 16px; }
