@@ -776,8 +776,12 @@
     const pBox = $('duelPlayList'); pBox.textContent = '';
     M.active.forEach(({ d, s }) => {
       const f = D.sideOf(d), mine = d['s' + f], done = d['f' + f];
-      const other = f === 'a' ? d.b : d.a;
+      const other = f === 'a' ? d.b : d.a, o = f === 'a' ? 'b' : 'a';
       const row = el('div', 'duelrow'); row.appendChild(duelWho(other, `${duKind(d)} · ${D.leftText(s.left)}`));
+      // 상대가 어디까지 했는지도 보여줘요 (상대가 먼저 끝냈으면 그 점수가 목표예요. 알림이 안 와도 여기서 알 수 있어요)
+      const oppDone = d['f' + o] === true;
+      const opp = el('small', 'duelrow__opp' + (oppDone ? ' duelrow__opp--done' : ''), oppDone ? `상대 ${nf(d['s' + o] || 0)}점으로 끝냈어요` : d['s' + o] != null ? '상대가 하는 중이에요' : '상대는 아직 안 했어요');
+      row.querySelector('.duelrow__txt').appendChild(opp);
       const act = el('div', 'duelrow__act');
       if (mine == null) {
         const sure = duelSure === d.id;
@@ -2228,6 +2232,12 @@ function drawEvent(ev, list) {
   window.addEventListener('tourney:champ', () => { toastMsg('🏆 토너먼트 우승! 우승 트로피 테두리를 받았어요'); if (effective() === 'duel') drawEdgeShop(); });
   window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') renderHomeDuel(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });
+  // 앱을 켜 둔 채로 받은 알림은 화면 아래 안내로 보여줘요
+  window.addEventListener('push:message', (e) => {
+    const d = e.detail || {};
+    if (d.title || d.body) toastMsg([d.title, d.body].filter(Boolean).join(' · '));
+    if (/^duel-/.test(d.tag) && A.enabled && A.user && C.loaded) D.load(true).catch(() => {});
+  });
   // 골드·미션이 바뀌면 지금 보는 화면을 새로 그려요
   window.addEventListener('gold:change', () => { const n = effective(); if (n === 'home') refreshHome(); if (n === 'shop') refreshShop(); if (n === 'profile' || n === 'board') refreshProfile(); if (n === 'event') refreshEvent(); if (n === 'vote') refreshVote(); });
   A.onChange(render);

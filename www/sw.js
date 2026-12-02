@@ -15,6 +15,7 @@ importScripts('./vendor/firebase/firebase-app-compat.js', './vendor/firebase/fir
       return self.registration.showNotification(d.title || '2048', {
         body: d.body || '',
         tag: d.tag || undefined,
+        renotify: !!d.tag,   // 같은 듀얼 알림이 알림창에 남아 있어도 새 알림은 소리·진동과 함께 다시 떠요 (그냥 조용히 바뀌던 문제)
         icon: './icon-192.png',
         badge: './icon-192.png',
         data: { go: d.go || '' }

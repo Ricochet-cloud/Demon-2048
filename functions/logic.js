@@ -26,15 +26,15 @@ function duelMessages(before, after, id, nameOf) {
   if (!after) return out;
   const a = after.a, b = after.b, kind = kindOf(after);
   const na = nameOf(a), nb = nameOf(b);
-  const tag = 'duel-' + id;
+  const tag = 'duel-' + id;   // 단계마다 꼬리를 달아요: 같은 태그면 앞 알림을 조용히 덮어써서 소리·배너 없이 지나가요
   const was = before || {};
 
   if (!before) {
-    if (after.st === 'p') out.push({ to: b, title: '듀얼 신청이 왔어요', body: `${na}님이 ${kind} 듀얼을 신청했어요. 48시간 안에 답해 주세요!`, tag, go: '#duel' });
+    if (after.st === 'p') out.push({ to: b, title: '듀얼 신청이 왔어요', body: `${na}님이 ${kind} 듀얼을 신청했어요. 48시간 안에 답해 주세요!`, tag: tag + '-new', go: '#duel' });
     return out;
   }
-  if (was.st === 'p' && after.st === 'a') out.push({ to: a, title: '듀얼이 시작됐어요', body: `${nb}님이 ${kind} 듀얼을 받아들였어요. 지금 도전해 보세요!`, tag, go: '#duel' });
-  if (was.st === 'p' && after.st === 'd') out.push({ to: a, title: '듀얼을 거절당했어요', body: `${nb}님이 ${kind} 듀얼을 받지 않았어요.`, tag, go: '#duel' });
+  if (was.st === 'p' && after.st === 'a') out.push({ to: a, title: '듀얼이 시작됐어요', body: `${nb}님이 ${kind} 듀얼을 받아들였어요. 지금 도전해 보세요!`, tag: tag + '-ok', go: '#duel' });
+  if (was.st === 'p' && after.st === 'd') out.push({ to: a, title: '듀얼을 거절당했어요', body: `${nb}님이 ${kind} 듀얼을 받지 않았어요.`, tag: tag + '-no', go: '#duel' });
 
   if (after.st === 'a') {
     const aNew = after.fa === true && was.fa !== true, bNew = after.fb === true && was.fb !== true;
@@ -45,11 +45,11 @@ function duelMessages(before, after, id, nameOf) {
       const first = firstIsA ? a : b, other = firstIsA ? nb : na;
       const mine = firstIsA ? after.sa : after.sb, theirs = firstIsA ? after.sb : after.sa;
       const res = mine > theirs ? '이겼어요! 🎉' : mine < theirs ? '졌어요…' : '비겼어요.';
-      out.push({ to: first, title: '듀얼 결과가 나왔어요', body: `${other}님과의 ${kind} 듀얼에서 ${res} (${num(mine)} : ${num(theirs)})`, tag, go: '#duel' });
+      out.push({ to: first, title: '듀얼 결과가 나왔어요', body: `${other}님과의 ${kind} 듀얼에서 ${res} (${num(mine)} : ${num(theirs)})`, tag: tag + '-end', go: '#duel' });
     } else if (aNew && after.fb !== true) {
-      out.push({ to: b, title: `${na}님이 먼저 끝냈어요`, body: `${kind} 듀얼 ${num(after.sa)}점! 이제 내 차례예요.`, tag, go: '#duel' });
+      out.push({ to: b, title: `${na}님이 먼저 끝냈어요`, body: `${kind} 듀얼 ${num(after.sa)}점! 이제 내 차례예요.`, tag: tag + '-first', go: '#duel' });
     } else if (bNew && after.fa !== true) {
-      out.push({ to: a, title: `${nb}님이 먼저 끝냈어요`, body: `${kind} 듀얼 ${num(after.sb)}점! 이제 내 차례예요.`, tag, go: '#duel' });
+      out.push({ to: a, title: `${nb}님이 먼저 끝냈어요`, body: `${kind} 듀얼 ${num(after.sb)}점! 이제 내 차례예요.`, tag: tag + '-first', go: '#duel' });
     }
   }
   return out;

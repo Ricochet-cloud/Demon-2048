@@ -33,7 +33,20 @@
     if (!msg) msg = firebase.messaging();
     const tk = await msg.getToken({ vapidKey: cfg().vapidKey, serviceWorkerRegistration: r });
     if (!tk) throw new Error('알림 주소를 받지 못했어요.');
+    listenFg();
     return tk;
+  }
+  // 앱을 보고 있는 중에 온 알림: 서비스 워커는 화면이 열려 있으면 알림을 안 띄우고 화면으로 넘겨요 → 여기서 받아서 앱 안에 띄워요 (예전엔 그냥 사라졌어요)
+  let fgOn = false;
+  function listenFg() {
+    if (fgOn || !msg) return;
+    fgOn = true;
+    try {
+      msg.onMessage((p) => {
+        const d = (p && p.data) || {};
+        window.dispatchEvent(new CustomEvent('push:message', { detail: { title: d.title || '', body: d.body || '', tag: d.tag || '', go: d.go || '' } }));
+      });
+    } catch (e) { fgOn = false; }
   }
 
   // hidden: 카드를 숨겨요 | ios-install: 홈 화면에 추가 필요 | unsupported | denied | off | on
