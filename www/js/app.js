@@ -70,6 +70,10 @@
   }
   const ownsFrame = (f) => !f.price || G.owns('frame:' + f.id) || f.id === C.frame;
   const ownsTitle = (t) => (t.when ? t.when() : false) || G.owns('title:' + t.id) || t.id === C.title;
+  // 노력(판수) 칭호: 끝까지 한 판 수(plays)를 채우면 상점 칭호 탭에서 받아요 (shopdata.js 의 plays, tools/shop-admin/add-play-titles.js 가 넣어요)
+  const playsNow = () => readSaved().plays || 0;
+  const playEdge = (t) => (window.AppEdges ? window.AppEdges.LIST.find((e) => e.plays && e.plays === t.plays) : null);
+  const playReady = () => TITLES.filter((t) => t.plays && !t.off && !G.owns('title:' + t.id) && playsNow() >= t.plays);
   const STORE_KEY = 'game2048.v1';   // game.js 와 같은 키
   const $ = (id) => document.getElementById(id);
   const A = window.AppAuth;
@@ -135,7 +139,7 @@
     const th = T.dexTheme(), got = T.discovered(readSaved().bestTile, th).length;
     $('homeDex').textContent = `${got} / ${th.values.length}`;
     $('homeGold').textContent = G.gold;
-    $('homeShopTag').hidden = G.claimable() === 0;
+    $('homeShopTag').hidden = G.claimable() === 0 && !playReady().length;
     refreshStartTag();   // 이벤트 보상·참여, 없으면 오늘의 도전
     refreshSeasonReward();
     refreshHomeRank();
@@ -491,6 +495,12 @@
       if (on) { btn.textContent = '해제'; btn.addEventListener('click', run(() => G.setEdge(''))); }
       else if (has) { btn.textContent = '장착'; btn.classList.remove('btn--sub'); btn.addEventListener('click', run(() => G.setEdge(e.id))); }
       else if (e.tourney) { btn.textContent = '우승 전용'; btn.disabled = true; }
+      else if (e.plays) {   // 진흙탕: 판수를 채우면 무료로 받아요 (판수 칭호 최고 단계를 받을 때도 같이 들어와요)
+        const n = playsNow(), can = n >= e.plays;
+        btn.textContent = can ? '받기' : `${nf(e.plays)}판 플레이`; btn.disabled = !can;
+        if (!can) tx.lastChild.textContent = `${e.desc} (지금 ${nf(n)}판)`;
+        if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('진흙탕 테두리를 받았어요! 장착을 눌러 보세요.'); })); }
+      }
       else if (e.champ) {
         const can = !!prevChamp && prevChamp === C.uid;
         btn.textContent = can ? '챔피언 받기' : '챔피언 전용'; btn.disabled = !can;
@@ -1431,18 +1441,36 @@ function drawEvent(ev, list) {
     const card = document.createElement('div'); card.className = 'card';
     const h = document.createElement('h2'); h.textContent = '칭호'; card.appendChild(h);
     let grp = null;
-    const on = TITLES.filter((t) => !t.off);   // 순서: 골드로 사는 칭호 → 업적 칭호 → 후원자 칭호
-    on.filter((t) => t.price).concat(on.filter((t) => !t.price && !t.sponsor), on.filter((t) => t.sponsor)).forEach((t) => {
+    const on = TITLES.filter((t) => !t.off);   // 순서: 골드로 사는 칭호 → 업적 칭호 → 노력(판수) 칭호 → 후원자 칭호
+    const n = playsNow();
+    on.filter((t) => t.price).concat(on.filter((t) => !t.price && !t.sponsor && !t.plays), on.filter((t) => t.plays).sort((a, b) => a.plays - b.plays), on.filter((t) => t.sponsor)).forEach((t) => {
       const g = t.group || '업적';
       if (g !== grp) { grp = g; const hh = document.createElement('h3'); hh.className = 'shop__group'; hh.textContent = g; card.appendChild(hh); }
       const own = ownsTitle(t);
       const row = document.createElement('div'); row.className = 'mission titlerow';
       const txt = document.createElement('div'); txt.className = 'mission__txt';
       const nm = document.createElement('b'); nm.textContent = t.name; txt.appendChild(nm);
-      if (!t.price) { const how = document.createElement('span'); how.className = 'dex__note'; how.textContent = '얻는 법 · ' + t.how; txt.appendChild(how); }
+      if (!t.price) { const how = document.createElement('span'); how.className = 'dex__note'; how.textContent = '얻는 법 · ' + t.how + (t.plays && playEdge(t) ? ' · 진흙탕 테두리도 함께' : ''); txt.appendChild(how); }
+      if (t.plays && !own) {   // 판수 칭호: 지금 몇 판인지 막대로 보여줘요
+        const bar = document.createElement('span'); bar.className = 'playbar';
+        const fill = document.createElement('i'); fill.style.width = Math.min(100, Math.floor(n / t.plays * 100)) + '%'; bar.appendChild(fill);
+        const cnt = document.createElement('small'); cnt.textContent = `${nf(Math.min(n, t.plays))} / ${nf(t.plays)}판`; bar.appendChild(cnt);
+        txt.appendChild(bar);
+      }
       row.appendChild(txt);
-      if (t.price) row.appendChild(buyTag(own, t.price, () => buy(`${t.name} 칭호`, t.price, 'title:' + t.id)));
-      else { const tag = document.createElement('em'); tag.className = 'tag' + (t.sponsor && !own ? ' tag--sponsor' : ''); tag.textContent = own ? '보유' : t.sponsor ? '후원하기' : '잠김'; row.appendChild(tag); }   // 후원자 칭호는 골드로 못 사요 (관리자가 선물로 보내요)
+      if (t.plays && !own && n >= t.plays) {   // 판수를 채웠으면 받기 (골드로는 못 사요)
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn mission__btn'; b.textContent = '받기';
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          try {
+            const got = await G.claimPlays(t.id);
+            showMsg(`'${t.name}' 칭호를 받았어요!${got.some((k) => /^ed:/.test(k)) ? ' 진흙탕 테두리도 들어왔어요 (듀얼 상점에서 장착).' : ''} 프로필에서 달 수 있어요.`);
+          } catch (err) { showMsg(err.user ? err.message : '받지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
+          if (effective() === 'shop') refreshShop();
+        });
+        row.appendChild(b);
+      } else if (t.price) row.appendChild(buyTag(own, t.price, () => buy(`${t.name} 칭호`, t.price, 'title:' + t.id)));
+      else { const tag = document.createElement('em'); tag.className = 'tag' + (t.sponsor && !own ? ' tag--sponsor' : ''); tag.textContent = own ? '보유' : t.sponsor ? '후원하기' : t.plays ? `${nf(t.plays)}판` : '잠김'; row.appendChild(tag); }   // 후원자 칭호는 골드로 못 사요 (관리자가 선물로 보내요)
       card.appendChild(row);
     });
     box.appendChild(card);
@@ -2318,6 +2346,12 @@ function drawEvent(ev, list) {
   });
   window.addEventListener('cloud:ready', () => { if (effective() === 'duel') refreshDuel(); if (effective() === 'tourney') refreshTourney(); });
   window.addEventListener('tourney:change', () => { const n = effective(); if (n === 'tourney') drawTourney(); if (n === 'modes') refreshModes(); });
+  // 판을 끝냈을 때 노력(판수) 칭호 판수를 딱 채웠으면 알려줘요 (받기는 상점 > 칭호에서)
+  window.addEventListener('game2048:over', () => {
+    const n = playsNow(), t = TITLES.find((x) => x.plays === n && !x.off && !G.owns('title:' + x.id));
+    if (!t) return;
+    setTimeout(() => toastMsg(`🎖 ${nf(n)}판 달성! 상점 > 칭호에서 '${t.name}' 칭호${playEdge(t) ? '와 진흙탕 테두리' : ''}를 받아 가세요`), 900);
+  });
   window.addEventListener('tourney:champ', () => { toastMsg('🏆 토너먼트 우승! 우승 트로피 테두리를 받았어요'); if (effective() === 'duel') drawEdgeShop(); });
   window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') renderHomeDuel(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });

@@ -175,6 +175,8 @@
   }
   const withDp = (owned, bal, seen) => [...owned.filter((x) => !DP_RE.test(String(x))), `dp:${bal}:${seen}`];
 
+  // 끝까지 한 판 수 (게임 오버로 끝난 판). 서버 기록과 합친 값이라 기기를 바꿔도 이어져요
+  const playsNow = () => { try { return (window.Game2048 && window.Game2048.records().plays) || 0; } catch (e) { return 0; } };
   const GIFT_ITEM_RE = /^title:[A-Za-z0-9_-]{1,40}$/;   // 선물로 줄 수 있는 물건 (지금은 칭호만)
 
   window.AppGold = {
@@ -208,7 +210,7 @@
     // 카드 테두리: 사기(포인트) / 챔피언 전용 받기(무료) / 쓰기·벗기
     async buyEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || e.champ) throw userError('살 수 없는 테두리예요.');
+      if (!e || e.champ || e.tourney || e.plays) throw userError('살 수 없는 테두리예요.');
       await update((cur) => {
         if (cur.owned.includes('ed:' + id)) throw userError('이미 가지고 있어요.');
         const { bal, seen } = dpOf(cur.owned);
@@ -218,9 +220,26 @@
     },
     async claimEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || !(e.champ || e.tourney)) throw userError('받을 수 없는 테두리예요.');
+      if (!e || !(e.champ || e.tourney || e.plays)) throw userError('받을 수 없는 테두리예요.');
+      if (e.plays && playsNow() < e.plays) throw userError(`${e.plays}판을 채우면 받을 수 있어요.`);
       await update((cur) => (cur.owned.includes('ed:' + id) ? cur : Object.assign(cur, { owned: [...cur.owned, 'ed:' + id] })));
     },
+    // 판수 칭호 받기: 끝까지 한 판 수(plays)를 채운 칭호를 owned 에 넣어요. 그 판수로 받을 수 있는 테두리(진흙탕)도 같이 넣어요
+    // 돌려주는 값: 새로 들어온 것 목록 (예: ['title:pl-1000', 'ed:mud'])
+    async claimPlays(titleId) {
+      const t = (window.SHOP.titles || []).find((x) => x.id === titleId && x.plays > 0 && !x.off);
+      if (!t) throw userError('받을 수 없는 칭호예요.');
+      const n = playsNow();
+      if (n < t.plays) throw userError(`${t.plays}판을 채우면 받을 수 있어요. (지금 ${n}판)`);
+      const keys = ['title:' + t.id].concat((window.AppEdges ? window.AppEdges.LIST : []).filter((e) => e.plays && e.plays <= t.plays).map((e) => 'ed:' + e.id));
+      let added = [];
+      await update((cur) => {
+        added = keys.filter((k) => !cur.owned.includes(k));
+        return added.length ? Object.assign(cur, { owned: [...cur.owned, ...added] }) : cur;
+      });
+      return added;
+    },
+    playsNow: () => playsNow(),
     async setEdge(id) {
       await update((cur) => {
         if (id && !cur.owned.includes('ed:' + id)) throw userError('가지고 있지 않아요.');

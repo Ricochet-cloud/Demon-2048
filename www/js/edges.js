@@ -1,5 +1,6 @@
 // 카드 테두리 — 프로필 줄 전체를 감싸는 테두리 (듀얼 포인트로 사는 듀얼 상점 전용 꾸미기)
 // - 산 것은 내 문서의 owned 에 'ed:<id>', 지금 쓰는 것은 'eq:<id>' 표시 하나로 남겨요 (보안 규칙을 바꾸지 않아도 돼요)
+// - plays 가 있는 테두리는 그 판수를 채우면 무료로 받아요 (판수 칭호 최고 단계를 받을 때도 같이 들어와요)
 // - 모양은 css/app.css 의 .edge-<id> 가 정해요. 새로 추가하려면 여기 목록과 CSS 를 같이 늘리면 돼요
 (() => {
   'use strict';
@@ -13,7 +14,8 @@
     { id: 'shadow', name: '그림자', price: 500, desc: '보랏빛 어둠이 휘감아요' },
     { id: 'rainbow', name: '무지개', price: 600, desc: '일곱 빛깔로 돌아요' },
     { id: 'champ', name: '챔피언', price: 0, champ: true, desc: '지난 시즌 듀얼 1위만 받을 수 있어요' },
-    { id: 'trophy', name: '우승 트로피', price: 0, tourney: true, desc: '토너먼트에서 우승한 사람만 받을 수 있어요' }
+    { id: 'trophy', name: '우승 트로피', price: 0, tourney: true, desc: '토너먼트에서 우승한 사람만 받을 수 있어요' },
+    { id: 'mud', name: '진흙탕', price: 0, plays: 1000, desc: '진흙탕을 기어 올라온 사람의 테두리. 1000판을 끝까지 한 사람만 받아요' }   // plays: 판수 칭호 최고 단계와 같은 판수
   ];
   const byId = (id) => LIST.find((e) => e.id === id);
   const owns = (owned, id) => (owned || []).includes('ed:' + id);
