@@ -129,7 +129,9 @@
     '눈이 뻑뻑하면 잠깐 먼 데를 보게. 노래 한 소절이면 충분해.',
     '이 컵은 벌써 서른 번째 닦는 중이야. 반짝여야 기분이 좋거든.',
     '듀얼에서 졌다고? 허허, 다음 판은 이 판 틀어 놓고 해 보게.',
-    '여긴 점수 안 매기는 곳이라네. 편하게 쉬다 가게.'
+    '여긴 점수 안 매기는 곳이라네. 편하게 쉬다 가게.',
+    '모카 봤나? 저 녀석이 이 가게 진짜 사장이라네.',
+    '고양이는 카운터에 올라오면 안 되는데… 모카는 말을 안 들어. 허허.'
   ];
   const NICK = [   // {n} 자리에 닉네임이 들어가요
     '{n}, 오늘은 몇 점까지 갔나? 어제보다 한 칸이면 충분하다네.',
@@ -268,6 +270,50 @@
     M.setVol(v / 100);
   });
 
+  // ───────── 고양이 모카: 카운터 위를 걷다가 앉았다가 졸아요. 누르면 야옹 ─────────
+  const catEl = $('cbCat'), meowEl = $('cbMeow');
+  const CAT_MIN = 6, CAT_MAX = 142, CAT_SPEED = 26;   // 장면 좌표(px). 오른쪽 턴테이블 뒤로는 안 가요
+  const MEOWS = ['야옹~', '냐앙', '먀옹?', '골골골…', '냥!'];
+  const CAT_TALK = ['모카가 자네를 좋아하는구먼.', '모카야, 손님 귀찮게 하지 말거라.', '그 녀석 배 만지면 문다네. 조심하게.', '모카도 이 판을 좋아해. 꼬리 흔드는 거 보게.'];
+  let catX = 60, catT = 0, catState = 'sit', meowT = 0;
+  function catPose(st) { catState = st; catEl.classList.remove('walk', 'sit', 'sleep'); catEl.classList.add(st); }
+  function catPlace(x, sec) { catEl.style.transitionDuration = (sec || 0) + 's'; catEl.style.left = x + 'px'; catX = x; }
+  function catNext(ms) { clearTimeout(catT); if (onScreen() && !calm()) catT = setTimeout(catStep, ms); }
+  function catStep() {
+    if (!onScreen() || document.hidden) return;
+    const r = Math.random(), lite = motionLite();
+    if (catState === 'sleep' && r < 0.6) { catNext(6000 + Math.random() * 6000); return; }   // 졸면 좀 더 자요
+    if (r < (lite ? 0.35 : 0.55)) {
+      let to; do { to = Math.round(CAT_MIN + Math.random() * (CAT_MAX - CAT_MIN)); } while (Math.abs(to - catX) < 30);
+      const sec = Math.abs(to - catX) / CAT_SPEED;
+      catEl.style.setProperty('--dir', to > catX ? 1 : -1);
+      catPose('walk'); catPlace(to, sec);
+      catT = setTimeout(() => { catPose('sit'); catNext(2500 + Math.random() * 4000); }, sec * 1000);
+    } else if (r < 0.8) { catPose('sit'); catNext(4000 + Math.random() * 5000); }
+    else { catPose('sleep'); catNext(9000 + Math.random() * 9000); }
+  }
+  function meow(text) {
+    clearTimeout(meowT);
+    meowEl.textContent = text;
+    meowEl.style.left = Math.max(4, catX + 4) + 'px';
+    meowEl.classList.add('show');
+    meowT = setTimeout(() => meowEl.classList.remove('show'), 1600);
+  }
+  catEl.addEventListener('click', () => {
+    clearTimeout(catT);
+    const woke = catState === 'sleep';
+    if (catState === 'walk') { const now = catEl.getBoundingClientRect(), sc = $('cbScene').getBoundingClientRect(), k = sc.width / 400; catPlace(Math.round((now.left - sc.left) / k), 0); }
+    catPose('sit');
+    catEl.classList.remove('hop'); void catEl.offsetWidth; catEl.classList.add('hop');
+    meow(woke ? '냥…?' : any(MEOWS));
+    if (window.AppSound) window.AppSound.play('meow');
+    if (Math.random() < 0.3) setTimeout(() => say(any(CAT_TALK)), 700);
+    catNext(3000 + Math.random() * 3000);
+  });
+  catEl.addEventListener('animationend', (e) => { if (e.animationName === 'cb-hop') catEl.classList.remove('hop'); });
+  function catEnter() { catPose(Math.random() < 0.3 ? 'sleep' : 'sit'); catPlace(Math.round(CAT_MIN + Math.random() * (CAT_MAX - CAT_MIN)), 0); catNext(2500); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && onScreen()) catNext(1500); });
+
   // ───────── 지금 커피바에 있는 사람 (1분마다 '왔어요'를 남기고, 2분 반 넘게 소식이 없으면 자리에서 빠져요) ─────────
   const C = window.AppCloud, G = window.AppGold;   // G.dayKey(): 아침 6시에 바뀌는 하루
   const HERE_MS = 150e3, BEAT_MS = 60e3, BOARD_N = 8;
@@ -368,11 +414,11 @@
     clearTimeout(greetT);
     if (e.detail !== 'cafe') {
       clearInterval(typeT); clearTimeout(hideT); $('cbBubble').classList.remove('show');
-      if (inCafe) { inCafe = false; leaveSocial(); }
+      if (inCafe) { inCafe = false; leaveSocial(); clearTimeout(catT); }
       return;
     }
     fit(); draw(); paintSky(true);
-    if (!inCafe) { inCafe = true; enterSocial(); }
+    if (!inCafe) { inCafe = true; enterSocial(); catEnter(); }
     greetT = setTimeout(() => { if (onScreen()) say(greeting()); }, 500);   // 들어오면 먼저 인사해요
   });
   draw(); paintSky(true);

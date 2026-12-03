@@ -263,6 +263,16 @@
     boo() {                                            // 봇이 우승했을 때: 맥빠진 뿌우
       const t = ctx.currentTime; osc('sawtooth', 240, 120, t, 0.6, 0.22); osc('sawtooth', 180, 90, t + 0.1, 0.6, 0.18);
     },
+    meow() {                                           // 고양이 "야옹": 톱니파를 목소리처럼 걸러서 높이를 올렸다 내려요
+      const t = ctx.currentTime, k = 0.9 + Math.random() * 0.25, dur = 0.5;
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(520 * k, t); o.frequency.linearRampToValueAtTime(820 * k, t + 0.14); o.frequency.exponentialRampToValueAtTime(470 * k, t + dur);
+      f.type = 'bandpass'; f.Q.value = 3.2;
+      f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2000, t + 0.16); f.frequency.linearRampToValueAtTime(1100, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.05); g.gain.setValueAtTime(0.32, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.05);
+    },
     win() {                                            // 승리: 올라가는 펜타토닉 뒤에 밝은 화음 + 심벌 같은 반짝임
       const t = ctx.currentTime; thump(t, 0.32);
       [0, 1, 2, 3, 5].forEach((n, i) => pluck(noteFreq(n), t + i * 0.1, 0.22));
