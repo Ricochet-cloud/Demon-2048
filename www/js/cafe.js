@@ -160,7 +160,7 @@
     const w = Math.random() < 0.4 ? wxTalk() : [];
     return (n ? '어서 오게, ' + n + '. ' : '') + any(w.length ? w : g[2]);
   }
-  let lastLine = '', typeT = 0, hideT = 0;
+  let lastLine = '', typeT = 0, hideT = 0, talkT = 0;
   function say(text) {
     const g = $('cbGrandpa');
     g.classList.remove('nod'); void g.offsetWidth; g.classList.add('nod');
@@ -172,6 +172,8 @@
       let k = 0; a.textContent = ''; r.textContent = text;   // 숨은 글자로 말풍선 크기를 먼저 잡아 두고 한 글자씩 보여줘요
       typeT = setInterval(() => { k++; a.textContent = text.slice(0, k); r.textContent = text.slice(k); if (k >= text.length) clearInterval(typeT); }, 40);
     }
+    g.classList.add('talking'); clearTimeout(talkT);
+    talkT = setTimeout(() => g.classList.remove('talking'), calm() ? 1200 : text.length * 40 + 400);   // 글자가 나오는 동안 입을 움직여요
     hideT = setTimeout(() => b.classList.remove('show'), text.length * 40 + 5200);
   }
   function talk() {
@@ -308,11 +310,12 @@
     catPose('sit');
     catEl.classList.remove('hop'); void catEl.offsetWidth; catEl.classList.add('hop');
     meow(woke ? '냥…?' : any(MEOWS));
+    catEl.classList.add('meow'); setTimeout(() => catEl.classList.remove('meow'), 900);
     if (window.AppSound) window.AppSound.play('meow');
     if (Math.random() < 0.3) setTimeout(() => say(any(CAT_TALK)), 700);
     catNext(3000 + Math.random() * 3000);
   });
-  catEl.addEventListener('animationend', (e) => { if (e.animationName === 'cb-hop') catEl.classList.remove('hop'); });
+  catEl.addEventListener('animationend', (e) => { if (e.animationName === 'cb-cat-hop') catEl.classList.remove('hop'); });
   function catEnter() { catPose(Math.random() < 0.3 ? 'sleep' : 'sit'); catPlace(Math.round(CAT_MIN + Math.random() * (CAT_MAX - CAT_MIN)), 0); catNext(2500); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && onScreen()) catNext(1500); });
 
