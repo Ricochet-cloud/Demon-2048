@@ -91,7 +91,7 @@
   }
 
   // 합쳐진 타일 효과: 숫자가 클수록 크게 통통, 128부터 빛 고리, 512부터 반짝임 (모션 줄이기 설정이면 크기 변화 없이 조용히)
-  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const calm = () => !!(window.AppMotion ? window.AppMotion.reduce() : (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
   function addFx(el, cls, ms) { const i = document.createElement('i'); i.className = cls; el.appendChild(i); setTimeout(() => i.remove(), ms); return i; }
   function popFx(t) {   // 강제 리플로우 없이 (웹 애니메이션 + 삽입되는 요소의 CSS 애니메이션만 써서 폰에서도 가벼워요)
     if (lite) return;   // 간략 모드: 합쳐져도 아무 효과 없이
@@ -554,7 +554,25 @@
     $('continueBtn').addEventListener('click', () => $('modal').classList.remove('show'));
   }
 
+  // 기기 '동작 줄이기'(prefers-reduced-motion): 켜져 있으면 연출을 조용하게(흔들림·날아가기 없이) 보여줘요.
+  // 그래도 다 보고 싶으면 설정의 '연출 다 보기' 로 무시할 수 있어요 (이 기기에만 저장)
+  const FORCE_KEY = 'game2048.motionForce';
+  const rmq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const osReduce = () => !!(rmq && rmq.matches);
+  const forced = () => { try { return localStorage.getItem(FORCE_KEY) === '1'; } catch (e) { return false; } };
+  window.AppMotion = {
+    osReduce,
+    forced,
+    reduce: () => osReduce() && !forced(),                       // 조용한 연출로 보여줘야 하는지
+    lite: () => lite || (osReduce() && !forced())                 // 간략 연출인지 (설정 '간략' 또는 동작 줄이기)
+  };
   function applyMotion() {
+    const rm = window.AppMotion.reduce();
+    document.documentElement.dataset.rm = rm ? '1' : '0';
+    const row = document.getElementById('motionForceRow'), sw = document.getElementById('optMotionForce'), note = document.getElementById('motionOsNote');
+    if (row) row.hidden = !(osReduce() || forced());
+    if (sw) sw.checked = forced();
+    if (note) note.hidden = !osReduce();
     document.documentElement.dataset.motion = lite ? 'lite' : 'full';
     document.documentElement.style.setProperty('--tms', animMs() + 'ms');
     document.querySelectorAll('#motionChips [data-motion]').forEach((b) => b.classList.toggle('on', (b.dataset.motion === 'lite') === lite));
@@ -564,6 +582,12 @@
     try { localStorage.setItem(MOTION_KEY, lite ? 'lite' : 'full'); } catch (e) { /* 무시 */ }
     applyMotion();
   }));
+  const forceSw = document.getElementById('optMotionForce');
+  if (forceSw) forceSw.addEventListener('change', () => {
+    try { if (forceSw.checked) localStorage.setItem(FORCE_KEY, '1'); else localStorage.removeItem(FORCE_KEY); } catch (e) { /* 무시 */ }
+    applyMotion();
+  });
+  if (rmq) { if (rmq.addEventListener) rmq.addEventListener('change', applyMotion); else if (rmq.addListener) rmq.addListener(applyMotion); }   // 기기 설정을 바꾸면 바로 따라가요
   applyMotion();
 
   // 다른 파일(cloud.js)이 기록을 읽고 합칠 수 있게 열어 둬요 — 기록은 올라가기만 해요

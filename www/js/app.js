@@ -317,7 +317,9 @@
     ['polygon(0 45%, 40% 38%, 62% 52%, 48% 100%, 0 100%)', -28, 10, -25], ['polygon(100% 40%, 100% 100%, 48% 100%, 62% 52%)', 34, 4, 35]
   ];
   // 모션 '간략'(game2048.motion = 'lite')이면 화면 흔들림·빛 줄기를 빼고 깡! 글자도 짧게 떠요
-  const motionLite = () => { try { return localStorage.getItem('game2048.motion') === 'lite'; } catch (e) { return false; } };
+  // 기기 '동작 줄이기'가 켜져 있으면(설정에서 무시하지 않았다면) 망치를 건너뛰지 않고, 흔들림·날아가는 조각 없이 조용한 간략 연출로 보여줘요
+  const motionReduce = () => (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+  const motionLite = () => { try { return localStorage.getItem('game2048.motion') === 'lite' || motionReduce(); } catch (e) { return motionReduce(); } };
   function kangText(wrap, lite) {
     // 진 쪽 칸은 흐리게(회색) 바뀌니까, 글자는 화면 맨 위 층에 따로 띄워서 노란색 그대로 보이게 해요
     const k = el('div', 'smash__kang' + (lite ? ' smash__kang--lite' : '')), r = wrap.getBoundingClientRect();
@@ -329,7 +331,7 @@
   }
   function smashAvatar(host, box) {
     const av = host.querySelector('.avatar');
-    if (!av || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return 0;
+    if (!av) return 0;
     const lite = motionLite();
     const wrap = el('div', 'smash'); av.parentNode.insertBefore(wrap, av); wrap.appendChild(av);
     const hm = el('div', 'smash__hammer'); hm.innerHTML = HAMMER; wrap.appendChild(hm);
@@ -563,7 +565,7 @@
   // 새 댓글이 오면 그 친구가 일어나 뛰고 머리 위에 말풍선이 떠요. 큰 순간에는 관중 전체가 함께 뛰어요
   const SEATS = 22, stand = { key: '', seat: {}, seen: null, q: [], all: [], timer: 0, bubs: [], anon: 0, cheerT: 0 };
   const hash32 = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return h; };
-  const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const calmMotion = () => (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
   const CROWD = ['#e5484d', '#f0b95a', '#5ac8fa', '#9b8cff', '#6fdc8c', '#ff8fb8'], SKIN = ['#ffd9a8', '#f2c08d', '#d9a066', '#fbe3c4'];
   function buildStand(v, cm) {
     const rows = $('tnStandRows'); rows.textContent = '';
@@ -726,7 +728,7 @@
     $('tnHostImg').src = TH.HOST.img; $('tnHostName').textContent = TH.HOST.name;
     const tx = $('tnHostTx'); clearInterval(host.timer); tx.textContent = '';
     const a = el('span', ''), b = el('span', 'tnhost__rest', ln.text); tx.appendChild(a); tx.appendChild(b);
-    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
     const active = document.querySelector('.screen--tourney.active');
     let fresh = false; try { fresh = localStorage.getItem('game2048.tnHostSeen') !== ln.key; if (fresh) localStorage.setItem('game2048.tnHostSeen', ln.key); } catch (e) { fresh = true; }
     if (fresh && active && window.AppSound && !awardPending(v)) window.AppSound.play(ln.snd);
@@ -994,7 +996,7 @@
   let tugged = '';
   window.addEventListener('hashchange', () => { if (location.hash !== '#event') tugged = ''; });
   function barFight(bar, ba, bb, pa, tug, realText, leadEl, live) {
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
     const set = (v) => { const x = Math.max(6, Math.min(94, v)); ba.style.width = x + '%'; bb.style.width = (100 - x) + '%'; };
     const sfx = (name, arg) => { if (location.hash === '#event' && !document.hidden && window.AppSound) window.AppSound.play(name, arg); };   // 줄다리기 효과음 (이벤트 화면을 보고 있을 때만)
     let alive = true;
@@ -1047,7 +1049,7 @@ function drawEvent(ev, list) {
     const ba = el('i', 'evbar__a'), bb = el('i', 'evbar__b');
     ba.style.width = pa + '%'; ba.style.background = t.a.side.color; bb.style.width = (100 - pa) + '%'; bb.style.background = t.b.side.color;
     bar.appendChild(ba); bar.appendChild(bb); if (!blind) card.appendChild(bar);
-    const tug = !blind && tot > 0 && ph !== 'upcoming' && tugged !== ev.id && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const tug = !blind && tot > 0 && ph !== 'upcoming' && tugged !== ev.id && !(window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
     if (tug) tugged = ev.id;
     const realLead = blind && ph === 'live' ? `블라인드 이벤트예요. 편을 고르면 현재 상황이 보여요`
       : ev.stake && ph === 'ended' && !my.refunded && t.winners.length === 1 && t.a.gold && t.b.gold ? `${t.lead.side.name} 편이 이겼어요! 진 편이 잃은 골드의 절반을 이긴 편이 건 금액대로 나눠 가졌어요`

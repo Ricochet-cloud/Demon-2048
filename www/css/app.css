@@ -123,6 +123,9 @@
 .range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; background: var(--lantern); border: 2px solid var(--gold); }
 .range::-moz-range-thumb { width: 16px; height: 16px; background: var(--lantern); border: 2px solid var(--gold); border-radius: 0; }
 #soundCard p, #motionCard p { margin-top: 10px; }
+.opt[hidden], .motion-os[hidden] { display: none; }
+#motionCard .motion-os { font-size: 12px; color: var(--lantern); }
+#motionCard .opt { margin-top: 6px; border-bottom: 0; }
 
 /* ---------- 도감 / 꾸미기 ---------- */
 .chips { display: flex; gap: 8px; margin-top: 16px; }
@@ -919,7 +922,14 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 @keyframes smPiece { 0% { transform: none; opacity: 1; } 28% { transform: translate(calc(var(--dx) * .45), -22px) rotate(calc(var(--rot) * .35)); opacity: 1; } 100% { transform: translate(var(--dx), 200px) rotate(var(--rot)); opacity: 0; } }
 .duelrv__box--hit { animation: rvHit .38s linear; }
 @keyframes rvHit { 0%, 100% { transform: none; } 15% { transform: translate(-6px, 4px); } 35% { transform: translate(5px, -4px); } 55% { transform: translate(-4px, 2px); } 75% { transform: translate(3px, -2px); } }
-@media (prefers-reduced-motion: reduce) { .smash__hammer, .smash__flash, .smash__piece, .duelrv__box--hit { animation: none; } }
+/* 기기 '동작 줄이기'면(설정에서 무시하지 않았다면) 망치·조각이 휘두르거나 날아가지 않고 제자리에서 나타났다 사라져요. 화면 흔들림·번쩍임은 빼요 */
+:root[data-rm='1'] .smash__hammer { transform: rotate(-20deg); animation: smFade .62s ease-out both; }
+:root[data-rm='1'] .smash__hammer--out { animation: smFadeOut .35s ease-in forwards; }
+:root[data-rm='1'] .smash__piece { animation: smFadeOut .8s ease-in forwards; }
+:root[data-rm='1'] .smash__flash, :root[data-rm='1'] .smash__burst { display: none; }
+:root[data-rm='1'] .duelrv__box--hit { animation: none; }
+@keyframes smFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes smFadeOut { from { opacity: 1; } to { opacity: 0; } }
 /* 망치가 닿는 순간 "깡!" 글자가 튀어나와요 (간략 모션이면 흔들림·빛 줄기 없이 짧게) */
 .smash__kang { position: fixed; left: 50%; top: 50%; z-index: 95; width: 0; height: 0; pointer-events: none; }
 .smash__kang b { position: absolute; left: 0; top: 0; display: block; max-width: none; overflow: visible; font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: 1px; white-space: nowrap; color: #fff36b; -webkit-text-stroke: 2px #3a1606; paint-order: stroke fill; text-shadow: 3px 3px 0 #3a1606, 0 0 14px rgba(255, 200, 60, .9); transform: translate(-50%, -50%) rotate(-12deg); animation: kangPop 1.05s cubic-bezier(.2, 1.6, .4, 1) forwards; }
@@ -949,7 +959,8 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .duelres__say.saybub { padding: 6px 10px; font-size: 13px; }
 .saybub--mine { opacity: .75; }
 .duelres__saybtn { width: 100%; min-height: 30px; font-size: 12px; }
-@media (prefers-reduced-motion: reduce) { .smash__kang b, .smash__burst, .duelrv__say.show { animation: none; } }
+/* 동작 줄이기면 깡! 글자는 커지거나 튀지 않고 깜빡 나타났다 사라져요 (app.js 가 간략 글자로 띄워요) */
+:root[data-rm='1'] .duelrv__say.show { animation: none; }
 
 /* 진흙탕 (판수 칭호 최고 단계 보상): 질척한 진흙 테두리 + 위에서 흘러내리는 진흙 + 아래 진흙 둑 + 테두리를 붙잡고 기어 올라온 손자국 두 개
    흘러내리는 진흙은 모션 '기본'에서만 천천히 늘어났다 줄어요 ('간략'·움직임 줄이기에서는 멈춰 있어요) */

@@ -128,9 +128,9 @@
 /* 모션 '간략'이면 꾸밈 움직임(눈 깜빡임·고개·컵 닦기·김)을 빼요. 판 돌기와 톤암은 남겨요. 기기 '동작 줄이기'면 전부 멈춰요 */
 .cafebar.lite .gp-eyes, .cafebar.lite .gp-cup, .cafebar.lite .gp-head, .cafebar.lite .gp-body, .cafebar.lite .cb-steam path { animation: none !important; }
 .cafebar.lite .cb-steam path { opacity: .4; }
-@media (prefers-reduced-motion: reduce) {
-  .cafebar *, .cafebar *::before, .cafebar *::after, .cb-fly { animation: none !important; transition: none !important; }
-}
+/* 기기 '동작 줄이기'면 꾸밈 움직임을 멈춰요 (html[data-rm='1'] 은 game.js 가 붙여요. 설정의 '연출 다 보기'를 켜면 안 붙어요).
+   고양이 모카는 cafe.js 가 자리 옮기기만 따로 보이게 해요 */
+:root[data-rm='1'] .cafebar *, :root[data-rm='1'] .cafebar *::before, :root[data-rm='1'] .cafebar *::after, :root[data-rm='1'] .cb-fly { animation: none !important; transition: none !important; }
 @media (max-width: 360px) {
   .cb-names span { font-size: 9px; letter-spacing: -.5px; }
   .cb-plate span { display: none; }
@@ -183,7 +183,7 @@
 .cb-err { min-height: 0; margin: 6px 0 0; font-size: 11px; color: #ffb3a8; }
 .cb-err:empty { display: none; }
 .cafebar.lite .cb-line { transform: none; }
-@media (prefers-reduced-motion: reduce) { .cb-drop, .cb-flake { animation: none !important; } }
+:root[data-rm='1'] .cb-drop, :root[data-rm='1'] .cb-flake { animation: none !important; }
 
 /* ───────── 고양이 모카 (카운터 위를 돌아다녀요. 위치·자세는 cafe.js 가 정해요) ───────── */
 .cb-cat { position: absolute; left: 60px; top: 171px; width: 58px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 4;

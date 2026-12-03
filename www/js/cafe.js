@@ -11,8 +11,9 @@
   const rec = $('cbRec');
   let vis = -1, busy = false;   // vis: 지금 턴테이블에 올라가 있는 판
   const onScreen = () => location.hash === '#cafe' && bar.offsetParent !== null;
-  const motionLite = () => { try { return localStorage.getItem('game2048.motion') === 'lite'; } catch (e) { return false; } };
-  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // calm: 기기 '동작 줄이기'가 켜져 있고 설정에서 무시하지 않았을 때 (판 날아가기·타자 효과는 빼요. 고양이는 다리 움직임 없이 천천히 걸어요)
+  const calm = () => (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+  const motionLite = () => { try { return localStorage.getItem('game2048.motion') === 'lite' || calm(); } catch (e) { return calm(); } };
 
   // ───────── LP 재킷 그림 ─────────
   const ART = {
@@ -277,8 +278,9 @@
   const CAT_TALK = ['모카가 자네를 좋아하는구먼.', '모카야, 손님 귀찮게 하지 말거라.', '그 녀석 배 만지면 문다네. 조심하게.', '모카도 이 판을 좋아해. 꼬리 흔드는 거 보게.'];
   let catX = 60, catT = 0, catState = 'sit', meowT = 0;
   function catPose(st) { catState = st; catEl.classList.remove('walk', 'sit', 'sleep'); catEl.classList.add(st); }
-  function catPlace(x, sec) { catEl.style.transitionDuration = (sec || 0) + 's'; catEl.style.left = x + 'px'; catX = x; }
-  function catNext(ms) { clearTimeout(catT); if (onScreen() && !calm()) catT = setTimeout(catStep, ms); }
+  function catPlace(x, sec) { catEl.style.setProperty('transition', 'left ' + (sec || 0) + 's linear', 'important');   // 동작 줄이기여도 자리 옮기기는 보이게 (CSS 의 transition: none 보다 앞서요)
+     catEl.style.left = x + 'px'; catX = x; }
+  function catNext(ms) { clearTimeout(catT); if (onScreen()) catT = setTimeout(catStep, ms); }   // 동작 줄이기여도 돌아다녀요 (CSS 에서 다리·꼬리 움직임만 멈춰요)
   function catStep() {
     if (!onScreen() || document.hidden) return;
     const r = Math.random(), lite = motionLite();
