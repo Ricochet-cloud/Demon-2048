@@ -453,10 +453,75 @@
       const av = window.AppUI ? window.AppUI.avatarEl(u.avatar, u.nickname, u.frame, u.photo) : document.createElement('div');
       const nm = window.AppUI ? window.AppUI.nameLine(u, 'cb-who', true) : document.createElement('div');
       const cup = document.createElement('i'); cup.className = 'cb-mug'; cup.setAttribute('aria-hidden', 'true');
-      seat.append(av, cup, nm); box.appendChild(seat);
+      seat.append(av, cup, nm);
+      const bb = bubbles[uid];
+      if (bb && bb.until > now) { const t = document.createElement('span'); t.className = 'cb-hibub' + (bb.toMe ? ' tome' : ''); t.textContent = bb.text; seat.appendChild(t); }
+      if (uid !== C.uid) {   // 친구 자리를 누르면 인사를 고를 수 있어요
+        seat.classList.add('cb-tap'); seat.setAttribute('role', 'button'); seat.tabIndex = 0;
+        seat.setAttribute('aria-label', (u.nickname || '친구') + '에게 인사하기');
+        seat.addEventListener('click', () => openHi(uid));
+      }
+      if (hiTo === uid) seat.classList.add('picked');
+      box.appendChild(seat);
     });
+    drawHiPick();
     $('cbSeatN').textContent = order.length > 1 ? order.length + '명' : '혼자 있어요';
     $('cbSeats').hidden = false;
+  }
+  // ───────── 서로 인사: 친구 자리를 누르고 인사를 고르면, 그 친구 화면에서 내 자리 위에 말풍선이 떠요 ─────────
+  const HI = [{ e: '👋', m: '안녕!' }, { e: '☕', m: '한잔할래?' }, { e: '🎉', m: '반가워!' }, { e: '💛', m: '오늘도 화이팅!' }];
+  const HI_SHOW = 6000, HI_FRESH = 20e3;
+  let bubbles = {}, seenHi = {}, hiTo = '', hiWait = 0, bubT = 0, knownHere = null;
+  const nameOf = (uid) => ((users[uid] && users[uid].nickname) || (uid === C.uid ? C.nickname : '') || '손님');
+  function bubble(uid, text, toMe) {
+    bubbles[uid] = { text, toMe: !!toMe, until: Date.now() + HI_SHOW };
+    clearTimeout(bubT); bubT = setTimeout(drawSeats, HI_SHOW + 50);
+    drawSeats();
+  }
+  function openHi(uid) { hiTo = hiTo === uid ? '' : uid; drawSeats(); }
+  function drawHiPick() {
+    let pick = $('cbHiPick');
+    if (!pick) { pick = document.createElement('div'); pick.id = 'cbHiPick'; pick.className = 'cb-hipick'; $('cbSeats').appendChild(pick); }
+    pick.hidden = !hiTo;
+    if (!hiTo) return;
+    pick.textContent = '';
+    const lb = document.createElement('span'); lb.className = 'cb-hito'; lb.textContent = nameOf(hiTo) + '에게'; pick.appendChild(lb);
+    HI.forEach((h, k) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = h.e + ' ' + h.m;
+      b.disabled = Date.now() < hiWait;
+      b.addEventListener('click', () => sendHi(hiTo, k));
+      pick.appendChild(b);
+    });
+  }
+  async function sendHi(to, k) {
+    if (Date.now() < hiWait) return;
+    hiWait = Date.now() + 4000; setTimeout(drawSeats, 4100);   // 연달아 보내지 않게 4초 쉬어요
+    hiTo = '';
+    bubble(C.uid, HI[k].e + ' → ' + nameOf(to), false);
+    try { await C.cafeHi(to, k); } catch (e) { bubble(C.uid, '인사를 못 보냈어요', false); }
+  }
+  // 자리 목록이 바뀔 때: 새로 들어온 친구는 종소리로, 새 인사는 말풍선으로 보여줘요
+  function onHere(list) {
+    const now = Date.now(), fresh = list.filter((h) => now - h.at < HERE_MS).map((h) => h.uid);
+    if (knownHere) {
+      const came = fresh.filter((u) => u !== C.uid && !knownHere.includes(u));
+      if (came.length) {
+        if (window.AppSound) window.AppSound.play('bell');
+        setTimeout(() => say('어서 오게, ' + nameOf(came[0]) + '! ' + any(['자리 비워 뒀다네.', '오늘은 뭐로 줄까?', '비 맞진 않았나?'])), 400);
+      }
+    }
+    knownHere = fresh;
+    list.forEach((h) => {
+      const hi = h.hi;
+      if (!hi || h.uid === C.uid || !(hi.k >= 0 && hi.k < HI.length)) return;
+      if (seenHi[h.uid] && hi.t <= seenHi[h.uid]) return;
+      seenHi[h.uid] = hi.t;
+      if (now - hi.t > HI_FRESH) return;   // 들어오기 전에 보낸 옛 인사는 건너뛰어요
+      const toMe = hi.to === C.uid;
+      bubble(h.uid, HI[hi.k].e + ' ' + (toMe ? HI[hi.k].m : '→ ' + nameOf(hi.to)), toMe);
+      if (toMe && window.AppSound) window.AppSound.play('hi');
+      if (toMe && Math.random() < 0.35) setTimeout(() => say('허허, ' + nameOf(h.uid) + '가 자네한테 인사하는구먼.'), 900);
+    });
   }
   function beat() { if (online() && onScreen() && !document.hidden) C.cafeHere(true).catch(() => {}); }
   function enterSocial() {
@@ -465,13 +530,14 @@
     drawSeats();
     beat(); clearInterval(beatT); beatT = setInterval(beat, BEAT_MS);
     clearInterval(tickT); tickT = setInterval(() => { drawSeats(); drawBoard(); paintSky(); }, 30e3);
-    if (!stopHere) stopHere = C.watchCafe((l) => { hereList = l; if (l.some((h) => !users[h.uid])) refreshUsers().then(drawSeats); drawSeats(); });
+    if (!stopHere) stopHere = C.watchCafe((l) => { hereList = l; onHere(l); if (l.some((h) => !users[h.uid])) refreshUsers().then(drawSeats); drawSeats(); });
     if (!stopBoard) stopBoard = C.watchBoard(BOARD_N, (l) => { boardList = l; if (l.some((b) => !users[b.uid])) refreshUsers().then(drawBoard); drawBoard(); });
     $('cbBoard').hidden = false;
   }
   function leaveSocial() {
     clearInterval(beatT); clearInterval(tickT);
     if (stopHere) { stopHere(); stopHere = null; }
+    knownHere = null; hiTo = ''; bubbles = {};
     if (stopBoard) { stopBoard(); stopBoard = null; }
     if (online()) C.cafeHere(false).catch(() => {});
   }
@@ -538,7 +604,10 @@
       return;
     }
     fit(); draw(); paintSky(true); drawMenu();
-    if (!inCafe) { inCafe = true; enterSocial(); catEnter(); }
+    if (!inCafe) {
+      inCafe = true; enterSocial(); catEnter();
+      if (window.AppSound) window.AppSound.play('bell');   // 문 열고 들어오면 딸랑딸랑
+    }
     greetT = setTimeout(() => { if (onScreen()) say(greeting()); }, 500);   // 들어오면 먼저 인사해요
   });
   draw(); paintSky(true);

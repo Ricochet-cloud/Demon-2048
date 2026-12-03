@@ -263,6 +263,20 @@
     boo() {                                            // 봇이 우승했을 때: 맥빠진 뿌우
       const t = ctx.currentTime; osc('sawtooth', 240, 120, t, 0.6, 0.22); osc('sawtooth', 180, 90, t + 0.1, 0.6, 0.18);
     },
+    bell() {                                           // 가게 문 종 "딸랑딸랑": 높은 종소리 네 번, 금속 울림(어긋난 배음)을 섞어서
+      const t = ctx.currentTime;
+      [0, 0.13, 0.27, 0.42].forEach((d, i) => {
+        const f = (i % 2 ? 2480 : 2240) * (0.99 + Math.random() * 0.02), pk = 0.16 - i * 0.025;
+        osc('sine', f, f, t + d, 0.9, pk, sfxBus, 0.002);
+        osc('sine', f * 2.76, f * 2.76, t + d, 0.35, pk * 0.35, sfxBus, 0.002);
+        osc('sine', f * 5.4, f * 5.4, t + d, 0.12, pk * 0.18, sfxBus, 0.001);
+        noise(t + d, 0.02, pk * 0.5, 6000, 1.2, 'highpass');
+      });
+    },
+    hi() {                                             // 커피바 인사 받았을 때: 작게 "띵동"
+      const t = ctx.currentTime;
+      pluck(noteFreq(9), t, 0.16); pluck(noteFreq(7), t + 0.14, 0.15);
+    },
     meow() {                                           // 고양이 "야옹": 톱니파를 목소리처럼 걸러서 높이를 올렸다 내려요
       const t = ctx.currentTime, k = 0.9 + Math.random() * 0.25, dur = 0.5;
       const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();

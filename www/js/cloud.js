@@ -125,13 +125,18 @@
     // 커피바: 지금 와 있는 사람(game2048_cafe/{uid}, 다녀간 시각만) + 방명록 칠판(game2048_cafe_board, 하루 3줄, 문서 id 가 내uid_날짜_번호)
     async cafeHere(on) {
       const ref = store().collection('game2048_cafe').doc(A.user.uid);
-      if (on) await ref.set({ at: firebase.firestore.FieldValue.serverTimestamp() }); else await ref.delete();
+      if (on) await ref.set({ at: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); else await ref.delete();   // merge: 보낸 인사(hi)는 그대로 둬요
     },
     watchCafe(cb, err) {
       return store().collection('game2048_cafe').onSnapshot((qs) => cb(qs.docs.map((d) => {
         const at = d.get('at', { serverTimestamps: 'estimate' });
-        return { uid: d.id, at: at && at.toMillis ? at.toMillis() : 0 };
+        const hi = d.get('hi');
+        return { uid: d.id, at: at && at.toMillis ? at.toMillis() : 0, hi: hi && typeof hi.to === 'string' ? hi : null };
       })), err || (() => {}));
+    },
+    // 커피바 인사: 내 자리 문서에 마지막 인사 하나만 남겨요 { to: 받는 사람, t: 보낸 시각(ms), k: 인사 종류 0~3 }
+    async cafeHi(to, k) {
+      await store().collection('game2048_cafe').doc(A.user.uid).set({ at: firebase.firestore.FieldValue.serverTimestamp(), hi: { to: String(to), t: Date.now(), k } }, { merge: true });
     },
     watchBoard(n, cb, err) {
       return store().collection('game2048_cafe_board').orderBy('at', 'desc').limit(n).onSnapshot((qs) => cb(qs.docs.map((d) => {
