@@ -1,5 +1,4 @@
 /* 커피바 — 쉬어 가는 곳 (js/cafe.js). 장면은 400×262 로 그려 두고 화면 너비에 맞게 줄여서 보여줘요 */
-.screen--cafe { --veil: .3; }
 .cafebar { padding-top: 14px; padding-bottom: 28px; }
 :where(.cafebar) button { font: inherit; color: inherit; }
 

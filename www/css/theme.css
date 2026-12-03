@@ -22,6 +22,7 @@
 .screen--game    { --bg-img: url("../images/bg/game.webp");    --veil: .2; }
 .screen--profile { --bg-img: url("../images/bg/profile.webp"); --veil: .5; }
 .screen--shop    { --bg-img: url("../images/bg/shop.webp");    --veil: .5; }
+.screen--cafe    { --bg-img: url("../images/bg/cafe.webp");    --veil: .35; }
 .screen::before { image-rendering: pixelated; }
 
 html, body { margin: 0; min-height: 100%; background: var(--bg); overscroll-behavior: none; }
