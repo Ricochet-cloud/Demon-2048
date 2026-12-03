@@ -1,11 +1,11 @@
 {
   "alerts": [
     {
-      "id": "amx4pg7kjk",
+      "id": "amx6ttt6qu",
       "type": "theme",
-      "title": "새타일 추가!!",
+      "title": "새타일 추가!",
       "on": true,
-      "text": "지브리, 마블히어로 추가!",
+      "text": "에반게리온, 코난 타일 추가",
       "go": "shop"
     }
   ]
