@@ -1751,6 +1751,7 @@ function drawEvent(ev, list) {
     }
     return box;
   }
+  window.AppUI = Object.assign(window.AppUI || {}, { avatarEl, nameLine });   // 커피바(cafe.js)에서 친구 사진·이름을 그릴 때 써요
 
   // 프로필 사진 고르는 창: 분류 칩 + 이름 찾기 + 작은 칸 (사진이 많아도 한눈에)
   // 분류는 shopdata 의 avatars 항목에 group 을 적으면 그 이름으로, 없으면 "기본" / "상점에서 산 것" 으로 나뉘어요

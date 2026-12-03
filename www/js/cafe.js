@@ -36,6 +36,84 @@
   function fit() { if (stage.clientWidth) stage.style.setProperty('--k', (stage.clientWidth / 400).toFixed(4)); }
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); else window.addEventListener('resize', fit);
 
+  // ───────── 창밖: 시간대(새벽·아침·낮·저녁·밤)와 날씨 ─────────
+  // 날씨는 바깥 서비스 없이 날짜와 3시간 단위로 정해요. 같은 시각이면 친구들 모두 같은 날씨를 봐요 (겨울엔 눈, 여름엔 비가 잦아요)
+  const PHASES = {
+    dawn:    { name: '새벽', glass: ['#3f3462', '#b77a9a', '#ffcf9e'], sun: [300, 100, 10, '#ffc98a', .85], moon: false, stars: .35, city: '#5a3a4a', lit: .5, glow: .35, dim: .12 },
+    morning: { name: '아침', glass: ['#bfe0f2', '#f3e3c0', '#f7c98a'], sun: [290, 46, 10, '#fff6d6', .9], moon: false, stars: 0, city: '#9a6a52', lit: 0, glow: .3, dim: 0 },
+    day:     { name: '낮', glass: ['#8fc3e6', '#cfe6f2', '#f3dcae'], sun: [342, 40, 11, '#fffbe8', .95], moon: false, stars: 0, city: '#8a6a58', lit: 0, glow: .28, dim: 0 },
+    evening: { name: '저녁', glass: ['#ffd58a', '#f0a457', '#b65e38'], sun: [342, 52, 11, '#fff0c4', .75], moon: false, stars: 0, city: '#8d4a2f', lit: .3, glow: .5, dim: .04 },
+    night:   { name: '밤', glass: ['#141a3a', '#252a4f', '#3a2e52'], sun: [342, 46, 10, '#f3dc94', .95], moon: true, stars: 1, city: '#1c1830', lit: 1, glow: .68, dim: .2 }
+  };
+  const WX = { clear: '맑음', cloudy: '흐림', rain: '비', snow: '눈' };
+  const WX_ICON = { clear: '☀', cloudy: '☁', rain: '☂', snow: '❄' };
+  // 달마다 [맑음, 흐림, 비, 눈] 확률(%)
+  const SEASON = [[45, 25, 5, 25], [45, 25, 5, 25], [50, 25, 20, 5], [50, 25, 25, 0], [55, 20, 25, 0], [40, 20, 40, 0],
+    [35, 20, 45, 0], [40, 20, 40, 0], [55, 25, 20, 0], [60, 25, 15, 0], [50, 25, 20, 5], [40, 25, 5, 30]];
+  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function skyNow(t) {
+    const d = new Date(t || Date.now()), h = d.getHours();
+    const phase = (h >= 20 || h < 5) ? 'night' : h < 7 ? 'dawn' : h < 11 ? 'morning' : h < 17 ? 'day' : 'evening';
+    const r = hash(d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + '/' + Math.floor(h / 3)) % 100;
+    const p = SEASON[d.getMonth()];
+    let acc = 0, wx = 'clear';
+    ['clear', 'cloudy', 'rain', 'snow'].some((k, i) => { acc += p[i]; if (r < acc) { wx = k; return true; } return false; });
+    return { phase, wx };
+  }
+  let sky = { phase: '', wx: '' };
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function particles(wx) {
+    const g = $('cbWx'); g.textContent = '';
+    if (wx !== 'rain' && wx !== 'snow') return;
+    const still = calm(), n = motionLite() ? 10 : 22;
+    for (let i = 0; i < n; i++) {
+      const x = 250 + Math.random() * 130, y = 20 + Math.random() * 100;
+      const e = document.createElementNS(SVGNS, wx === 'rain' ? 'line' : 'circle');
+      if (wx === 'rain') { e.setAttribute('x1', x); e.setAttribute('y1', y - 30); e.setAttribute('x2', x - 2); e.setAttribute('y2', y - 22); }
+      else { e.setAttribute('cx', x); e.setAttribute('cy', y - 30); e.setAttribute('r', (0.9 + Math.random() * 1.1).toFixed(1)); }
+      e.setAttribute('class', wx === 'rain' ? 'cb-drop' : 'cb-flake');
+      if (!still) { e.style.animationDelay = (-Math.random() * (wx === 'rain' ? 0.8 : 6)).toFixed(2) + 's'; e.style.animationDuration = (wx === 'rain' ? 0.6 + Math.random() * 0.3 : 4 + Math.random() * 3).toFixed(2) + 's'; }
+      else e.setAttribute('transform', 'translate(0 ' + (Math.random() * 90).toFixed(0) + ')');
+      g.appendChild(e);
+    }
+  }
+  function paintSky(force, at) {
+    const now = skyNow(at);
+    if (!force && now.phase === sky.phase && now.wx === sky.wx) return;
+    sky = now;
+    const P = PHASES[now.phase], wet = now.wx !== 'clear';
+    const glass = wet ? P.glass.map((c) => mix(c, now.phase === 'night' ? '#20223a' : '#9aa0aa', now.wx === 'cloudy' ? 0.35 : 0.5)) : P.glass;
+    ['cbG0', 'cbG1', 'cbG2'].forEach((id, i) => $(id).setAttribute('stop-color', glass[i]));
+    const sun = $('cbSun'), [sx, sy, sr, sc, so] = P.sun;
+    sun.setAttribute('cx', sx); sun.setAttribute('cy', sy); sun.setAttribute('r', sr); sun.setAttribute('fill', sc);
+    sun.setAttribute('opacity', wet ? so * 0.25 : so);
+    const cut = $('cbMoonCut'); cut.setAttribute('opacity', P.moon ? (wet ? 0.25 : 1) : 0); cut.setAttribute('fill', glass[1]);
+    $('cbStars').setAttribute('opacity', wet ? 0 : P.stars);
+    const cl = $('cbClouds');
+    cl.setAttribute('opacity', now.wx === 'clear' ? 0 : 0.9);
+    cl.setAttribute('fill', now.phase === 'night' ? '#3a3c55' : now.wx === 'rain' ? '#8f939c' : '#e4e0dc');
+    $('cbCity').setAttribute('fill', P.city);
+    $('cbLit').setAttribute('opacity', P.lit);
+    $('cbGlowStop').setAttribute('stop-opacity', P.glow);
+    $('cbDim').setAttribute('opacity', P.dim);
+    particles(now.wx);
+    $('cbWxTag').textContent = (now.wx === 'clear' && P.moon ? '☾' : WX_ICON[now.wx]) + ' ' + WX[now.wx] + ' · ' + P.name;
+    bar.dataset.phase = now.phase; bar.dataset.wx = now.wx;
+  }
+  function mix(a, b, k) {
+    const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    const x = p(a), y = p(b);
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  }
+  const WX_TALK = {
+    rain: ['비가 오는구먼. 이런 날엔 따뜻한 걸 마셔야 해.', '빗소리 들리나? 판 소리랑 제법 어울리지.'],
+    snow: ['눈이 오네. 오늘은 창가 자리가 명당이야.', '눈 오는 날엔 코코아지. 마시멜로도 하나 올려 줄까?'],
+    cloudy: ['하늘이 좀 흐리지? 그래도 여긴 늘 따뜻하다네.'],
+    clear: ['날이 맑구먼. 한 판 하고 바람 좀 쐬고 와도 좋아.'],
+    night: ['별이 잘 보이는 밤이구먼. 조명은 조금 낮춰 두지.']
+  };
+  const wxTalk = () => (sky.wx === 'clear' && sky.phase === 'night' ? WX_TALK.night : WX_TALK[sky.wx] || []);
+
   // ───────── 할아버지 말 ─────────
   const LINES = [
     '천천히 해도 괜찮아. 커피는 식으면 또 내려 주면 되거든.',
@@ -76,7 +154,8 @@
     let h = new Date().getHours(); if (h < 5) h += 24;
     const g = GREET.find(([a, b]) => h >= a && h < b) || GREET[0];
     const n = nick();
-    return (n ? '어서 오게, ' + n + '. ' : '') + any(g[2]);
+    const w = Math.random() < 0.4 ? wxTalk() : [];
+    return (n ? '어서 오게, ' + n + '. ' : '') + any(w.length ? w : g[2]);
   }
   let lastLine = '', typeT = 0, hideT = 0;
   function say(text) {
@@ -100,6 +179,7 @@
     if (!st.on && r < 0.5) pool = IDLE;
     else if (st.on && TRACKS[st.track].talk && r < 0.4) pool = TRACKS[st.track].talk;
     else if (n && r > 0.82) pool = NICK.map((x) => x.split('{n}').join(n));
+    else if (r > 0.66 && wxTalk().length) pool = wxTalk();
     let text; do { text = any(pool); } while (pool.length > 1 && text === lastLine);
     lastLine = text; say(text);
   }
@@ -188,13 +268,113 @@
     M.setVol(v / 100);
   });
 
+  // ───────── 지금 커피바에 있는 사람 (1분마다 '왔어요'를 남기고, 2분 반 넘게 소식이 없으면 자리에서 빠져요) ─────────
+  const C = window.AppCloud, G = window.AppGold;   // G.dayKey(): 아침 6시에 바뀌는 하루
+  const HERE_MS = 150e3, BEAT_MS = 60e3, BOARD_N = 8;
+  let stopHere = null, stopBoard = null, beatT = 0, tickT = 0, hereList = [], boardList = [], users = {};
+  const online = () => !!(C && C.enabled && C.loaded);
+  async function refreshUsers() { try { (await C.loadAll()).forEach((u) => { users[u.uid] = u; }); } catch (e) { /* 다음에 다시 */ } }
+  const userOf = (uid) => users[uid] || (uid === C.uid ? { uid, nickname: C.nickname, avatar: C.avatar, frame: C.frame, photo: C.photo, nameFx: C.nameFx } : null);
+  function drawSeats() {
+    const box = $('cbStools'), now = Date.now();
+    const list = hereList.filter((h) => now - h.at < HERE_MS || h.uid === C.uid).map((h) => h.uid);
+    if (!list.includes(C.uid)) list.unshift(C.uid);
+    const order = [C.uid].concat(list.filter((u) => u !== C.uid));
+    box.textContent = '';
+    order.forEach((uid) => {
+      const u = userOf(uid); if (!u) return;
+      const seat = document.createElement('div'); seat.className = 'cb-stool' + (uid === C.uid ? ' cb-mine' : '');
+      const av = window.AppUI ? window.AppUI.avatarEl(u.avatar, u.nickname, u.frame, u.photo) : document.createElement('div');
+      const nm = window.AppUI ? window.AppUI.nameLine(u, 'cb-who', true) : document.createElement('div');
+      const cup = document.createElement('i'); cup.className = 'cb-mug'; cup.setAttribute('aria-hidden', 'true');
+      seat.append(av, cup, nm); box.appendChild(seat);
+    });
+    $('cbSeatN').textContent = order.length > 1 ? order.length + '명' : '혼자 있어요';
+    $('cbSeats').hidden = false;
+  }
+  function beat() { if (online() && onScreen() && !document.hidden) C.cafeHere(true).catch(() => {}); }
+  function enterSocial() {
+    if (!online()) { $('cbSeats').hidden = true; $('cbBoard').hidden = true; return; }
+    refreshUsers().then(() => { drawSeats(); drawBoard(); });
+    drawSeats();
+    beat(); clearInterval(beatT); beatT = setInterval(beat, BEAT_MS);
+    clearInterval(tickT); tickT = setInterval(() => { drawSeats(); drawBoard(); paintSky(); }, 30e3);
+    if (!stopHere) stopHere = C.watchCafe((l) => { hereList = l; if (l.some((h) => !users[h.uid])) refreshUsers().then(drawSeats); drawSeats(); });
+    if (!stopBoard) stopBoard = C.watchBoard(BOARD_N, (l) => { boardList = l; if (l.some((b) => !users[b.uid])) refreshUsers().then(drawBoard); drawBoard(); });
+    $('cbBoard').hidden = false;
+  }
+  function leaveSocial() {
+    clearInterval(beatT); clearInterval(tickT);
+    if (stopHere) { stopHere(); stopHere = null; }
+    if (stopBoard) { stopBoard(); stopBoard = null; }
+    if (online()) C.cafeHere(false).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!onScreen() || !online()) return;
+    if (document.hidden) C.cafeHere(false).catch(() => {}); else beat();   // 앱을 내리면 자리에서 일어나요
+  });
+  window.addEventListener('pagehide', () => { if (onScreen() && online()) C.cafeHere(false).catch(() => {}); });
+
+  // ───────── 방명록 칠판 (최근 8줄, 한 사람이 하루 3줄까지, 내 글은 지울 수 있어요) ─────────
+  function ago(t) {
+    const m = Math.max(0, Math.round((Date.now() - t) / 60e3));
+    if (m < 1) return '방금'; if (m < 60) return m + '분 전';
+    const h = Math.round(m / 60); if (h < 24) return h + '시간 전';
+    return Math.round(h / 24) + '일 전';
+  }
+  function drawBoard() {
+    const ul = $('cbChalk'); ul.textContent = '';
+    if (!boardList.length) { const li = document.createElement('li'); li.className = 'cb-empty'; li.textContent = '아직 깨끗해요. 첫 줄을 남겨 보세요!'; ul.appendChild(li); return; }
+    boardList.forEach((b, i) => {
+      const u = users[b.uid] || {};
+      const li = document.createElement('li'); li.className = 'cb-line c' + (hash(b.uid || '') % 4);
+      li.style.setProperty('--tilt', ((hash(b.id) % 7) - 3) * 0.25 + 'deg');
+      const who = document.createElement('b'); who.textContent = (u.nickname || '손님');
+      const tx = document.createElement('span'); tx.textContent = b.text;
+      const when = document.createElement('em'); when.textContent = ago(b.at);
+      li.append(who, tx, when);
+      if (b.uid === C.uid) {
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'cb-erase'; x.setAttribute('aria-label', '내 글 지우기'); x.textContent = '✕';
+        x.addEventListener('click', () => { C.removeBoard(b.id).catch(() => { $('cbErr').textContent = '지우지 못했어요. 잠시 뒤에 다시 해 보세요.'; }); });
+        li.appendChild(x);
+      }
+      ul.appendChild(li);
+    });
+  }
+  let writing = false;
+  $('cbWrite').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (writing || !online()) return;
+    const input = $('cbInput'), text = input.value.trim(), err = $('cbErr');
+    err.textContent = '';
+    if (!text) { err.textContent = '한 글자 이상 적어 주세요.'; return; }
+    if ([...text].length > 30) { err.textContent = '30자까지 적을 수 있어요.'; return; }
+    writing = true; $('cbPen').disabled = true;
+    try {
+      const day = G.dayKey(), used = await C.myBoardIds(day);
+      const n = [1, 2, 3].find((k) => !used.includes(`${C.uid}_${day}_${k}`));
+      if (!n) { err.textContent = '오늘은 세 줄 다 썼어요. 내일 또 남겨 주세요.'; return; }
+      await C.addBoard(text, day, n);
+      input.value = '';
+      say(any(['허허, 글씨가 반듯하구먼.', '좋은 말이네. 지우지 말고 둬야겠어.', '칠판이 한결 따뜻해졌구먼.']));
+    } catch (x) { err.textContent = '적지 못했어요. 잠시 뒤에 다시 해 보세요.'; }
+    finally { writing = false; $('cbPen').disabled = false; }
+  });
+
   window.addEventListener('bgmchange', draw);
-  let greetT = 0;
+  let greetT = 0, inCafe = false;
+  window.addEventListener('cloud:ready', () => { if (inCafe) enterSocial(); });
   window.addEventListener('screenchange', (e) => {
     clearTimeout(greetT);
-    if (e.detail !== 'cafe') { clearInterval(typeT); clearTimeout(hideT); $('cbBubble').classList.remove('show'); return; }
-    fit(); draw();
+    if (e.detail !== 'cafe') {
+      clearInterval(typeT); clearTimeout(hideT); $('cbBubble').classList.remove('show');
+      if (inCafe) { inCafe = false; leaveSocial(); }
+      return;
+    }
+    fit(); draw(); paintSky(true);
+    if (!inCafe) { inCafe = true; enterSocial(); }
     greetT = setTimeout(() => { if (onScreen()) say(greeting()); }, 500);   // 들어오면 먼저 인사해요
   });
-  draw();
+  draw(); paintSky(true);
+  window.AppCafe = { sky: (at) => paintSky(true, at), skyNow };   // 확인용: AppCafe.sky(시각) 으로 그 시각의 창밖을 볼 수 있어요
 })();

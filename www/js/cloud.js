@@ -122,6 +122,31 @@
       await store().collection('game2048_ideas').doc(`${A.user.uid}_${day}_${n}`).set({ uid: A.user.uid, text: String(text).slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp() });
     },
     async removeIdea(id) { await store().collection('game2048_ideas').doc(id).delete(); },
+    // 커피바: 지금 와 있는 사람(game2048_cafe/{uid}, 다녀간 시각만) + 방명록 칠판(game2048_cafe_board, 하루 3줄, 문서 id 가 내uid_날짜_번호)
+    async cafeHere(on) {
+      const ref = store().collection('game2048_cafe').doc(A.user.uid);
+      if (on) await ref.set({ at: firebase.firestore.FieldValue.serverTimestamp() }); else await ref.delete();
+    },
+    watchCafe(cb, err) {
+      return store().collection('game2048_cafe').onSnapshot((qs) => cb(qs.docs.map((d) => {
+        const at = d.get('at', { serverTimestamps: 'estimate' });
+        return { uid: d.id, at: at && at.toMillis ? at.toMillis() : 0 };
+      })), err || (() => {}));
+    },
+    watchBoard(n, cb, err) {
+      return store().collection('game2048_cafe_board').orderBy('at', 'desc').limit(n).onSnapshot((qs) => cb(qs.docs.map((d) => {
+        const v = d.data({ serverTimestamps: 'estimate' });
+        return { id: d.id, uid: v.uid, text: v.text, at: v.at && v.at.toMillis ? v.at.toMillis() : 0 };
+      })), err || (() => {}));
+    },
+    async myBoardIds(day) {
+      const qs = await store().collection('game2048_cafe_board').where('uid', '==', A.user.uid).get();
+      return qs.docs.map((d) => d.id).filter((id) => id.startsWith(`${A.user.uid}_${day}_`));
+    },
+    async addBoard(text, day, n) {
+      await store().collection('game2048_cafe_board').doc(`${A.user.uid}_${day}_${n}`).set({ uid: A.user.uid, text: String(text).slice(0, 30), at: firebase.firestore.FieldValue.serverTimestamp() });
+    },
+    async removeBoard(id) { await store().collection('game2048_cafe_board').doc(id).delete(); },
     // 내 문서를 읽고 고치는 트랜잭션 (골드 받기·구매처럼 한 번만 반영돼야 할 때 써요)
     async tx(fn) { const r = await store().runTransaction((t) => fn(t, mine())); allCache.t = 0; return r; },
     // 모두의 문서를 읽어요. 읽기 횟수를 아끼려고 60초 안에는 같은 결과를 같이 써요 (동시에 여러 곳에서 불러도 한 번만 읽어요).

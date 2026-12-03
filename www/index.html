@@ -105,8 +105,9 @@
       <svg class="cb-bg" viewBox="0 0 400 262" width="400" height="262" aria-hidden="true">
       <defs>
       <linearGradient id="cb-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e301e"/><stop offset="1" stop-color="#31200f"/></linearGradient>
-      <linearGradient id="cb-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58a"/><stop offset=".55" stop-color="#f0a457"/><stop offset="1" stop-color="#b65e38"/></linearGradient>
-      <radialGradient id="cb-glow"><stop offset="0" stop-color="#ffd48c" stop-opacity=".5"/><stop offset="1" stop-color="#ffd48c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cb-glass" x1="0" y1="0" x2="0" y2="1"><stop id="cbG0" offset="0" stop-color="#ffd58a"/><stop id="cbG1" offset=".55" stop-color="#f0a457"/><stop id="cbG2" offset="1" stop-color="#b65e38"/></linearGradient>
+      <clipPath id="cb-win"><rect x="254" y="26" width="118" height="94"/></clipPath>
+      <radialGradient id="cb-glow"><stop id="cbGlowStop" offset="0" stop-color="#ffd48c" stop-opacity=".5"/><stop offset="1" stop-color="#ffd48c" stop-opacity="0"/></radialGradient>
       </defs>
       <rect width="400" height="262" fill="url(#cb-wall)"/>
       <!-- 아래쪽 나무 벽 -->
@@ -116,8 +117,10 @@
       <!-- 창문 -->
       <rect x="248" y="20" width="130" height="106" rx="4" fill="#2a170c"/>
       <rect x="254" y="26" width="118" height="94" fill="url(#cb-glass)"/>
-      <g fill="#8d4a2f" opacity=".55"><rect x="256" y="92" width="16" height="28"/><rect x="274" y="84" width="12" height="36"/><rect x="290" y="98" width="20" height="22"/><rect x="318" y="88" width="14" height="32"/><rect x="336" y="96" width="22" height="24"/><rect x="360" y="86" width="12" height="34"/></g>
-      <circle cx="342" cy="52" r="11" fill="#fff0c4" opacity=".75"/>
+      <g id="cbSky" clip-path="url(#cb-win)"><circle id="cbSun" cx="342" cy="52" r="11" fill="#fff0c4" opacity=".75"/><circle id="cbMoonCut" cx="347" cy="48" r="9" fill="#252a4f" opacity="0"/><g id="cbStars" fill="#fff6d8" opacity="0"><circle cx="266" cy="38" r=".9"/><circle cx="290" cy="50" r="1.1"/><circle cx="305" cy="34" r=".8"/><circle cx="326" cy="60" r=".9"/><circle cx="362" cy="36" r="1"/><circle cx="280" cy="64" r=".7"/></g><g id="cbClouds" fill="#d8d2cc" opacity="0"><ellipse cx="276" cy="44" rx="18" ry="7"/><ellipse cx="290" cy="40" rx="12" ry="8"/><ellipse cx="338" cy="54" rx="22" ry="8"/><ellipse cx="352" cy="49" rx="13" ry="8"/></g></g>
+      <g id="cbCity" fill="#8d4a2f" opacity=".55"><rect x="256" y="92" width="16" height="28"/><rect x="274" y="84" width="12" height="36"/><rect x="290" y="98" width="20" height="22"/><rect x="318" y="88" width="14" height="32"/><rect x="336" y="96" width="22" height="24"/><rect x="360" y="86" width="12" height="34"/></g>
+      <g id="cbLit" fill="#ffd27a" opacity="0"><rect x="259" y="97" width="3" height="3"/><rect x="265" y="105" width="3" height="3"/><rect x="277" y="90" width="3" height="3"/><rect x="294" y="103" width="3" height="3"/><rect x="302" y="108" width="3" height="3"/><rect x="321" y="94" width="3" height="3"/><rect x="340" y="101" width="3" height="3"/><rect x="363" y="92" width="3" height="3"/><rect x="363" y="104" width="3" height="3"/></g>
+      <g id="cbWx" clip-path="url(#cb-win)"></g>
       <rect x="311" y="26" width="4" height="94" fill="#2a170c"/><rect x="254" y="70" width="118" height="4" fill="#2a170c"/>
       <rect x="242" y="124" width="142" height="7" rx="2" fill="#6b4429"/>
       <!-- 창가 화분 -->
@@ -130,7 +133,8 @@
       <!-- 펜던트 조명 -->
       <path d="M210 0v30" stroke="#1d120a" stroke-width="1.5"/>
       <path d="M196 44h28l-7-15h-14z" fill="#c9893f"/><circle cx="210" cy="45" r="4" fill="#fff3c4"/>
-      <circle cx="210" cy="70" r="150" fill="url(#cb-glow)"/>
+      <circle id="cbGlow" cx="210" cy="70" r="150" fill="url(#cb-glow)"/>
+      <rect id="cbDim" width="400" height="262" fill="#0a0612" opacity="0" pointer-events="none"/>
       </svg>
 
       <button class="cb-grandpa" id="cbGrandpa" type="button" title="할아버지께 말 걸기" aria-label="할아버지께 말 걸기">
@@ -175,6 +179,7 @@
       </g>
       </svg>
       </button>
+      <div class="cb-wxtag" id="cbWxTag"></div>
       <div class="cb-hint" id="cbHint">할아버지를 톡 눌러 보세요</div>
       <div class="cb-bubble" id="cbBubble" aria-live="polite"><span id="cbSayA"></span><span class="cb-rest" id="cbSayB"></span></div>
 
@@ -219,9 +224,22 @@
           <label class="cb-vol" aria-label="음악 크기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#c2924a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><input id="cbVol" type="range" min="0" max="100" step="5"><span id="cbVolN"></span></label>
         </div>
       </section>
+      <section class="cb-seats" id="cbSeats" hidden>
+        <h2>지금 커피바에 <small id="cbSeatN"></small></h2>
+        <div class="cb-stools" id="cbStools"></div>
+      </section>
       <section class="cb-shelf">
         <h2>LP 선반 <small>판을 누르면 턴테이블에 올려요</small></h2>
         <div class="cb-crate"><div class="cb-row" id="cbRow"></div><div class="cb-names" id="cbNames"></div></div>
+      </section>
+      <section class="cb-board" id="cbBoard" hidden>
+        <h2>방명록 칠판 <small>한 줄씩 남겨요 · 하루 3번</small></h2>
+        <ul class="cb-chalk" id="cbChalk"></ul>
+        <form class="cb-write" id="cbWrite" autocomplete="off">
+          <input class="cb-input" id="cbInput" type="text" maxlength="30" placeholder="분필로 한 줄 (30자)" enterkeyhint="send">
+          <button class="cb-pen" id="cbPen" type="submit">적기</button>
+        </form>
+        <p class="cb-err" id="cbErr" role="alert"></p>
       </section>
       <p class="cb-note">여기서 고른 곡이 게임 내내 흘러요. 음악 크기는 설정과 같은 값이에요. 앱을 내리면 쉬었다가 돌아오면 이어서 나와요.</p>
     </div>

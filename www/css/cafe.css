@@ -1,7 +1,7 @@
 /* 커피바 — 쉬어 가는 곳 (js/cafe.js). 장면은 400×262 로 그려 두고 화면 너비에 맞게 줄여서 보여줘요 */
 .screen--cafe { --veil: .3; }
 .cafebar { padding-top: 14px; padding-bottom: 28px; }
-.cafebar button { font: inherit; color: inherit; }
+:where(.cafebar) button { font: inherit; color: inherit; }
 
 /* ───────── 카페 장면 ───────── */
 .cb-stage { position: relative; width: 100%; aspect-ratio: 400 / 262; overflow: hidden; border: 2px solid var(--gold); border-bottom: 0; background: #31200f; box-shadow: 3px 3px 0 rgba(0, 0, 0, .4); }
@@ -136,3 +136,52 @@
   .cb-names span { font-size: 9px; letter-spacing: -.5px; }
   .cb-plate span { display: none; }
 }
+
+/* ───────── 창밖 날씨 (시간대·날씨는 cafe.js 의 paintSky 가 칠해요) ───────── */
+.cb-wxtag { position: absolute; right: 26px; top: 4px; z-index: 4; padding: 1px 7px; border-radius: 8px; font-size: 9.5px; color: #ffeccb; background: rgba(30, 18, 10, .55); pointer-events: none; }
+.cb-drop { stroke: rgba(220, 232, 245, .75); stroke-width: 1.1; stroke-linecap: round; animation: cb-rain .7s linear infinite; }
+.cb-flake { fill: #fff; opacity: .9; animation: cb-snow 5s linear infinite; }
+@keyframes cb-rain { from { transform: translate(0, 0); } to { transform: translate(-12px, 130px); } }
+@keyframes cb-snow { 0% { transform: translate(0, 0); } 50% { transform: translate(5px, 65px); } 100% { transform: translate(-3px, 130px); } }
+.cafebar[data-phase='night'] .cb-hint { color: rgba(255, 236, 200, .6); }
+
+/* ───────── 지금 커피바에 (같은 화면에 있는 친구가 바 의자에 앉아요) ───────── */
+.cb-seats { padding: 10px 12px 12px; border: 2px solid var(--gold); border-top: 0; border-bottom: 0; background: linear-gradient(#3a2414, #2a190d); box-shadow: inset 0 6px 10px rgba(0, 0, 0, .35); }
+.cb-seats h2, .cb-board h2 { margin: 0; font-size: 13px; color: var(--gold); letter-spacing: 1px; }
+.cb-seats h2 small, .cb-board h2 small { margin-left: 6px; font-size: 10.5px; letter-spacing: 0; color: rgba(236, 214, 173, .55); }
+.cb-stools { display: flex; gap: 10px; margin-top: 8px; padding: 4px 2px 0; overflow-x: auto; scrollbar-width: none; }
+.cb-stools::-webkit-scrollbar { display: none; }
+.cb-stool { position: relative; flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; padding-bottom: 16px; }
+.cb-stool::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 34px; height: 14px; margin-left: -17px; border-radius: 50% 50% 3px 3px / 70% 70% 3px 3px;
+  background: linear-gradient(#a8703f, #6b4226); box-shadow: 0 3px 4px rgba(0, 0, 0, .45); }
+.cb-stool .avatar { width: 40px; height: 40px; font-size: 17px; }
+.cb-stool.cb-mine .avatar { box-shadow: 0 0 10px rgba(255, 207, 128, .45); }
+.cb-mug { position: absolute; right: 2px; top: 26px; width: 12px; height: 11px; border-radius: 0 0 3px 3px; background: #fbf5ea; box-shadow: 3px 1px 0 -1px #fbf5ea, 0 1px 2px rgba(0, 0, 0, .5); }
+.cb-mug::before { content: ''; position: absolute; left: 2px; right: 2px; top: 1px; height: 2px; background: #6b3a1e; border-radius: 1px; }
+.cb-who { margin-top: 3px; max-width: 58px; font-size: 10px; text-align: center; }
+.cb-who > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ───────── 방명록 칠판 ───────── */
+.cb-board { margin-top: 14px; padding: 12px 14px 12px; border: 6px solid #7a4d2c; border-radius: 4px;
+  background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, .06), transparent 60%), linear-gradient(160deg, #2f4a3a, #22382c);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), inset 0 0 24px rgba(0, 0, 0, .35), 3px 4px 0 rgba(0, 0, 0, .45); }
+.cb-board h2 { color: #f3efe2; }
+.cb-board h2 small { color: rgba(243, 239, 226, .5); }
+.cb-chalk { list-style: none; margin: 8px 0 0; padding: 0; }
+.cb-line { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 22px 6px 0; border-bottom: 1px dashed rgba(243, 239, 226, .12); font-size: 13px; line-height: 1.45; color: #f3efe2; text-shadow: 0 0 1px rgba(255, 255, 255, .5); transform: rotate(var(--tilt, 0deg)); word-break: keep-all; overflow-wrap: anywhere; }
+.cb-line b { flex: none; font-size: 11px; }
+.cb-line.c0 b { color: #ffe08a; } .cb-line.c1 b { color: #ffb3c1; } .cb-line.c2 b { color: #a8e0ff; } .cb-line.c3 b { color: #c6f0a8; }
+.cb-line span { flex: 1 1 140px; }
+.cb-line em { font-style: normal; font-size: 9.5px; color: rgba(243, 239, 226, .45); }
+.cb-erase { position: absolute; right: 0; top: 5px; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: rgba(243, 239, 226, .5); font-size: 11px; cursor: pointer; }
+.cb-empty { padding: 10px 0; font-size: 12px; color: rgba(243, 239, 226, .55); text-align: center; }
+.cb-write { display: flex; gap: 8px; margin-top: 10px; }
+.cb-input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; font: 13px 'Galmuri', sans-serif; color: #f3efe2; background: rgba(0, 0, 0, .22); border: 1px dashed rgba(243, 239, 226, .45); border-radius: 3px; outline: none; user-select: text; -webkit-user-select: text; }
+.cb-input::placeholder { color: rgba(243, 239, 226, .4); }
+.cb-input:focus { border-style: solid; border-color: #f3efe2; }
+.cb-pen { flex: none; height: 38px; padding: 0 14px; font: 700 13px 'Galmuri', sans-serif; color: #2a2a26; background: linear-gradient(#fbf8ee, #dcd6c4); border: 0; border-radius: 3px; box-shadow: 0 2px 0 rgba(0, 0, 0, .4); cursor: pointer; }
+.cb-pen:disabled { opacity: .5; }
+.cb-err { min-height: 0; margin: 6px 0 0; font-size: 11px; color: #ffb3a8; }
+.cb-err:empty { display: none; }
+.cafebar.lite .cb-line { transform: none; }
+@media (prefers-reduced-motion: reduce) { .cb-drop, .cb-flake { animation: none !important; } }
