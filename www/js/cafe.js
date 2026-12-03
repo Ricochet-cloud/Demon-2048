@@ -474,7 +474,7 @@
     $('cbSeats').hidden = false;
   }
   // ───────── 서로 인사: 친구 자리를 누르고 인사를 고르면, 그 친구 화면에서 내 자리 위에 말풍선이 떠요 ─────────
-  const HI = [{ e: '👋', m: '안녕!' }, { e: '☕', m: '한잔할래?' }, { e: '🎉', m: '반가워!' }, { e: '💛', m: '오늘도 화이팅!' }];
+  const HI = [{ e: '👋', m: '안녕!' }, { e: '☕', m: '한잔해!' }, { e: '🎉', m: '반가워!' }, { e: '💛', m: '화이팅!' }];   // 말풍선이 좁아서 짧게
   const HI_SHOW = 6000, HI_FRESH = 20e3;
   let bubbles = {}, seenHi = {}, hiTo = '', hiWait = 0, bubT = 0, knownHere = null;
   const nameOf = (uid) => ((users[uid] && users[uid].nickname) || (uid === C.uid ? C.nickname : '') || '손님');
