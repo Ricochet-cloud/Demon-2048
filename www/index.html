@@ -196,10 +196,10 @@
       <path d="M8 6h28l-3 21c-1 3-6 4-11 4s-10-1-11-4z" fill="#fbf5ea"/>
       <path d="M30 6h6l-3 21c-1 3-3 3.6-5 4z" fill="#e7dccb"/>
       <path d="M36 10c8-1 9 11-1 12" fill="none" stroke="#fbf5ea" stroke-width="3.2"/>
-      <rect x="9" y="15" width="26" height="3" fill="#c0652b" opacity=".85"/>
-      <ellipse cx="22" cy="6" rx="14" ry="3.4" fill="#f3e9da"/><ellipse cx="22" cy="6.4" rx="12" ry="2.6" fill="#6b3a1e"/>
-      <path d="M18 6.3c1.5-1.6 3-1.6 4 0 1-1.6 2.5-1.6 4 0-1.3 1.2-2.7 1.4-4 1.8-1.3-.4-2.7-.6-4-1.8z" fill="#e8c9a0" opacity=".9"/>
-      <g class="cb-steam" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"><path d="M16 0c-4-5 4-8 0-15"/><path d="M27 0c-4-5 4-8 0-15"/></g>
+      <rect id="cbCupBand" x="9" y="15" width="26" height="3" fill="#c0652b" opacity=".85"/>
+      <ellipse cx="22" cy="6" rx="14" ry="3.4" fill="#f3e9da"/><ellipse id="cbCupLiq" cx="22" cy="6.4" rx="12" ry="2.6" fill="#6b3a1e"/>
+      <path id="cbCupArt" d="M18 6.3c1.5-1.6 3-1.6 4 0 1-1.6 2.5-1.6 4 0-1.3 1.2-2.7 1.4-4 1.8-1.3-.4-2.7-.6-4-1.8z" fill="#e8c9a0" opacity=".9"/>
+      <g class="cb-steam" id="cbCupSteam" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"><path d="M16 0c-4-5 4-8 0-15"/><path d="M27 0c-4-5 4-8 0-15"/></g>
       </g>
       </svg>
       <button class="cb-cat" id="cbCat" type="button" aria-label="고양이 모카 쓰다듬기">
@@ -232,6 +232,7 @@
         <span class="cb-zz" aria-hidden="true">z<small>z</small></span>
       </button>
       <div class="cb-meow" id="cbMeow" aria-live="polite"></div>
+      <div class="cb-sip" id="cbSip" aria-hidden="true"><div class="cb-sipcup" id="cbSipCup"></div><span class="cb-siptx" id="cbSipTx"></span></div>
 
       <div class="cb-tt" title="턴테이블">
       <div class="cb-plinth">
@@ -252,6 +253,16 @@
         <div class="cb-r2">
           <button class="cb-mode" id="cbMode" type="button" aria-label="반복 방식 바꾸기"></button>
           <label class="cb-vol" aria-label="음악 크기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#c2924a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><input id="cbVol" type="range" min="0" max="100" step="5"><span id="cbVolN"></span></label>
+        </div>
+      </section>
+      <section class="cb-menu">
+        <h2>오늘의 메뉴 <small>내 골드 <b id="cbGold">0</b></small></h2>
+        <div class="cb-menugrid" id="cbMenu"></div>
+        <div class="cb-order" id="cbOrder" hidden>
+          <div class="cb-orderhead"><b id="cbOrderName"></b><span id="cbOrderDesc"></span></div>
+          <div class="cb-beans" id="cbBeans" hidden></div>
+          <div class="cb-orderrow"><button class="cb-buy" id="cbBuy" type="button"></button></div>
+          <p class="cb-err" id="cbOrderErr" role="alert"></p>
         </div>
       </section>
       <section class="cb-seats" id="cbSeats" hidden>

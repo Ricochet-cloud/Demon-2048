@@ -387,6 +387,14 @@
       });
     },
     claimEvent(eventId, reward) { return this.claimOnce('evClaim', eventId, reward); },   // 배팅 이벤트 승리 보상
+    // 커피바 음료처럼 골드만 내고 남는 건 없는 주문 (두 기기에서 동시에 눌러도 골드가 모자라면 막혀요)
+    async pay(price) {
+      if (!Number.isInteger(price) || price < 1 || price > 1000) throw userError('주문할 수 없어요.');
+      await update((cur) => {
+        if ((cur.gold || 0) < price) throw userError('골드가 모자라요.');
+        return Object.assign(cur, { gold: cur.gold - price });
+      });
+    },
     // 상점에서 쓸 구매 (골드를 내고 itemId 를 가져요) — 아직 파는 물건은 없지만 구조만 만들어 둬요
     async spend(price, itemId) {
       if (!Number.isInteger(price) || price < 0 || !/^[a-z0-9:_-]{1,40}$/.test(String(itemId))) throw userError('살 수 없는 물건이에요.');

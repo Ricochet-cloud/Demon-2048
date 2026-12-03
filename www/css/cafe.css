@@ -218,3 +218,39 @@
   opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
 .cb-meow.show { opacity: 1; transform: none; }
 .cafebar.lite .cb-cat .cat-tail, .cafebar.lite .cb-cat .cat-tail2, .cafebar.lite .cb-cat.sleep .cat-loaf { animation: none; }
+
+/* ───────── 메뉴판 (골드로 한 잔, 마시는 연출만) ───────── */
+.cb-menu { padding: 10px 12px 12px; border: 2px solid var(--gold); border-top: 0; border-bottom: 0; background: linear-gradient(#2b1a0e, #22140a); box-shadow: inset 0 6px 10px rgba(0, 0, 0, .35); }
+.cb-menu h2 { margin: 0; font-size: 13px; color: var(--gold); letter-spacing: 1px; }
+.cb-menu h2 small { float: right; font-size: 11px; letter-spacing: 0; color: rgba(236, 214, 173, .7); }
+.cb-menu h2 small b { color: var(--lantern); }
+.cb-menugrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.cb-item { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 5px; border: 1px solid rgba(240, 185, 90, .3); border-radius: 6px; background: rgba(255, 220, 170, .05); cursor: pointer; }
+.cb-item svg { width: 40px; height: 37px; }
+.cb-item b { font-size: 10.5px; font-weight: 400; color: var(--paper); white-space: nowrap; }
+.cb-item em { font-style: normal; font-size: 10px; color: var(--gold); }
+.cb-item.on { border-color: var(--lantern); background: rgba(255, 207, 128, .14); box-shadow: 0 0 10px rgba(255, 207, 128, .25); }
+.cb-item:active { transform: translateY(1px); }
+.cb-order { margin-top: 8px; padding: 9px 10px 10px; border: 1px dashed rgba(240, 185, 90, .5); border-radius: 6px; background: rgba(0, 0, 0, .22); }
+.cb-orderhead b { font-size: 13px; color: var(--lantern); }
+.cb-orderhead span { margin-left: 6px; font-size: 11px; color: var(--muted); }
+.cb-beans { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
+.cb-bean { display: flex; flex-direction: column; align-items: flex-start; padding: 5px 8px; border: 1px solid rgba(240, 185, 90, .3); border-radius: 5px; background: none; cursor: pointer; text-align: left; }
+.cb-bean b { font-size: 11px; font-weight: 400; color: var(--paper); }
+.cb-bean small { font-size: 9.5px; color: var(--muted); }
+.cb-bean.on { border-color: var(--lantern); background: rgba(255, 207, 128, .14); }
+.cb-orderrow { margin-top: 8px; }
+.cb-buy { width: 100%; height: 38px; font: 700 13px 'Galmuri', sans-serif; color: var(--paper); border: 2px solid var(--gold); background: linear-gradient(180deg, var(--lacquer), var(--lacquer-d)); cursor: pointer; }
+.cb-buy:disabled { opacity: .5; }
+
+/* 마시는 연출: 장면 가운데에 잔이 떠올라 기울었다가 비어요 */
+.cb-sip { position: absolute; left: 170px; top: 60px; z-index: 8; width: 110px; pointer-events: none; opacity: 0; transform: translateY(30px) scale(.6); transition: opacity .35s, transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+.cb-sip.show { opacity: 1; transform: none; }
+.cb-sipcup { transform-origin: 30% 80%; transition: transform .6s ease-in-out; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+.cb-sipcup svg { display: block; width: 110px; height: 101px; }
+.cb-sip.tilt .cb-sipcup { transform: rotate(-28deg) translate(-6px, -8px); }
+.cb-siptx { position: absolute; left: 50%; top: 104px; transform: translateX(-50%); padding: 2px 9px; border-radius: 10px; font-size: 12px; color: #4a2c19; background: #fff5e1; box-shadow: 0 3px 8px rgba(0, 0, 0, .35); white-space: nowrap; }
+.cb-siptx:empty { display: none; }
+.cb-sip.hearts::before, .cb-sip.hearts::after { content: '♥'; position: absolute; top: 10px; font-size: 14px; color: #ff8fa3; animation: cb-heart 1.2s ease-out forwards; }
+.cb-sip.hearts::before { left: 8px; } .cb-sip.hearts::after { right: 6px; animation-delay: .2s; }
+@keyframes cb-heart { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px) scale(1.1); } }

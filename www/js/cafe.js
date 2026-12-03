@@ -314,6 +314,126 @@
   function catEnter() { catPose(Math.random() < 0.3 ? 'sleep' : 'sit'); catPlace(Math.round(CAT_MIN + Math.random() * (CAT_MAX - CAT_MIN)), 0); catNext(2500); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && onScreen()) catNext(1500); });
 
+  // ───────── 메뉴판: 골드로 한 잔 시켜서 마시는 연출만 있어요 (효과는 없어요) ─────────
+  // cup: 잔 모양(mug 머그 · glass 유리잔 · bowl 찻잔), liq: 음료 색, foam: 거품·크림 색(없으면 ''), art: 위에 올라가는 것, talk: 내줄 때 할아버지 말
+  const MENU = [
+    { id: 'americano', name: '아메리카노', desc: '원두를 골라 내려 줘요', price: 10, cup: 'mug', liq: '#3a1d0e', foam: '', art: 'none', band: '#c0652b',
+      talk: ['갓 내린 거라 향이 좋을 걸세.'] },
+    { id: 'latte', name: '카페라떼', desc: '부드러운 우유 거품에 하트', price: 15, cup: 'mug', liq: '#c79a6c', foam: '#f1dfc4', art: 'heart', band: '#8a6244',
+      talk: ['하트 모양 잘 나왔지? 오늘 손이 좀 풀렸어.'] },
+    { id: 'mocha', name: '카페모카', desc: '초콜릿에 휘핑크림 듬뿍', price: 18, cup: 'mug', liq: '#5a2f1a', foam: '#fbf3e6', art: 'choco', band: '#6b3a1e',
+      talk: ['단 게 당길 땐 모카지. 크림부터 먹게.'] },
+    { id: 'vanilla', name: '바닐라라떼', desc: '달콤한 바닐라 향', price: 15, cup: 'mug', liq: '#d6ae7c', foam: '#f6ead2', art: 'leaf', band: '#e0b25a',
+      talk: ['바닐라 시럽은 딱 한 펌프 반. 내 비법이야.'] },
+    { id: 'choco', name: '핫초코', desc: '마시멜로 동동', price: 12, cup: 'mug', liq: '#4a2414', foam: '', art: 'marsh', band: '#a0522d',
+      talk: ['마시멜로 녹기 전에 마셔 보게.'] },
+    { id: 'yuja', name: '유자차', desc: '새콤달콤 따뜻한 유자', price: 12, cup: 'bowl', liq: '#f2b632', foam: '', art: 'peel', band: '#e9c46a',
+      talk: ['목 아플 땐 유자차가 최고지.'] },
+    { id: 'vinchaud', name: '뱅쇼', desc: '과일과 계피를 넣고 끓인 겨울 와인', price: 25, cup: 'glass', liq: '#7a1e2c', foam: '', art: 'orange', band: '#7a1e2c',
+      talk: ['계피 향 맡아 보게. 겨울엔 이게 제일이야.', '알코올은 다 날렸으니 걱정 말게.'] },
+    { id: 'ssanghwa', name: '쌍화차', desc: '대추·잣 띄운 진한 한방차', price: 20, cup: 'bowl', liq: '#5b2a14', foam: '', art: 'jujube', band: '#6d4c2f',
+      talk: ['쌍화차엔 달걀노른자를 띄우던 시절도 있었지. 허허.', '이거 한 잔이면 몸이 뜨끈해진다네.'] }
+  ];
+  const BEANS = [
+    { id: 'yirga', name: '에티오피아 예가체프', note: '꽃향기와 산뜻한 산미', talk: '예가체프는 꽃향이 나지. 한 모금 머금어 보게.' },
+    { id: 'colombia', name: '콜롬비아 수프리모', note: '고소하고 균형 잡힌 맛', talk: '수프리모는 누가 마셔도 편한 맛이야.' },
+    { id: 'santos', name: '브라질 산토스', note: '견과류와 초콜릿 느낌', talk: '산토스는 고소해서 아침에 딱이지.' },
+    { id: 'antigua', name: '과테말라 안티구아', note: '스모키하고 묵직함', talk: '안티구아는 화산 흙에서 자라 스모키하다네.' },
+    { id: 'kenya', name: '케냐 AA', note: '베리처럼 상큼한 과일향', talk: '케냐는 베리 향이 톡 올라와. 신기하지?' }
+  ];
+  function cupSVG(d, empty) {
+    const top = empty ? '#e9dccb' : d.liq, foam = empty ? '' : d.foam;
+    let art = '';
+    if (!empty) {
+      if (d.art === 'heart') art = '<path d="M50 34c-4-5-12-2-9 4 2 3 9 7 9 7s7-4 9-7c3-6-5-9-9-4z" fill="#fff6e6"/>';
+      else if (d.art === 'leaf') art = '<path d="M50 30v14M44 34l6 3 6-3M45 39l5 3 5-3" stroke="#fff6e6" stroke-width="2" fill="none" stroke-linecap="round"/>';
+      else if (d.art === 'choco') art = '<ellipse cx="50" cy="33" rx="16" ry="7" fill="#fbf3e6"/><ellipse cx="50" cy="29" rx="9" ry="5" fill="#fbf3e6"/><path d="M40 31l4 2M47 28l3 2M55 30l3 2M52 34l3 1" stroke="#5a2f1a" stroke-width="1.6" stroke-linecap="round"/>';
+      else if (d.art === 'marsh') art = '<rect x="38" y="33" width="8" height="6" rx="2" fill="#fff" transform="rotate(-12 42 36)"/><rect x="50" y="31" width="8" height="6" rx="2" fill="#ffe3ec" transform="rotate(10 54 34)"/><rect x="45" y="37" width="7" height="5" rx="2" fill="#fff"/>';
+      else if (d.art === 'peel') art = '<path d="M40 36q4-3 8 0M50 33q4-3 8 0M46 39q4-3 8 0" stroke="#fff3b0" stroke-width="2" fill="none" stroke-linecap="round"/>';
+      else if (d.art === 'orange') art = '<circle cx="56" cy="35" r="6" fill="#f6a23c" stroke="#ffd27a" stroke-width="1.4"/><path d="M56 30v10M51 35h10M52.5 31.5l7 7M59.5 31.5l-7 7" stroke="#ffd27a" stroke-width=".8"/><rect x="40" y="31" width="12" height="2.6" rx="1.3" fill="#8a5a2b" transform="rotate(-14 46 32)"/>';
+      else if (d.art === 'jujube') art = '<ellipse cx="45" cy="35" rx="3.6" ry="2.4" fill="#a8322a"/><ellipse cx="55" cy="33" rx="3.6" ry="2.4" fill="#a8322a"/><g fill="#f3e3b8"><ellipse cx="50" cy="37" rx="1.4" ry="1"/><ellipse cx="53" cy="38" rx="1.4" ry="1"/><ellipse cx="48" cy="32" rx="1.4" ry="1"/></g>';
+    }
+    const surf = '<ellipse cx="50" cy="35" rx="22" ry="7" fill="' + top + '"/>' + (foam ? '<ellipse cx="50" cy="35" rx="18" ry="5.4" fill="' + foam + '"/>' : '') + art;
+    let body;
+    if (d.cup === 'glass') {
+      body = '<path d="M27 33h46l-4 46c-1 6-8 9-19 9s-18-3-19-9z" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/>'
+        + (empty ? '' : '<path d="M29 38h42l-3.6 40c-1 5-7 8-17.4 8s-16.4-3-17.4-8z" fill="' + d.liq + '" opacity=".9"/>')
+        + '<path d="M73 44c11-1 12 20 0 22" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="4"/>' + '<path d="M33 40l3 34" stroke="#fff" stroke-width="2" opacity=".35" stroke-linecap="round"/>';
+    } else if (d.cup === 'bowl') {
+      body = '<path d="M24 35h52c0 26-10 40-26 40S24 61 24 35z" fill="#cfe0cf"/><path d="M24 35h52c0 6-1 11-2 15H26c-1-4-2-9-2-15z" fill="#b8d0bb" opacity=".6"/>'
+        + '<path d="M36 76h28l-3 8H39z" fill="#b8ccb9"/><path d="M38 52q12 8 24 0" stroke="#8fae94" stroke-width="1.6" fill="none"/>';
+    } else {
+      body = '<path d="M26 35h48l-4 42c-1 6-9 9-20 9s-19-3-20-9z" fill="#fbf5ea"/><path d="M66 35h8l-4 42c-1 5-4 7-7 8z" fill="#e7dccb"/>'
+        + '<path d="M74 44c13-1 14 22-1 23" fill="none" stroke="#fbf5ea" stroke-width="5"/><rect x="28" y="52" width="44" height="5" fill="' + d.band + '" opacity=".9"/>';
+    }
+    const rim = d.cup === 'bowl' ? '<ellipse cx="50" cy="35" rx="26" ry="8" fill="#dcebdc"/>' : d.cup === 'glass' ? '<ellipse cx="50" cy="33" rx="23" ry="6" fill="rgba(255,255,255,.25)" stroke="rgba(255,255,255,.7)" stroke-width="1.2"/>' : '<ellipse cx="50" cy="35" rx="24" ry="8" fill="#f3e9da"/>';
+    return '<svg viewBox="0 0 100 92" aria-hidden="true"><ellipse cx="50" cy="88" rx="30" ry="4" fill="#000" opacity=".2"/>' + body + rim + (d.cup === 'glass' ? '' : surf.replace(/rx="22" ry="7"/, d.cup === 'bowl' ? 'rx="24" ry="7"' : 'rx="22" ry="7"')) + (d.cup === 'glass' && !empty ? art : '') + '</svg>';
+  }
+  let pickDrink = null, pickBean = BEANS[0].id, ordering = false;
+  function drawMenu() {
+    const box = $('cbMenu'); box.textContent = '';
+    MENU.forEach((d) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cb-item' + (pickDrink === d.id ? ' on' : '');
+      b.innerHTML = cupSVG(d) + '<b></b><em></em>';
+      b.querySelector('b').textContent = d.name; b.querySelector('em').textContent = d.price + 'G';
+      b.addEventListener('click', () => { pickDrink = pickDrink === d.id ? null : d.id; $('cbOrderErr').textContent = ''; drawMenu(); });
+      box.appendChild(b);
+    });
+    const d = MENU.find((x) => x.id === pickDrink);
+    $('cbOrder').hidden = !d;
+    $('cbGold').textContent = (window.AppGold ? window.AppGold.gold : 0).toLocaleString('ko-KR');
+    if (!d) return;
+    $('cbOrderName').textContent = d.name; $('cbOrderDesc').textContent = d.desc;
+    const beans = $('cbBeans'); beans.hidden = d.id !== 'americano'; beans.textContent = '';
+    if (d.id === 'americano') BEANS.forEach((bn) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'cb-bean' + (pickBean === bn.id ? ' on' : '');
+      c.innerHTML = '<b></b><small></small>'; c.querySelector('b').textContent = bn.name; c.querySelector('small').textContent = bn.note;
+      c.addEventListener('click', () => { pickBean = bn.id; drawMenu(); });
+      beans.appendChild(c);
+    });
+    $('cbBuy').textContent = d.price + '골드로 주문하기';
+    $('cbBuy').disabled = ordering;
+  }
+  window.addEventListener('gold:change', () => { if ($('cbGold')) $('cbGold').textContent = (window.AppGold ? window.AppGold.gold : 0).toLocaleString('ko-KR'); });
+  function setCounterCup(d, empty) {
+    const D = d || MENU[0];
+    $('cbCupLiq').setAttribute('fill', empty ? '#e9dccb' : (D.foam || D.liq));
+    $('cbCupArt').setAttribute('fill', empty ? '#e9dccb' : (D.foam ? '#c79a6c' : D.id === 'americano' ? '#5a301a' : D.band));
+    $('cbCupBand').setAttribute('fill', D.band);
+    $('cbCupSteam').style.visibility = empty ? 'hidden' : '';
+  }
+  let sipT = [];
+  function drinkShow(d, bean) {
+    sipT.forEach(clearTimeout); sipT = [];
+    const sip = $('cbSip'), cup = $('cbSipCup'), tx = $('cbSipTx');
+    const still = calm(), later = (ms, f) => sipT.push(setTimeout(f, still ? Math.min(ms, 400) : ms));
+    say(bean ? bean.talk : any(d.talk));
+    setCounterCup(d, false);
+    later(1400, () => {
+      cup.innerHTML = cupSVG(d); tx.textContent = '';
+      sip.className = 'cb-sip show';
+      later(700, () => { sip.classList.add('tilt'); tx.textContent = '후루룩…'; });
+      later(1900, () => { sip.classList.remove('tilt'); tx.textContent = any(['캬~', '하아… 좋다', '따뜻해~', '음~!']); sip.classList.add('hearts'); });
+      later(2900, () => { cup.innerHTML = cupSVG(d, true); });
+      later(3600, () => { sip.className = 'cb-sip'; setCounterCup(d, true); });
+      later(3600 + 20000, () => setCounterCup(MENU[0], false));   // 잠시 뒤 할아버지가 빈 잔을 치우고 새 잔으로
+    });
+  }
+  $('cbBuy').addEventListener('click', async () => {
+    const d = MENU.find((x) => x.id === pickDrink);
+    if (!d || ordering || !window.AppGold) return;
+    ordering = true; $('cbBuy').disabled = true; $('cbOrderErr').textContent = '';
+    try {
+      await window.AppGold.pay(d.price);
+      const bean = d.id === 'americano' ? BEANS.find((b) => b.id === pickBean) : null;
+      pickDrink = null;
+      drinkShow(d, bean);
+    } catch (e) {
+      $('cbOrderErr').textContent = (e && e.user && e.message) || '주문하지 못했어요. 잠시 뒤에 다시 해 보세요.';
+    } finally { ordering = false; drawMenu(); }
+  });
+  drawMenu();
+
   // ───────── 지금 커피바에 있는 사람 (1분마다 '왔어요'를 남기고, 2분 반 넘게 소식이 없으면 자리에서 빠져요) ─────────
   const C = window.AppCloud, G = window.AppGold;   // G.dayKey(): 아침 6시에 바뀌는 하루
   const HERE_MS = 150e3, BEAT_MS = 60e3, BOARD_N = 8;
@@ -414,10 +534,10 @@
     clearTimeout(greetT);
     if (e.detail !== 'cafe') {
       clearInterval(typeT); clearTimeout(hideT); $('cbBubble').classList.remove('show');
-      if (inCafe) { inCafe = false; leaveSocial(); clearTimeout(catT); }
+      if (inCafe) { inCafe = false; leaveSocial(); clearTimeout(catT); sipT.forEach(clearTimeout); sipT = []; $('cbSip').className = 'cb-sip'; setCounterCup(MENU[0], false); }
       return;
     }
-    fit(); draw(); paintSky(true);
+    fit(); draw(); paintSky(true); drawMenu();
     if (!inCafe) { inCafe = true; enterSocial(); catEnter(); }
     greetT = setTimeout(() => { if (onScreen()) say(greeting()); }, 500);   // 들어오면 먼저 인사해요
   });
