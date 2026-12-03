@@ -23,6 +23,34 @@
       "avg": true,
       "desc": "신속의 칸무루와 천둥의 치도리, 번개의 정점은 누구의 것인가",
       "image": "electric-mwvqes5u.webp"
+    },
+    {
+      "id": "danbi",
+      "title": "단비 vs 짱아",
+      "start": "2026-12-07",
+      "end": "2026-12-13",
+      "reward": 0,
+      "sides": [
+        {
+          "id": "a",
+          "name": "단비",
+          "color": "#f995e7",
+          "image": "danbi-a-mx6zg3wd.webp"
+        },
+        {
+          "id": "b",
+          "name": "짱아",
+          "color": "#ffd780",
+          "image": "danbi-b-mx6zg3xz.webp"
+        }
+      ],
+      "avg": true,
+      "desc": "떼쓰기 최강자들의 세기의 대결! 울음 버튼 누르기 전에 승부부터 내자!",
+      "stake": {
+        "min": 10,
+        "max": 200
+      },
+      "image": "danbi-mx6zg3i9.webp"
     }
   ]
 }
