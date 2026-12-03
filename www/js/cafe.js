@@ -316,6 +316,27 @@
     catNext(3000 + Math.random() * 3000);
   });
   catEl.addEventListener('animationend', (e) => { if (e.animationName === 'cb-cat-hop') catEl.classList.remove('hop'); });
+  // ───────── 그림 칸 넘기기 (할아버지 6칸 · 모카 8칸). CSS 애니메이션은 아이폰에서 안 넘어가는 경우가 있어서 직접 넘겨요 ─────────
+  const gpImg = document.querySelector('.cb-gpimg'), catImg = document.querySelector('.cb-catimg');
+  const showFrame = (el, i, n) => { const v = (i / (n - 1) * 100).toFixed(3) + '% 0'; if (el.style.backgroundPosition !== v) el.style.backgroundPosition = v; };
+  let tick = 0, spriteT = 0, blinkAt = 20;
+  function spriteTick() {
+    tick++;
+    const g = $('cbGrandpa'), quiet = calm() || motionLite();   // 동작 줄이기·간략이면 같은 움직임을 천천히 (멈추지는 않아요)
+    // 할아버지: 말할 땐 입(2·3), 음악이 나오면 컵 닦기(4·5), 아니면 가만히(0) + 가끔 깜빡(1)
+    let gf = 0;
+    if (g.classList.contains('talking')) gf = 2 + (Math.floor(tick / (quiet ? 2 : 1)) % 2);
+    else if (bar.classList.contains('playing')) gf = 4 + (Math.floor(tick / (quiet ? 5 : 3)) % 2);
+    else if (tick >= blinkAt) { gf = 1; if (tick >= blinkAt + 2) blinkAt = tick + 18 + Math.floor(Math.random() * 22); }
+    showFrame(gpImg, gf, 6);
+    // 모카: 걷기 0~3, 앉기 4, 졸기 5·6, 야옹 7
+    let cf = 4;
+    if (catEl.classList.contains('meow')) cf = 7;
+    else if (catState === 'walk') cf = Math.floor(tick / (quiet ? 2 : 1)) % 4;
+    else if (catState === 'sleep') cf = 5 + (Math.floor(tick / 7) % 2);
+    showFrame(catImg, cf, 8);
+  }
+  function spriteRun(on) { clearInterval(spriteT); if (on) { spriteTick(); spriteT = setInterval(spriteTick, 160); } }
   function catEnter() { catPose(Math.random() < 0.3 ? 'sleep' : 'sit'); catPlace(Math.round(CAT_MIN + Math.random() * (CAT_MAX - CAT_MIN)), 0); catNext(2500); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && onScreen()) catNext(1500); });
 
@@ -605,12 +626,12 @@
     clearTimeout(greetT);
     if (e.detail !== 'cafe') {
       clearInterval(typeT); clearTimeout(hideT); $('cbBubble').classList.remove('show');
-      if (inCafe) { inCafe = false; leaveSocial(); clearTimeout(catT); sipT.forEach(clearTimeout); sipT = []; $('cbSip').className = 'cb-sip'; setCounterCup(MENU[0], false); }
+      if (inCafe) { inCafe = false; leaveSocial(); clearTimeout(catT); spriteRun(false); sipT.forEach(clearTimeout); sipT = []; $('cbSip').className = 'cb-sip'; setCounterCup(MENU[0], false); }
       return;
     }
     fit(); draw(); paintSky(true); drawMenu();
     if (!inCafe) {
-      inCafe = true; enterSocial(); catEnter();
+      inCafe = true; enterSocial(); catEnter(); spriteRun(true);
       if (window.AppSound) window.AppSound.play('bell');   // 문 열고 들어오면 딸랑딸랑
     }
     greetT = setTimeout(() => { if (onScreen()) say(greeting()); }, 500);   // 들어오면 먼저 인사해요

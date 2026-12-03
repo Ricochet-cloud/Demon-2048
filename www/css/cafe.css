@@ -278,28 +278,14 @@
    cat.webp 8칸: 0~3 걷기 · 4 앉기 · 5·6 졸기 · 7 야옹 */
 .cb-grandpa { left: 4px; top: 40px; width: 172px; height: 174px; }
 .cb-bubble { left: 172px; }
-.cb-gpimg { display: block; width: 100%; height: 100%; background: url('../images/cafe/grandpa.webp') 0 0 / 600% 100% no-repeat; animation: cb-gp-blink 4.6s step-end infinite; }
-.cafebar.playing .cb-gpimg { animation: cb-gp-polish 1.1s steps(2) infinite; }
-.cb-grandpa.talking .cb-gpimg { animation: cb-gp-talk .32s steps(2) infinite; }
+.cb-gpimg { display: block; width: 100%; height: 100%; background: url('../images/cafe/grandpa.webp') 0 0 / 600% 100% no-repeat; }   /* 몇 번째 칸을 보일지는 cafe.js 의 spriteTick 이 정해요 (아이폰 사파리에서도 되게 CSS 애니메이션 대신) */
 .cb-grandpa.nod .cb-gpimg { transform-origin: 50% 100%; }
 .cb-grandpa.nod { animation: cb-gp-nod .6s ease-in-out; }
-@keyframes cb-gp-blink { 0% { background-position-x: 0; } 93% { background-position-x: 20%; } 97% { background-position-x: 0; } }
-@keyframes cb-gp-talk { from { background-position-x: 40%; } to { background-position-x: 80%; } }
-@keyframes cb-gp-polish { from { background-position-x: 80%; } to { background-position-x: 120%; } }
 @keyframes cb-gp-nod { 0%, 100% { transform: none; } 35% { transform: translateY(2px) rotate(1.2deg); } }
 
 .cb-cat { top: 153px; width: 60px; height: 61px; }
 .cb-meow { top: 128px; }
-.cb-catimg { display: block; width: 100%; height: 100%; background: url('../images/cafe/cat.webp') 0 0 / 800% 100% no-repeat; transform: scaleX(var(--dir, 1)); transition: transform .25s; background-position-x: calc(400% / 7); }
-.cb-cat.walk .cb-catimg { animation: cb-cat-walk .56s steps(4) infinite; }
-.cb-cat.sleep .cb-catimg { animation: cb-cat-sleep 2.4s steps(2) infinite; }
-.cb-cat.meow .cb-catimg { animation: none; background-position-x: 100%; }
+.cb-catimg { display: block; width: 100%; height: 100%; background: url('../images/cafe/cat.webp') 0 0 / 800% 100% no-repeat; transform: scaleX(var(--dir, 1)); transition: transform .25s; background-position: calc(400% / 7) 0; }
 .cb-cat.hop .cb-catimg { animation: cb-cat-hop .45s ease-out; }
-.cb-cat.hop.meow .cb-catimg { animation: cb-cat-hop .45s ease-out; background-position-x: 100%; }
-@keyframes cb-cat-walk { from { background-position-x: 0; } to { background-position-x: calc(400% / 7); } }
-@keyframes cb-cat-sleep { from { background-position-x: calc(500% / 7); } to { background-position-x: 100%; } }
 @keyframes cb-cat-hop { 0% { transform: scaleX(var(--dir, 1)) translateY(0); } 40% { transform: scaleX(var(--dir, 1)) translateY(-9px); } 100% { transform: scaleX(var(--dir, 1)) translateY(0); } }
 .cb-cat.sleep .cb-zz { left: 30px; top: 0; }
-.cafebar.lite .cb-gpimg { animation-duration: 6s; }
-.cafebar.lite.playing .cb-gpimg { animation: none; background-position-x: 80%; }
-@media (prefers-reduced-motion: reduce) { .cb-gpimg, .cb-catimg { animation: none !important; } }
