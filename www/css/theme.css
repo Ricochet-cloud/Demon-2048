@@ -37,6 +37,7 @@ body {
 .screen.active { display: block; }
 .screen::before {
   content: ''; position: fixed; inset: 0; z-index: -1;
+  bottom: -120px;   /* 아이폰 홈화면 앱에서 고정 배경이 홈 막대 위에서 끊기지 않게 화면 아래로 넉넉히 늘려요 */
   background:
     linear-gradient(rgba(40, 28, 20, var(--veil, 0)), rgba(40, 28, 20, var(--veil, 0))),
     var(--bg-img, none) center / cover no-repeat,

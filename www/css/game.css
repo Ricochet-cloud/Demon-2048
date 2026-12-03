@@ -126,13 +126,9 @@
 [data-motion="lite"] .tile.is-new span { animation: none; }
 [data-motion="lite"] .tile .ring, [data-motion="lite"] .tile .spark { display: none; }
 
-/* 게임 중 스크롤 잠금 — app.js 가 게임 화면일 때 <html> 에 lock-scroll 을 붙여요 */
-html.lock-scroll, html.lock-scroll body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-html.lock-scroll .screen--game {
-  /* body 의 노치·홈바 여백만큼 빼서 화면보다 길어지지 않게 해요 */
-  min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-}
+/* 게임 중 스크롤 잠금 — 실제로 막는 건 game.js 의 touchmove 막기예요.
+   (예전에는 html/body 를 overflow: hidden 으로 잠갔는데, 아이폰 홈화면 앱에서 맨 아래 배경이 잘려서 뺐어요)
+   app.js 가 게임 화면일 때 <html> 에 lock-scroll 을 붙여요 */
 /* 화면 높이가 모자란 폰(아이폰 SE, 사파리 주소창 등)에서는 보드를 조금 줄여서 "새 판" 버튼까지 한 화면에 들어오게 해요 */
 html.lock-scroll .screen--game .app {
   max-width: min(420px, calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 290px));
@@ -141,7 +137,3 @@ html.lock-scroll .screen--game .app {
 @media (max-height: 740px) {
   html.lock-scroll .screen--game .hint { display: none; }
 }
-/* 아이폰 홈화면 앱에서 스크롤을 잠그면 배경 그림이 홈 막대(맨 아래 안전 영역) 위에서 끊겨 빈 띠가 보여요.
-   배경 막을 그 높이만큼 아래로 늘려서 화면 끝까지 덮어요 (안전 영역이 없는 기기에서는 0 이라 그대로예요) */
-html.lock-scroll .screen--game::before { bottom: calc(-1 * env(safe-area-inset-bottom)); }
-html.lock-scroll { background: #2e2119; }   /* 혹시 남는 틈이 있어도 선반 아래 색과 비슷하게 */

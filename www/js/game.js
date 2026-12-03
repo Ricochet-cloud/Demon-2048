@@ -530,7 +530,8 @@
 
     // 게임 화면에서는 손가락을 움직여도 페이지가 스크롤되지 않게 막아요 (아이폰은 CSS 만으로는 안 막혀요).
     // 탭(조커·버튼 누르기)은 그대로 되고, 스와이프는 여전히 보드 위에서만 인식해요.
-    $('screen-game').addEventListener('touchmove', (e) => {
+    // 게임 화면 바깥 여백(아이폰 홈 막대 근처)에서 시작해도 막히도록 문서 전체에서 받아요.
+    document.addEventListener('touchmove', (e) => {
       if ($('screen-game').classList.contains('active') && e.cancelable) e.preventDefault();
     }, { passive: false });
 
