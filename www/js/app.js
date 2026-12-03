@@ -1394,20 +1394,76 @@ function drawEvent(ev, list) {
     return frag;
   }
 
-  function renderFrames() {
+  // ---------- 꾸미기 상점: 작은 칸 + 묶음(1차·2차…) 접기 + 눌러서 미리보기 ----------
+  // 묶음: shopdata.js 는 나온 순서대로 쌓여 있어서, 묶음마다 '처음 들어온 물건'부터 그 묶음이에요.
+  // 물건에 pack: 9 처럼 숫자가 적혀 있으면 그 숫자가 먼저예요. 새 묶음을 넣을 땐 여기에 첫 물건 id 를 한 줄 더하거나
+  // 스크립트에서 pack 을 같이 적어 주세요 (안 적으면 바로 앞 묶음에 붙어요)
+  const PACK_START = {
+    frame: { 2: 'stitch', 3: 'gilded', 4: 'round', 5: 'film', 6: 'gem', 7: 'puff', 8: 'memorial' },
+    bg: { 2: 'deep', 3: 'cloud', 4: 'polar', 5: 'blueprint', 6: 'latte', 7: 'plaid', 8: 'gukhwa' },
+    fx: { 2: 'mint', 3: 'pink', 4: 'lavender', 5: 'retro3d', 6: 'cherry', 8: 'soul' }
+  };
+  const PACK_NAME = { 1: '1차 · 처음 나온 것', 8: '8차 · 개그' };
+  function packsOf(kind, all) {
+    const start = {};
+    Object.keys(PACK_START[kind] || {}).forEach((n) => { start[PACK_START[kind][n]] = +n; });
+    const out = [];
+    let cur = 1;
+    all.forEach((x) => {
+      cur = +x.pack || start[x.id] || cur;
+      if (x.off || !x.price) return;
+      let p = out.find((g) => g.n === cur);
+      if (!p) { p = { n: cur, items: [] }; out.push(p); }
+      p.items.push(x);
+    });
+    return out.sort((a, b) => b.n - a.n);   // 최신 묶음이 맨 위
+  }
+  // 펼침 상태는 이 기기에 기억해요. 한 번도 안 건드린 묶음은 '최신 묶음만 펼침'
+  const PACK_KEY = 'game2048.shopPacks';
+  const packOpen = (kind, n, newest) => { const v = lsGet(PACK_KEY, {})[kind + n]; return v === undefined ? n === newest : !!v; };
+  const setPackOpen = (kind, n, v) => { const s = lsGet(PACK_KEY, {}); s[kind + n] = v; lsSet(PACK_KEY, s); };
+
+  // 상점 칸 하나: 미리보기 + 이름 + 가격(또는 보유/장착 중). 누르면 내 카드에 입혀 본 창이 떠요
+  function shopCell(kind, x, pv) {
+    const k = TRY[kind], own = k.owns(x), on = k.on(x);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'buy buy--cell' + (own ? ' own' : '') + (on ? ' on' : '');
+    b.dataset.try = kind + ':' + x.id;
+    b.setAttribute('aria-label', `${x.name} 미리보기`);
+    b.appendChild(pv);
+    const nm = document.createElement('b'); nm.textContent = x.name; b.appendChild(nm);
+    if (own) { const tag = document.createElement('em'); tag.className = 'tag' + (on ? ' tag--on' : ''); tag.textContent = on ? '장착 중' : '보유'; b.appendChild(tag); }
+    else { const pr = document.createElement('span'); pr.className = 'gold gold--sm' + (G.gold < x.price ? ' gold--short' : ''); pr.textContent = x.price; b.appendChild(pr); }
+    b.addEventListener('click', () => openTry(kind, x));
+    return b;
+  }
+
+  function renderPackGrid(kind, title, all, preview, cols) {
     const box = $('decoShop');
     const card = document.createElement('div'); card.className = 'card';
-    const h = document.createElement('h2'); h.textContent = '프레임'; card.appendChild(h);
-    const grid = document.createElement('div'); grid.className = 'buys';
-    FRAMES.filter((f) => f.price && !f.off).forEach((f) => {
-      const own = ownsFrame(f);
-      const item = document.createElement('div'); item.className = 'buy' + (own ? ' own' : '');
-      item.appendChild(avatarEl(C.avatar, C.nickname, f.id, C.photo));
-      const nm = document.createElement('b'); nm.textContent = f.name; item.appendChild(nm);
-      item.appendChild(buyTag(own, f.price, () => buy(`${f.name} 프레임`, f.price, 'frame:' + f.id)));
-      grid.appendChild(item);
+    const h = document.createElement('h2'); h.textContent = title; card.appendChild(h);
+    const tip = document.createElement('p'); tip.className = 'dex__note shop__tip'; tip.textContent = '누르면 내 카드에 입혀 본 모습을 크게 볼 수 있어요.'; card.appendChild(tip);
+    const packs = packsOf(kind, all), newest = packs.length ? packs[0].n : 0;
+    packs.forEach((p) => {
+      const d = document.createElement('details'); d.className = 'pack'; d.open = packOpen(kind, p.n, newest);
+      d.dataset.pack = p.n;
+      const s = document.createElement('summary'); s.className = 'pack__head';
+      const nm = document.createElement('b'); nm.textContent = PACK_NAME[p.n] || `${p.n}차`; s.appendChild(nm);
+      if (p.n === newest && p.n > 1) { const nw = document.createElement('em'); nw.className = 'pack__new'; nw.textContent = '새로 나옴'; s.appendChild(nw); }
+      const own = p.items.filter(TRY[kind].owns).length;
+      const cnt = document.createElement('small'); cnt.textContent = own === p.items.length ? `${p.items.length}개 · 다 모음` : `${p.items.length}개 · 보유 ${own}`; s.appendChild(cnt);
+      d.appendChild(s);
+      d.addEventListener('toggle', () => setPackOpen(kind, p.n, d.open));
+      const grid = document.createElement('div'); grid.className = 'buys buys--' + cols;
+      p.items.forEach((x) => grid.appendChild(shopCell(kind, x, preview(x))));
+      d.appendChild(grid);
+      card.appendChild(d);
     });
-    card.appendChild(grid); box.appendChild(card);
+    box.appendChild(card);
+  }
+
+  function renderFrames() {
+    renderPackGrid('frame', '프레임', FRAMES, (f) => avatarEl(C.avatar, C.nickname, f.id, C.photo), 3);
   }
 
   // 배경·이름 꾸미기 미리보기 한 칸
@@ -1420,21 +1476,68 @@ function drawEvent(ev, list) {
     d.appendChild(n);
     return d;
   }
-  function renderBuyGrid(title, list, prefix, ownFn, preview) {
-    const box = $('decoShop');
-    const card = document.createElement('div'); card.className = 'card';
-    const h = document.createElement('h2'); h.textContent = title; card.appendChild(h);
-    const grid = document.createElement('div'); grid.className = 'buys buys--wide';
-    list.forEach((x) => {
-      const own = ownFn(x);
-      const item = document.createElement('div'); item.className = 'buy' + (own ? ' own' : '');
-      item.appendChild(preview(x));
-      const nm = document.createElement('b'); nm.textContent = x.name; item.appendChild(nm);
-      item.appendChild(buyTag(own, x.price, () => buy(`${x.name} ${title}`, x.price, prefix + x.id)));
-      grid.appendChild(item);
-    });
-    card.appendChild(grid); box.appendChild(card);
+
+  // 입혀 보기 창: 지금 내 카드에서 고른 물건 하나만 바꿔서 보여줘요
+  const TRY = {
+    avatar: { label: '사진', key: 'avatar:', owns: (x) => ownsAvatar(x), on: (x) => x.id === C.avatar && !C.photo, save: (id) => C.saveAvatar(id) },
+    frame: { label: '프레임', key: 'frame:', owns: (x) => ownsFrame(x), on: (x) => x.id === C.frame, save: (id) => C.saveFrame(id) },
+    bg: { label: '카드 배경', key: 'bg:', owns: (x) => ownsBg(x), on: (x) => x.id === C.bg, save: (id) => C.saveBg(id) },
+    fx: { label: '이름 꾸미기', key: 'name:', owns: (x) => ownsFx(x), on: (x) => x.id === C.nameFx, save: (id) => C.saveNameFx(id) },
+    title: { label: '칭호', key: 'title:', owns: (x) => ownsTitle(x), on: (x) => x.id === C.title, save: (id) => C.saveTitle(id) }
+  };
+  let tryCur = null;
+  function openTry(kind, x) {
+    tryCur = { kind, x };
+    drawTry('');
+    $('tryModal').classList.add('show');
+    $('tryAct').hidden ? $('tryClose').focus() : $('tryAct').focus();
   }
+  function closeTry() { $('tryModal').classList.remove('show'); tryCur = null; }
+  function drawTry(msg) {
+    if (!tryCur) return;
+    const { kind, x } = tryCur, k = TRY[kind];
+    const pick = (mine, it) => (kind === it ? x.id : mine);
+    $('tryTitle').textContent = `${x.name} ${k.label}`;
+    const av = $('tryAv'); av.textContent = '';
+    av.appendChild(avatarEl(pick(C.avatar, 'avatar'), C.nickname, pick(C.frame, 'frame'), kind === 'avatar' ? '' : C.photo));
+    const fx = pick(C.nameFx, 'fx'), bg = pick(C.bg, 'bg');
+    $('tryName').textContent = C.nickname || '닉네임';
+    $('tryName').className = 'me__name' + (fxOf(fx) ? ' nm-' + fx : '');
+    const t = kind === 'title' ? x : titleOf(C.title);
+    $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
+    $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio;
+    $('tryCard').className = 'card trycard__me' + (bgOf(bg) ? ' bg-' + bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+
+    const own = k.owns(x), on = k.on(x), online = A.enabled && !!A.user && C.loaded;
+    const act = $('tryAct'); act.hidden = false; act.disabled = false;
+    let note = '';
+    if (on) { act.textContent = '장착 중'; act.disabled = true; }
+    else if (own) {
+      if (online) { act.textContent = '장착하기'; if (kind === 'avatar' && C.photo) note = '장착하면 직접 올린 사진 대신 이 사진이 보여요.'; }
+      else { act.hidden = true; note = '로그인하면 프로필에 달 수 있어요.'; }
+    } else if (x.price) {
+      act.textContent = `${x.price}골드로 사기`;
+      if (G.gold < x.price) { act.disabled = true; note = `골드가 ${x.price - G.gold} 모자라요. (지금 ${G.gold}골드)`; }
+    } else { act.hidden = true; note = x.how ? '얻는 법 · ' + x.how : '상점에서 살 수 없어요.'; }
+    const n = $('tryNote'); n.textContent = msg || note; n.className = 'modal__note' + (msg ? ' trycard__ok' : '');
+  }
+  async function tryAct() {
+    if (!tryCur) return;
+    const { kind, x } = tryCur, k = TRY[kind], act = $('tryAct');
+    act.disabled = true;
+    let msg = '';
+    try {
+      if (!k.owns(x)) { await G.spend(x.price, k.key + x.id); msg = A.enabled && A.user ? '샀어요! 장착하기를 누르면 프로필에 바로 달려요.' : '샀어요!'; }
+      else { await k.save(x.id); msg = '장착했어요!'; }
+    } catch (err) { msg = err && err.user ? err.message : '잘 안 됐어요. 잠시 뒤에 다시 눌러 주세요.'; }
+    drawTry(msg);
+    if (effective() === 'shop') refreshShop();
+  }
+  $('tryAct').addEventListener('click', tryAct);
+  $('tryClose').addEventListener('click', closeTry);
+  $('tryModal').addEventListener('click', (e) => { if (e.target === $('tryModal')) closeTry(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tryCur) closeTry(); });
+  window.addEventListener('hashchange', () => { if (tryCur) closeTry(); });
 
   function renderTitles() {
     const box = $('decoShop');
@@ -1447,7 +1550,8 @@ function drawEvent(ev, list) {
       const g = t.group || '업적';
       if (g !== grp) { grp = g; const hh = document.createElement('h3'); hh.className = 'shop__group'; hh.textContent = g; card.appendChild(hh); }
       const own = ownsTitle(t);
-      const row = document.createElement('div'); row.className = 'mission titlerow';
+      const row = document.createElement('div'); row.className = 'mission titlerow titlerow--try';
+      row.addEventListener('click', (e) => { if (!e.target.closest('button')) openTry('title', t); });   // 줄을 누르면 내 카드에 달아 본 모습
       const txt = document.createElement('div'); txt.className = 'mission__txt';
       const nm = document.createElement('b'); nm.textContent = t.name; txt.appendChild(nm);
       if (!t.price) { const how = document.createElement('span'); how.className = 'dex__note'; how.textContent = '얻는 법 · ' + t.how + (t.plays && playEdge(t) ? ' · 진흙탕 테두리도 함께' : ''); txt.appendChild(how); }
@@ -1527,8 +1631,8 @@ function drawEvent(ev, list) {
     $('decoShop').textContent = '';
     if (decoTab === 'avatar') renderAvatars();
     else if (decoTab === 'frame') renderFrames();
-    else if (decoTab === 'bg') renderBuyGrid('카드 배경', BGS.filter((x) => !x.off), 'bg:', ownsBg, (x) => bgPreview(x.id, ''));
-    else if (decoTab === 'name') renderBuyGrid('이름 꾸미기', NAMEFX.filter((x) => !x.off), 'name:', ownsFx, (x) => bgPreview('', x.id));
+    else if (decoTab === 'bg') renderPackGrid('bg', '카드 배경', BGS, (x) => bgPreview(x.id, ''), 3);
+    else if (decoTab === 'name') renderPackGrid('fx', '이름 꾸미기', NAMEFX, (x) => bgPreview('', x.id), 2);   // 이름 효과는 글씨가 보여야 해서 2칸
     else renderTitles();
   }
 
@@ -1537,27 +1641,11 @@ function drawEvent(ev, list) {
     box.textContent = '';
     const card = document.createElement('div'); card.className = 'card';
     const h = document.createElement('h2'); h.textContent = '프로필 사진'; card.appendChild(h);
-    const grid = document.createElement('div'); grid.className = 'buys';
+    const tip = document.createElement('p'); tip.className = 'dex__note shop__tip'; tip.textContent = '누르면 내 카드에 입혀 본 모습을 크게 볼 수 있어요.'; card.appendChild(tip);
+    const grid = document.createElement('div'); grid.className = 'buys buys--3';
     AVATARS.filter((a) => a.price && !a.off).forEach((a) => {
-      const own = ownsAvatar(a);
-      const item = document.createElement('div'); item.className = 'buy' + (own ? ' own' : '');
-      const img = document.createElement('img'); img.src = avatarSrc(a.id); img.alt = ''; img.draggable = false;
-      const nm = document.createElement('b'); nm.textContent = a.name;
-      item.appendChild(img); item.appendChild(nm);
-      if (own) { const tag = document.createElement('em'); tag.className = 'tag'; tag.textContent = '보유'; item.appendChild(tag); }
-      else {
-        const price = document.createElement('span'); price.className = 'gold gold--sm' + (G.gold < a.price ? ' gold--short' : ''); price.textContent = a.price;
-        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn buy__btn'; btn.textContent = '구매';
-        btn.addEventListener('click', async () => {
-          if (!window.confirm(`${a.name} 사진을 ${a.price}골드에 살까요?`)) return;
-          btn.disabled = true;
-          try { await G.spend(a.price, 'avatar:' + a.id); showMsg(`${a.name} 사진을 얻었어요! 프로필에서 고를 수 있어요.`); }
-          catch (err) { showMsg(err.user ? err.message : '사지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
-          if (effective() === 'shop') refreshShop();
-        });
-        item.appendChild(price); item.appendChild(btn);
-      }
-      grid.appendChild(item);
+      const img = document.createElement('img'); img.src = avatarSrc(a.id); img.alt = ''; img.draggable = false; img.loading = 'lazy';
+      grid.appendChild(shopCell('avatar', a, img));
     });
     card.appendChild(grid);
     box.appendChild(card);
