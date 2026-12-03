@@ -122,7 +122,12 @@ window.SHOP = {
     { id: 'wanted', name: '현상수배', price: 180 },
     { id: 'bread', name: '식빵 테두리', price: 120 },
     { id: 'heaven', name: '승천', price: 220 },
-    { id: 'censor', name: '흐림 처리', price: 150 }
+    { id: 'censor', name: '흐림 처리', price: 150 },
+    { id: 'knit', name: '니트', price: 130, pack: 9 },
+    { id: 'icicle', name: '고드름', price: 160, pack: 9 },
+    { id: 'wreath', name: '리스', price: 170, pack: 9 },
+    { id: 'ribbon', name: '선물 리본', price: 150, pack: 9 },
+    { id: 'snowcap', name: '눈 쌓임', price: 140, pack: 9 }
   ],
   titles: [
     { id: 'beginner', name: '귀살대 신입', price: 50, group: '일반' },
@@ -248,7 +253,12 @@ window.SHOP = {
     { id: 'afterlife', name: '저승 출근길', price: 160 },
     { id: 'jail', name: '철창', price: 130 },
     { id: 'bsod', name: '블루스크린', price: 140 },
-    { id: 'ramen', name: '라면 국물', price: 110 }
+    { id: 'ramen', name: '라면 국물', price: 110 },
+    { id: 'fireplace', name: '벽난로', price: 160, pack: 9 },
+    { id: 'snowglobe', name: '스노우볼', price: 170, pack: 9 },
+    { id: 'bungeo', name: '붕어빵 노점', price: 120, pack: 9 },
+    { id: 'bell', name: '제야의 종', price: 150, pack: 9 },
+    { id: 'blanket', name: '이불 밖은 위험해', price: 130, pack: 9 }
   ],
   nameFx: [
     { id: 'gold', name: '금빛', price: 80 },
@@ -307,7 +317,12 @@ window.SHOP = {
     { id: 'shiver', name: '덜덜', price: 120 },
     { id: 'blurry', name: '흐린 눈', price: 150 },
     { id: 'subtitle', name: '예능 자막', price: 170 },
-    { id: 'heartbeat', name: '두근두근', price: 130 }
+    { id: 'heartbeat', name: '두근두근', price: 130 },
+    { id: 'breath', name: '입김', price: 150, pack: 9 },
+    { id: 'frozen', name: '꽁꽁', price: 140, pack: 9 },
+    { id: 'ornament', name: '오너먼트', price: 180, pack: 9 },
+    { id: 'yarn', name: '털실', price: 120, pack: 9 },
+    { id: 'countdown', name: '카운트다운', price: 170, pack: 9 }
   ],
   themes: [
     { id: 'default', name: '12귀월', desc: '십이귀월과 싸워 올라가요', cat: '기본', dir: './images/', full: false, max: 16384, bigName: '', ver: 1,
