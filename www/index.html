@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./css/theme.css">
   <link rel="stylesheet" href="./css/app.css">
   <link rel="stylesheet" href="./css/game.css">
+  <link rel="stylesheet" href="./css/cafe.css">
 </head>
 <body>
 
@@ -85,9 +86,144 @@
         <button class="menu__btn" data-go="profile"><span>프로필</span></button>
         <button class="menu__btn" data-go="dex"><span>도감<small class="menu__sub" id="homeDex"></small></span></button>
         <button class="menu__btn" data-go="shop"><span>상점</span><em class="tag tag--alert" id="homeShopTag" hidden>보상 받기</em></button>
+        <button class="menu__btn" data-go="cafe"><span>커피바<small class="menu__sub" id="homeCafe"></small></span></button>
         <button class="menu__btn" data-go="settings"><span>설정</span></button>
       </nav>
       <p class="foot" id="homeHint" hidden>프로필에서 닉네임과 사진을 정해 주세요</p>
+    </div>
+  </section>
+
+  <!-- 커피바 — 쉬어 가는 곳. LP 를 골라 배경음악을 바꾸고, 바텐더 할아버지가 말을 걸어줘요 (js/cafe.js, 곡 목록은 js/cafetracks.js) -->
+  <section class="screen screen--cafe" data-screen="cafe">
+    <div class="topbar">
+      <button class="topbar__back" data-back>홈</button>
+      <div class="topbar__title">커피바</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap cafebar" id="cafeBar">
+      <div class="cb-stage" id="cbStage"><div class="cb-scene" id="cbScene">
+      <svg class="cb-bg" viewBox="0 0 400 262" width="400" height="262" aria-hidden="true">
+      <defs>
+      <linearGradient id="cb-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e301e"/><stop offset="1" stop-color="#31200f"/></linearGradient>
+      <linearGradient id="cb-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58a"/><stop offset=".55" stop-color="#f0a457"/><stop offset="1" stop-color="#b65e38"/></linearGradient>
+      <radialGradient id="cb-glow"><stop offset="0" stop-color="#ffd48c" stop-opacity=".5"/><stop offset="1" stop-color="#ffd48c" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="400" height="262" fill="url(#cb-wall)"/>
+      <!-- 아래쪽 나무 벽 -->
+      <rect y="150" width="400" height="70" fill="#3b2314"/>
+      <g stroke="#2a180c" stroke-width="2"><path d="M40 152v66M80 152v66M120 152v66M160 152v66M200 152v66M240 152v66M280 152v66M320 152v66M360 152v66"/></g>
+      <rect y="146" width="400" height="6" fill="#5e3b23"/>
+      <!-- 창문 -->
+      <rect x="248" y="20" width="130" height="106" rx="4" fill="#2a170c"/>
+      <rect x="254" y="26" width="118" height="94" fill="url(#cb-glass)"/>
+      <g fill="#8d4a2f" opacity=".55"><rect x="256" y="92" width="16" height="28"/><rect x="274" y="84" width="12" height="36"/><rect x="290" y="98" width="20" height="22"/><rect x="318" y="88" width="14" height="32"/><rect x="336" y="96" width="22" height="24"/><rect x="360" y="86" width="12" height="34"/></g>
+      <circle cx="342" cy="52" r="11" fill="#fff0c4" opacity=".75"/>
+      <rect x="311" y="26" width="4" height="94" fill="#2a170c"/><rect x="254" y="70" width="118" height="4" fill="#2a170c"/>
+      <rect x="242" y="124" width="142" height="7" rx="2" fill="#6b4429"/>
+      <!-- 창가 화분 -->
+      <g transform="translate(352 98)"><path d="M-9 14h18l-3 12h-12z" fill="#b5653a"/><path d="M0 14c-2-8-10-10-12-16 6 0 11 5 12 12 1-9 5-14 11-15-2 7-8 10-10 19z" fill="#6f8f4e"/><path d="M0 14c1-10-2-16-1-22 4 5 4 13 1 22z" fill="#86a85c"/></g>
+      <!-- 선반: 컵이랑 원두 병 -->
+      <rect x="180" y="104" width="58" height="5" rx="1" fill="#6b4429"/>
+      <g transform="translate(186 92)"><path d="M0 0h11l-1 12h-9z" fill="#efe4d0"/><path d="M11 3c4 0 4 6 0 6" fill="none" stroke="#efe4d0" stroke-width="1.6"/></g>
+      <g transform="translate(203 80)"><rect width="14" height="24" rx="3" fill="#c9a77a" opacity=".85"/><rect x="2" y="-3" width="10" height="4" rx="1" fill="#5a3a22"/><rect x="2" y="8" width="10" height="8" fill="#7a4a2a" opacity=".7"/></g>
+      <g transform="translate(222 92)"><path d="M0 0h11l-1 12h-9z" fill="#d98a5a"/></g>
+      <!-- 펜던트 조명 -->
+      <path d="M210 0v30" stroke="#1d120a" stroke-width="1.5"/>
+      <path d="M196 44h28l-7-15h-14z" fill="#c9893f"/><circle cx="210" cy="45" r="4" fill="#fff3c4"/>
+      <circle cx="210" cy="70" r="150" fill="url(#cb-glow)"/>
+      </svg>
+
+      <button class="cb-grandpa" id="cbGrandpa" type="button" title="할아버지께 말 걸기" aria-label="할아버지께 말 걸기">
+      <svg viewBox="0 0 160 200" aria-hidden="true">
+      <g class="gp-body">
+      <path d="M12 200c2-40 22-60 68-64 46 4 66 24 68 64z" fill="#efe4d0"/>
+      <path d="M20 200c2-34 18-54 44-61l10 61z" fill="#5c3420"/>
+      <path d="M140 200c-2-34-18-54-44-61l-10 61z" fill="#5c3420"/>
+      <path d="M20 200c2-34 18-54 44-61l2 10c-20 8-32 24-34 51z" fill="#4a2918" opacity=".6"/>
+      <circle cx="69.5" cy="170" r="1.8" fill="#d9b46a"/><circle cx="72" cy="186" r="1.8" fill="#d9b46a"/>
+      <path d="M70 114h20v26H70z" fill="#e3b089"/>
+      <path d="M66 135l14 11-8 6zM94 135l-14 11 8 6z" fill="#fffaf1"/>
+      <path d="M80 146l-14-7v14zM80 146l14-7v14z" fill="#8e2b2b"/><circle cx="80" cy="146" r="3.2" fill="#6e1f1f"/>
+      <!-- 팔과 손, 닦고 있는 컵 -->
+      <path d="M22 176c10 18 28 22 50 16v8H20z" fill="#e8dcc6"/>
+      <path d="M138 176c-10 18-28 22-50 16v8h52z" fill="#e8dcc6"/>
+      <g class="gp-cup">
+      <path d="M78 172h20l-2 20H80z" fill="#fffaf0" stroke="#d8cbb5"/>
+      <path d="M98 176c6 0 6 9 0 9" fill="none" stroke="#fffaf0" stroke-width="2.4"/>
+      <path d="M86 178c8-4 18 0 20 9-4 7-14 7-20 3z" fill="#bfd0b8"/>
+      <path d="M90 181l12 3M89 186l11 2" stroke="#a6bb9d" stroke-width="1"/>
+      </g>
+      <ellipse cx="74" cy="190" rx="8" ry="6" fill="#efbf98"/>
+      <ellipse cx="101" cy="189" rx="8" ry="6" fill="#efbf98"/>
+      </g>
+      <g class="gp-head">
+      <ellipse cx="80" cy="86" rx="33" ry="37" fill="#f1c7a0"/>
+      <g fill="#f3f0ea"><circle cx="50" cy="72" r="7"/><circle cx="46" cy="81" r="9"/><circle cx="45" cy="93" r="8"/><circle cx="49" cy="104" r="7"/>
+      <circle cx="110" cy="72" r="7"/><circle cx="114" cy="81" r="9"/><circle cx="115" cy="93" r="8"/><circle cx="111" cy="104" r="7"/></g>
+      <ellipse cx="45" cy="92" rx="5.5" ry="8.5" fill="#e8b791"/><ellipse cx="115" cy="92" rx="5.5" ry="8.5" fill="#e8b791"/>
+      <ellipse cx="70" cy="60" rx="12" ry="5.5" fill="#fff" opacity=".32" transform="rotate(-20 70 60)"/>
+      <path d="M68 66q12-4 24 0" stroke="#d9a580" stroke-width="1.2" fill="none" opacity=".7"/>
+      <path d="M57 75q8-7 17-2M86 73q9-5 17 2" stroke="#f4f1ea" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <g class="gp-eyes" fill="#3a2418"><ellipse cx="66" cy="85" rx="2.9" ry="3.3"/><ellipse cx="94" cy="85" rx="2.9" ry="3.3"/><circle cx="67" cy="84" r=".9" fill="#fff"/><circle cx="95" cy="84" r=".9" fill="#fff"/></g>
+      <path d="M55 84l-4-2M55 88l-4 1M105 84l4-2M105 88l4 1" stroke="#d79e78" stroke-width="1" stroke-linecap="round"/>
+      <g fill="#fff" fill-opacity=".14" stroke="#c09040" stroke-width="2"><circle cx="66" cy="85" r="10.5"/><circle cx="94" cy="85" r="10.5"/></g>
+      <path d="M76.5 84q3.5-3 7 0M55.5 83l-9 2M104.5 83l9 2" stroke="#c09040" stroke-width="2" fill="none"/>
+      <g class="gp-cheek" fill="#ee9b8c" opacity=".45"><circle cx="58" cy="99" r="6"/><circle cx="102" cy="99" r="6"/></g>
+      <ellipse cx="80" cy="97" rx="6.5" ry="5.5" fill="#e8ad86"/>
+      <path d="M73 113q7 6 14 0" stroke="#8c4a3c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M80 102c-6-3-18-2-23 7 3 5 13 5 23-1 10 6 20 6 23 1-5-9-17-10-23-7z" fill="#f6f3ee" stroke="#e0dbd2"/>
+      </g>
+      </svg>
+      </button>
+      <div class="cb-hint" id="cbHint">할아버지를 톡 눌러 보세요</div>
+      <div class="cb-bubble" id="cbBubble" aria-live="polite"><span id="cbSayA"></span><span class="cb-rest" id="cbSayB"></span></div>
+
+      <svg class="cb-counter" viewBox="0 0 400 50" width="400" height="50" aria-hidden="true">
+      <defs><linearGradient id="cb-ctop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6440"/><stop offset="1" stop-color="#6b3f25"/></linearGradient></defs>
+      <rect width="400" height="50" fill="url(#cb-ctop)"/>
+      <rect width="400" height="3" fill="#c58f60"/>
+      <path d="M0 18c60 3 130-2 200 1s140 2 200-1M0 33c80-3 150 2 220 0s120-2 180 1" stroke="#5e361f" stroke-width="1" fill="none" opacity=".45"/>
+      <rect y="44" width="400" height="6" fill="#43260f"/>
+      <!-- 카운터 위 김 나는 커피 (손님 자리) -->
+      <g transform="translate(150 6)">
+      <ellipse cx="22" cy="34" rx="24" ry="5" fill="#000" opacity=".28"/>
+      <ellipse cx="22" cy="31" rx="22" ry="5" fill="#f3e9da"/><ellipse cx="22" cy="30" rx="14" ry="2.6" fill="#d9ccb8"/>
+      <path d="M8 6h28l-3 21c-1 3-6 4-11 4s-10-1-11-4z" fill="#fbf5ea"/>
+      <path d="M30 6h6l-3 21c-1 3-3 3.6-5 4z" fill="#e7dccb"/>
+      <path d="M36 10c8-1 9 11-1 12" fill="none" stroke="#fbf5ea" stroke-width="3.2"/>
+      <rect x="9" y="15" width="26" height="3" fill="#c0652b" opacity=".85"/>
+      <ellipse cx="22" cy="6" rx="14" ry="3.4" fill="#f3e9da"/><ellipse cx="22" cy="6.4" rx="12" ry="2.6" fill="#6b3a1e"/>
+      <path d="M18 6.3c1.5-1.6 3-1.6 4 0 1-1.6 2.5-1.6 4 0-1.3 1.2-2.7 1.4-4 1.8-1.3-.4-2.7-.6-4-1.8z" fill="#e8c9a0" opacity=".9"/>
+      <g class="cb-steam" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"><path d="M16 0c-4-5 4-8 0-15"/><path d="M27 0c-4-5 4-8 0-15"/></g>
+      </g>
+      </svg>
+
+      <div class="cb-tt" title="턴테이블">
+      <div class="cb-plinth">
+      <div class="cb-platter" id="cbPlatter"><div class="cb-record out" id="cbRec"><div class="cb-lbl" id="cbRecLbl"></div></div><div class="cb-sheen"></div></div>
+      <div class="cb-post"></div>
+      <div class="cb-arm"><div class="cb-rod"></div><div class="cb-pivot"></div></div>
+      <div class="cb-knob"></div><div class="cb-led"></div>
+      </div>
+      </div>
+      </div></div>
+      <section class="cb-front">
+        <div class="cb-r1">
+          <div class="cb-plate"><small>NOW PLAYING</small><b id="cbNowT">-</b><span id="cbNowD"></span></div>
+          <button class="cb-rb" id="cbPrev" type="button" aria-label="이전 판"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button class="cb-rb cb-play" id="cbPlay" type="button" aria-label="재생 / 멈춤"><svg class="i-play" viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg></button>
+          <button class="cb-rb" id="cbNext" type="button" aria-label="다음 판"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        </div>
+        <div class="cb-r2">
+          <button class="cb-mode" id="cbMode" type="button" aria-label="반복 방식 바꾸기"></button>
+          <label class="cb-vol" aria-label="음악 크기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#c2924a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><input id="cbVol" type="range" min="0" max="100" step="5"><span id="cbVolN"></span></label>
+        </div>
+      </section>
+      <section class="cb-shelf">
+        <h2>LP 선반 <small>판을 누르면 턴테이블에 올려요</small></h2>
+        <div class="cb-crate"><div class="cb-row" id="cbRow"></div><div class="cb-names" id="cbNames"></div></div>
+      </section>
+      <p class="cb-note">여기서 고른 곡이 게임 내내 흘러요. 음악 크기는 설정과 같은 값이에요. 앱을 내리면 쉬었다가 돌아오면 이어서 나와요.</p>
     </div>
   </section>
 
@@ -428,7 +564,7 @@
         <label class="opt"><span>효과음</span><input class="switch" id="optSfx" type="checkbox"></label>
         <label class="opt"><span>효과음 크기</span><input class="range" id="optSfxVol" type="range" min="0" max="100" step="5"></label>
         <label class="opt"><span>진동</span><input class="switch" id="optVib" type="checkbox"></label>
-        <p>진동은 안드로이드 폰에서만 느껴져요. 소리는 화면을 처음 터치한 뒤부터 나와요.</p>
+        <p>진동은 안드로이드 폰에서만 느껴져요. 소리는 화면을 처음 터치한 뒤부터 나와요. 배경음악 곡은 홈의 커피바에서 골라요.</p>
       </div>
       <div class="card">
         <h2>공식 채팅방</h2>
@@ -597,7 +733,9 @@
   <script src="./js/tnhost.js"></script>
   <script src="./js/tips.js"></script>
   <script src="./js/challenge.js"></script>
+  <script src="./js/cafetracks.js"></script>
   <script src="./js/sound.js"></script>
+  <script src="./js/cafe.js"></script>
   <script src="./js/app.js"></script>
   <script src="./js/patchnote.js"></script>
 </body>

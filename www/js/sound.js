@@ -1,4 +1,5 @@
-// 소리 — 효과음은 코드로 합성하고, 배경음악(BGM)은 audio/*.mp3 를 이음새 없이 반복해요
+// 소리 — 효과음은 코드로 합성하고, 배경음악(BGM)은 audio/*.mp3 를 틀어요 (곡 목록은 js/cafetracks.js, 고르는 곳은 커피바)
+// - 한 곡 반복은 이음새 없이 돌고, 전체 반복·섞어서는 곡이 끝나기 3초 전부터 다음 곡을 겹쳐서 이어요
 // - 브라우저/아이폰 규칙상 화면을 처음 터치한 뒤에야 소리가 나요 (첫 터치에서 자동으로 시작)
 // - 설정(음악·효과음·진동·크기·전체 음소거)은 이 기기에만 저장돼요
 // - 새 효과음은 아래 SFX 에 함수 하나를 추가하고 play('이름') 으로 부르면 돼요
@@ -6,19 +7,22 @@
   'use strict';
 
   const KEY = 'game2048.sound.v1';
-  const TRACKS = { bgm: './audio/bgm-cafe.mp3' };   // 모든 화면에서 같은 곡이 이어져요
-  const DEFAULTS = { muted: false, music: true, sfx: true, vibrate: true, musicVol: 0.6, sfxVol: 0.8 };
+  const LIST = (window.CAFE_TRACKS && window.CAFE_TRACKS.length) ? window.CAFE_TRACKS : [{ file: './audio/bgm-cafe.mp3', name: '카페' }];
+  const MODES = ['one', 'all', 'shuffle'];          // 한 곡 반복 · 전체 반복 · 섞어서
+  const XF = 3;                                      // 곡 사이 겹치는 시간(초)
+  const DEFAULTS = { muted: false, music: true, sfx: true, vibrate: true, musicVol: 0.6, sfxVol: 0.8, track: 0, mode: 'one' };
   let s = Object.assign({}, DEFAULTS);
   try { s = Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 저장소를 못 써도 소리는 나요 */ }
+  if (!(Number.isInteger(s.track) && s.track >= 0 && s.track < LIST.length)) s.track = 0;
+  if (!MODES.includes(s.mode)) s.mode = 'one';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 무시 */ } };
   const clamp01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
   const $ = (id) => document.getElementById(id);
 
   let ctx = null, musicBus = null, sfxBus = null, noiseBuf = null;
-  const want = 'bgm';           // 곡은 하나예요
-  let cur = null;             // 재생 중인 곡 { name, src, gain }
-  let token = 0;
-  const loading = {};         // 곡 이름 -> 디코딩 Promise
+  let cur = null;             // 재생 중인 곡 { idx, src, gain, t0, dur }
+  let token = 0, armT = 0;
+  const loading = {};         // 곡 번호 -> 디코딩 Promise
 
   const musicOn = () => !!ctx && !s.muted && s.music;
   const sfxOn = () => !!ctx && !s.muted && s.sfx && ctx.state === 'running';
@@ -67,41 +71,87 @@
   }
 
   // ---------- 배경음악 ----------
-  function load(name) {
-    if (!loading[name]) {
-      loading[name] = fetch(TRACKS[name]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  function load(i) {
+    if (!loading[i]) {
+      loading[i] = fetch(LIST[i].file).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then((b) => ctx.decodeAudioData(b))
-        .catch((e) => { delete loading[name]; throw e; });
+        .catch((e) => { delete loading[i]; throw e; });
     }
-    return loading[name];
+    return loading[i];
   }
 
   function stopCur(sec) {
+    clearTimeout(armT);
     if (!cur) return;
     const c = cur; cur = null;
+    c.src.onended = null;
+    c.gain.gain.cancelScheduledValues(ctx.currentTime);
     c.gain.gain.setTargetAtTime(0, ctx.currentTime, sec / 3);
     setTimeout(() => { try { c.src.stop(); } catch (e) { /* 이미 멈춤 */ } }, sec * 1000 + 100);
   }
 
-  async function syncMusic() {
+  function startTrack(i, buf, when, rise) {
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = (s.mode === 'one');   // 이음새를 맞춰 둔 곡이라 한 곡 반복은 끊김 없이 돌아요
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + rise);
+    src.connect(g); g.connect(musicBus);
+    src.start(when);
+    const node = { idx: i, src, gain: g, t0: when, dur: buf.duration };
+    src.onended = () => { if (cur === node) { cur = null; advance(); } };   // 혹시 예약을 놓쳐 곡이 끝나 버리면 바로 다음 곡
+    return node;
+  }
+
+  // 지금 곡이 끝까지 남은 초 (한 곡 반복으로 몇 바퀴 돌았어도 이번 바퀴 기준)
+  const remaining = (n) => n.dur - (Math.max(0, ctx.currentTime - n.t0) % n.dur);
+
+  function pickNext(i, dir) {
+    const n = LIST.length;
+    if (s.mode === 'shuffle' && n > 1) { let k; do { k = Math.floor(Math.random() * n); } while (k === i); return k; }
+    return (i + (dir < 0 ? -1 : 1) + n) % n;
+  }
+
+  function changed() { refreshUI(); window.dispatchEvent(new CustomEvent('bgmchange', { detail: music.state() })); }
+
+  // 곡이 끝나 가면 다음 곡을 미리 불러서 겹쳐 예약해요 (한 곡 반복이면 필요 없어요)
+  function arm() {
+    clearTimeout(armT);
+    if (!cur || s.mode === 'one' || !musicOn()) return;
+    const node = cur;
+    armT = setTimeout(async () => {
+      if (cur !== node || s.mode === 'one' || !musicOn()) return;
+      const next = pickNext(node.idx, 1);
+      let buf;
+      try { buf = await load(next); } catch (e) { console.warn('다음 곡을 불러오지 못했어요', e); return; }
+      if (cur !== node || s.mode === 'one' || !musicOn()) return;
+      const when = ctx.currentTime + Math.max(0.1, remaining(node) - XF);
+      const nn = startTrack(next, buf, when, XF);
+      node.src.onended = null;
+      node.gain.gain.cancelScheduledValues(when); node.gain.gain.setValueAtTime(1, when); node.gain.gain.linearRampToValueAtTime(0, when + XF);
+      try { node.src.stop(when + XF + 0.05); } catch (e) { /* 무시 */ }
+      cur = nn;
+      setTimeout(() => { if (cur === nn) { s.track = next; save(); changed(); } }, Math.max(0, (when - ctx.currentTime) * 1000));
+      arm();
+    }, Math.max(0, (remaining(node) - XF - 4) * 1000));
+  }
+
+  function advance() { s.track = pickNext(s.track, 1); save(); syncMusic(true); changed(); }
+
+  async function syncMusic(restart) {
     const my = ++token;
     if (!ctx) return;
     if (!musicOn()) { stopCur(0.4); return; }
-    if (cur && cur.name === want) return;
+    if (cur && cur.idx === s.track && !restart) { cur.src.loop = (s.mode === 'one'); arm(); return; }
     let buf;
-    try { buf = await load(want); } catch (e) { console.warn('배경음악을 불러오지 못했어요', e); return; }
+    try { buf = await load(s.track); } catch (e) { console.warn('배경음악을 불러오지 못했어요', e); return; }
     if (my !== token || !musicOn()) return;
-    stopCur(1.0);                                      // 이전 곡은 부드럽게 줄이고
-    const src = ctx.createBufferSource();
-    src.buffer = buf; src.loop = true;                 // 이음새를 미리 맞춰 둔 곡이라 끊김 없이 반복돼요
-    const g = ctx.createGain(); g.gain.value = 0;
-    src.connect(g); g.connect(musicBus);
-    src.start();
-    g.gain.setTargetAtTime(1, ctx.currentTime, 0.45);  // 새 곡은 서서히 키워요
-    cur = { name: want, src, gain: g };
+    const had = !!cur;
+    stopCur(had ? 1.0 : 0.3);                          // 이전 곡은 부드럽게 줄이고
+    cur = startTrack(s.track, buf, ctx.currentTime + 0.02, had ? 1.2 : 1.4);   // 새 곡은 서서히 키워요
+    arm();
   }
 
-  window.addEventListener('screenchange', () => { syncMusic(); });   // 곡이 하나라서 화면이 바뀌어도 끊기지 않아요
+  window.addEventListener('screenchange', () => { syncMusic(); });   // 화면이 바뀌어도 곡은 끊기지 않고 이어져요
 
   // ---------- 효과음 합성 ----------
   const SCALE = [0, 2, 4, 7, 9];                       // 도레미솔라(장조 펜타토닉) — 배경음악(다장조)과 어떤 음을 눌러도 어울려요
@@ -261,8 +311,25 @@
 
   function set(key, val) {
     s[key] = typeof DEFAULTS[key] === 'boolean' ? !!val : clamp01(val);
-    save(); applyVolumes(); syncMusic(); refreshUI();
+    save(); applyVolumes(); syncMusic(); changed();
   }
+
+  // 커피바에서 쓰는 음악 조작 (곡 고르기·재생/멈춤·반복 방식). 설정 화면의 음악 스위치·크기와 같은 값을 써요
+  const playingNow = () => !s.muted && s.music;
+  const music = {
+    tracks: LIST,
+    state() { return { track: s.track, mode: s.mode, on: playingNow(), vol: s.musicVol, ready: !!ctx && ctx.state === 'running' }; },
+    select(i) {
+      if (!(i >= 0 && i < LIST.length)) return;
+      unlock();
+      const same = i === s.track && cur && cur.idx === i && playingNow();
+      s.track = i; s.music = true; s.muted = false; save(); applyVolumes(); syncMusic(!same); changed();
+    },
+    step(dir) { music.select(pickNext(s.track, dir)); },
+    setOn(on) { unlock(); if (on) { s.music = true; s.muted = false; } else s.music = false; save(); applyVolumes(); syncMusic(); changed(); },
+    setMode(id) { if (!MODES.includes(id)) return; s.mode = id; save(); syncMusic(); changed(); },
+    setVol(v) { set('musicVol', v); }
+  };
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-sound-toggle]')) { unlock(); set('muted', !s.muted); }
@@ -280,7 +347,19 @@
 
   // 확인용 (콘솔에서 AppSound.status() 로 볼 수 있어요)
   window.AppSound = {
-    play, buzz,
-    status() { return { state: ctx ? ctx.state : 'locked', music: ctx ? +musicBus.gain.value.toFixed(3) : 0, track: cur ? cur.name : null, settings: Object.assign({}, s) }; }
+    play, buzz, music,
+    status() { return { state: ctx ? ctx.state : 'locked', music: ctx ? +musicBus.gain.value.toFixed(3) : 0, track: cur ? cur.idx : null, left: cur && ctx ? Math.round(remaining(cur)) : 0, loop: !!(cur && cur.src.loop), settings: Object.assign({}, s) }; },
+    seek(sec) {   // (시험용) 지금 곡의 sec 초 지점으로 건너뛰어요
+      if (!cur || !ctx) return;
+      const old = cur; cur = null; old.src.onended = null; try { old.src.stop(); } catch (e) { /* 무시 */ }
+      load(old.idx).then((buf) => {
+        const src = ctx.createBufferSource(); src.buffer = buf; src.loop = (s.mode === 'one');
+        const g = ctx.createGain(); g.gain.value = 1; src.connect(g); g.connect(musicBus);
+        const at = ctx.currentTime + 0.02; src.start(at, sec);
+        const node = { idx: old.idx, src, gain: g, t0: at - sec, dur: buf.duration };
+        src.onended = () => { if (cur === node) { cur = null; advance(); } };
+        cur = node; arm();
+      });
+    }
   };
 })();
