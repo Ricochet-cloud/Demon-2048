@@ -20,7 +20,7 @@
           "image": "electric-b-mwvqest3.webp"
         }
       ],
-      "avg": true,
+      "top": 3,
       "desc": "신속의 칸무루와 천둥의 치도리, 번개의 정점은 누구의 것인가",
       "image": "electric-mwvqes5u.webp"
     },
@@ -44,7 +44,7 @@
           "image": "danbi-b-mx6zg3xz.webp"
         }
       ],
-      "avg": true,
+      "top": 3,
       "desc": "떼쓰기 최강자들의 세기의 대결! 울음 버튼 누르기 전에 승부부터 내자!",
       "stake": {
         "min": 10,

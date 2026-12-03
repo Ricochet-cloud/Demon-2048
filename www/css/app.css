@@ -582,6 +582,9 @@
 .evstake small { color: var(--muted); font-size: 11px; }
 .evcard .ev__rule, .ev__rule { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); text-align: center; }
 .evblind { padding: 10px 12px; }
+.evmem__star { width: 10px; flex: none; font-style: normal; font-size: 10px; color: var(--c, var(--lantern)); text-align: center; }
+.evmem:not(.evmem--top) .evmem__star + .avatar, .evmem:not(.evmem--top) b { opacity: .55; }
+.evteams__note { margin: -4px 0 8px; font-size: 11px; color: var(--muted); }
 .evmem__gold { margin-left: auto; padding-right: 8px; font-size: 10px; color: var(--muted); }
 
 /* 1등: 프로필 카드 전체 테두리가 불타는 효과 (패왕) — 카드 배경은 건드리지 않고 테두리만 따로 그린다 */

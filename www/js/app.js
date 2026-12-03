@@ -1027,6 +1027,7 @@ function drawEvent(ev, list) {
     if (ev.desc) card.appendChild(el('p', 'ev__desc', ev.desc));
     const left = B.leftText(ev);
     card.appendChild(el('p', 'ev__meta', `${B.period(ev)}${left ? ' · ' + left : ''}${ev.reward ? ' · 이긴 편 골드 ' + nf(ev.reward) : ''}`));
+    if (ev.top) card.appendChild(el('p', 'ev__rule', `편마다 점수가 높은 ${ev.top}명의 합으로 겨뤄요. ${ev.top}명이 안 되면 빈자리는 0점이에요.`));
 
     const vs = el('div', 'evvs');
     [t.a, t.b].forEach((x, i) => {
@@ -1035,7 +1036,7 @@ function drawEvent(ev, list) {
       s.appendChild(sideFace(x.side));
       s.appendChild(el('b', 'evside__name', x.side.name));
       const sc = el('span', 'evside__score');
-      if (!blind && ev.avg) sc.appendChild(el('small', 'evside__avg', '평균'));
+      if (!blind && ev.top) sc.appendChild(el('small', 'evside__avg', `상위 ${ev.top}명 합`));
       sc.appendChild(document.createTextNode(blind ? '비공개' : `${nf(x.val)}점`));
       s.appendChild(sc);
       s.appendChild(el('small', 'evside__n', `${blind ? '' : x.members.length + '명'}${!blind && ev.stake ? ' · 건 골드 ' + nf(x.gold) : ''}${my.side === x.side.id ? (blind ? '내 편' : ' · 내 편') : ''}`));
@@ -1115,13 +1116,15 @@ function drawEvent(ev, list) {
     if (blind) { body.appendChild(el('p', 'ev__rule evblind', (ev.stake ? '편별 점수와 응원단, 건 골드는 편을 고르고 골드를 건 뒤에 보여요.' : '편별 점수와 응원단은 편을 고른 뒤에 보여요.'))); return; }
     const teams = el('div', 'card evteams');
     teams.appendChild(el('h2', null, '응원단'));
+    if (ev.top) teams.appendChild(el('p', 'evteams__note', `★ 표시한 ${ev.top}명의 점수가 편 점수에 들어가요`));
     const cols = el('div', 'evteams__cols');
     [t.a, t.b].forEach((x) => {
       const col = el('div', 'evteam'); col.style.setProperty('--c', x.side.color);
       col.appendChild(el('h3', null, x.side.name));
       if (!x.members.length) col.appendChild(el('p', 'evteam__none', '아직 없어요'));
       x.members.forEach((m) => {
-        const r = el('div', 'evmem' + (m.user.uid === C.uid ? ' evmem--me' : ''));
+        const r = el('div', 'evmem' + (m.user.uid === C.uid ? ' evmem--me' : '') + (ev.top && m.counted ? ' evmem--top' : ''));
+        if (ev.top) { const st = el('i', 'evmem__star', m.counted ? '★' : ''); st.setAttribute('aria-hidden', 'true'); r.appendChild(st); }
         r.appendChild(avatarEl(m.user.avatar, m.user.nickname, m.user.frame, m.user.photo));
         const nm = el('span', 'evmem__name'); nm.appendChild(nameLine(m.user, 'pname--bare', true));
         r.appendChild(nm); if (ev.stake) r.appendChild(el('small', 'evmem__gold', `골드 ${nf(m.gold)}`)); r.appendChild(el('b', null, nf(m.score)));

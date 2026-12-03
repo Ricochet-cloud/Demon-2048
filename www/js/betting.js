@@ -3,7 +3,9 @@
 //   앱은 먼저 웹(GitHub Pages)에 올라간 최신 파일을 보고, 안 되면 앱 안에 들어 있는 파일을 써요
 //   → 새 이벤트는 git push 만 하면 앱을 새로 깔지 않아도 나타나요
 // - 내 문서의 ev 필드: { id: 이벤트 id, side: 내가 고른 편, s: 내가 모은 점수 }  (편은 한 번 고르면 못 바꿔요)
-// - 이긴 편(점수 합이 높은 편)을 고른 사람이 이벤트가 끝난 뒤 골드를 한 번 받아요 (evClaim 에 받은 이벤트 id 를 적어 둬요)
+// - 겨루는 점수: '상위 N명 합' 대결(events.json 의 top: N, 예전 avg: true 도 상위 3명 합으로 봐요)이면 편에서 점수가 높은 N명만 더해요
+//   사람이 N명보다 적으면 빈자리는 0점이라 혼자인 편은 불리하고, 사람이 많아도 N명까지만 들어가요. top 이 없으면 모두의 합계예요
+// - 이긴 편(겨루는 점수가 높은 편)을 고른 사람이 이벤트가 끝난 뒤 골드를 한 번 받아요 (evClaim 에 받은 이벤트 id 를 적어 둬요)
 // - '골드 걸기' 이벤트(events.json 에 stake: {min, max} 가 있는 것): 편을 고를 때 골드를 걸어요 (ev.g = 건 골드)
 //   · 끝나면 이긴 편(점수 합이 높은 편)은 건 골드를 돌려받고, 진 편이 잃은 골드의 절반을 이긴 편이 건 금액 비율대로 나눠 가져요
 //   · 진 편은 건 골드의 절반을 돌려받아요. 골드가 새로 생기지 않아요
@@ -41,7 +43,8 @@
     }));
     if (!sides[0].id || !sides[1].id || sides[0].id === sides[1].id) return null;
     const ev = { id: String(e.id), title: String(e.title || '이벤트').slice(0, 30), desc: String(e.desc || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 80), start: e.start, end: e.end, image: url(e.image), sides,
-      reward: Math.max(0, Math.min(100000, Number.isInteger(e.reward) ? e.reward : 0)), stake: null, avg: e.avg === true };
+      reward: Math.max(0, Math.min(100000, Number.isInteger(e.reward) ? e.reward : 0)), stake: null,
+      top: Number.isInteger(e.top) && e.top >= 1 && e.top <= 20 ? e.top : e.avg === true ? 3 : 0 };   // top: 상위 몇 명의 합으로 겨룰지 (0 이면 모두의 합)
     const st = e.stake;
     if (st && Number.isInteger(st.min) && Number.isInteger(st.max) && st.min >= 1 && st.max >= st.min && st.max <= 100000) { ev.stake = { min: st.min, max: st.max }; ev.reward = 0; }
     return endsAt(ev) > startsAt(ev) ? ev : null;
@@ -108,8 +111,13 @@
       out[e.side].total += s; out[e.side].gold += g; out[e.side].members.push({ user: u, score: s, gold: g });
     });
     const a = out[ev.sides[0].id], b = out[ev.sides[1].id];
-    // val: 겨루는 점수. 평균 대결(ev.avg)이면 편 점수 합 ÷ 인원 (인원이 달라도 공평하게), 아니면 합계
-    [a, b].forEach((x) => { x.members.sort((p, q) => q.score - p.score); x.val = ev.avg ? (x.members.length ? Math.round(x.total / x.members.length) : 0) : x.total; });
+    // val: 겨루는 점수. 상위 N명 합 대결(ev.top)이면 점수 높은 N명의 합 (모자란 자리는 0점), 아니면 모두의 합계
+    // 점수가 같으면 먼저 편을 고른 순서 대신 uid 순으로 정해서 누구 화면에서나 같은 N명이 들어가요
+    [a, b].forEach((x) => {
+      x.members.sort((p, q) => q.score - p.score || String(p.user.uid || '').localeCompare(String(q.user.uid || '')));
+      x.members.forEach((m, i) => { m.counted = !ev.top || i < ev.top; });
+      x.val = ev.top ? x.members.slice(0, ev.top).reduce((n, m) => n + m.score, 0) : x.total;
+    });
     const winners = a.val + b.val === 0 ? [] : a.val === b.val ? [a.side.id, b.side.id] : [a.val > b.val ? a.side.id : b.side.id];
     return { a, b, winners, lead: a.val === b.val ? null : a.val > b.val ? a : b };
   }
