@@ -1,7 +1,7 @@
 // 알림 내용 시험: node test.js
 'use strict';
 const assert = require('assert');
-const { duelMessages, dailyMessage, dayKey, tourneyMessages } = require('./logic');
+const { duelMessages, dailyMessage, dayKey, tourneyMessages, statsSnapshot } = require('./logic');
 const nm = (u) => ({ a: '켄시', b: '대장' }[u] || '?');
 
 // 새 신청
@@ -91,4 +91,13 @@ assert.strictEqual(tourneyMessages(c3, Object.assign({}, c3, { cm: [{ by: 'p1', 
 assert.strictEqual(tourneyMessages(c1, c1, 't1', tn).length, 0);
 // 취소·종료는 알림 없음
 assert.strictEqual(tourneyMessages({ st: 'reg', by: 'p1', pl: ['p1'] }, { st: 'x', by: 'p1', pl: ['p1'] }, 't1', tn).length, 0);
+// 하루 현황
+const st = statsSnapshot([
+  { id: 'a', data: { plays: 10, gold: 300, daily: { day: '2026-12-04', done: ['play', 'tile'] } } },
+  { id: 'b', data: { plays: 3.7, gold: -5, daily: { day: '2026-12-03', done: ['play'] } } },
+  { id: 'c', data: {} }
+], '2026-12-04', new Date(0));
+assert.deepStrictEqual(st.u, { a: [10, 300], b: [3, 0], c: [0, 0] });
+assert.strictEqual(st.act, 1); assert.strictEqual(st.plays, 13); assert.strictEqual(st.gold, 300); assert.strictEqual(st.n, 3);
+assert.strictEqual(dayKey(new Date('2026-12-04T20:55:00Z')), '2026-12-04');   // 한국 12월 5일 5시 55분 = 아직 4일
 console.log('모두 통과');

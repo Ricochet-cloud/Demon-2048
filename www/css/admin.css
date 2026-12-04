@@ -172,3 +172,33 @@ html.has-mtbar.lock-scroll .screen--game .app {
 .admtag--head { float: right; margin-top: -4px; letter-spacing: 0; }
 #admBoardList, #admDuelList { max-height: 420px; overflow-y: auto; }
 #admGifts .admdays { margin-top: 10px; }
+
+/* ---------- 6단계: 현황 보기 ---------- */
+/* 막대 색은 갈색 바탕(#4a3427)에서 색약 검사를 통과한 두 색: 캐러멜(늘어남·기본) · 파랑(줄어듦) */
+#admStats { --st-up: #c98f2e; --st-down: #4a86d8; }
+.admtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admtile { display: grid; gap: 2px; padding: 10px; background: rgba(59, 42, 31, .8); border: 1px solid rgba(240, 185, 90, .35); }
+.admtile span { font-size: 11px; color: var(--muted); }
+.admtile b { font-size: 20px; color: var(--lantern); font-variant-numeric: tabular-nums; }
+.admtile small { font-size: 11px; color: var(--muted); }
+#admStBase { margin-top: 8px; }
+#admStTop:not(:empty) { margin-top: 6px; }
+#admStTop .admrow span { width: 96px; }
+.admchart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 12px; }
+.admchart__col { display: grid; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; font: 11px 'Galmuri', sans-serif; color: var(--muted); }
+.admchart__plot { position: relative; display: block; height: 110px; }
+.admchart__plot::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(240, 185, 90, .35); }
+.admchart--signed .admchart__plot::after { bottom: 50%; }
+.admchart__bar { position: absolute; left: 22%; right: 22%; bottom: 0; height: var(--h, 0%); background: var(--st-up); border-radius: 4px 4px 0 0; }
+.admchart--signed .admchart__bar { bottom: 50%; }
+.admchart--signed .admchart__bar--neg { bottom: auto; top: 50%; background: var(--st-down); border-radius: 0 0 4px 4px; }
+.admchart__bar--none { display: none; }
+.admchart__col.on .admchart__bar, .admchart__col:hover .admchart__bar { box-shadow: 0 0 0 2px var(--lantern); }
+.admchart__col--today .admchart__x { color: var(--lantern); font-weight: 700; }
+.admchart__x { text-align: center; }
+.admpick { margin-top: 8px !important; color: var(--paper) !important; }
+.admtable { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12px; color: var(--paper); }
+.admtable th { font-weight: 400; color: var(--muted); text-align: right; padding: 5px 4px; border-bottom: 1px solid rgba(240, 185, 90, .35); }
+.admtable td { text-align: right; padding: 5px 4px; border-bottom: 1px dashed rgba(240, 185, 90, .2); font-variant-numeric: tabular-nums; }
+.admtable th:first-child, .admtable td:first-child { text-align: left; }
+#admStTableBtn { margin-top: 10px; }

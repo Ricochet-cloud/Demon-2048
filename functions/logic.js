@@ -152,4 +152,22 @@ function tourneyMessages(before, after, id, nameOf) {
   return out;
 }
 
-module.exports = { duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState };
+// 하루 현황 한 장 (관리자 화면 6단계): 그날이 끝나기 직전(아침 5시 55분)에 모든 사람의 판 수·골드를 적어 둬요
+// - act: 그날 한 판이라도 끝낸 사람 수 (daily.day 가 그날이고 done 에 'play' 가 있음)
+// - u: { uid: [판 수, 골드] } → 다음 날 지금 값과 빼서 '오늘 판 수·골드 흐름'을 계산해요
+function statsSnapshot(users, day, now) {
+  const u = {};
+  let plays = 0, gold = 0, act = 0, seen = 0;
+  (users || []).forEach((x) => {
+    const d = x.data || {};
+    const p = Number.isFinite(d.plays) ? Math.max(0, Math.floor(d.plays)) : 0;
+    const g = Number.isFinite(d.gold) ? Math.max(0, Math.floor(d.gold)) : 0;
+    u[x.id] = [p, g];
+    plays += p; gold += g;
+    const dl = d.daily && typeof d.daily === 'object' ? d.daily : null;
+    if (dl && dl.day === day) { seen++; if (Array.isArray(dl.done) && dl.done.includes('play')) act++; }
+  });
+  return { day, at: (now || new Date()).getTime(), n: Object.keys(u).length, act, seen, plays, gold, u, src: 'fn' };
+}
+
+module.exports = { duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot };

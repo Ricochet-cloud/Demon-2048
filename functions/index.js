@@ -3,6 +3,7 @@
 // - 토너먼트 모집·대진·내 차례 알림
 // - 매일 저녁 8시(한국)에 오늘 한 판도 안 한 사람에게 복귀 알림
 // - 알림 문서가 바뀌면 같은 기기 주소가 다른 계정에 남아 있는 것을 정리
+// - 매일 아침 5시 55분(한국)에 하루 현황 한 장을 game2048_stats/{날짜} 에 저장 (관리자 화면 현황 보기)
 // 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily (false 면 안 보내요)
 'use strict';
 
@@ -10,7 +11,7 @@ const admin = require('firebase-admin');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { duelMessages, dailyMessage, tourneyMessages } = require('./logic');
+const { duelMessages, dailyMessage, tourneyMessages, statsSnapshot, dayKey } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -105,4 +106,13 @@ exports.g2048PushDedupe = onDocumentWritten('game2048_push/{uid}', async (event)
       if (o.id !== uid) await o.ref.set({ tk: admin.firestore.FieldValue.arrayRemove(t) }, { merge: true });
     }
   }
+});
+
+// 하루 현황: 하루가 바뀌기(오전 6시) 직전에 모든 사람의 판 수·골드를 적어 둬요 → 관리자 화면이 전날과 빼서 판 수·골드 흐름을 보여줘요
+exports.g2048DailyStats = onSchedule({ schedule: '55 5 * * *', timeZone: 'Asia/Seoul' }, async () => {
+  const now = new Date(), day = dayKey(now);   // 5시 55분이면 아직 끝나 가는 그날이에요
+  const snap = await db.collection('game2048_users').get();
+  const doc = statsSnapshot(snap.docs.map((d) => ({ id: d.id, data: d.data() })), day, now);
+  await db.collection('game2048_stats').doc(day).set(doc);
+  logger.info('하루 현황', { day, n: doc.n, act: doc.act, plays: doc.plays });
 });

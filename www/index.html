@@ -581,7 +581,7 @@
     <div class="wrap">
       <div class="card" id="adminCard" hidden>
         <h2>관리자</h2>
-        <p>점검, 공지, 기능 스위치, 업데이트 소식, 친구 관리, 선물·듀얼·칠판을 관리해요. 관리자 계정에만 보여요.</p>
+        <p>현황 보기, 점검, 공지, 기능 스위치, 업데이트 소식, 친구 관리, 선물·듀얼·칠판을 관리해요. 관리자 계정에만 보여요.</p>
         <button class="btn btn--wide" type="button" data-go="admin">관리자 화면 열기</button>
       </div>
       <div class="card" id="motionCard">
@@ -655,6 +655,23 @@
       <div class="topbar__space"></div>
     </div>
     <div class="wrap">
+      <div class="card admform" id="admStats">
+        <h2>현황 <button class="admtag admtag--head" id="admStReload" type="button">새로고침</button></h2>
+        <div class="admtiles" id="admStTiles"></div>
+        <p class="admhint" id="admStBase"></p>
+        <div class="admrows" id="admStTop"></div>
+        <p class="admlbl admsec">최근 7일</p>
+        <div class="chips chips--tight" id="admStViews">
+          <button class="chip" type="button" data-v="plays">판 수</button>
+          <button class="chip" type="button" data-v="act">친구 수</button>
+          <button class="chip" type="button" data-v="gold">골드 증감</button>
+        </div>
+        <div class="admchart" id="admStChart"></div>
+        <p class="admpick" id="admStPick"></p>
+        <table class="admtable" id="admStTable" hidden></table>
+        <button class="admtag" id="admStTableBtn" type="button">표로 보기</button>
+        <p class="form-err" id="admStErr" role="status"></p>
+      </div>
       <div class="card admstat">
         <h2>점검 상태</h2>
         <div class="admstat__head"><span class="admpill" id="admStatus">정상 운영 중</span><small id="admLeft"></small></div>
@@ -962,6 +979,7 @@
   <script src="./js/admin.js"></script>
   <script src="./js/admin-users.js"></script>
   <script src="./js/admin-system.js"></script>
+  <script src="./js/admin-stats.js"></script>
   <script src="./js/cafetracks.js"></script>
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>
