@@ -25,10 +25,17 @@
 .screen--cafe    { --bg-img: url("../images/bg/cafe.webp");    --veil: .35; }
 .screen::before { image-rendering: pixelated; }
 
+/* 아이폰 홈화면 앱: 새 iOS 는 시계·배터리 줄 아래로 약 20px 더 뿌연 시스템 막을 덮어요(웹에서 끌 수 없음).
+   그래서 홈화면 앱일 때만 위쪽 여백을 24px 더 두고, 그 자리를 '김 서린 카페 창' 으로 꾸며요(아래 .ios-app body::after).
+   흐림은 앱이 직접 그려서, iOS 버전마다 시스템 막이 있든 없든 똑같이 보여요. 공지 글자는 그 아래라 또렷해요.
+   --sat 는 '안전 영역 + 그 여백' 이에요. 위쪽 여백이 필요한 곳은 env(safe-area-inset-top) 대신 var(--sat) 를 써요. */
+:root { --ios-gap: 0px; --sat: calc(env(safe-area-inset-top) + var(--ios-gap)); }
+html.ios-app { --ios-gap: 24px; }
+
 html, body { margin: 0; min-height: 100%; background: var(--bg); overscroll-behavior: none; }
 body {
   font-family: 'Galmuri', sans-serif; color: var(--paper);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--sat) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -48,5 +55,22 @@ body {
     var(--bg);
 }
 
-/* 아이폰 상단(시계·배터리 줄) 뒤는 배경 그림 대신 짙은 갈색 띠로 덮어요 (안전 영역이 없는 기기에서는 보이지 않아요) */
+/* 아이폰 상단(시계·배터리 줄 + 홈화면 앱의 뿌연 막 자리) 뒤는 배경 그림 대신 짙은 갈색 띠로 덮어요 (안전 영역이 없는 기기에서는 보이지 않아요) */
 body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 9; pointer-events: none; background: var(--bg); }
+
+/* 김 서린 창 띠 (아이폰 홈화면 앱만, 시계 줄 바로 아래 24px). 뒤 카페 그림을 앱이 직접 흐리게 + 따뜻한 김 + 물방울 몇 개.
+   전구 줄(연말)은 이 위에 빛망울처럼 번져 보여요 (css/xmas.css). 누르는 건 통과해요 */
+.ios-app body::before { height: calc(env(safe-area-inset-top) + 6px); background: linear-gradient(var(--bg) calc(100% - 6px), transparent); }
+.ios-app body::after {
+  content: ''; position: fixed; left: 0; right: 0; top: env(safe-area-inset-top); height: var(--ios-gap); z-index: 7; pointer-events: none;
+  -webkit-backdrop-filter: blur(5px) saturate(1.15); backdrop-filter: blur(5px) saturate(1.15);
+  background:
+    radial-gradient(circle at 9% 70%, rgba(255, 250, 240, .38) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 23% 35%, rgba(255, 250, 240, .30) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 41% 78%, rgba(255, 250, 240, .34) 0 1.5px, transparent 2.3px),
+    radial-gradient(circle at 58% 42%, rgba(255, 250, 240, .28) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 74% 74%, rgba(255, 250, 240, .36) 0 1.3px, transparent 2.1px),
+    radial-gradient(circle at 91% 38%, rgba(255, 250, 240, .30) 0 1.1px, transparent 1.9px),
+    linear-gradient(180deg, rgba(59, 42, 31, .55), rgba(255, 222, 170, .16) 55%, rgba(255, 226, 180, .10));
+  box-shadow: inset 0 -1px 0 rgba(255, 236, 200, .12);
+}

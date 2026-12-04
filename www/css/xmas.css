@@ -22,7 +22,12 @@
 :root[data-rm='1'] .xm-f { animation-name: xm-fall-calm; }
 
 /* ───────── 전구 줄 (화면 맨 위, 상태 표시줄 바로 아래) ───────── */
-.xm-lights { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top); height: 22px; z-index: 8; pointer-events: none; }
+.xm-lights { position: fixed; left: 0; right: 0; top: var(--sat); height: 22px; z-index: 8; pointer-events: none; }
+/* 아이폰 홈화면 앱: 전구 줄은 김 서린 창 띠 안에 두고 빛망울처럼 번지게 (iOS 흐림이 있든 없든 같은 모습) */
+.ios-app .xm-lights { top: calc(env(safe-area-inset-top) + 1px); }
+.ios-app .xm-bulbs { filter: blur(1.1px); }
+.ios-app .xm-b { box-shadow: 0 0 9px 3px var(--c); }
+.ios-app .xm-wire { opacity: .6; }
 :root:not([data-xmas='1']) .xm-lights { display: none; }
 .xm-wire { position: absolute; left: 0; top: 0; width: 100%; height: 12px; overflow: visible; }
 .xm-bulbs { position: absolute; inset: 0; }

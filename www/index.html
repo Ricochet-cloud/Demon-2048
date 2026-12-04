@@ -11,6 +11,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <title>2048</title>
+  <!-- 아이폰 홈화면 앱이면 html.ios-app — 새 iOS 의 상단 뿌연 막 아래로 내용을 내려요 (css/theme.css --sat) -->
+  <script>if (window.navigator.standalone === true) document.documentElement.classList.add('ios-app');</script>
   <!-- 메신저 링크 미리보기 (카톡·디스코드 등). 그림을 바꾸면 ?v= 숫자를 올려야 메신저가 새 그림을 가져와요 -->
   <meta name="description" content="카페에서 한 판, 숫자 타일을 합치는 퍼즐 게임. 우리끼리 듀얼·이벤트·커피바까지 함께 즐겨요.">
   <meta property="og:type" content="website">

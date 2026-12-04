@@ -131,8 +131,8 @@
    app.js 가 게임 화면일 때 <html> 에 lock-scroll 을 붙여요 */
 /* 화면 높이가 모자란 폰(아이폰 SE, 사파리 주소창 등)에서는 보드를 조금 줄여서 "새 판" 버튼까지 한 화면에 들어오게 해요 */
 html.lock-scroll .screen--game .app {
-  max-width: min(420px, calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 290px));
-  max-width: min(420px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 290px));
+  max-width: min(420px, calc(100vh - var(--sat) - env(safe-area-inset-bottom) - 290px));
+  max-width: min(420px, calc(100dvh - var(--sat) - env(safe-area-inset-bottom) - 290px));
 }
 @media (max-height: 740px) {
   html.lock-scroll .screen--game .hint { display: none; }

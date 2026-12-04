@@ -3,7 +3,7 @@
 /* ---------- 점검 화면: 게임 위를 통째로 덮어요 ---------- */
 .mt {
   position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
-  padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  padding: calc(20px + var(--sat)) 20px calc(20px + env(safe-area-inset-bottom));
   background:
     radial-gradient(ellipse 80% 50% at 50% 30%, rgba(255, 207, 128, .18), transparent 70%),
     linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 44px 44px,
@@ -55,7 +55,7 @@ html.mt-lock, html.mt-lock body { overflow: hidden; }
 
 /* ---------- 맨 위 띠: 곧 점검 · 관리자 통과 ---------- */
 .mtbar {
-  position: fixed; left: 0; right: 0; top: env(safe-area-inset-top); z-index: 60; display: flex; align-items: center; justify-content: center; gap: 8px;
+  position: fixed; left: 0; right: 0; top: var(--sat); z-index: 60; display: flex; align-items: center; justify-content: center; gap: 8px;
   height: 30px; padding: 0 12px; margin: 0; border: 0; border-bottom: 2px solid rgba(0, 0, 0, .35);
   font: 700 12px 'Galmuri', sans-serif; color: #2a1c13; background: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   animation: mtBarIn .35s ease-out;
@@ -73,10 +73,10 @@ html.mt-lock, html.mt-lock body { overflow: hidden; }
 .mtbar--soon .mtbar__ic { animation: mtWiggle 1.2s ease-in-out infinite; }
 html[data-rm='1'] .mtbar, html[data-rm='1'] .mtbar__ic { animation: none; }
 /* 띠가 떠 있는 동안에는 화면을 띠 높이만큼 내려서 뒤로 가기 버튼을 가리지 않아요 */
-html.has-mtbar body { padding-top: calc(env(safe-area-inset-top) + 30px); }
+html.has-mtbar body { padding-top: calc(var(--sat) + 30px); }
 html.has-mtbar.lock-scroll .screen--game .app {
-  max-width: min(420px, calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 320px));
-  max-width: min(420px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 320px));
+  max-width: min(420px, calc(100vh - var(--sat) - env(safe-area-inset-bottom) - 320px));
+  max-width: min(420px, calc(100dvh - var(--sat) - env(safe-area-inset-bottom) - 320px));
 }
 @keyframes mtBarIn { from { transform: translateY(-100%); } to { transform: none; } }
 @keyframes mtWiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-18deg); } 85% { transform: rotate(14deg); } }
