@@ -12,6 +12,15 @@
         "BlWzvAOEokXndFaSwjjXV386ZRD2",
         "DCRHAeMPIXUYoZBuJHuGqUUTn0b2"
       ]
+    },
+    {
+      "id": "sorry-1204",
+      "title": "사과의 선물",
+      "gold": 100,
+      "on": true,
+      "text": "듀얼 챔피언 테두리 오류로 불편을 드려 죄송해요. 모두에게 100골드를 드려요!",
+      "start": "2026-12-04",
+      "end": "2026-12-31"
     }
   ]
 }

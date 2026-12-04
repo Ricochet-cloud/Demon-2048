@@ -170,11 +170,12 @@
     return inflight;
   }
   // 앱이 켜지면 바로 구독을 시작해서 홈 알림도 실시간으로 떠요. 로그아웃하면 끊어요
-  window.addEventListener('cloud:ready', () => { if (on()) load().catch(() => {}); else stopListen(); });
+  // 지난 시즌 1위도 같이 확인해요 (챔피언 테두리를 1위 한 명에게만 보여주려고요. 확정된 지난 시즌은 이 기기에 저장해 둬서 한 번만 읽어요)
+  window.addEventListener('cloud:ready', () => { if (on()) load().then(() => loadPrev()).catch(() => {}); else stopListen(); });
 
   // 지난 시즌 대결을 한 번만 읽어서 계산해 둬요 (1위 표시·챔피언 테두리·못 받은 포인트 정산에 같이 써요)
   async function prevData() {
-    if (cache.prevRes) return cache.prevRes;
+    if (cache.prevRes && (cache.prevRes.fin || Date.now() < prevFinalAt())) return cache.prevRes;   // 확정 전에 계산해 둔 건 확정 뒤에 다시 계산해요
     const pk = SE.prevKey(SE.key());
     let list = null;
     const sv = readJson(PSTORE);
@@ -185,19 +186,37 @@
       const [y, m] = SE.key().split('-').map(Number);
       if (Date.now() > new Date(y, m - 1, 1, 6).getTime() + HOLD_MS) writeJson(PSTORE, { key: pk, docs: list });   // 새 시즌 4일이 지나 마지막 대결까지 확정된 뒤에만 저장해요
     }
-    cache.prevRes = Object.assign(compute(list, Date.now()), { k: pk });   // 지난 시즌은 마감이 다 지났으니 지금 시각으로 계산해도 돼요
+    cache.prevRes = Object.assign(compute(list, Date.now()), { k: pk, fin: Date.now() >= prevFinalAt() });   // 지난 시즌은 마감이 다 지났으니 지금 시각으로 계산해도 돼요
     return cache.prevRes;
   }
-  // 지난 시즌 1위 (3판 이상 한 사람만 챔피언이 될 수 있어요)
+  // 지난 시즌 1위가 확정되는 시각: 새 시즌 시작(1일 오전 6시) + 98시간
+  // 지난달 마지막 날 신청한 대결은 수락(48시간)·마감(48시간)까지 새 달 4일째에야 끝나요. 그 전에는 1위가 바뀔 수 있어서 정하지 않아요
+  // (예전에는 1일에 1위였던 사람이 챔피언 테두리를 받고, 남은 대결이 끝나 1위가 바뀐 뒤 새 1위도 받아서 챔피언이 둘이 됐어요)
+  function prevFinalAt() {
+    const [y, m] = SE.key().split('-').map(Number);
+    return new Date(y, m - 1, 1, 6).getTime() + HOLD_MS;
+  }
+  // 지난 시즌 1위 (3판 이상 한 사람만 챔피언이 될 수 있어요). 확정 전이면 { wait: true, at: 확정 시각 }
   async function loadPrev() {
     if (!on() || cache.failed) return null;
-    if (cache.prev !== null) return cache.prev;
+    if (cache.prev !== null && !(cache.prev.wait && Date.now() >= cache.prev.at)) return cache.prev;
+    const pk = SE.prevKey(SE.key()), at = prevFinalAt();
+    if (Date.now() < at) { cache.prev = { uid: '', r: 0, k: pk, wait: true, at }; return cache.prev; }
     try {
       const pr = await prevData();
       const top = [...pr.players.values()].filter((p) => p.w + p.l + p.d >= 3).sort((a, b) => b.r - a.r || b.w - a.w || (a.uid < b.uid ? -1 : 1))[0];
-      cache.prev = top ? { uid: top.uid, r: top.r, k: pr.k } : { uid: '', r: 0, k: pr.k };
-    } catch (e) { cache.prev = { uid: '', r: 0, k: '' }; }
+      cache.prev = top ? { uid: top.uid, r: top.r, k: pr.k, final: true } : { uid: '', r: 0, k: pr.k, final: true };
+    } catch (e) { cache.prev = { uid: '', r: 0, k: '' }; return cache.prev; }
+    // 확정된 1위만 챔피언 테두리가 보여요. 1위가 아닌데 갖고 있으면 내 것에서 빼요 (지난 시즌 1위가 바뀌면 테두리도 넘어가요)
+    if (window.AppEdges && window.AppEdges.setChamp(cache.prev.uid)) fire();
+    fixChamp(cache.prev.uid).catch(() => {});
     return cache.prev;
+  }
+  async function fixChamp(champ) {
+    const G = window.AppGold;
+    if (!me() || !G || champ === me() || !G.owns('ed:champ')) return;
+    await G.dropEdge('champ');
+    fire();
   }
 
   // 아직 안 받은 듀얼 포인트를 받아요 (듀얼 화면을 열 때). 지난달에 끝나서 못 받은 대결도 같이 챙겨요. 새로 받은 게 있으면 { add, bal }

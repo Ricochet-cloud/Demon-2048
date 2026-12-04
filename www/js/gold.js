@@ -240,6 +240,10 @@
       return added;
     },
     playsNow: () => playsNow(),
+    // 테두리를 빼요 (챔피언 테두리를 지난 시즌 1위가 아닌 사람에게서 뺄 때). 쓰고 있었으면 벗겨요
+    async dropEdge(id) {
+      await update((cur) => (cur.owned.some((x) => x === 'ed:' + id || x === 'eq:' + id) ? Object.assign(cur, { owned: cur.owned.filter((x) => x !== 'ed:' + id && x !== 'eq:' + id) }) : cur));
+    },
     async setEdge(id) {
       await update((cur) => {
         if (id && !cur.owned.includes('ed:' + id)) throw userError('가지고 있지 않아요.');

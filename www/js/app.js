@@ -472,7 +472,8 @@
   }
 
   // ---------- 듀얼 상점 (카드 테두리) ----------
-  let prevChamp = '';
+  let prevChamp = '', prevWait = 0;   // prevWait: 지난 시즌 1위가 아직 확정 전이면 확정되는 시각
+  const whenText = (t) => { const d = new Date(t), h = d.getHours(); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시`; };
   document.addEventListener('click', (ev) => {
     const t = ev.target.closest && ev.target.closest('#shopToggle'); if (!t) return;
     const open = t.getAttribute('aria-expanded') !== 'true';
@@ -480,7 +481,7 @@
   });
   function drawEdgeShop() {
     const box = $('edgeGrid'); if (!box || !window.AppEdges) return;
-    const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned);
+    const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned, C.uid);
     $('duelPts').textContent = nf(pts);
     $('duelPtsNote').textContent = `이기면 +${D.PTS.win} · 비기면 +${D.PTS.draw} · 지면 +${D.PTS.lose} (기권승 +${D.PTS.win}). 하루 ${D.DAY_CAP}판까지, 같은 친구와는 하루 ${D.OPP_CAP}판까지 쌓여요. 포인트와 테두리는 시즌이 바뀌어도 그대로예요.`;
     box.textContent = '';
@@ -511,8 +512,9 @@
         if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('진흙탕 테두리를 받았어요! 장착을 눌러 보세요.'); })); }
       }
       else if (e.champ) {
-        const can = !!prevChamp && prevChamp === C.uid;
-        btn.textContent = can ? '챔피언 받기' : '챔피언 전용'; btn.disabled = !can;
+        const can = !prevWait && !!prevChamp && prevChamp === C.uid;
+        btn.textContent = prevWait ? '1위 집계 중' : can ? '챔피언 받기' : '챔피언 전용'; btn.disabled = !can;
+        if (prevWait) tx.lastChild.textContent = `${e.desc} (${whenText(prevWait)}에 1위가 확정돼요)`;
         if (can) btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('챔피언 테두리를 받았어요!'); }));
       } else {
         btn.textContent = `구매 ⚔${nf(e.price)}`; btn.disabled = pts < e.price;
@@ -901,7 +903,7 @@
     const order = played.filter((id) => named.some((u) => u.uid === id)).concat(named.map((u) => u.uid).filter((id) => !played.includes(id)));
     order.forEach((uid, i) => {
       const p = D.stat(uid), u = uid === me ? Object.assign({}, duUser(uid), { owned: G.ownedList() }) : duUser(uid);
-      const row = el('div', 'duelrank' + (uid === me ? ' duelrank--me' : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : ''));
+      const row = el('div', 'duelrank' + (uid === me ? ' duelrank--me' : '') + (window.AppEdges ? window.AppEdges.cls(u.owned, uid) : ''));
       const line = el('div', 'duelrank__line');
       line.appendChild(el('b', 'duelrank__no', p.played ? (i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)) : '-'));
       line.appendChild(duelWho(uid, p.played ? `${p.w}승 ${p.l}패${p.d ? ' ' + p.d + '무' : ''}${p.streak >= 2 ? ' · ' + p.streak + '연승' : ''}` : '아직 대결이 없어요'));
@@ -954,7 +956,13 @@
     if (seq !== duelSeq || effective() !== 'duel') return;
     drawDuel();
     maybeReveal();
-    D.loadPrev().then((p) => { prevChamp = p && p.uid ? p.uid : ''; if (seq === duelSeq && p && p.uid) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위: ${duName(p.uid)} (${p.r}점)`; if (seq === duelSeq) drawEdgeShop(); });
+    D.loadPrev().then((p) => {
+      prevChamp = p && p.uid ? p.uid : ''; prevWait = p && p.wait ? p.at : 0;
+      if (seq !== duelSeq) return;
+      if (p && p.wait) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위는 남은 대결이 다 끝난 ${whenText(p.at)}에 확정돼요`;
+      else if (p && p.uid) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위: ${duName(p.uid)} (${p.r}점)`;
+      drawEdgeShop();
+    });
   }
 
   // ---------- 배팅 이벤트 ----------
@@ -1519,7 +1527,7 @@ function drawEvent(ev, list) {
     const t = kind === 'title' ? x : titleOf(C.title);
     $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
     $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio;
-    $('tryCard').className = 'card trycard__me' + (bgOf(bg) ? ' bg-' + bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+    $('tryCard').className = 'card trycard__me' + (bgOf(bg) ? ' bg-' + bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList(), C.uid) : '');
 
     const own = k.owns(x), on = k.on(x), online = A.enabled && !!A.user && C.loaded;
     const act = $('tryAct'); act.hidden = false; act.disabled = false;
@@ -1911,7 +1919,7 @@ function drawEvent(ev, list) {
     const av = $('meAvatar'); av.textContent = ''; av.appendChild(avatarEl(C.avatar, C.nickname, C.frame, C.photo));
     $('meName').textContent = C.nickname || '이름 없음';
     $('meName').className = 'me__name' + (fxOf(C.nameFx) ? ' nm-' + C.nameFx : '');
-    $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+    $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList(), C.uid) : '');
     const t = titleOf(C.title); $('meTitle').textContent = t ? t.name : ''; $('meTitle').hidden = !t;
     $('meBio').textContent = C.bio; $('meBio').hidden = !C.bio;
     renderMeRank(); renderMeEv(); renderMeDuel();
@@ -1984,7 +1992,7 @@ function drawEvent(ev, list) {
     const val = (u) => (week ? W.scoreOf(u, wk) : chal ? window.AppChallenge.scoreOf(u, cd) : SE.bestOf(u));
     list.sort((a, b) => val(b) - val(a)).forEach((u, i) => {
       const item = document.createElement('div');
-      item.className = 'rank__item' + (u.uid === C.uid ? ' rank__item--me' : '') + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
+      item.className = 'rank__item' + (u.uid === C.uid ? ' rank__item--me' : '') + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned, u.uid) : '');
       const left = document.createElement('div');
       left.className = 'rank__who';
       const king = i === 0 && val(u) > 0;
@@ -2214,7 +2222,7 @@ function drawEvent(ev, list) {
 
   function pvCard(u, votes) {
     const item = document.createElement('div');
-    item.className = 'rank__item' + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
+    item.className = 'rank__item' + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned, u.uid) : '');
     const left = document.createElement('div'); left.className = 'rank__who';
     left.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
     const txt = document.createElement('div'); txt.className = 'rank__txt';
