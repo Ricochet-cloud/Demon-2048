@@ -163,3 +163,12 @@ html.has-mtbar.lock-scroll .screen--game .app {
 #admUHave .admlbl { margin-top: 10px; }
 #admUHave > p:not(.admlbl) { margin-top: 6px; }
 #admUBanChips .chip { flex: 1 0 calc(25% - 6px); }
+
+/* ---------- 5단계: 전체 선물 · 듀얼 · 칠판 ---------- */
+#admGiftList, #admDuelList, #admBoardList { font-size: 12px; color: var(--muted); }
+#admGiftList:not(:empty) { margin-bottom: 4px; }
+.admpn .admtag { flex: none; }
+.admwrap { white-space: normal !important; overflow-wrap: anywhere; word-break: keep-all; }
+.admtag--head { float: right; margin-top: -4px; letter-spacing: 0; }
+#admBoardList, #admDuelList { max-height: 420px; overflow-y: auto; }
+#admGifts .admdays { margin-top: 10px; }

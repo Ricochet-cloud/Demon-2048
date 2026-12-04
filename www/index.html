@@ -581,7 +581,7 @@
     <div class="wrap">
       <div class="card" id="adminCard" hidden>
         <h2>관리자</h2>
-        <p>점검, 공지, 기능 스위치, 업데이트 소식, 친구 관리를 해요. 관리자 계정에만 보여요.</p>
+        <p>점검, 공지, 기능 스위치, 업데이트 소식, 친구 관리, 선물·듀얼·칠판을 관리해요. 관리자 계정에만 보여요.</p>
         <button class="btn btn--wide" type="button" data-go="admin">관리자 화면 열기</button>
       </div>
       <div class="card" id="motionCard">
@@ -796,6 +796,36 @@
         <button class="btn btn--sub btn--wide" id="admUBanOff" type="button" hidden>제한 풀기</button>
         <p class="admhint">바꾸면 그 친구 화면에 바로 반영되고, 화면 아래에 관리자 알림이 떠요. 제한 중인 친구는 '이용 제한 중' 화면만 보이고 기록을 남길 수 없어요.</p>
       </div>
+      <div class="card admform" id="admGifts">
+        <h2>전체 선물</h2>
+        <div class="admpnlist" id="admGiftList"></div>
+        <p class="admlbl admsec">새 선물</p>
+        <input class="field admwhy" id="admGiftTitle" type="text" maxlength="24" placeholder="제목 (예: 연말 감사 선물)">
+        <input class="field admwhy" id="admGiftText" type="text" maxlength="100" placeholder="한마디 (선택)">
+        <div class="admsearch">
+          <input class="field" id="admGiftGold" type="number" inputmode="numeric" min="0" max="100000" placeholder="골드">
+        </div>
+        <select class="field admselect" id="admGiftItem"></select>
+        <div class="admdays">
+          <label><span class="admlbl">첫날 (비우면 바로)</span><input class="field admtime" id="admGiftStart" type="date"></label>
+          <label><span class="admlbl">마지막 날 (비우면 계속)</span><input class="field admtime" id="admGiftEnd" type="date"></label>
+        </div>
+        <p class="form-err" id="admGiftErr" role="status"></p>
+        <button class="btn btn--wide" id="admGiftGo" type="button">모두에게 선물 보내기</button>
+        <p class="admhint">로그인한 모두의 홈에 선물 카드가 뜨고, 한 사람이 한 번만 받아요. 끄면 아직 안 받은 친구는 더 못 받아요. 한 사람에게만 줄 때는 위의 친구 관리를 써요.</p>
+      </div>
+      <div class="card admform">
+        <h2>듀얼 <button class="admtag admtag--head" id="admDuelReload" type="button">새로고침</button></h2>
+        <div class="admpnlist" id="admDuelList"></div>
+        <p class="form-err" id="admDuelErr" role="status"></p>
+        <p class="admhint">신청 중이거나 진행 중인 대결을 취소할 수 있어요. 취소하면 없던 대결이 돼요. 시즌 1위 확정은 지금처럼 자동이에요(새 시즌 5일 오전 8시). 챔피언 테두리 회수는 친구 관리에서 해요.</p>
+      </div>
+      <div class="card admform">
+        <h2>커피바 칠판 <button class="admtag admtag--head" id="admBoardReload" type="button">새로고침</button></h2>
+        <div class="admpnlist" id="admBoardList"></div>
+        <p class="form-err" id="admBoardErr" role="status"></p>
+        <p class="admhint">최근 글 30개예요. 지우면 모두의 칠판에서 바로 사라져요.</p>
+      </div>
       <p class="foot">관리자 uid <span id="admUid"></span></p>
     </div>
   </section>
@@ -931,6 +961,7 @@
   <script src="./js/xmas.js"></script>
   <script src="./js/admin.js"></script>
   <script src="./js/admin-users.js"></script>
+  <script src="./js/admin-system.js"></script>
   <script src="./js/cafetracks.js"></script>
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>

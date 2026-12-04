@@ -3,6 +3,8 @@
 // - 내용은 events/gifts.json (관리 도구의 "선물" 탭이 만들어 줘요). 웹의 최신 파일을 먼저 읽어서 새 APK 없이 바뀌어요
 // - to 가 없으면 로그인한 모든 사람, 있으면 그 uid 의 사람만 볼 수 있어요
 // - 받은 표시는 사용자 문서의 owned 목록에 'gf:선물id' 로 남아요 (gold.js 의 claimGift)
+// - 관리자 화면(5단계)에서 만든 전체 선물은 Firestore game2048_gifts 에 있어요 (켜진 것만 실시간으로 받아서 파일 선물과 같이 보여줘요)
+//   { title, text, gold, item('' 또는 'title:<id>'), start·end('YYYY-MM-DD' 또는 ''), on, by, at } · 문서 id 가 선물 id
 (() => {
   'use strict';
 
@@ -13,6 +15,7 @@
   const DAY_START_HOUR = 6;
   const SHOW_MAX = 3;
   let list = [], loadedAt = 0, loading = null;
+  let live = [], liveUid = '', liveStop = null;   // 관리자 화면에서 만든 선물 (Firestore)
 
   const dayKey = () => { const x = new Date(Date.now() - DAY_START_HOUR * 3600e3), p = (n) => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`; };
   const clean = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -61,7 +64,8 @@
   }
 
   // uid 사람이 지금 받을 수 있는 선물 (기간 안, 대상이 맞고, 아직 안 받은 것)
-  const pending = (uid, owns) => { const d = dayKey(); return list.filter((g) => active(g, d) && (!g.to.length || g.to.includes(uid)) && !owns('gf:' + g.id)).slice(0, SHOW_MAX); };
+  const all = () => list.concat(live.filter((g) => !list.some((x) => x.id === g.id)));
+  const pending = (uid, owns) => { const d = dayKey(); return all().filter((g) => active(g, d) && (!g.to.length || g.to.includes(uid)) && !owns('gf:' + g.id)).slice(0, SHOW_MAX); };
 
   // box 안에 선물 카드를 그려요. env = { uid, owns(key), claim(id, gold, item), done(gold, item) }
   function render(box, env) {
@@ -89,5 +93,22 @@
     });
   }
 
-  window.AppGift = { load, pending, render };
+  // 로그인하면 켜진 관리자 선물을 실시간으로 받아요 (바뀌면 홈을 다시 그리게 알려줘요)
+  function watch() {
+    const A = window.AppAuth, uid = A && A.enabled && A.user ? A.user.uid : '';
+    if (uid === liveUid) return;
+    if (liveStop) { try { liveStop(); } catch (e) { /* 무시 */ } liveStop = null; }
+    liveUid = uid; live = [];
+    if (!uid || !window.firebase || !firebase.firestore) return;
+    try {
+      liveStop = firebase.firestore().collection('game2048_gifts').where('on', '==', true).onSnapshot((qs) => {
+        const out = []; qs.forEach((d) => { const g = norm(Object.assign({}, d.data(), { id: d.id, to: [] })); if (g) out.push(g); });
+        live = out;
+        window.dispatchEvent(new CustomEvent('config:change', { detail: 'gifts' }));
+      }, (e) => console.warn('선물 읽기 실패', e));
+    } catch (e) { console.warn('선물 감시 실패', e); }
+  }
+  if (window.AppAuth) { window.AppAuth.onChange(watch); if (window.AppAuth.ready) watch(); }
+
+  window.AppGift = { load, pending, render, norm };
 })();

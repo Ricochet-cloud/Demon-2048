@@ -1,0 +1,172 @@
+// 관리자 화면 5단계: 게임 시스템 (관리자 화면 #admin 의 '전체 선물' · '듀얼' · '커피바 칠판' 카드)
+// - 전체 선물: game2048_gifts/{id} 에 골드(와 칭호) 선물을 만들어요. 기간 안에 로그인한 모두의 홈에 '선물' 카드로 떠요 (gift.js)
+//   받은 표시는 받은 사람 owned 의 'gf:<id>' 라서, 친구 목록에서 몇 명이 받았는지 셀 수 있어요
+// - 듀얼: 최근 98시간 안의 신청 중·진행 중 대결을 보고 취소해요 (st 'c'). 끝난 대결은 기기마다 저장돼서 여기서 바꾸지 않아요
+// - 커피바 칠판: 최근 글을 보고 지워요 (칠판은 실시간이라 모두의 화면에서 바로 사라져요)
+// - 배팅 이벤트는 지금처럼 관리 프로그램(events.json)으로 해요
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const AD = window.AppAdmin, A = window.AppAuth;
+  if (!AD || !$('admGifts')) return;
+  const store = () => AD._store();
+  const C = () => window.AppCloud;
+  const p2 = (n) => String(n).padStart(2, '0');
+  const nf = (n) => Number(n || 0).toLocaleString('ko-KR');
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const dayTxt = (k) => { if (!k) return ''; const [, m, d] = k.split('-').map(Number); return `${m}월 ${d}일`; };
+  const ago = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  const fail = (el, e, what) => { console.warn(what, e); el.className = 'form-err'; el.textContent = /permission|insufficient/i.test(String(e && e.message)) ? `${what} 못 했어요. Firestore 규칙을 확인해 주세요.` : `${what} 못 했어요. 인터넷 연결을 확인해 주세요.`; };
+  const ok = (el, t) => { el.className = 'form-err form-ok'; el.textContent = t; };
+
+  let users = [];
+  const nameOf = (uid) => { const u = users.find((x) => x.uid === uid); return (u && u.nickname) || '친구'; };
+  async function loadUsers() { try { if (C() && C().enabled) users = await C().loadAll(true); } catch (e) { users = []; } }
+
+  // ───────── 전체 선물 ─────────
+  let gifts = [];
+  async function loadGifts() {
+    try {
+      const qs = await store().collection('game2048_gifts').get();
+      gifts = []; qs.forEach((d) => gifts.push(Object.assign({ id: d.id }, d.data())));
+      gifts.sort((a, b) => (b.at && b.at.toMillis ? b.at.toMillis() : 0) - (a.at && a.at.toMillis ? a.at.toMillis() : 0));
+    } catch (e) { gifts = []; }
+    drawGifts();
+  }
+  function drawGifts() {
+    const box = $('admGiftList'); box.textContent = '';
+    gifts.slice(0, 8).forEach((g) => {
+      const row = document.createElement('div'); row.className = 'admpn admgift' + (g.on ? ' on' : '');
+      const t = document.createElement('span'); t.className = 'admpn__t';
+      const h = document.createElement('b'); h.textContent = g.title;
+      const got = users.filter((u) => (u.owned || []).includes('gf:' + g.id)).length;
+      const sm = document.createElement('small');
+      const span = g.start || g.end ? `${g.start ? dayTxt(g.start) : '지금'}~${g.end ? dayTxt(g.end) : ''}` : '기간 없음';
+      sm.textContent = `${g.gold ? `골드 ${nf(g.gold)}` : ''}${g.item ? `${g.gold ? ' + ' : ''}칭호` : ''} · ${span} · ${got}명 받음`;
+      t.appendChild(h); t.appendChild(sm); row.appendChild(t);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'admtag';
+      b.textContent = g.on ? '끄기' : '켜기';
+      b.addEventListener('click', () => toggleGift(g));
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+  }
+  async function toggleGift(g) {
+    const err = $('admGiftErr');
+    if (g.on && !window.confirm(`'${g.title}' 선물을 끌까요?\n아직 안 받은 친구는 더 받을 수 없어요.`)) return;
+    try { await store().collection('game2048_gifts').doc(g.id).update({ on: !g.on, by: A.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() }); ok(err, g.on ? '선물을 껐어요.' : '선물을 다시 켰어요.'); loadGifts(); }
+    catch (e) { fail(err, e, '바꾸지'); }
+  }
+  function fillTitles() {
+    const sel = $('admGiftItem'); sel.textContent = '';
+    const none = document.createElement('option'); none.value = ''; none.textContent = '칭호 없이 골드만'; sel.appendChild(none);
+    ((window.SHOP && window.SHOP.titles) || []).forEach((t) => { const o = document.createElement('option'); o.value = 'title:' + t.id; o.textContent = t.name + (t.sponsor ? ' · 후원자' : ''); sel.appendChild(o); });
+  }
+  async function makeGift() {
+    const err = $('admGiftErr'); err.className = 'form-err'; err.textContent = '';
+    const title = $('admGiftTitle').value.replace(/\s+/g, ' ').trim().slice(0, 24);
+    const text = $('admGiftText').value.replace(/\s+/g, ' ').trim().slice(0, 100);
+    const gold = Math.floor(Number($('admGiftGold').value || 0)), item = $('admGiftItem').value;
+    const start = $('admGiftStart').value, end = $('admGiftEnd').value;
+    if (!title) { err.textContent = '선물 제목을 써 주세요.'; return; }
+    if (!(gold >= (item ? 0 : 1)) || gold > 100000) { err.textContent = item ? '골드는 0 ~ 100,000 사이로 적어 주세요.' : '골드는 1 ~ 100,000 사이로 적어 주세요.'; return; }
+    if (start && end && end < start) { err.textContent = '마지막 날은 첫날보다 뒤로 정해 주세요.'; return; }
+    const what = [item ? `칭호 '${$('admGiftItem').selectedOptions[0].textContent}'` : '', gold ? `골드 ${nf(gold)}` : ''].filter(Boolean).join(' + ');
+    if (!window.confirm(`모두에게 ${what} 선물을 보낼까요?\n${start ? dayTxt(start) : '지금'}부터 ${end ? dayTxt(end) + '까지' : '계속'} 홈에 선물 카드가 떠요.`)) return;
+    const d = new Date(), id = `a${String(d.getFullYear()).slice(2)}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+    try {
+      await store().collection('game2048_gifts').doc(id).set({ title, text, gold, item, start: DAY_RE.test(start) ? start : '', end: DAY_RE.test(end) ? end : '', on: true, by: A.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() });
+      ok(err, '선물을 보냈어요. 친구들 홈에 바로 떠요.');
+      ['admGiftTitle', 'admGiftText', 'admGiftGold', 'admGiftStart', 'admGiftEnd'].forEach((k) => { $(k).value = ''; });
+      $('admGiftItem').value = '';
+      loadGifts();
+    } catch (e) { fail(err, e, '보내지'); }
+  }
+
+  // ───────── 듀얼: 신청 중·진행 중 대결 취소 ─────────
+  const HOLD_MS = 98 * 3600e3, OPEN_MS = 48 * 3600e3;
+  const MODES = { ta: '타임어택', ml: '수 제한', nm: '일반' };
+  let duels = [];
+  function liveState(d, now) {
+    if (d.st === 'p') return now <= d.at + OPEN_MS ? '신청 중' : '';
+    if (d.st === 'a' && !(d.fa && d.fb) && now <= d.dl) return '진행 중';
+    return '';
+  }
+  async function loadDuels() {
+    const err = $('admDuelErr');
+    try {
+      const qs = await store().collection('game2048_duels').where('at', '>=', Date.now() - HOLD_MS).get();
+      const now = Date.now();
+      duels = []; qs.forEach((d) => { const x = Object.assign({ id: d.id }, d.data()); x.live = liveState(x, now); if (x.live) duels.push(x); });
+      duels.sort((a, b) => b.at - a.at);
+    } catch (e) { duels = []; fail(err, e, '대결을 불러오지'); }
+    drawDuels();
+  }
+  function drawDuels() {
+    const box = $('admDuelList'); box.textContent = '';
+    if (!duels.length) { box.textContent = '지금 신청 중이거나 진행 중인 대결이 없어요.'; return; }
+    duels.forEach((d) => {
+      const row = document.createElement('div'); row.className = 'admpn';
+      const t = document.createElement('span'); t.className = 'admpn__t';
+      const h = document.createElement('b'); h.textContent = `${nameOf(d.a)} vs ${nameOf(d.b)}`;
+      const sm = document.createElement('small');
+      const sc = (s, f) => (f ? nf(s) : s === 0 ? '도전 중' : '아직');
+      sm.textContent = `${MODES[d.m] || ''} · ${d.live}${d.st === 'a' ? ` · ${sc(d.sa, d.fa)} : ${sc(d.sb, d.fb)} · 마감 ${ago(d.dl)}` : ` · ${ago(d.at)} 신청`}`;
+      t.appendChild(h); t.appendChild(sm); row.appendChild(t);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'admtag'; b.textContent = '취소';
+      b.addEventListener('click', () => cancelDuel(d));
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+  }
+  async function cancelDuel(d) {
+    const err = $('admDuelErr');
+    if (!window.confirm(`${nameOf(d.a)} vs ${nameOf(d.b)} 대결을 취소할까요?\n없던 대결이 되고 레이팅·포인트에 들어가지 않아요.`)) return;
+    try { await store().collection('game2048_duels').doc(d.id).update({ st: 'c' }); ok(err, '대결을 취소했어요.'); loadDuels(); }
+    catch (e) { fail(err, e, '취소하지'); }
+  }
+
+  // ───────── 커피바 칠판 ─────────
+  let board = [];
+  async function loadBoard() {
+    const err = $('admBoardErr');
+    try {
+      const qs = await store().collection('game2048_cafe_board').orderBy('at', 'desc').limit(30).get();
+      board = qs.docs.map((d) => { const v = d.data(); return { id: d.id, uid: v.uid, text: v.text, at: v.at && v.at.toMillis ? v.at.toMillis() : 0 }; });
+    } catch (e) { board = []; fail(err, e, '칠판을 불러오지'); }
+    drawBoard();
+  }
+  function drawBoard() {
+    const box = $('admBoardList'); box.textContent = '';
+    if (!board.length) { box.textContent = '칠판에 글이 없어요.'; return; }
+    board.forEach((b) => {
+      const row = document.createElement('div'); row.className = 'admpn';
+      const t = document.createElement('span'); t.className = 'admpn__t';
+      const h = document.createElement('b'); h.className = 'admwrap'; h.textContent = b.text;
+      const sm = document.createElement('small'); sm.textContent = `${nameOf(b.uid)} · ${b.at ? ago(b.at) : ''}`;
+      t.appendChild(h); t.appendChild(sm); row.appendChild(t);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'admtag'; x.textContent = '지우기';
+      x.addEventListener('click', () => delBoard(b));
+      row.appendChild(x);
+      box.appendChild(row);
+    });
+  }
+  async function delBoard(b) {
+    const err = $('admBoardErr');
+    if (!window.confirm(`칠판 글을 지울까요?\n“${b.text}”`)) return;
+    try { await store().collection('game2048_cafe_board').doc(b.id).delete(); ok(err, '지웠어요. 모두의 칠판에서 바로 사라져요.'); loadBoard(); }
+    catch (e) { fail(err, e, '지우지'); }
+  }
+
+  // ───────── 연결 ─────────
+  fillTitles();
+  $('admGiftGo').addEventListener('click', makeGift);
+  $('admDuelReload').addEventListener('click', () => loadDuels());
+  $('admBoardReload').addEventListener('click', () => loadBoard());
+  window.addEventListener('screenchange', async (e) => {
+    if (e.detail !== 'admin' || !AD.isAdmin()) return;
+    await loadUsers();
+    loadGifts(); loadDuels(); loadBoard();
+  });
+})();
