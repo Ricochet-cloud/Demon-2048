@@ -207,16 +207,7 @@
       const top = [...pr.players.values()].filter((p) => p.w + p.l + p.d >= 3).sort((a, b) => b.r - a.r || b.w - a.w || (a.uid < b.uid ? -1 : 1))[0];
       cache.prev = top ? { uid: top.uid, r: top.r, k: pr.k, final: true } : { uid: '', r: 0, k: pr.k, final: true };
     } catch (e) { cache.prev = { uid: '', r: 0, k: '' }; return cache.prev; }
-    // 확정된 1위만 챔피언 테두리가 보여요. 1위가 아닌데 갖고 있으면 내 것에서 빼요 (지난 시즌 1위가 바뀌면 테두리도 넘어가요)
-    if (window.AppEdges && window.AppEdges.setChamp(cache.prev.uid)) fire();
-    fixChamp(cache.prev.uid).catch(() => {});
     return cache.prev;
-  }
-  async function fixChamp(champ) {
-    const G = window.AppGold;
-    if (!me() || !G || champ === me() || !G.owns('ed:champ')) return;
-    await G.dropEdge('champ');
-    fire();
   }
 
   // 아직 안 받은 듀얼 포인트를 받아요 (듀얼 화면을 열 때). 지난달에 끝나서 못 받은 대결도 같이 챙겨요. 새로 받은 게 있으면 { add, bal }

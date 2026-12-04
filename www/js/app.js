@@ -484,48 +484,75 @@
     const open = t.getAttribute('aria-expanded') !== 'true';
     t.setAttribute('aria-expanded', String(open)); $('shopBody').hidden = !open;
   });
+  // 테두리가 많아져서: 위에 크게 보기 한 칸 + 아래 작은 칸(판매 3열 · 특별 2열). 작은 칸을 누르면 위에서 크게 보고 사기·장착해요
+  let edgePick = '';
+  const edgeTag = (e) => (e.gift ? '관리자 지급' : e.champ ? '챔피언 전용' : e.tourney ? '우승 전용' : e.plays ? `${nf(e.plays)}판` : `⚔${nf(e.price)}`);
   function drawEdgeShop() {
     const box = $('edgeGrid'); if (!box || !window.AppEdges) return;
-    const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned, C.uid);
+    const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned);
     $('duelPts').textContent = nf(pts);
     $('duelPtsNote').textContent = `이기면 +${D.PTS.win} · 비기면 +${D.PTS.draw} · 지면 +${D.PTS.lose} (기권승 +${D.PTS.win}). 하루 ${D.DAY_CAP}판까지, 같은 친구와는 하루 ${D.OPP_CAP}판까지 쌓여요. 포인트와 테두리는 시즌이 바뀌어도 그대로예요.`;
     box.textContent = '';
     const me = duUser(C.uid);
-    E.LIST.forEach((e) => {
-      const has = E.owns(owned, e.id), on = eq === e.id;
-      const it = el('div', 'edgeitem' + (on ? ' edgeitem--on' : ''));
-      const pv = el('div', 'edgeprev edge-' + e.id);
-      pv.appendChild(avatarEl(me.avatar, me.nickname, me.frame, me.photo));
-      const nm = el('div', 'edgeprev__nm'); nm.appendChild(el('b', 'rank__name', me.nickname || '내 프로필')); nm.appendChild(el('small', '', '미리보기'));
-      pv.appendChild(nm); it.appendChild(pv);
-      const row = el('div', 'edgeitem__row');
-      const tx = el('div', ''); tx.appendChild(el('b', '', e.name)); tx.appendChild(el('small', '', e.desc)); row.appendChild(tx);
-      const btn = el('button', 'btn btn--sub edgeitem__btn'); btn.type = 'button';
-      const run = (fn, ask) => async () => {
-        if (ask && !window.confirm(ask)) return;
-        btn.disabled = true;
-        try { await fn(); } catch (err) { showMsg(DUEL_ERR(err)); }
-        drawDuel();
-      };
-      if (on) { btn.textContent = '해제'; btn.addEventListener('click', run(() => G.setEdge(''))); }
-      else if (has) { btn.textContent = '장착'; btn.classList.remove('btn--sub'); btn.addEventListener('click', run(() => G.setEdge(e.id))); }
-      else if (e.tourney) { btn.textContent = '우승 전용'; btn.disabled = true; }
-      else if (e.plays) {   // 진흙탕: 판수를 채우면 무료로 받아요 (판수 칭호 최고 단계를 받을 때도 같이 들어와요)
-        const n = playsNow(), can = n >= e.plays;
-        btn.textContent = can ? '받기' : `${nf(e.plays)}판 플레이`; btn.disabled = !can;
-        if (!can) tx.lastChild.textContent = `${e.desc} (지금 ${nf(n)}판)`;
-        if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('진흙탕 테두리를 받았어요! 장착을 눌러 보세요.'); })); }
-      }
-      else if (e.champ) {
-        const can = !prevWait && !!prevChamp && prevChamp === C.uid;
-        btn.textContent = prevWait ? '1위 집계 중' : can ? '챔피언 받기' : '챔피언 전용'; btn.disabled = !can;
-        if (prevWait) tx.lastChild.textContent = `${e.desc} (${whenText(prevWait)}에 1위가 확정돼요)`;
-        if (can) btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('챔피언 테두리를 받았어요!'); }));
-      } else {
-        btn.textContent = `구매 ⚔${nf(e.price)}`; btn.disabled = pts < e.price;
-        btn.addEventListener('click', run(async () => { await G.buyEdge(e.id); showMsg(`${e.name} 테두리를 샀어요!`); }, `${e.name} 테두리를 ⚔${nf(e.price)} 포인트로 살까요?`));
-      }
-      row.appendChild(btn); it.appendChild(row); box.appendChild(it);
+    if (!E.byId(edgePick)) edgePick = eq || E.LIST[0].id;
+    const e = E.byId(edgePick), has = E.owns(owned, e.id), on = eq === e.id;
+    // 크게 보기
+    const it = el('div', 'edgeitem edgeitem--big' + (on ? ' edgeitem--on' : ''));
+    const pv = el('div', 'edgeprev edge-' + e.id);
+    pv.appendChild(avatarEl(me.avatar, me.nickname, me.frame, me.photo));
+    const nm = el('div', 'edgeprev__nm'); nm.appendChild(el('b', 'rank__name', me.nickname || '내 프로필')); nm.appendChild(el('small', '', '미리보기'));
+    pv.appendChild(nm); it.appendChild(pv);
+    const row = el('div', 'edgeitem__row');
+    const tx = el('div', ''); tx.appendChild(el('b', '', e.name)); tx.appendChild(el('small', '', e.desc)); row.appendChild(tx);
+    const btn = el('button', 'btn btn--sub edgeitem__btn'); btn.type = 'button';
+    const run = (fn, ask) => async () => {
+      if (ask && !window.confirm(ask)) return;
+      btn.disabled = true;
+      try { await fn(); } catch (err) { showMsg(DUEL_ERR(err)); }
+      drawDuel();
+    };
+    if (on) { btn.textContent = '해제'; btn.addEventListener('click', run(() => G.setEdge(''))); }
+    else if (has) { btn.textContent = '장착'; btn.classList.remove('btn--sub'); btn.addEventListener('click', run(() => G.setEdge(e.id))); }
+    else if (e.gift) { btn.textContent = '관리자 지급'; btn.disabled = true; }
+    else if (e.tourney) { btn.textContent = '우승 전용'; btn.disabled = true; }
+    else if (e.plays) {   // 진흙탕: 판수를 채우면 무료로 받아요 (판수 칭호 최고 단계를 받을 때도 같이 들어와요)
+      const n = playsNow(), can = n >= e.plays;
+      btn.textContent = can ? '받기' : `${nf(e.plays)}판 플레이`; btn.disabled = !can;
+      if (!can) tx.lastChild.textContent = `${e.desc} (지금 ${nf(n)}판)`;
+      if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('진흙탕 테두리를 받았어요! 장착을 눌러 보세요.'); })); }
+    }
+    else if (e.champ) {
+      const can = !prevWait && !!prevChamp && prevChamp === C.uid;
+      btn.textContent = prevWait ? '1위 집계 중' : can ? '챔피언 받기' : '챔피언 전용'; btn.disabled = !can;
+      if (prevWait) tx.lastChild.textContent = `${e.desc} (${whenText(prevWait)}에 1위가 확정돼요)`;
+      if (can) btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('챔피언 테두리를 받았어요!'); }));
+    } else {
+      btn.textContent = `구매 ⚔${nf(e.price)}`; btn.disabled = pts < e.price;
+      btn.addEventListener('click', run(async () => { await G.buyEdge(e.id); showMsg(`${e.name} 테두리를 샀어요!`); }, `${e.name} 테두리를 ⚔${nf(e.price)} 포인트로 살까요?`));
+    }
+    row.appendChild(btn); it.appendChild(row); box.appendChild(it);
+    // 작은 칸: 판매 / 특별
+    [['판매', E.LIST.filter((x) => !E.special(x)), 3], ['특별', E.LIST.filter(E.special), 2]].forEach(([title, list, cols]) => {
+      const mine = list.filter((x) => E.owns(owned, x.id)).length;
+      box.appendChild(el('div', 'edgesec', `${title} · ${mine}/${list.length} 보유`));
+      const g = el('div', 'edgecells edgecells--' + cols);
+      list.forEach((x) => {
+        const xon = eq === x.id, xhas = E.owns(owned, x.id);
+        const c = el('button', 'edgecell' + (x.id === edgePick ? ' edgecell--pick' : '') + (xhas ? ' edgecell--has' : '')); c.type = 'button';
+        c.setAttribute('aria-label', x.name);
+        const mini = el('span', 'edgemini edge-' + x.id);
+        mini.appendChild(avatarEl(me.avatar, me.nickname, me.frame, me.photo));
+        c.appendChild(mini);
+        c.appendChild(el('b', 'edgecell__nm', x.name));
+        c.appendChild(el('small', 'edgecell__tag', xon ? '장착 중' : xhas ? '✓ 보유' : edgeTag(x)));
+        c.addEventListener('click', () => {
+          edgePick = x.id; drawEdgeShop();
+          const big = box.querySelector('.edgeitem--big');
+          if (big && big.getBoundingClientRect().top < 40) big.scrollIntoView({ block: 'start' });   // 크게 보기가 화면 위로 지나갔으면 다시 보여줘요
+        });
+        g.appendChild(c);
+      });
+      box.appendChild(g);
     });
   }
 
@@ -908,7 +935,7 @@
     const order = played.filter((id) => named.some((u) => u.uid === id)).concat(named.map((u) => u.uid).filter((id) => !played.includes(id)));
     order.forEach((uid, i) => {
       const p = D.stat(uid), u = uid === me ? Object.assign({}, duUser(uid), { owned: G.ownedList() }) : duUser(uid);
-      const row = el('div', 'duelrank' + (uid === me ? ' duelrank--me' : '') + (window.AppEdges ? window.AppEdges.cls(u.owned, uid) : ''));
+      const row = el('div', 'duelrank' + (uid === me ? ' duelrank--me' : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : ''));
       const line = el('div', 'duelrank__line');
       line.appendChild(el('b', 'duelrank__no', p.played ? (i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)) : '-'));
       line.appendChild(duelWho(uid, p.played ? `${p.w}승 ${p.l}패${p.d ? ' ' + p.d + '무' : ''}${p.streak >= 2 ? ' · ' + p.streak + '연승' : ''}` : '아직 대결이 없어요'));
@@ -1532,7 +1559,7 @@ function drawEvent(ev, list) {
     const t = kind === 'title' ? x : titleOf(C.title);
     $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
     $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio;
-    $('tryCard').className = 'card trycard__me' + (bgOf(bg) ? ' bg-' + bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList(), C.uid) : '');
+    $('tryCard').className = 'card trycard__me' + (bgOf(bg) ? ' bg-' + bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
 
     const own = k.owns(x), on = k.on(x), online = A.enabled && !!A.user && C.loaded;
     const act = $('tryAct'); act.hidden = false; act.disabled = false;
@@ -1924,7 +1951,7 @@ function drawEvent(ev, list) {
     const av = $('meAvatar'); av.textContent = ''; av.appendChild(avatarEl(C.avatar, C.nickname, C.frame, C.photo));
     $('meName').textContent = C.nickname || '이름 없음';
     $('meName').className = 'me__name' + (fxOf(C.nameFx) ? ' nm-' + C.nameFx : '');
-    $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList(), C.uid) : '');
+    $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
     const t = titleOf(C.title); $('meTitle').textContent = t ? t.name : ''; $('meTitle').hidden = !t;
     $('meBio').textContent = C.bio; $('meBio').hidden = !C.bio;
     renderMeRank(); renderMeEv(); renderMeDuel();
@@ -1997,7 +2024,7 @@ function drawEvent(ev, list) {
     const val = (u) => (week ? W.scoreOf(u, wk) : chal ? window.AppChallenge.scoreOf(u, cd) : SE.bestOf(u));
     list.sort((a, b) => val(b) - val(a)).forEach((u, i) => {
       const item = document.createElement('div');
-      item.className = 'rank__item' + (u.uid === C.uid ? ' rank__item--me' : '') + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned, u.uid) : '');
+      item.className = 'rank__item' + (u.uid === C.uid ? ' rank__item--me' : '') + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
       const left = document.createElement('div');
       left.className = 'rank__who';
       const king = i === 0 && val(u) > 0;
@@ -2227,7 +2254,7 @@ function drawEvent(ev, list) {
 
   function pvCard(u, votes) {
     const item = document.createElement('div');
-    item.className = 'rank__item' + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned, u.uid) : '');
+    item.className = 'rank__item' + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
     const left = document.createElement('div'); left.className = 'rank__who';
     left.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
     const txt = document.createElement('div'); txt.className = 'rank__txt';

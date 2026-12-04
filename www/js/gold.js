@@ -210,7 +210,7 @@
     // 카드 테두리: 사기(포인트) / 챔피언 전용 받기(무료) / 쓰기·벗기
     async buyEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || e.champ || e.tourney || e.plays) throw userError('살 수 없는 테두리예요.');
+      if (!e || e.champ || e.tourney || e.plays || e.gift) throw userError('살 수 없는 테두리예요.');
       await update((cur) => {
         if (cur.owned.includes('ed:' + id)) throw userError('이미 가지고 있어요.');
         const { bal, seen } = dpOf(cur.owned);
@@ -240,7 +240,7 @@
       return added;
     },
     playsNow: () => playsNow(),
-    // 테두리를 빼요 (챔피언 테두리를 지난 시즌 1위가 아닌 사람에게서 뺄 때). 쓰고 있었으면 벗겨요
+    // 테두리를 빼요. 쓰고 있었으면 벗겨요
     async dropEdge(id) {
       await update((cur) => (cur.owned.some((x) => x === 'ed:' + id || x === 'eq:' + id) ? Object.assign(cur, { owned: cur.owned.filter((x) => x !== 'ed:' + id && x !== 'eq:' + id) }) : cur));
     },

@@ -126,7 +126,7 @@
     kind.list().forEach((it) => {
       if (owned.includes(kind.key + it.id)) return;
       const o = document.createElement('option'); o.value = it.id;
-      o.textContent = it.name + (it.price ? ` (${nf(it.price)})` : '') + (it.sponsor ? ' · 후원자' : '') + (it.champ ? ' · 챔피언' : '');
+      o.textContent = it.name + (it.price ? ` (${nf(it.price)})` : '') + (it.sponsor ? ' · 후원자' : '') + (it.champ ? ' · 챔피언' : '') + (it.gift ? ' · 관리자 지급' : '');
       pick.appendChild(o);
     });
     $('admUGift').disabled = !pick.options.length;
