@@ -21,14 +21,13 @@
 @keyframes xm-fall-calm { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 48px), 0); } }
 :root[data-rm='1'] .xm-f { animation-name: xm-fall-calm; }
 
-/* ───────── 전구 줄 (화면 맨 위, 상태 표시줄 바로 아래) ───────── */
+/* ───────── 전구 줄 (화면 맨 위, 상태 표시줄 바로 아래). 12월엔 알록달록, 그 밖엔 노란 카페 조명(.xm-lights--warm) ───────── */
 .xm-lights { position: fixed; left: 0; right: 0; top: var(--sat); height: 22px; z-index: 8; pointer-events: none; }
 /* 아이폰 홈화면 앱: 전구 줄은 김 서린 창 띠 안에 두고 빛망울처럼 번지게 (iOS 흐림이 있든 없든 같은 모습) */
 .ios-app .xm-lights { top: calc(env(safe-area-inset-top) + 1px); }
 .ios-app .xm-bulbs { filter: blur(1.1px); }
 .ios-app .xm-b { box-shadow: 0 0 9px 3px var(--c); }
 .ios-app .xm-wire { opacity: .6; }
-:root:not([data-xmas='1']) .xm-lights { display: none; }
 .xm-wire { position: absolute; left: 0; top: 0; width: 100%; height: 12px; overflow: visible; }
 .xm-bulbs { position: absolute; inset: 0; }
 .xm-b { position: absolute; width: 6px; height: 9px; margin-left: -3px; border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%; background: var(--c); box-shadow: 0 0 6px 1px var(--c); }
@@ -39,6 +38,14 @@
 @keyframes xm-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 /* 동작 줄이기·간략: 깜빡이지 않고 은은하게 켜져 있어요 */
 :root[data-rm='1'] .xm-b, :root[data-motion='lite'] .xm-b { animation: none; opacity: .9; }
+
+/* 노란 카페 조명 (12월이 아닐 때·연말 꾸미기를 껐을 때). 모두 따뜻한 노란빛, 동그란 전구, 갈색 전선, 촛불처럼 은은하게 일렁여요 */
+.xm-lights--warm .xm-b { --c: #ffc56b; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3cf, #ffc56b 55%, #e8963a); box-shadow: 0 0 7px 2px rgba(255, 190, 100, .75); animation: xm-glow 4.2s ease-in-out infinite; }
+.xm-lights--warm .xm-b::before { background: #4a3626; }
+.xm-lights--warm .xm-wire path { stroke: #4a3626; }
+@keyframes xm-glow { 0%, 100% { opacity: 1; } 45% { opacity: .78; } 60% { opacity: .9; } }
+:root[data-rm='1'] .xm-lights--warm .xm-b, :root[data-motion='lite'] .xm-lights--warm .xm-b { animation: none; opacity: .95; }
+.ios-app .xm-lights--warm .xm-b { box-shadow: 0 0 10px 3px rgba(255, 190, 100, .7); }
 
 /* 홈 '2048' 글자 위 산타 모자 + 인사 한 줄 */
 :root[data-xmas='1'] .screen--home .brand__num { position: relative; display: inline-block; }

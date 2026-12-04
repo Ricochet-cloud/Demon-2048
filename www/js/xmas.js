@@ -3,6 +3,7 @@
 // - 커피바는 창밖이 늘 눈이고 창가에 작은 트리가 놓여요 (cafe.js 가 AppXmas.on() 을 보고 정해요)
 // - 설정 > 연말 꾸미기 에서 끌 수 있어요 (이 기기에만 저장: game2048.xmas = 'off')
 // - 눈과 전구는 화면을 누르는 걸 막지 않아요 (pointer-events: none). 눈은 화면 배경 바로 위·카드와 보드 뒤에 깔려서 타일을 가리지 않아요
+// - 전구 줄은 12월이 아니어도(또는 연말 꾸미기를 꺼도) 노란 카페 조명으로 1년 내내 걸려 있어요. 12월에 연말 꾸미기가 켜지면 알록달록으로 바뀌어요
 // - 동작 줄이기(AppMotion.reduce)면 눈이 적게·아주 천천히 똑바로 내리고 전구는 깜빡이지 않아요. 설정 '간략'이면 눈을 반으로 줄여요
 (() => {
   'use strict';
@@ -55,6 +56,7 @@
   }
 
   // ───────── 전구 줄 ─────────
+  // 12월(연말 꾸미기 켜짐): 알록달록 깜빡이는 전구 / 그 밖: 노란 카페 조명(.xm-lights--warm, 은은하게 일렁여요)
   let lights = null, lightsW = 0;
   const COLORS = ['r', 'g', 'y', 'r', 'g', 'b'];
   function buildLights() {
@@ -102,7 +104,8 @@
   function apply(force) {
     const v = on();
     root.dataset.xmas = v ? '1' : '0';
-    if (v) { buildLights(); placeSnow(); } else { if (lights) { lights.remove(); lights = null; lightsW = 0; } if (snow) snow.remove(); }
+    buildLights(); lights.classList.toggle('xm-lights--warm', !v);
+    if (v) placeSnow(); else if (snow) snow.remove();
     greet(); card();
     if (force || v !== last) { last = v; window.dispatchEvent(new CustomEvent('xmaschange', { detail: v })); }
   }
@@ -113,7 +116,7 @@
     apply(true);
   });
   window.addEventListener('screenchange', () => { if (on()) placeSnow(); card(); });
-  window.addEventListener('resize', () => { if (on() && lights) buildLights(); });
+  window.addEventListener('resize', () => { if (lights) buildLights(); });
   // 동작 설정(기본/간략·동작 줄이기)이 바뀌면 눈을 다시 만들어요
   const chips = document.getElementById('motionChips'), force = document.getElementById('optMotionForce');
   if (chips) chips.addEventListener('click', () => setTimeout(() => { if (on()) placeSnow(); }, 0));
