@@ -823,7 +823,7 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 /* 듀얼 연출: 시작 전 대치 + 결과 공개 */
 .duelvs, .duelrv { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; background: radial-gradient(circle at 50% 40%, #46281a, #0a0604); }
 .duelvs[hidden], .duelrv[hidden] { display: none; }
-.duelvs__box, .duelrv__row { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 420px; }
+.duelvs__box, .duelrv__row { display: flex; align-items: flex-start; justify-content: center; gap: 10px; width: 100%; max-width: 420px; }
 .duelvs__side, .duelrv__side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 0; text-align: center; }
 .duelvs__side .avatar, .duelrv__side .avatar { width: 88px; height: 88px; }
 .duelvs__side b, .duelrv__side b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
@@ -847,19 +847,19 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .duelrv__side--r { animation: vsInR .5s both; }
 .duelrv__sc { font-size: 30px; color: #fff; font-variant-numeric: tabular-nums; }
 .duelrv__tag { height: 22px; font-size: 13px; letter-spacing: 1px; }
-.duelrv__side--win { animation: rvWin .6s ease-out forwards; }
+.duelrv__side--win .duelpf__av { animation: rvWin .6s ease-out; }
 .duelrv__side--win .avatar { box-shadow: 0 0 0 3px var(--lantern), 0 0 26px rgba(240, 185, 90, .9); }
 .duelrv__side--win .duelrv__sc { color: var(--lantern); text-shadow: 0 0 12px rgba(240, 185, 90, .8); }
 .duelrv__side--win .duelrv__tag { color: var(--lantern); animation: vsPop .5s both; }
 .duelrv__side--lose { opacity: .55; filter: grayscale(.7); transition: opacity .5s, filter .5s; }
-@keyframes rvWin { 0% { transform: scale(1); } 55% { transform: scale(1.22); } 100% { transform: scale(1.14); } }
+@keyframes rvWin { 0% { transform: scale(1); } 45% { transform: scale(1.16); } 100% { transform: scale(1); } }
 .duelrv__delta { min-height: 26px; margin: 0; font-size: 18px; text-align: center; opacity: 0; }
 .duelrv__delta.show { animation: vsPop .5s both; opacity: 1; }
 .duelrv__delta--up { color: #7fe08a; }
 .duelrv__delta--down { color: #ff8a8a; }
 .duelrv__ok { min-width: 140px; opacity: 0; pointer-events: none; transition: opacity .3s; }
 .duelrv__ok.show { opacity: 1; pointer-events: auto; }
-@media (prefers-reduced-motion: reduce) { .duelvs__side--l, .duelvs__side--r, .duelvs__mid, .duelvs__mid b, .duelvs__count span, .duelrv__side--l, .duelrv__side--r, .duelrv__side--win, .duelrv__delta.show, .duelrv__side--win .duelrv__tag { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .duelvs__side--l, .duelvs__side--r, .duelvs__mid, .duelvs__mid b, .duelvs__count span, .duelrv__side--l, .duelrv__side--r, .duelrv__side--win .duelpf__av, .duelrv__delta.show, .duelrv__side--win .duelrv__tag { animation: none; } }
 
 /* 응원·듀얼 신청은 친구 줄을 눌렀을 때만 펼쳐져요 */
 .cheerrow[hidden] { display: none; }
@@ -941,6 +941,17 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 @keyframes kangBurst { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 .smash__kang--lite b { font-size: 34px; text-shadow: 2px 2px 0 #3a1606; animation: kangLite .8s ease-out forwards; }
 @keyframes kangLite { 0% { opacity: 0; } 12%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 듀얼 대치·결과 화면 프로필: 좌우가 같은 칸 높이를 쓰게 맞춰요 (사진 칸 → 이름 한 줄 → 배지 줄 → 레이팅/점수) */
+.duelpf__av { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; flex: none; }
+.duelpf__av .avatar, .duelpf__av .smash { flex: none; }
+.pname--duel { flex-wrap: nowrap; justify-content: center; width: 100%; height: 26px; }
+.pname--duel > span:first-child { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; padding: 0 3px; }
+.duelpf__rk { display: flex; align-items: center; justify-content: center; height: 20px; }
+.duelpf__rk .rk { margin-left: 0; }
+.duelvs__mid { margin-top: 18px; flex: none; }
+.duelrv__vs { margin-top: 34px; }
+.duelvs__side, .duelrv__side { gap: 6px; }
 
 /* 듀얼 승자의 한마디 */
 .duelrv { overflow-y: auto; }

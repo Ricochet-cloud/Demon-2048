@@ -272,13 +272,21 @@
   const duKind = (d) => `${D.KINDS[d.m].name} ${D.KINDS[d.m].rule}`;
   const duAct = (fn) => async () => { try { await fn(); } catch (e) { showMsg(DUEL_ERR(e)); } };
 
+  // 듀얼 대치·결과 화면의 프로필 한 칸: 사진 → 이름 한 줄 → 등급 배지 줄 (이름 길이·배지 유무와 상관없이 좌우가 같은 높이에 와요)
+  function duelProfile(host, u) {
+    const av = el('div', 'duelpf__av'); av.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); host.appendChild(av);
+    host.appendChild(nameLine(u, 'pname--big pname--duel', true));
+    const rk = el('div', 'duelpf__rk');
+    if (u && !(window.AppTourney && window.AppTourney.isBot(u.uid)) && rankOf(SE.bestOf(u))) rk.appendChild(rankBadge(SE.bestOf(u)));
+    host.appendChild(rk);
+  }
+
   // 시작 전 대치 화면: 나 vs 상대, 3·2·1 뒤에 게임이 열려요
   function playVs(d, other) {
     return new Promise((resolve) => {
       const fill = (box, uid) => {
         const u = duUser(uid); box.textContent = '';
-        box.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-        box.appendChild(nameLine(u, 'pname--big'));
+        duelProfile(box, u);
         box.appendChild(el('small', '', `레이팅 ${D.stat(uid).r}`));
       };
       fill($('vsMe'), C.uid); fill($('vsOpp'), other);
@@ -368,8 +376,7 @@
       const dl = $('rvDelta'); dl.className = 'duelrv__delta'; dl.textContent = '';
       const build = (host, uid, cls) => {
         const u = duUser(uid); host.className = 'duelrv__side ' + cls; host.textContent = '';
-        host.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-        host.appendChild(nameLine(u, 'pname--big'));
+        duelProfile(host, u);
         const sc = el('div', 'duelrv__sc', '0'), tag = el('div', 'duelrv__tag', '');
         host.appendChild(sc); host.appendChild(tag);
         return { host, sc, tag };
