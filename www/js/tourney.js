@@ -243,6 +243,23 @@
     winsC = { at: Date.now(), map }; return map;
   }
 
+  // 내 토너먼트 우승 횟수 (광란 테두리 5·10·15회). 따로 저장하지 않고 내가 참가한 대회 기록 전부에서 매번 세요
+  //   (loadWins 는 최근 40개 대회만 보지만, 이건 내가 참가한 대회를 모두 봐요). 10분 동안은 다시 읽지 않아요 (force 면 다시 읽어요)
+  let myWC = null;
+  async function myWins(force) {
+    if (!on() || !me()) return 0;
+    if (!force && myWC && myWC.uid === me() && Date.now() - myWC.at < 600000) return myWC.n;
+    const qs = await col().where('pl', 'array-contains', me()).get(), now = Date.now();
+    let n = 0;
+    qs.docs.forEach((x) => {
+      const t = Object.assign({ id: x.id }, x.data()); if (t.st !== 'run') return;
+      let c = ''; try { c = champOf(resolve(t, now)); } catch (e) { c = ''; }
+      if (c === me()) n++;
+    });
+    myWC = { uid: me(), at: Date.now(), n }; return n;
+  }
+  const myWinsNow = () => (myWC && myWC.uid === me() ? myWC.n : null);
+
   // 우승하면 전용 테두리를 받아요
   let claiming = false;
   function maybeClaim() {
@@ -279,6 +296,6 @@
     get loaded() { return cache.loaded; },
     view, myMatch, openWait, matchId, seedOf, mineIn, leftText, resolve, viewOf, champOf,
     CM_LEN, CM_MAX, comments, comment,
-    create, join, cancel, begin, finish, flush, listen, maybeClaim, loadWins
+    create, join, cancel, begin, finish, flush, listen, maybeClaim, loadWins, myWins, myWinsNow
   };
 })();

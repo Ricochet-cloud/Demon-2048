@@ -485,8 +485,8 @@
     t.setAttribute('aria-expanded', String(open)); $('shopBody').hidden = !open;
   });
   // 테두리가 많아져서: 위에 크게 보기 한 칸 + 아래 작은 칸(판매 3열 · 특별 2열). 작은 칸을 누르면 위에서 크게 보고 사기·장착해요
-  let edgePick = '';
-  const edgeTag = (e) => (e.gift ? '관리자 지급' : e.champ ? '챔피언 전용' : e.tourney ? '우승 전용' : e.plays ? `${nf(e.plays)}판` : `⚔${nf(e.price)}`);
+  let edgePick = '', tnwAsk = 0;   // tnwAsk: 토너먼트 우승 횟수를 마지막으로 세러 간 시각
+  const edgeTag = (e) => (e.gift ? '관리자 지급' : e.champ ? '챔피언 전용' : e.tourney ? '우승 전용' : e.plays ? `${nf(e.plays)}판` : e.tnw ? `우승 ${e.tnw}회` : `⚔${nf(e.price)}`);
   function drawEdgeShop() {
     const box = $('edgeGrid'); if (!box || !window.AppEdges) return;
     const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned);
@@ -520,6 +520,13 @@
       btn.textContent = can ? '받기' : `${nf(e.plays)}판 플레이`; btn.disabled = !can;
       if (!can) tx.lastChild.textContent = `${e.desc} (지금 ${nf(n)}판)`;
       if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('진흙탕 테두리를 받았어요! 장착을 눌러 보세요.'); })); }
+    }
+    else if (e.tnw) {   // 광란 테두리: 토너먼트 우승 횟수를 채우면 무료로 받아요 (대회 기록에서 세요)
+      const n = TN && TN.myWinsNow ? TN.myWinsNow() : null, can = n != null && n >= e.tnw;
+      btn.textContent = can ? '받기' : n == null ? '우승 횟수 세는 중' : `우승 ${e.tnw}회`; btn.disabled = !can;
+      if (n == null && TN && TN.myWins && Date.now() - tnwAsk > 30000) { tnwAsk = Date.now(); TN.myWins().then(() => drawEdgeShop()).catch(() => {}); }   // 한 번 세고 나면 10분 동안은 저장된 값을 써요
+      if (n != null && !can) tx.lastChild.textContent = `${e.desc} (지금 ${nf(n)}회)`;
+      if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg(`${e.name} 테두리를 받았어요! 장착을 눌러 보세요.`); })); }
     }
     else if (e.champ) {
       const can = !prevWait && !!prevChamp && prevChamp === C.uid;

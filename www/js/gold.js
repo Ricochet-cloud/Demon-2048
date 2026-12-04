@@ -210,7 +210,7 @@
     // 카드 테두리: 사기(포인트) / 챔피언 전용 받기(무료) / 쓰기·벗기
     async buyEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || e.champ || e.tourney || e.plays || e.gift) throw userError('살 수 없는 테두리예요.');
+      if (!e || e.champ || e.tourney || e.plays || e.tnw || e.gift) throw userError('살 수 없는 테두리예요.');
       await update((cur) => {
         if (cur.owned.includes('ed:' + id)) throw userError('이미 가지고 있어요.');
         const { bal, seen } = dpOf(cur.owned);
@@ -220,8 +220,12 @@
     },
     async claimEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || !(e.champ || e.tourney || e.plays)) throw userError('받을 수 없는 테두리예요.');
+      if (!e || !(e.champ || e.tourney || e.plays || e.tnw)) throw userError('받을 수 없는 테두리예요.');
       if (e.plays && playsNow() < e.plays) throw userError(`${e.plays}판을 채우면 받을 수 있어요.`);
+      if (e.tnw) {   // 토너먼트 우승 횟수 테두리: 받기 직전에 대회 기록을 다시 세어 확인해요
+        const T = window.AppTourney, n = T && T.myWins ? await T.myWins(true) : 0;
+        if (n < e.tnw) throw userError(`토너먼트 우승 ${e.tnw}회를 채우면 받을 수 있어요. (지금 ${n}회)`);
+      }
       await update((cur) => (cur.owned.includes('ed:' + id) ? cur : Object.assign(cur, { owned: [...cur.owned, 'ed:' + id] })));
     },
     // 판수 칭호 받기: 끝까지 한 판 수(plays)를 채운 칭호를 owned 에 넣어요. 그 판수로 받을 수 있는 테두리(진흙탕)도 같이 넣어요
