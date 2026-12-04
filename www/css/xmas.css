@@ -1,0 +1,82 @@
+/* 연말 꾸미기 (js/xmas.js) — <html data-xmas="1"> 일 때만 보여요. 12월 31일이 지나면 저절로 꺼져요
+   빨강 #c8423a · 초록 #2f6b45 · 금 var(--gold) */
+:root { --xm-red: #c8423a; --xm-red-d: #8f2420; --xm-green: #3d7a4f; --xm-green-d: #22492d; --xm-snow: #fbfdff; }
+
+/* ───────── 눈 ─────────
+   화면 배경(::before) 바로 위·카드와 보드 뒤에 깔려요 (화면 안에서 z-index -1). 누르는 건 전부 통과해요 */
+.xm-snow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+.xm-f {
+  position: absolute; top: -24px; width: var(--s); height: var(--s); border-radius: 50%; opacity: var(--o);
+  background: radial-gradient(circle, #fff 45%, rgba(255, 255, 255, 0) 72%);
+  will-change: transform; animation: xm-fall 14s linear infinite;
+}
+.xm-f--big { width: auto; height: auto; border-radius: 0; background: none; font-size: var(--s); line-height: 1; color: #f2f8ff; font-style: normal; text-shadow: 0 0 4px rgba(200, 225, 255, .6); }
+@keyframes xm-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  33% { transform: translate3d(var(--dx), 36vh, 0) rotate(60deg); }
+  66% { transform: translate3d(calc(var(--dx) * -.6), 72vh, 0) rotate(120deg); }
+  100% { transform: translate3d(calc(var(--dx) * .4), calc(100vh + 48px), 0) rotate(180deg); }
+}
+/* 동작 줄이기: 흔들림 없이 똑바로, 아주 천천히 (개수도 js 에서 줄여요) */
+@keyframes xm-fall-calm { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 48px), 0); } }
+:root[data-rm='1'] .xm-f { animation-name: xm-fall-calm; }
+
+/* ───────── 전구 줄 (화면 맨 위, 상태 표시줄 바로 아래) ───────── */
+.xm-lights { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top); height: 22px; z-index: 8; pointer-events: none; }
+:root:not([data-xmas='1']) .xm-lights { display: none; }
+.xm-wire { position: absolute; left: 0; top: 0; width: 100%; height: 12px; overflow: visible; }
+.xm-bulbs { position: absolute; inset: 0; }
+.xm-b { position: absolute; width: 6px; height: 9px; margin-left: -3px; border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%; background: var(--c); box-shadow: 0 0 6px 1px var(--c); }
+.xm-b::before { content: ''; position: absolute; left: 1px; top: -3px; width: 4px; height: 3px; background: #3a4a3c; }
+.xm-b::after { content: ''; position: absolute; left: 1px; top: 1px; width: 2px; height: 3px; border-radius: 50%; background: rgba(255, 255, 255, .7); }
+.xm-b--r { --c: #ff5a4e; } .xm-b--g { --c: #4fd27a; } .xm-b--y { --c: #ffd257; } .xm-b--b { --c: #6cc8ff; }
+.xm-b { animation: xm-blink 2.7s ease-in-out infinite; }
+@keyframes xm-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+/* 동작 줄이기·간략: 깜빡이지 않고 은은하게 켜져 있어요 */
+:root[data-rm='1'] .xm-b, :root[data-motion='lite'] .xm-b { animation: none; opacity: .9; }
+
+/* 홈 '2048' 글자 위 산타 모자 + 인사 한 줄 */
+:root[data-xmas='1'] .screen--home .brand__num { position: relative; display: inline-block; }
+:root[data-xmas='1'] .screen--home .brand__num::before {
+  content: ''; position: absolute; left: -16px; top: -22px; width: 46px; height: 38px; transform: rotate(-18deg); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 38'%3E%3Cpath d='M6 30C10 14 20 4 32 4c6 0 9 5 8 11l-4-3c-2 6-1 12 1 18z' fill='%23c8423a'/%3E%3Cpath d='M32 4c6 0 9 5 8 11l-4-3c-1-4-2-6-4-8z' fill='%238f2420'/%3E%3Crect x='2' y='27' width='38' height='9' rx='4.5' fill='%23fbfdff'/%3E%3Ccircle cx='40' cy='16' r='5' fill='%23fbfdff'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .45));
+}
+.xm-msg { margin: 8px 0 0; font-size: 12px; letter-spacing: 2px; color: #ffe3a3; text-shadow: 0 0 8px rgba(255, 90, 78, .55), 1px 1px 0 rgba(0, 0, 0, .6); }
+
+/* ───────── 버튼·카드 색 포인트 ───────── */
+:root[data-xmas='1'] .btn:not(.btn--sub):not(.btn--link) { background: linear-gradient(180deg, var(--xm-red), var(--xm-red-d)); }
+:root[data-xmas='1'] .btn--sub { background: linear-gradient(180deg, var(--xm-green), var(--xm-green-d)); }
+:root[data-xmas='1'] .menu__btn--main { background: linear-gradient(180deg, var(--xm-red), var(--xm-red-d)); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3), 0 4px 0 rgba(0, 0, 0, .5), 0 0 20px rgba(255, 90, 78, .3); }
+:root[data-xmas='1'] .menu__btn:not(.menu__btn--main):not(.menu__btn--tn)::before { background: var(--xm-green); }
+:root[data-xmas='1'] .menu__btn:not(.menu__btn--main):not(.menu__btn--tn):nth-child(odd)::before { background: var(--xm-red); }
+/* 카드 위쪽에 사탕 지팡이 줄무늬 (상점 카드 배경 꾸미기를 쓴 카드는 그대로) */
+:root[data-xmas='1'] .card:not([class*='bg-']) {
+  background-image: repeating-linear-gradient(-45deg, var(--xm-red) 0 5px, #f6ecd8 5px 10px);
+  background-size: 100% 4px; background-repeat: no-repeat; background-position: top left;
+}
+:root[data-xmas='1'] .hud__box { background: rgba(34, 73, 45, .92); }
+:root[data-xmas='1'] .hud__box:nth-child(2) { background: rgba(130, 36, 32, .92); }
+:root[data-xmas='1'] .divider i { background: var(--xm-red); }
+
+/* ───────── 타일: 위에 눈 모자, 128 이상은 리본 ───────── */
+:root[data-xmas='1'] .tile span { position: relative; }
+:root[data-xmas='1'] .tile span::after {
+  content: ''; position: absolute; left: -3px; right: -3px; top: -5px; height: 11px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 22' preserveAspectRatio='none'%3E%3Cpath d='M0 9C0 3 6 0 14 1s14 2 22 1 16-2 26-1 16 1 24 0 14 2 14 8c0 3-3 4-5 3-2 0-3 4-6 4s-3-5-6-5-6 2-10 2-5 6-9 6-4-6-8-6-9 3-14 2-4-4-8-4-5 3-9 3-4-3-7-2C2 15 0 12 0 9z' fill='%23fbfdff'/%3E%3Cpath d='M4 6c10-3 30-4 46-3s34 1 44 2' stroke='%23ffffff' stroke-width='2' fill='none' opacity='.9'/%3E%3Cpath d='M2 12c4 1 6-1 10 0' stroke='%23c9dceb' stroke-width='1.4' fill='none'/%3E%3C/svg%3E") center top / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(60, 80, 110, .35));
+}
+:root[data-xmas='1'] .tile[data-v='128'] span::before, :root[data-xmas='1'] .tile[data-v='256'] span::before,
+:root[data-xmas='1'] .tile[data-v='512'] span::before, :root[data-xmas='1'] .tile[data-v='1024'] span::before,
+:root[data-xmas='1'] .tile[data-v='2048'] span::before, :root[data-xmas='1'] .tile[data-v='big'] span::before {
+  content: ''; position: absolute; right: -4px; top: -6px; z-index: 1; width: 30%; max-width: 26px; aspect-ratio: 26 / 20; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'%3E%3Cpath d='M13 10L3 3c-3 2-3 9 0 11zM13 10l10-7c3 2 3 9 0 11z' fill='%23d8423a'/%3E%3Cpath d='M13 10l-5 9 2 0 3-5 3 5 2 0z' fill='%23b8322b'/%3E%3Ccircle cx='13' cy='10' r='3' fill='%23f0b95a'/%3E%3Cpath d='M4 5c2 1 4 3 5 5M22 5c-2 1-4 3-5 5' stroke='%23ff8a7e' stroke-width='1' fill='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .4));
+}
+
+/* ───────── 커피바: 창가 트리 (cafe 장면의 #cbXmas) ───────── */
+:root:not([data-xmas='1']) .cb-xmas { display: none; }
+.cb-xl { animation: xm-blink 2.4s ease-in-out infinite; }
+.cb-xl:nth-child(2n) { animation-delay: -1.2s; }
+.cb-xl:nth-child(3n) { animation-delay: -.6s; }
+:root[data-rm='1'] .cb-xl, :root[data-motion='lite'] .cb-xl { animation: none; }

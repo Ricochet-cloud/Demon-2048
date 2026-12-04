@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="./css/app.css">
   <link rel="stylesheet" href="./css/game.css">
   <link rel="stylesheet" href="./css/cafe.css">
+  <link rel="stylesheet" href="./css/xmas.css">
 </head>
 <body>
 
@@ -143,6 +144,21 @@
       <rect x="242" y="124" width="142" height="7" rx="2" fill="#6b4429"/>
       <!-- 창가 화분 -->
       <g transform="translate(352 98)"><path d="M-9 14h18l-3 12h-12z" fill="#b5653a"/><path d="M0 14c-2-8-10-10-12-16 6 0 11 5 12 12 1-9 5-14 11-15-2 7-8 10-10 19z" fill="#6f8f4e"/><path d="M0 14c1-10-2-16-1-22 4 5 4 13 1 22z" fill="#86a85c"/></g>
+      <!-- 연말 꾸미기: 창가 작은 트리 + 창틀 전구 (12월에만, css/xmas.css) -->
+      <g class="cb-xmas" id="cbXmas">
+      <path d="M250 22q9 6 17 0t17 0 17 0 17 0 17 0 17 0 17 0 16 0" fill="none" stroke="#1f3a24" stroke-width="1.2"/>
+      <g><circle class="cb-xl" cx="258" cy="25" r="1.8" fill="#ff5a4e"/><circle class="cb-xl" cx="275" cy="25" r="1.8" fill="#4fd27a"/><circle class="cb-xl" cx="292" cy="25" r="1.8" fill="#ffd257"/><circle class="cb-xl" cx="309" cy="25" r="1.8" fill="#ff5a4e"/><circle class="cb-xl" cx="326" cy="25" r="1.8" fill="#4fd27a"/><circle class="cb-xl" cx="343" cy="25" r="1.8" fill="#ffd257"/><circle class="cb-xl" cx="360" cy="25" r="1.8" fill="#ff5a4e"/><circle class="cb-xl" cx="374" cy="25" r="1.8" fill="#4fd27a"/></g>
+      <g transform="translate(272 78)">
+      <rect x="-3" y="38" width="6" height="5" fill="#6b3f25"/><path d="M-8 43h16l-2 4h-12z" fill="#b5653a"/>
+      <path d="M0 4l-11 14h5l-8 11h6l-9 11h34l-9-11h6l-8-11h5z" fill="#2f6b45"/>
+      <path d="M0 4l-11 14h5l-8 11h6l-9 11h8l8-11h-4l7-11h-4z" fill="#3d8a57" opacity=".7"/>
+      <path d="M-7 17q7 4 13 0M-9 28q9 5 18 0" stroke="#f0b95a" stroke-width="1" fill="none" opacity=".85"/>
+      <g><circle class="cb-xl" cx="-4" cy="21" r="1.6" fill="#ff5a4e"/><circle class="cb-xl" cx="5" cy="24" r="1.6" fill="#ffd257"/><circle class="cb-xl" cx="-7" cy="33" r="1.6" fill="#6cc8ff"/><circle class="cb-xl" cx="3" cy="35" r="1.6" fill="#ff5a4e"/><circle class="cb-xl" cx="10" cy="36" r="1.6" fill="#4fd27a"/><circle class="cb-xl" cx="1" cy="13" r="1.5" fill="#ff8ad0"/></g>
+      <path d="M0 -3l1.6 3.4 3.7.4-2.8 2.5.8 3.6L0 5l-3.3 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#ffd257"/>
+      <rect x="10" y="40" width="7" height="6" fill="#c8423a"/><rect x="13" y="40" width="1.4" height="6" fill="#f0b95a"/>
+      <rect x="-17" y="41" width="6" height="5" fill="#4fa0d8"/><rect x="-14.6" y="41" width="1.2" height="5" fill="#fbfdff"/>
+      </g>
+      </g>
       <!-- 선반: 컵이랑 원두 병 -->
       <rect x="180" y="104" width="58" height="5" rx="1" fill="#6b4429"/>
       <g transform="translate(186 92)"><path d="M0 0h11l-1 12h-9z" fill="#efe4d0"/><path d="M11 3c4 0 4 6 0 6" fill="none" stroke="#efe4d0" stroke-width="1.6"/></g>
@@ -572,6 +588,11 @@
         <p class="motion-os" id="motionOsNote" hidden>이 폰은 '동작 줄이기'가 켜져 있다고 알려와요. 그래서 망치 깡!·고양이 같은 연출을 흔들림 없이 조용하게 보여줘요.</p>
         <label class="opt" id="motionForceRow" hidden><span>동작 줄이기 무시하고 연출 다 보기</span><input class="switch" id="optMotionForce" type="checkbox"></label>
       </div>
+      <div class="card" id="xmasCard" hidden>
+        <h2>연말 꾸미기</h2>
+        <label class="opt"><span>눈·전구·크리스마스 장식</span><input class="switch" id="optXmas" type="checkbox"></label>
+        <p>12월 한 달 동안만 보여요. 1월 1일이 되면 저절로 원래대로 돌아가요. 이 기기에만 저장돼요.</p>
+      </div>
       <div class="card" id="soundCard">
         <h2>소리</h2>
         <label class="opt"><span>음악</span><input class="switch" id="optMusic" type="checkbox"></label>
@@ -748,6 +769,7 @@
   <script src="./js/tnhost.js"></script>
   <script src="./js/tips.js"></script>
   <script src="./js/challenge.js"></script>
+  <script src="./js/xmas.js"></script>
   <script src="./js/cafetracks.js"></script>
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>

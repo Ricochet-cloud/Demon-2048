@@ -59,6 +59,7 @@
     const p = SEASON[d.getMonth()];
     let acc = 0, wx = 'clear';
     ['clear', 'cloudy', 'rain', 'snow'].some((k, i) => { acc += p[i]; if (r < acc) { wx = k; return true; } return false; });
+    if (window.AppXmas && window.AppXmas.on(d)) wx = 'snow';   // 연말 꾸미기(12월): 창밖은 늘 눈 (js/xmas.js)
     return { phase, wx };
   }
   let sky = { phase: '', wx: '' };
@@ -113,7 +114,8 @@
     clear: ['날이 맑구먼. 한 판 하고 바람 좀 쐬고 와도 좋아.'],
     night: ['별이 잘 보이는 밤이구먼. 조명은 조금 낮춰 두지.']
   };
-  const wxTalk = () => (sky.wx === 'clear' && sky.phase === 'night' ? WX_TALK.night : WX_TALK[sky.wx] || []);
+  const XMAS_TALK = ['창가에 트리 놓아 봤다네. 꼭대기 별은 모카가 자꾸 건드려서 큰일이야.', '연말이구먼. 올해도 여기 자주 와 줘서 고맙네.', '눈 오는 12월엔 캐럴 판이 제격인데… 오늘은 자네가 골라 보게.', '한 해 마무리는 따뜻한 코코아 한 잔으로 하는 거라네.']
+  const wxTalk = () => (window.AppXmas && window.AppXmas.on() ? XMAS_TALK.concat(WX_TALK.snow) : sky.wx === 'clear' && sky.phase === 'night' ? WX_TALK.night : WX_TALK[sky.wx] || []);
 
   // ───────── 할아버지 말 ─────────
   const LINES = [
@@ -636,6 +638,7 @@
     }
     greetT = setTimeout(() => { if (onScreen()) say(greeting()); }, 500);   // 들어오면 먼저 인사해요
   });
+  window.addEventListener('xmaschange', () => paintSky(true));   // 연말 꾸미기를 켜고 끄면 창밖 날씨를 다시 정해요
   draw(); paintSky(true);
   window.AppCafe = { sky: (at) => paintSky(true, at), skyNow };   // 확인용: AppCafe.sky(시각) 으로 그 시각의 창밖을 볼 수 있어요
 })();
