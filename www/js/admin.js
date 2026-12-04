@@ -9,6 +9,7 @@
 // - 2단계: notice(홈 공지 띠 한 줄, 기간 지정)와 flags(기능 스위치: 연말 꾸미기·커피바·듀얼·토너먼트, 없으면 켜짐)
 //   notice: { on, text(120자), start·end('YYYY-MM-DD', 아침 6시 기준 하루, 빈칸 = 제한 없음), by, at } → notice.js 가 events/notices.json 공지 앞에 붙여요
 //   flags: { xmas, cafe, duel, tourney: bool, by, at } → 끄면 모두의 화면에서 메뉴·입구가 숨어요 (app.js · xmas.js 가 AppAdmin.flag() 로 봐요)
+// - 4단계: 유저 관리는 admin-users.js. 여기서는 내 관리 문서(game2048_mod/{내 uid})를 보고 이용 제한 화면과 관리자 알림을 띄워요
 // - 3단계: 업데이트 소식(패치노트)을 game2048_notes 에 쓰고·게시·숨기기·다시 띄우기 (patchnote.js 가 게시된 최신 소식을 띄워요)
 (() => {
   'use strict';
@@ -81,10 +82,10 @@
   scr.setAttribute('aria-labelledby', 'mtTitle');
   scr.innerHTML = `
     <div class="mt__box">
-      <div class="mt__sign" aria-hidden="true"><i class="mt__nail"></i><i class="mt__str"></i><div class="mt__board"><b>CLOSED</b><span>잠시 준비 중</span></div></div>
+      <div class="mt__sign" aria-hidden="true"><i class="mt__nail"></i><i class="mt__str"></i><div class="mt__board"><b>CLOSED</b><span id="mtSignSub">잠시 준비 중</span></div></div>
       <h2 class="mt__title" id="mtTitle">정기 점검 중</h2>
       <p class="mt__msg" id="mtMsg"></p>
-      <div class="mt__time" id="mtTime"><span>끝나는 시간</span><b id="mtEnd"></b><small id="mtLeft"></small></div>
+      <div class="mt__time" id="mtTime"><span id="mtTimeLbl">끝나는 시간</span><b id="mtEnd"></b><small id="mtLeft"></small></div>
       <p class="mt__foot" id="mtFoot">점검이 끝나면 이 화면이 저절로 사라져요. 앱을 닫지 않아도 돼요.</p>
       <button class="btn btn--sub mt__close" id="mtClose" type="button" hidden>미리보기 닫기</button>
     </div>`;
@@ -109,16 +110,23 @@
 
   function apply() {
     const now = Date.now(), ph = phase(maint, now), admin = isAdmin();
-    const showScr = preview || (ph === 'on' && !admin);
-    const barMode = !preview && ph === 'on' && admin ? 'pass' : !preview && ph === 'soon' ? 'soon' : '';
+    const banned = !admin && mod.ban > now;   // 관리자가 잠시 이용을 제한한 사람 (4단계)
+    const showScr = preview || (ph === 'on' && !admin) || banned;
+    const barMode = !preview && ph === 'on' && admin ? 'pass' : !preview && ph === 'soon' && !banned ? 'soon' : '';
 
-    // 점검 화면
+    // 점검 화면 (이용 제한도 같은 화면에 글만 바꿔서 보여줘요)
     if (showScr) {
-      $('mtMsg').textContent = maint.msg || DEF_MSG;
-      $('mtTime').hidden = !maint.end;
-      if (maint.end) { $('mtEnd').textContent = when(maint.end); $('mtLeft').textContent = `${left(maint.end - now)} 남았어요`; }
+      const ban = banned && !preview && ph !== 'on';
+      $('mtTitle').textContent = ban ? '이용 제한 중' : '정기 점검 중';
+      $('mtSignSub').textContent = ban ? '잠시 쉬어 가요' : '잠시 준비 중';
+      $('mtMsg').textContent = ban ? (mod.why || '관리자가 잠시 이용을 제한했어요. 궁금한 점은 공식 채팅방으로 물어봐 주세요.') : (maint.msg || DEF_MSG);
+      $('mtTimeLbl').textContent = ban ? '풀리는 시간' : '끝나는 시간';
+      const until = ban ? mod.ban : maint.end;
+      $('mtTime').hidden = !until;
+      if (until) { $('mtEnd').textContent = when(until); $('mtLeft').textContent = `${left(until - now)} 남았어요`; }
       $('mtClose').hidden = !preview;
       $('mtFoot').hidden = preview;
+      $('mtFoot').textContent = ban ? '시간이 지나면 이 화면이 저절로 사라져요.' : '점검이 끝나면 이 화면이 저절로 사라져요. 앱을 닫지 않아도 돼요.';
     }
     if (showScr !== !scr.hidden) {
       scr.hidden = !showScr;
@@ -189,9 +197,39 @@
       drawFlags();
     });
   }
+  // ───────── 내 관리 문서 game2048_mod/{내 uid} (4단계) ─────────
+  // { ban: 제한이 풀리는 시각(ms, 0 = 없음), why: 제한 사유, note: 관리자가 남긴 마지막 알림, nt: 알림 시각(ms), by, at }
+  // 관리자가 골드·꾸미기·이름을 바꾸면 note 가 바뀌고, 그때 내 기록을 다시 받아서(AppCloud.resync) 화면에 바로 반영해요
+  const NOTE_SEEN = 'game2048.modSeen';
+  let mod = { ban: 0, why: '', note: '', nt: 0 }, modUid = '', modUnsub = null;
+  function watchMod() {
+    const uid = A && A.enabled && A.user ? A.user.uid : '';
+    if (uid === modUid) return;
+    if (modUnsub) { try { modUnsub(); } catch (e) { /* 무시 */ } modUnsub = null; }
+    modUid = uid; mod = { ban: 0, why: '', note: '', nt: 0 };
+    if (!uid || !window.firebase || !firebase.firestore) return;
+    let first = true;
+    try {
+      modUnsub = store().collection('game2048_mod').doc(uid).onSnapshot((snap) => {
+        const d = snap.exists ? snap.data() : {};
+        mod = { ban: num(d.ban), why: typeof d.why === 'string' ? d.why.slice(0, 60) : '', note: typeof d.note === 'string' ? d.note.slice(0, 80) : '', nt: num(d.nt) };
+        let seen = 0; try { seen = Number(localStorage.getItem(NOTE_SEEN + ':' + uid) || 0); } catch (e) { /* 무시 */ }
+        if (mod.nt && mod.nt > seen) {
+          try { localStorage.setItem(NOTE_SEEN + ':' + uid, String(mod.nt)); } catch (e) { /* 무시 */ }
+          // 앱을 연 뒤에 바뀐 거면 내 기록을 다시 받아요 (앱을 열 때는 로그인하면서 어차피 새로 받아요)
+          if (!first && window.AppCloud && window.AppCloud.resync) window.AppCloud.resync().catch(() => {});
+          if (mod.note && Date.now() - mod.nt < 3 * 864e5) setTimeout(() => window.dispatchEvent(new CustomEvent('admin:note', { detail: mod.note })), first ? 2500 : 0);
+        }
+        first = false;
+        apply();
+      }, (e) => { console.warn('관리 문서 읽기 실패', e); });
+    } catch (e) { console.warn('관리 문서 감시 실패', e); }
+  }
+
   maint = clean(maint);
   watch();
-  if (A) A.onChange(() => { watch(); apply(); });
+  watchMod();
+  if (A) A.onChange(() => { watch(); watchMod(); apply(); });
   setInterval(apply, 1000);   // 예약 시작·끝 시각이 지나는 순간을 잡고, 남은 시간을 1초마다 고쳐요
   document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
 
@@ -551,7 +589,8 @@
     open: openAdmin,        // 관리자 화면을 그릴 때 app.js 가 불러요
     refresh: drawAdmin,
     _phase: phase,          // 테스트용
-    flag: (k) => flags[k] !== false,                   // 기능 스위치 (없으면 켜짐)
+    flag: (k) => flags[k] !== false,
+    _store: store, _when: when, _left: left,           // 유저 관리(admin-users.js)가 같이 써요                   // 기능 스위치 (없으면 켜짐)
     get notice() { return Object.assign({}, notice); }  // 홈 공지 띠 (notice.js 가 events/notices.json 공지와 이어 붙여요)
   };
   apply();

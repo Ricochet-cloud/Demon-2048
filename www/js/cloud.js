@@ -75,6 +75,8 @@
     get loaded() { return loaded; },
     get failed() { return failed; },
     get uid() { return A.user ? A.user.uid : null; },
+    // 관리자가 내 문서(골드·꾸미기·이름)를 바꿨을 때 다시 받아서 맞춰요 (admin.js)
+    resync() { return on() ? reconcile() : Promise.resolve(); },
     get nickname() { return me.nickname || ''; },
     get avatar() { return me.avatar || ''; },
     get photo() { return PHOTO_RE.test(me.photo || '') ? me.photo : ''; },

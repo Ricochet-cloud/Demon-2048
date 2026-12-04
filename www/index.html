@@ -581,7 +581,7 @@
     <div class="wrap">
       <div class="card" id="adminCard" hidden>
         <h2>관리자</h2>
-        <p>점검, 홈 공지 띠, 기능 스위치, 업데이트 소식을 관리해요. 관리자 계정에만 보여요.</p>
+        <p>점검, 공지, 기능 스위치, 업데이트 소식, 친구 관리를 해요. 관리자 계정에만 보여요.</p>
         <button class="btn btn--wide" type="button" data-go="admin">관리자 화면 열기</button>
       </div>
       <div class="card" id="motionCard">
@@ -738,6 +738,64 @@
         </div>
         <p class="admhint">게시하면 홈에 있는 친구에게 바로 한 번 떠요. 게시한 것 중 가장 최근 소식 하나만 뜨고, 설정의 '지난 소식 보기'에도 그게 나와요. 이미 본 친구는 고쳐도 다시 안 뜨고, '다시 띄우기'를 누르면 모두에게 한 번 더 떠요. 관리자 소식이 하나도 게시돼 있지 않으면 예전처럼 events/patchnote.json 이 떠요.</p>
       </div>
+      <div class="card admform" id="admUsers">
+        <h2>친구 관리 <small class="admcount" id="admUserCount"></small></h2>
+        <div class="admsearch">
+          <input class="field" id="admUserQ" type="search" placeholder="닉네임으로 찾기" autocomplete="off">
+          <button class="btn btn--sub" id="admUserReload" type="button">새로고침</button>
+        </div>
+        <div class="admpnlist admuserlist" id="admUserList"></div>
+      </div>
+      <div class="card admform admuserbox" id="admUser" hidden>
+        <div class="admuser__head">
+          <div><h2 id="admUName"></h2><small id="admUUid"></small></div>
+          <button class="btn btn--sub" id="admUClose" type="button">닫기</button>
+        </div>
+        <div class="admrows" id="admUInfo"></div>
+        <p class="form-err" id="admUErr" role="status"></p>
+
+        <p class="admlbl admsec">골드</p>
+        <div class="admsearch">
+          <input class="field" id="admUGold" type="number" inputmode="numeric" min="1" max="100000" placeholder="골드 수">
+          <button class="btn" id="admUGoldAdd" type="button">주기</button>
+          <button class="btn btn--sub" id="admUGoldSub" type="button">빼기</button>
+        </div>
+        <input class="field admwhy" id="admUWhy" type="text" maxlength="30" placeholder="사유 (선택, 친구에게 알림으로 보여요)">
+
+        <p class="admlbl admsec">칭호·꾸미기 선물</p>
+        <div class="chips chips--tight chips--wrap" id="admUKinds">
+          <button class="chip" type="button" data-v="title">칭호</button>
+          <button class="chip" type="button" data-v="frame">프레임</button>
+          <button class="chip" type="button" data-v="bg">카드 배경</button>
+          <button class="chip" type="button" data-v="name">이름 효과</button>
+          <button class="chip" type="button" data-v="edge">테두리</button>
+          <button class="chip" type="button" data-v="avatar">사진</button>
+        </div>
+        <select class="field admselect" id="admUItem"></select>
+        <button class="btn btn--wide" id="admUGift" type="button">선물하기</button>
+
+        <p class="admlbl admsec">가진 것 · 누르면 회수</p>
+        <div id="admUHave"></div>
+
+        <p class="admlbl admsec">닉네임 바꾸기</p>
+        <div class="admsearch">
+          <input class="field" id="admUNick" type="text" maxlength="5" autocomplete="off">
+          <button class="btn btn--sub" id="admUNickGo" type="button">바꾸기</button>
+        </div>
+
+        <p class="admlbl admsec">잠시 이용 제한</p>
+        <p class="admnow" id="admUBanState"></p>
+        <div class="chips chips--tight chips--wrap" id="admUBanChips">
+          <button class="chip" type="button" data-v="1">1시간</button>
+          <button class="chip" type="button" data-v="24">1일</button>
+          <button class="chip" type="button" data-v="72">3일</button>
+          <button class="chip" type="button" data-v="168">7일</button>
+        </div>
+        <input class="field admwhy" id="admUBanWhy" type="text" maxlength="60" placeholder="사유 (선택, 제한 화면에 보여요)">
+        <button class="btn btn--wide admstop" id="admUBanGo" type="button">이용 제한하기</button>
+        <button class="btn btn--sub btn--wide" id="admUBanOff" type="button" hidden>제한 풀기</button>
+        <p class="admhint">바꾸면 그 친구 화면에 바로 반영되고, 화면 아래에 관리자 알림이 떠요. 제한 중인 친구는 '이용 제한 중' 화면만 보이고 기록을 남길 수 없어요.</p>
+      </div>
       <p class="foot">관리자 uid <span id="admUid"></span></p>
     </div>
   </section>
@@ -872,6 +930,7 @@
   <script src="./js/challenge.js"></script>
   <script src="./js/xmas.js"></script>
   <script src="./js/admin.js"></script>
+  <script src="./js/admin-users.js"></script>
   <script src="./js/cafetracks.js"></script>
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>

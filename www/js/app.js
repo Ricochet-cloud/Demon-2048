@@ -2658,6 +2658,8 @@ function drawEvent(ev, list) {
     try { await A.signOut(); } catch (e) { /* 실패해도 화면은 그대로 */ }
   });
 
+  // 관리자가 내 골드·꾸미기·이름을 바꾸면 화면 아래에 알려줘요 (admin.js)
+  window.addEventListener('admin:note', (e) => { if (e.detail) toastMsg('📮 ' + e.detail); });
   // 관리자가 공지·기능 스위치를 바꾸면 바로 반영해요 (지금 화면이 꺼진 곳이면 홈으로)
   window.addEventListener('config:change', () => {
     const n = effective();
