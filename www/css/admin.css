@@ -1,0 +1,108 @@
+/* 관리자 화면 + 점검 모드 (js/admin.js) */
+
+/* ---------- 점검 화면: 게임 위를 통째로 덮어요 ---------- */
+.mt {
+  position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+  padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 30%, rgba(255, 207, 128, .18), transparent 70%),
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 44px 44px,
+    rgba(32, 22, 16, .97);
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+}
+.mt[hidden] { display: none; }
+.mt__box { width: min(340px, 100%); text-align: center; }
+.mt--in .mt__box { animation: mtIn .45s ease-out both; }
+.mt--calm.mt--in .mt__box { animation: mtFade .5s ease-out both; }
+
+/* 카페 문에 걸린 나무 간판 (못 · 줄 · 판) */
+.mt__sign { position: relative; width: 190px; height: 128px; margin: 0 auto 18px; }
+.mt__nail { position: absolute; left: 50%; top: 0; width: 10px; height: 10px; margin-left: -5px; background: var(--gold); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .35); }
+.mt__str { position: absolute; left: 50%; top: 6px; width: 120px; height: 44px; margin-left: -60px;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1.5px), var(--muted) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)) 0 0 / 50% 100% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 1.5px), var(--muted) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)) 100% 0 / 50% 100% no-repeat; }
+.mt__board {
+  position: absolute; left: 50%; top: 46px; width: 170px; margin-left: -85px; padding: 12px 8px 10px;
+  background: linear-gradient(180deg, var(--wood-m), var(--wood-d)); border: 3px solid #2a1c13;
+  box-shadow: inset 0 0 0 2px rgba(255, 220, 170, .18), 4px 4px 0 rgba(0, 0, 0, .45);
+  transform-origin: 50% -40px; animation: mtSwing 3.2s ease-in-out infinite;
+}
+.mt__board b { display: block; font-size: 24px; letter-spacing: 4px; color: var(--lantern); text-shadow: 2px 2px 0 #2a1c13; }
+.mt__board span { display: block; margin-top: 4px; font-size: 12px; color: var(--paper); letter-spacing: 2px; }
+.mt--calm .mt__board, html[data-rm='1'] .mt__board { animation: none; }
+
+.mt__title { margin: 0; font-size: 22px; letter-spacing: 4px; color: var(--gold); text-shadow: 2px 2px 0 rgba(0, 0, 0, .5); }
+.mt__msg { margin: 14px 0 0; font-size: 13px; line-height: 1.8; color: var(--paper); word-break: keep-all; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.mt__time {
+  display: grid; gap: 4px; margin: 18px auto 0; padding: 12px 14px; max-width: 280px;
+  background: rgba(90, 64, 48, .88); border: 2px solid var(--gold); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), 3px 3px 0 rgba(0, 0, 0, .4);
+}
+.mt__time[hidden] { display: none; }
+.mt__time span { font-size: 11px; color: var(--muted); letter-spacing: 2px; }
+.mt__time b { font-size: 17px; color: var(--lantern); }
+.mt__time small { font-size: 12px; color: var(--muted); }
+.mt__foot { margin: 16px 0 0; font-size: 11px; line-height: 1.7; color: var(--muted); word-break: keep-all; }
+.mt__foot[hidden] { display: none; }
+.mt__close { width: 100%; margin-top: 18px; }
+
+html.mt-lock, html.mt-lock body { overflow: hidden; }
+
+@keyframes mtIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes mtFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mtSwing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+/* ---------- 맨 위 띠: 곧 점검 · 관리자 통과 ---------- */
+.mtbar {
+  position: fixed; left: 0; right: 0; top: env(safe-area-inset-top); z-index: 60; display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 30px; padding: 0 12px; margin: 0; border: 0; border-bottom: 2px solid rgba(0, 0, 0, .35);
+  font: 700 12px 'Galmuri', sans-serif; color: #2a1c13; background: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  animation: mtBarIn .35s ease-out;
+}
+.mtbar[hidden] { display: none; }
+.mtbar span { overflow: hidden; text-overflow: ellipsis; }
+.mtbar--pass { color: var(--paper); background: repeating-linear-gradient(135deg, #8a3a1c 0 12px, #6e2c14 12px 24px); border-bottom-color: var(--gold); cursor: pointer; }
+.mtbar--pass::after { content: '관리 ›'; flex: none; padding: 1px 6px; font-size: 11px; color: #2a1c13; background: var(--lantern); }
+/* 작은 렌치 그림 (픽셀) */
+.mtbar__ic { flex: none; width: 14px; height: 14px; background:
+  linear-gradient(currentColor, currentColor) 6px 4px / 3px 10px no-repeat,
+  linear-gradient(currentColor, currentColor) 2px 0 / 3px 6px no-repeat,
+  linear-gradient(currentColor, currentColor) 10px 0 / 3px 6px no-repeat,
+  linear-gradient(currentColor, currentColor) 2px 4px / 11px 3px no-repeat; }
+.mtbar--soon .mtbar__ic { animation: mtWiggle 1.2s ease-in-out infinite; }
+html[data-rm='1'] .mtbar, html[data-rm='1'] .mtbar__ic { animation: none; }
+/* 띠가 떠 있는 동안에는 화면을 띠 높이만큼 내려서 뒤로 가기 버튼을 가리지 않아요 */
+html.has-mtbar body { padding-top: calc(env(safe-area-inset-top) + 30px); }
+html.has-mtbar.lock-scroll .screen--game .app {
+  max-width: min(420px, calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 320px));
+  max-width: min(420px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 320px));
+}
+@keyframes mtBarIn { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes mtWiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-18deg); } 85% { transform: rotate(14deg); } }
+
+/* ---------- 관리자 화면 ---------- */
+.screen--admin { --veil: .5; }
+.admstat__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.admstat__head small { font-size: 12px; color: var(--muted); }
+.admpill { display: inline-block; padding: 5px 10px; font-size: 13px; font-weight: 700; color: #2a1c13; background: #9fd18b; border: 2px solid rgba(0, 0, 0, .35); }
+.admpill--planned { background: var(--muted); }
+.admpill--soon { background: var(--gold); }
+.admpill--on { color: var(--paper); background: #c0472a; }
+.admrows { margin-top: 10px; }
+.admrow { display: flex; gap: 12px; padding: 8px 0; font-size: 12px; line-height: 1.6; border-bottom: 1px dashed rgba(240, 185, 90, .3); }
+.admrow:last-child { border-bottom: 0; }
+.admrow span { flex: none; width: 52px; color: var(--muted); }
+.admrow b { flex: 1; min-width: 0; font-weight: 400; color: var(--paper); overflow-wrap: anywhere; word-break: keep-all; }
+.admstop { background: linear-gradient(180deg, #c0472a, #8a2e18); }
+.admform .admlbl { margin: 14px 0 0; font-size: 12px; color: var(--gold); }
+.admform .admlbl:first-of-type { margin-top: 0; }
+.admform .admlbl small { float: right; font-size: 11px; color: var(--muted); }
+.chips--tight { margin-top: 8px; }
+.chips--wrap { flex-wrap: wrap; }
+.chips--wrap .chip { flex: 1 0 calc(33.3% - 6px); }
+.admtime { margin: 8px 0 0; color-scheme: dark; }
+.admtime[hidden] { display: none; }
+.admmsg { margin: 8px 0 10px; resize: none; line-height: 1.6; }
+.admform .admhint { margin-top: 12px; font-size: 11px; }
+#admUid { user-select: text; -webkit-user-select: text; word-break: break-all; }
