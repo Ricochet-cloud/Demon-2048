@@ -581,7 +581,7 @@
     <div class="wrap">
       <div class="card" id="adminCard" hidden>
         <h2>관리자</h2>
-        <p>점검 켜기·끄기와 점검 예약을 해요. 관리자 계정에만 보여요.</p>
+        <p>점검, 홈 공지 띠, 기능 스위치를 관리해요. 관리자 계정에만 보여요.</p>
         <button class="btn btn--wide" type="button" data-go="admin">관리자 화면 열기</button>
       </div>
       <div class="card" id="motionCard">
@@ -647,7 +647,7 @@
     </div>
   </section>
 
-  <!-- 관리자 — 관리자 uid 로 로그인했을 때만 들어올 수 있어요 (js/admin.js). 점검 켜기·끄기·예약 -->
+  <!-- 관리자 — 관리자 uid 로 로그인했을 때만 들어올 수 있어요 (js/admin.js). 점검 켜기·끄기·예약, 홈 공지 띠, 기능 스위치 -->
   <section class="screen screen--admin" data-screen="admin" id="adminScreen">
     <div class="topbar">
       <button class="topbar__back" data-back>뒤로</button>
@@ -689,6 +689,27 @@
         <h2>미리보기</h2>
         <p>친구들이 보게 될 점검 화면을 이 폰에서만 띄워 봐요. 다른 사람에게는 안 보여요.</p>
         <button class="btn btn--sub btn--wide" id="admPreview" type="button">점검 화면 미리보기</button>
+      </div>
+      <div class="card admform admnotice">
+        <h2>홈 공지 띠 <span class="admpill admpill--sm" id="admNtState">꺼짐</span></h2>
+        <p class="admnow" id="admNtNow"></p>
+        <p class="admlbl">공지 글 <small id="admNtLen">0/120</small></p>
+        <textarea class="field admmsg" id="admNtText" maxlength="120" rows="2" placeholder="예: 오늘 밤 9시에 듀얼 대회 열려요!"></textarea>
+        <div class="admdays">
+          <label><span class="admlbl">첫날 (비우면 바로)</span><input class="field admtime" id="admNtStart" type="date"></label>
+          <label><span class="admlbl">마지막 날 (비우면 계속)</span><input class="field admtime" id="admNtEnd" type="date"></label>
+        </div>
+        <label class="opt"><span>홈에 보이기</span><input class="switch" id="admNtOn" type="checkbox"></label>
+        <p class="form-err" id="admNtErr" role="status"></p>
+        <button class="btn btn--wide" id="admNtSave" type="button">공지 저장</button>
+        <button class="btn btn--sub btn--wide" id="admNtClear" type="button">공지 내리기</button>
+        <p class="admhint">하루는 아침 6시에 바뀌어요. events/notices.json 공지가 있으면 이 공지가 맨 앞에 오고 이어서 흘러가요.</p>
+      </div>
+      <div class="card admform">
+        <h2>기능 스위치</h2>
+        <div id="admFlags"></div>
+        <p class="form-err" id="admFlagErr" role="status"></p>
+        <p class="admhint">누르는 즉시 모두의 화면에 반영돼요. 화면에서만 숨기는 거라 저장된 기록은 그대로예요.</p>
       </div>
       <p class="foot">관리자 uid <span id="admUid"></span></p>
     </div>

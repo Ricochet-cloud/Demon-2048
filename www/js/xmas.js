@@ -14,7 +14,8 @@
   const season = (t) => new Date((t == null ? Date.now() : +t) + KST).getUTCMonth() === 11;
   const kstDay = (t) => new Date((t == null ? Date.now() : +t) + KST).getUTCDate();
   const userOff = () => { try { return localStorage.getItem(KEY) === 'off'; } catch (e) { return false; } };
-  const on = (t) => season(t) && !userOff();
+  const adminOff = () => !!(window.AppAdmin && !window.AppAdmin.flag('xmas'));   // 관리자 화면 기능 스위치로 모두에게서 껐을 때
+  const on = (t) => season(t) && !userOff() && !adminOff();
   const calm = () => (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
   const lite = () => { try { return localStorage.getItem('game2048.motion') === 'lite'; } catch (e) { return false; } };
 
@@ -93,7 +94,7 @@
   // ───────── 설정 카드 ─────────
   function card() {
     const c = document.getElementById('xmasCard'), sw = document.getElementById('optXmas');
-    if (c) c.hidden = !season();
+    if (c) c.hidden = !season() || adminOff();
     if (sw) sw.checked = !userOff();
   }
 

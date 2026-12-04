@@ -106,3 +106,19 @@ html.has-mtbar.lock-scroll .screen--game .app {
 .admmsg { margin: 8px 0 10px; resize: none; line-height: 1.6; }
 .admform .admhint { margin-top: 12px; font-size: 11px; }
 #admUid { user-select: text; -webkit-user-select: text; word-break: break-all; }
+
+/* ---------- 2단계: 홈 공지 띠 · 기능 스위치 ---------- */
+.menu__btn[hidden] { display: none; }
+.admpill--sm { margin-left: 6px; padding: 2px 7px; font-size: 11px; letter-spacing: 0; vertical-align: 1px; }
+.admpill--live { background: #9fd18b; }
+.admpill--off { color: var(--paper); background: rgba(59, 42, 31, .9); border-color: rgba(240, 185, 90, .4); }
+.admnotice .admnow { margin-bottom: 12px; color: var(--paper); overflow-wrap: anywhere; }
+.admdays { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admdays label { display: block; min-width: 0; }
+.admdays .admlbl { display: block; margin: 0; font-size: 11px; color: var(--gold); }
+.admdays .admtime { margin: 6px 0 4px; padding: 10px 8px; font-size: 13px; }
+.admnotice .opt { border-bottom: 0; }
+.admflag span { display: grid; gap: 3px; min-width: 0; }
+.admflag b { font-size: 13px; }
+.admflag small { font-size: 11px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
+#admFlags .admflag:last-child { border-bottom: 0; }

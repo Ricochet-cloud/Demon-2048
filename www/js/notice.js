@@ -50,7 +50,13 @@
   }
 
   // 지금 보여줄 공지 글 (여러 개면 ◆ 로 이어서 한 줄로 흘러요)
-  const lines = () => list.filter((n) => active(n, dayKey())).map((n) => n.text);
+  // 관리자 화면에서 올린 공지(game2048_config/notice, admin.js)는 파일 공지보다 앞에 붙여요
+  const lines = () => {
+    const out = list.filter((n) => active(n, dayKey())).map((n) => n.text);
+    const live = window.AppAdmin ? norm(Object.assign({}, window.AppAdmin.notice, { on: window.AppAdmin.notice.on === true })) : null;
+    if (live && active(live, dayKey()) && !out.includes(live.text)) out.unshift(live.text);
+    return out;
+  };
 
   // 배너를 그려요. box: 배너 칸, track: 흐르는 글씨 칸, host: 배너가 있을 때 class 를 붙일 화면
   let shown = '';

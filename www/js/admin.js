@@ -6,6 +6,9 @@
 //   예약 시작 10분 전부터 화면 맨 위에 '곧 점검' 띠가 뜨고, end 가 지나면 문서를 안 고쳐도 저절로 풀려요
 // - 점검 중이면 게임 중이어도 바로 '정기 점검 중' 화면으로 덮어요. 관리자는 맨 위 작은 띠만 보고 그대로 들어가요 (직접 시험해 보려고)
 // - 동작 줄이기(AppMotion.reduce)면 간판이 흔들리지 않고 조용히 나타나요
+// - 2단계: notice(홈 공지 띠 한 줄, 기간 지정)와 flags(기능 스위치: 연말 꾸미기·커피바·듀얼·토너먼트, 없으면 켜짐)
+//   notice: { on, text(120자), start·end('YYYY-MM-DD', 아침 6시 기준 하루, 빈칸 = 제한 없음), by, at } → notice.js 가 events/notices.json 공지 앞에 붙여요
+//   flags: { xmas, cafe, duel, tourney: bool, by, at } → 끄면 모두의 화면에서 메뉴·입구가 숨어요 (app.js · xmas.js 가 AppAdmin.flag() 로 봐요)
 (() => {
   'use strict';
 
@@ -14,6 +17,8 @@
   const SOON_MS = 10 * 60e3;          // 예약 점검 안내 띠를 띄우는 시간 (시작 10분 전부터)
   const MSG_MAX = 100;                // 안내 글 글자 수 (규칙과 같아요)
   const CACHE = 'game2048.maint.v1';  // 마지막으로 받은 점검 문서 (앱을 열자마자 바로 보여주려고)
+  const NOTICE_MAX = 120;            // 홈 공지 띠 글자 수 (notice.js 와 같아요)
+  const CACHE_NOTICE = 'game2048.cfgNotice.v1', CACHE_FLAGS = 'game2048.cfgFlags.v1';
   const DEF_MSG = '더 재미있는 게임을 위해 잠깐 점검하고 있어요. 조금만 기다려 주세요!';
 
   const A = window.AppAuth;
@@ -148,16 +153,40 @@
     return db;
   }
   const doc = (id) => store().collection(COL).doc(id);
-  function watch() {
-    if (unsub || !A || !A.enabled || !window.firebase || !firebase.firestore) return;
+  // 공지 띠(notice)와 기능 스위치(flags)도 같은 방식으로 실시간으로 봐요 (2단계)
+  const FLAGS = ['xmas', 'cafe', 'duel', 'tourney'];   // 기능 스위치 이름. 문서에 없으면 켜짐
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function cleanNotice(d) {
+    d = d || {};
+    return { on: d.on === true, text: typeof d.text === 'string' ? d.text.replace(/\s+/g, ' ').trim().slice(0, NOTICE_MAX) : '',
+      start: DAY_RE.test(d.start || '') ? d.start : '', end: DAY_RE.test(d.end || '') ? d.end : '' };
+  }
+  function cleanFlags(d) { d = d || {}; const o = {}; FLAGS.forEach((k) => { o[k] = d[k] !== false; }); return o; }
+  const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } };
+  const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 무시 */ } };
+  let notice = cleanNotice(readJson(CACHE_NOTICE)), flags = cleanFlags(readJson(CACHE_FLAGS));
+
+  const unsubs = {};
+  function watchDoc(id, onData) {
+    if (unsubs[id] || !A || !A.enabled || !window.firebase || !firebase.firestore) return;
     try {
-      unsub = doc('maint').onSnapshot((snap) => {
-        maint = clean(snap.exists ? snap.data() : {});
-        got = true;
-        writeCache(maint);
-        apply();
-      }, (err) => { console.warn('점검 설정 읽기 실패', err); unsub = null; setTimeout(watch, 30e3); });
-    } catch (e) { console.warn('점검 설정 감시 실패', e); }
+      unsubs[id] = doc(id).onSnapshot((snap) => onData(snap.exists ? snap.data() : {}),
+        (err) => { console.warn(`설정(${id}) 읽기 실패`, err); unsubs[id] = null; setTimeout(watch, 30e3); });
+    } catch (e) { console.warn(`설정(${id}) 감시 실패`, e); }
+  }
+  function watch() {
+    watchDoc('maint', (d) => { maint = clean(d); got = true; writeCache(maint); apply(); });
+    watchDoc('notice', (d) => {
+      notice = cleanNotice(d); writeJson(CACHE_NOTICE, notice);
+      window.dispatchEvent(new CustomEvent('config:change', { detail: 'notice' }));
+      drawNotice();
+    });
+    watchDoc('flags', (d) => {
+      const nf = cleanFlags(d), changed = JSON.stringify(nf) !== JSON.stringify(flags);
+      flags = nf; writeJson(CACHE_FLAGS, flags);
+      if (changed) { if (window.AppXmas) window.AppXmas.apply(true); window.dispatchEvent(new CustomEvent('config:change', { detail: 'flags' })); }
+      drawFlags();
+    });
   }
   maint = clean(maint);
   watch();
@@ -232,21 +261,74 @@
     $('admEndAt').value = toLocal(maint.end && ph !== 'off' ? maint.end : (startMode === 'at' ? maint.start || soon : Date.now()) + 60 * 60e3);
     $('admErr').textContent = '';
     drawForm();
+    fillNotice();
+    drawFlags();
+    $('admFlagErr').textContent = '';
   }
 
-  async function save(data, okMsg) {
-    const err = $('admErr');
+  // 설정 문서 하나를 통째로 저장해요 (바꾼 사람·시각을 같이 남겨요). err: 결과를 보여줄 글자 칸
+  async function saveDoc(id, data, err, okMsg) {
     err.className = 'form-err'; err.textContent = '';
-    document.querySelectorAll('#adminScreen .btn').forEach((b) => { b.disabled = true; });
+    document.querySelectorAll('#adminScreen .btn, #adminScreen .switch').forEach((b) => { b.disabled = true; });
     try {
-      await doc('maint').set(Object.assign({ on: false, msg: '', start: 0, end: 0 }, data, { by: A.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() }));
+      await doc(id).set(Object.assign({}, data, { by: A.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() }));
       err.className = 'form-err form-ok'; err.textContent = okMsg;
+      return true;
     } catch (e) {
-      console.warn('점검 설정 저장 실패', e);
+      console.warn(`설정(${id}) 저장 실패`, e);
       err.textContent = /permission|insufficient/i.test(String(e && e.message)) ? '저장하지 못했어요. Firestore 규칙(관리자 uid)을 확인해 주세요.' : '저장하지 못했어요. 인터넷 연결을 확인해 주세요.';
+      return false;
     } finally {
-      document.querySelectorAll('#adminScreen .btn').forEach((b) => { b.disabled = false; });
+      document.querySelectorAll('#adminScreen .btn, #adminScreen .switch').forEach((b) => { b.disabled = false; });
     }
+  }
+  const save = (data, okMsg) => saveDoc('maint', Object.assign({ on: false, msg: '', start: 0, end: 0 }, data), $('admErr'), okMsg);
+
+  // ───────── 홈 공지 띠 (2단계) ─────────
+  // 하루는 아침 6시에 바뀌어요 (notice.js · gold.js 와 같아요)
+  const dayKey = () => { const x = new Date(Date.now() - 6 * 3600e3); return `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}`; };
+  const noticeLive = (n) => { const d = dayKey(); return !!(n.on && n.text && (!n.start || d >= n.start) && (!n.end || d <= n.end)); };
+  const dayTxt = (k) => { const [y, m, d] = k.split('-').map(Number); return `${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})`; };
+  function drawNotice() {
+    if (!$('admNtState')) return;
+    const n = notice, d = dayKey();
+    const st = !n.on || !n.text ? ['off', '꺼짐'] : noticeLive(n) ? ['on', '보이는 중'] : n.start && d < n.start ? ['planned', '기간 전'] : ['off', '기간 끝남'];
+    const el = $('admNtState'); el.textContent = st[1]; el.className = 'admpill admpill--sm admpill--' + (st[0] === 'on' ? 'live' : st[0]);
+    const span = n.start || n.end ? `${n.start ? dayTxt(n.start) : '지금'}부터 ${n.end ? dayTxt(n.end) + '까지' : '계속'}` : '기간 없이 계속';
+    $('admNtNow').textContent = n.text ? `“${n.text}” · ${span}` : '올린 공지가 없어요.';
+  }
+  function fillNotice() {
+    $('admNtText').value = notice.text;
+    $('admNtStart').value = notice.start;
+    $('admNtEnd').value = notice.end;
+    $('admNtOn').checked = notice.text ? notice.on : true;
+    $('admNtErr').textContent = '';
+    $('admNtLen').textContent = `${notice.text.length}/${NOTICE_MAX}`;
+    drawNotice();
+  }
+
+  // ───────── 기능 스위치 (2단계) ─────────
+  const FLAG_INFO = {
+    xmas: ['연말 꾸미기', '눈·전구·트리. 12월에만 보이고, 끄면 모두에게서 사라져요'],
+    cafe: ['커피바', '끄면 홈의 커피바 버튼이 숨고 들어갈 수 없어요'],
+    duel: ['듀얼', '끄면 게임 모드와 홈에서 듀얼이 숨어요. 이미 끝난 기록은 그대로예요'],
+    tourney: ['토너먼트', '끄면 게임 모드에서 토너먼트가 숨어요']
+  };
+  function drawFlags() {
+    const box = $('admFlags');
+    if (!box) return;
+    if (!box.childElementCount) {
+      FLAGS.forEach((k) => {
+        const row = document.createElement('label'); row.className = 'opt admflag';
+        const t = document.createElement('span');
+        const b = document.createElement('b'); b.textContent = FLAG_INFO[k][0];
+        const sm = document.createElement('small'); sm.textContent = FLAG_INFO[k][1];
+        t.appendChild(b); t.appendChild(sm);
+        const sw = document.createElement('input'); sw.type = 'checkbox'; sw.className = 'switch'; sw.dataset.flag = k;
+        row.appendChild(t); row.appendChild(sw); box.appendChild(row);
+      });
+    }
+    box.querySelectorAll('[data-flag]').forEach((sw) => { sw.checked = flags[sw.dataset.flag] !== false; });
   }
 
   function bindAdmin() {
@@ -281,6 +363,34 @@
       save({}, '점검 예약을 취소했어요.');
     });
     $('admPreview').addEventListener('click', () => { preview = true; apply(); });
+
+    // 공지 띠 저장
+    $('admNtText').addEventListener('input', () => { $('admNtLen').textContent = `${$('admNtText').value.length}/${NOTICE_MAX}`; });
+    $('admNtSave').addEventListener('click', () => {
+      const err = $('admNtErr');
+      const text = $('admNtText').value.replace(/\s+/g, ' ').trim().slice(0, NOTICE_MAX);
+      const start = $('admNtStart').value, end = $('admNtEnd').value;
+      err.className = 'form-err';
+      if ($('admNtOn').checked && !text) { err.textContent = '공지 글을 써 주세요.'; return; }
+      if (start && end && end < start) { err.textContent = '마지막 날은 첫날보다 뒤로 정해 주세요.'; return; }
+      saveDoc('notice', { on: $('admNtOn').checked, text, start: DAY_RE.test(start) ? start : '', end: DAY_RE.test(end) ? end : '' }, err,
+        $('admNtOn').checked ? '공지를 올렸어요. 홈 맨 위에 바로 흘러가요.' : '공지를 내렸어요.');
+    });
+    $('admNtClear').addEventListener('click', () => {
+      if (!window.confirm('공지를 내릴까요?')) return;
+      saveDoc('notice', Object.assign({}, notice, { on: false }), $('admNtErr'), '공지를 내렸어요.').then(fillNotice);
+    });
+
+    // 기능 스위치: 누르면 바로 저장해요 (끌 때만 한 번 물어봐요)
+    $('admFlags').addEventListener('change', async (e) => {
+      const sw = e.target.closest('[data-flag]');
+      if (!sw) return;
+      const k = sw.dataset.flag, on = sw.checked;
+      if (!on && !window.confirm(`'${FLAG_INFO[k][0]}'을(를) 모두에게서 끌까요?`)) { sw.checked = true; return; }
+      const next = Object.assign({}, flags, { [k]: on });
+      const ok = await saveDoc('flags', next, $('admFlagErr'), `${FLAG_INFO[k][0]}: ${on ? '켰어요' : '껐어요'}`);
+      if (!ok) sw.checked = !on;
+    });
   }
   bindAdmin();
 
@@ -290,7 +400,10 @@
     get maint() { return Object.assign({}, maint); },
     open: openAdmin,        // 관리자 화면을 그릴 때 app.js 가 불러요
     refresh: drawAdmin,
-    _phase: phase           // 테스트용
+    _phase: phase,          // 테스트용
+    flag: (k) => flags[k] !== false,                   // 기능 스위치 (없으면 켜짐)
+    get notice() { return Object.assign({}, notice); }  // 홈 공지 띠 (notice.js 가 events/notices.json 공지와 이어 붙여요)
   };
   apply();
+  if (!flags.xmas && window.AppXmas) window.AppXmas.apply(true);   // 저장해 둔 스위치로 바로 꺼요 (xmas.js 가 먼저 읽혀서)
 })();

@@ -85,6 +85,8 @@
   const D = window.AppDuel;      // 듀얼 — 친구와 1:1 대결 (duel.js)
   const TN = window.AppTourney;   // 토너먼트 — 6명이 올라가는 단판 승부 (tourney.js)
 
+  const flagOn = (k) => !window.AppAdmin || window.AppAdmin.flag(k);   // 기능 스위치 (관리자 화면, admin.js)
+
   function readSaved() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
   }
@@ -97,6 +99,7 @@
     if (!A.ready) return 'boot';
     if (!A.user) return 'login';
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
+    if ((name === 'cafe' || name === 'duel' || name === 'tourney') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
     return name === 'login' ? 'home' : name;
   }
 
@@ -133,6 +136,7 @@
 
   function refreshHome() {
     refreshNotice();
+    document.querySelector('.menu [data-go="cafe"]').hidden = !flagOn('cafe');   // 기능 스위치로 끈 커피바
     refreshAlerts();
     refreshGifts();
     // 로그인했는데 닉네임이 아직 없으면 안내
@@ -253,7 +257,7 @@
     const box = $('homeDuel'); if (!box) return;
     const t = A.enabled && A.user && D.ready && !D.failed ? D.todo() : { total: 0 }, un = A.enabled && A.user ? unseenDuels().length : 0;
     const sy = A.enabled && A.user ? unseenSays().length : 0;
-    box.hidden = !(t.total || un || sy);
+    box.hidden = !(t.total || un || sy) || !flagOn('duel');
     if (t.total || un || sy) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : '', un ? `새 결과 ${un}건` : '', sy ? `새 한마디 ${sy}건` : ''].filter(Boolean).join(' · ')}  ›`;
   }
 
@@ -2160,13 +2164,13 @@ function drawEvent(ev, list) {
       start: () => { window.Game2048.setMode('challenge'); go('game'); }
     },
     {
-      id: 'duel', name: '듀얼', show: () => !!(A.enabled && A.user && C.enabled),
+      id: 'duel', name: '듀얼', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('duel'),
       sub: () => { const t = D.todo(), st = D.stat(C.uid); return t.total ? `받은 신청 ${t.incoming}건 · 도전할 대결 ${t.play}건` : st.played ? `레이팅 ${st.r} · ${st.w}승 ${st.l}패` : '친구와 같은 판으로 1:1 대결'; },
       tag: () => (D.todo().total || unseenDuels().length ? '할 일' : ''),
       start: () => go('duel')
     },
     {
-      id: 'tourney', name: '토너먼트', cls: 'menu__btn--tn', show: () => !!(A.enabled && A.user && C.enabled),
+      id: 'tourney', name: '토너먼트', cls: 'menu__btn--tn', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('tourney'),
       sub: () => {
         const v = TN.failed ? null : TN.view();
         if (!v) return '6명이 올라가는 단판 승부 · 우승하면 한정 테두리';
@@ -2652,6 +2656,14 @@ function drawEvent(ev, list) {
   $('logoutBtn').addEventListener('click', async () => {
     if (!window.confirm('로그아웃할까요?')) return;
     try { await A.signOut(); } catch (e) { /* 실패해도 화면은 그대로 */ }
+  });
+
+  // 관리자가 공지·기능 스위치를 바꾸면 바로 반영해요 (지금 화면이 꺼진 곳이면 홈으로)
+  window.addEventListener('config:change', () => {
+    const n = effective();
+    if (n !== 'boot' && n !== current()) { render(); return; }
+    if (n === 'home') refreshHome();
+    if (n === 'modes') refreshModes();
   });
 
   if (!SCREENS.includes(location.hash.slice(1))) history.replaceState({}, '', '#home');
