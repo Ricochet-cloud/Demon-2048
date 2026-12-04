@@ -581,7 +581,7 @@
     <div class="wrap">
       <div class="card" id="adminCard" hidden>
         <h2>관리자</h2>
-        <p>점검, 홈 공지 띠, 기능 스위치를 관리해요. 관리자 계정에만 보여요.</p>
+        <p>점검, 홈 공지 띠, 기능 스위치, 업데이트 소식을 관리해요. 관리자 계정에만 보여요.</p>
         <button class="btn btn--wide" type="button" data-go="admin">관리자 화면 열기</button>
       </div>
       <div class="card" id="motionCard">
@@ -711,6 +711,33 @@
         <p class="form-err" id="admFlagErr" role="status"></p>
         <p class="admhint">누르는 즉시 모두의 화면에 반영돼요. 화면에서만 숨기는 거라 저장된 기록은 그대로예요.</p>
       </div>
+      <div class="card admform admnotes">
+        <h2>업데이트 소식</h2>
+        <p class="admnow" id="admPnNow"></p>
+        <div class="admpnlist" id="admPnList"></div>
+        <button class="btn btn--sub btn--wide" id="admPnImport" type="button" hidden>지금 파일 소식 가져오기</button>
+        <button class="btn btn--wide" id="admPnNew" type="button">새 소식 쓰기</button>
+        <div class="admpnedit" id="admPnEdit" hidden>
+          <p class="admlbl"><span id="admPnHead">새 소식</span> <small id="admPnState"></small></p>
+          <p class="admlbl">제목 <small id="admPnTitleLen">0/30</small></p>
+          <input class="field admtitle" id="admPnTitle" type="text" maxlength="30">
+          <p class="admlbl">내용 · 한 줄에 하나 <small id="admPnCount">0/10줄</small></p>
+          <textarea class="field admmsg admpnitems" id="admPnItems" rows="8" placeholder="✨ 새 꾸미기 10종이 상점에 들어왔어요&#10;🐛 듀얼 결과가 늦게 뜨던 문제를 고쳤어요"></textarea>
+          <p class="form-err" id="admPnErr" role="status"></p>
+          <div class="admbtns">
+            <button class="btn btn--sub" id="admPnPreview" type="button">미리보기</button>
+            <button class="btn btn--sub" id="admPnSave" type="button">저장</button>
+          </div>
+          <button class="btn btn--wide" id="admPnPub" type="button">게시하기</button>
+          <div class="admbtns">
+            <button class="btn btn--sub" id="admPnAgain" type="button" hidden>다시 띄우기</button>
+            <button class="btn btn--sub" id="admPnHide" type="button" hidden>숨기기</button>
+            <button class="btn btn--sub" id="admPnDel" type="button" hidden>지우기</button>
+            <button class="btn btn--sub" id="admPnClose" type="button">닫기</button>
+          </div>
+        </div>
+        <p class="admhint">게시하면 홈에 있는 친구에게 바로 한 번 떠요. 게시한 것 중 가장 최근 소식 하나만 뜨고, 설정의 '지난 소식 보기'에도 그게 나와요. 이미 본 친구는 고쳐도 다시 안 뜨고, '다시 띄우기'를 누르면 모두에게 한 번 더 떠요. 관리자 소식이 하나도 게시돼 있지 않으면 예전처럼 events/patchnote.json 이 떠요.</p>
+      </div>
       <p class="foot">관리자 uid <span id="admUid"></span></p>
     </div>
   </section>
@@ -752,7 +779,7 @@
   <div id="toast"></div>
 
   <!-- file:// / Android WebView 에서도 열리도록 ES module 을 쓰지 않아요 -->
-  <!-- 업데이트 소식 (events/patchnote.json 을 켠 때만 홈에서 한 번 떠요) -->
+  <!-- 업데이트 소식 (관리자 화면에서 게시한 소식, 없으면 events/patchnote.json 을 켠 때만 홈에서 한 번 떠요) -->
   <div class="modal" id="noteModal" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
     <div class="modal__card notecard">
       <h2 id="noteTitle">업데이트 소식</h2>

@@ -2,6 +2,9 @@
 // - "on": true 이고 "id" 가 지난번과 다르면 떠요. 보고 나서 확인을 누르면 그 id 는 이 기기에서 다시 안 떠요
 // - "on": false 이거나 파일이 없으면 아무것도 안 떠요 (평소에는 이 상태)
 // - 이벤트·공지처럼 웹(GitHub Pages)의 최신 파일을 먼저 읽어서, 앱을 다시 깔지 않아도 바로 보여요
+// - 3단계: 관리자 화면(admin.js)에서 쓴 소식은 Firestore game2048_notes 에 저장돼요. 게시(on: true)된 것 중 가장 최근 것이 있으면 파일보다 먼저 보여줘요
+//   문서 { title, items[], on, at(ms), rev, by } · 팝업 id = 문서 id (다시 띄우기를 하면 rev 가 올라서 '문서id~rev')
+//   실시간으로 보고 있어서 게시하면 홈에 있는 사람에게 바로 떠요
 (() => {
   'use strict';
 
@@ -11,6 +14,7 @@
   const $ = (id) => document.getElementById(id);
 
   let note = null, loadedAt = 0, loading = null, open = false;
+  let live = null, liveGot = false, watching = false;   // Firestore 에서 받은 가장 최근 게시 소식 (없으면 null)
 
   const norm = (j) => {
     if (!j || j.on !== true || typeof j.id !== 'string' || !j.id.trim() || !Array.isArray(j.items)) return null;
@@ -33,7 +37,7 @@
 
   async function load() {
     if (loading) return loading;
-    if (loadedAt && Date.now() - loadedAt < 5 * 60e3) return note;   // 5분 안에는 다시 읽지 않아요
+    if (loadedAt && Date.now() - loadedAt < 5 * 60e3) return pick();   // 5분 안에는 다시 읽지 않아요
     loading = (async () => {
       let got = null;
       try { got = await fetchFrom(REMOTE); } catch (e) { /* 웹 파일을 못 읽으면 앱 안 파일을 써요 */ }
@@ -42,9 +46,31 @@
       else { try { got = JSON.parse(get(CACHE) || 'null'); } catch (e) { got = null; } }
       note = norm(got);
       loadedAt = Date.now();
-      return note;
+      return pick();
     })();
     try { return await loading; } finally { loading = null; }
+  }
+
+  const pick = () => live || note;   // 관리자 화면에서 게시한 소식이 있으면 그게 먼저예요
+
+  // 관리자 화면에서 게시한 소식을 실시간으로 봐요 (게시된 것만 읽을 수 있어요 · 규칙)
+  const fromDoc = (id, d) => norm({ on: true, id: id + (d.rev ? '~' + d.rev : ''), title: d.title, items: d.items });
+  function watch() {
+    const A = window.AppAuth;
+    if (!A || !A.enabled || !window.firebase || !firebase.firestore) return;
+    let db;
+    try { db = firebase.firestore(); try { db.settings({ experimentalAutoDetectLongPolling: true }); } catch (e) { /* 이미 설정됨 */ } }
+    catch (e) { return; }
+    watching = true;
+    setTimeout(() => { if (!liveGot) { liveGot = true; check(); } }, 6000);   // 6초 안에 못 받으면 파일 소식으로
+    db.collection('game2048_notes').where('on', '==', true).onSnapshot((qs) => {
+      let top = null;
+      qs.forEach((d) => { const x = d.data(); if (!top || (x.at || 0) > (top.x.at || 0)) top = { id: d.id, x }; });
+      const n = top ? fromDoc(top.id, top.x) : null;
+      const changed = !liveGot || (n && n.id) !== (live && live.id);
+      live = n; liveGot = true;
+      if (changed) setTimeout(check, 300);
+    }, (e) => { console.warn('업데이트 소식 읽기 실패', e); if (!liveGot) { liveGot = true; check(); } });
   }
 
   function show(n, remember) {
@@ -65,6 +91,7 @@
   const onHome = () => { const h = location.hash.slice(1); return h === '' || h === 'home'; };
   async function check() {
     if (open || !onHome()) return;
+    if (watching && !liveGot) return;   // 관리자 소식을 받은 다음에 정해요 (파일 소식이 먼저 떴다가 또 뜨지 않게)
     const n = await load();
     if (!n || get(SEEN) === n.id || open || !onHome()) return;
     show(n, true);
@@ -85,5 +112,6 @@
   window.addEventListener('screenchange', (e) => { if (e.detail === 'home') setTimeout(check, 700); });
   setTimeout(check, 1500);
 
-  window.AppPatchNote = { load, check, show, close };
+  watch();
+  window.AppPatchNote = { load, check, show, close, norm, get live() { return live; }, get file() { return note; }, get liveGot() { return liveGot; } };
 })();

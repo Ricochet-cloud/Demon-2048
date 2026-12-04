@@ -122,3 +122,20 @@ html.has-mtbar.lock-scroll .screen--game .app {
 .admflag b { font-size: 13px; }
 .admflag small { font-size: 11px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
 #admFlags .admflag:last-child { border-bottom: 0; }
+
+/* ---------- 3단계: 업데이트 소식(패치노트) ---------- */
+.admpnlist { display: grid; gap: 8px; }
+.admpnlist:empty { display: none; }
+.admpn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 10px; text-align: left; font: 13px 'Galmuri', sans-serif; color: var(--paper); cursor: pointer; background: rgba(59, 42, 31, .8); border: 2px solid rgba(240, 185, 90, .35); }
+.admpn.on { border-color: var(--lantern); }
+.admpn__t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.admpn__t b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admpn__t small { font-size: 11px; color: var(--muted); }
+.admpn .admpill { flex: none; margin: 0; }
+.admpnedit { margin-top: 14px; padding-top: 12px; border-top: 2px dashed rgba(240, 185, 90, .4); }
+.admpnedit[hidden] { display: none; }
+.admtitle { margin: 8px 0 0; }
+.admpnitems { min-height: 160px; }
+.admbtns { display: flex; gap: 8px; margin-top: 8px; }
+.admbtns .btn[hidden] { display: none; }
+.admnotes .btn--wide { margin-top: 10px; }

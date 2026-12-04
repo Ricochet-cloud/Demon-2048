@@ -9,6 +9,7 @@
 // - 2단계: notice(홈 공지 띠 한 줄, 기간 지정)와 flags(기능 스위치: 연말 꾸미기·커피바·듀얼·토너먼트, 없으면 켜짐)
 //   notice: { on, text(120자), start·end('YYYY-MM-DD', 아침 6시 기준 하루, 빈칸 = 제한 없음), by, at } → notice.js 가 events/notices.json 공지 앞에 붙여요
 //   flags: { xmas, cafe, duel, tourney: bool, by, at } → 끄면 모두의 화면에서 메뉴·입구가 숨어요 (app.js · xmas.js 가 AppAdmin.flag() 로 봐요)
+// - 3단계: 업데이트 소식(패치노트)을 game2048_notes 에 쓰고·게시·숨기기·다시 띄우기 (patchnote.js 가 게시된 최신 소식을 띄워요)
 (() => {
   'use strict';
 
@@ -264,6 +265,9 @@
     fillNotice();
     drawFlags();
     $('admFlagErr').textContent = '';
+    watchNotes();
+    if (window.AppPatchNote) window.AppPatchNote.load().then(drawNotes).catch(() => {});
+    drawNotes();
   }
 
   // 설정 문서 하나를 통째로 저장해요 (바꾼 사람·시각을 같이 남겨요). err: 결과를 보여줄 글자 칸
@@ -331,6 +335,151 @@
     box.querySelectorAll('[data-flag]').forEach((sw) => { sw.checked = flags[sw.dataset.flag] !== false; });
   }
 
+  // ───────── 업데이트 소식 · 패치노트 (3단계) ─────────
+  // game2048_notes/{id}: { title(30자), items(10줄·줄마다 140자), on(게시), at(게시·만든 시각 ms), rev(다시 띄운 횟수), by }
+  // 앱(patchnote.js)은 게시된 것 중 at 이 가장 큰 소식 하나를 띄워요
+  const PN_COL = 'game2048_notes', PN_TITLE = 30, PN_LINES = 10, PN_LINE = 140;
+  let notes = [], notesUnsub = null, pnEdit = null;   // pnEdit: 고치는 중인 소식 { id(새 소식이면 ''), on, rev, at }
+  function watchNotes() {
+    if (notesUnsub || !isAdmin()) return;
+    try {
+      notesUnsub = store().collection(PN_COL).onSnapshot((qs) => {
+        const list = []; qs.forEach((d) => list.push(Object.assign({ id: d.id }, d.data())));
+        notes = list.sort((a, b) => (b.at || 0) - (a.at || 0));
+        drawNotes();
+      }, (e) => { console.warn('소식 목록 읽기 실패', e); notesUnsub = null; });
+    } catch (e) { console.warn('소식 목록 감시 실패', e); }
+  }
+  const liveNote = () => notes.find((n) => n.on === true) || null;   // 지금 친구들에게 뜨는 소식 (at 순으로 정렬돼 있어요)
+  const pnDate = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${clock(t)}`; };
+  function pnLines() { return $('admPnItems').value.split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean); }
+
+  function drawNotes() {
+    const box = $('admPnList');
+    if (!box) return;
+    const lv = liveNote();
+    $('admPnNow').textContent = lv ? `지금 뜨는 소식: “${lv.title}” (${pnDate(lv.at)} 게시)`
+      : (window.AppPatchNote && window.AppPatchNote.file ? `관리자 소식이 없어서 파일 소식이 떠요: “${window.AppPatchNote.file.title}”` : '지금 뜨는 소식이 없어요.');
+    box.textContent = '';
+    notes.slice(0, 8).forEach((n) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'admpn' + (pnEdit && pnEdit.id === n.id ? ' on' : '');
+      const t = document.createElement('span'); t.className = 'admpn__t';
+      const h = document.createElement('b'); h.textContent = n.title || '(제목 없음)';
+      const sm = document.createElement('small'); sm.textContent = `${pnDate(n.at)} · ${(n.items || []).length}줄${n.rev ? ` · 다시 띄움 ${n.rev}번` : ''}`;
+      t.appendChild(h); t.appendChild(sm);
+      const st = document.createElement('span');
+      const isLive = lv && lv.id === n.id;
+      st.className = 'admpill admpill--sm admpill--' + (isLive ? 'live' : n.on ? 'planned' : 'off');
+      st.textContent = isLive ? '뜨는 중' : n.on ? '게시됨' : '임시 저장';
+      b.appendChild(t); b.appendChild(st);
+      b.addEventListener('click', () => editNote(n));
+      box.appendChild(b);
+    });
+    const f = window.AppPatchNote && window.AppPatchNote.file;
+    $('admPnImport').hidden = !(f && !notes.some((n) => n.id === f.id));
+    if (f) $('admPnImport').textContent = `파일 소식 “${f.title}” 가져오기`;
+  }
+
+  function editNote(n) {
+    pnEdit = n ? { id: n.id, on: n.on === true, rev: n.rev || 0, at: n.at || 0 } : { id: '', on: false, rev: 0, at: 0 };
+    const d = new Date();
+    $('admPnTitle').value = n ? n.title || '' : `${d.getMonth() + 1}월 ${d.getDate()}일 업데이트 소식`;
+    $('admPnItems').value = n ? (n.items || []).join('\n') : '';
+    $('admPnErr').textContent = '';
+    $('admPnEdit').hidden = false;
+    drawEdit(); drawNotes();
+    $('admPnEdit').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }
+  function drawEdit() {
+    if (!pnEdit) return;
+    const lines = pnLines(), lv = liveNote(), isLive = !!(lv && pnEdit.id && lv.id === pnEdit.id);
+    $('admPnHead').textContent = pnEdit.id ? '소식 고치기' : '새 소식';
+    $('admPnState').textContent = !pnEdit.id ? '' : isLive ? '지금 뜨는 중' : pnEdit.on ? '게시됨' : '임시 저장';
+    $('admPnTitleLen').textContent = `${$('admPnTitle').value.length}/${PN_TITLE}`;
+    const long = lines.filter((x) => x.length > PN_LINE).length;
+    $('admPnCount').textContent = `${lines.length}/${PN_LINES}줄${long ? ` · ${PN_LINE}자 넘는 줄 ${long}개` : ''}`;
+    $('admPnPub').hidden = pnEdit.on;
+    $('admPnAgain').hidden = !pnEdit.on;
+    $('admPnHide').hidden = !pnEdit.on;
+    $('admPnDel').hidden = !pnEdit.id || pnEdit.on;
+  }
+  // 입력칸을 확인해서 저장할 내용을 만들어요 (틀리면 null)
+  function pnData() {
+    const err = $('admPnErr'); err.className = 'form-err';
+    const title = $('admPnTitle').value.replace(/\s+/g, ' ').trim().slice(0, PN_TITLE), items = pnLines();
+    if (!title) { err.textContent = '제목을 써 주세요.'; return null; }
+    if (!items.length) { err.textContent = '내용을 한 줄 이상 써 주세요.'; return null; }
+    if (items.length > PN_LINES) { err.textContent = `내용은 ${PN_LINES}줄까지예요. 지금 ${items.length}줄이에요.`; return null; }
+    const long = items.findIndex((x) => x.length > PN_LINE);
+    if (long >= 0) { err.textContent = `${long + 1}번째 줄이 ${PN_LINE}자를 넘어요 (${items[long].length}자).`; return null; }
+    return { title, items };
+  }
+  const newNoteId = () => { const d = new Date(); return `n${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`; };
+  // 소식 하나를 저장해요 (patch: 바꿀 칸). 성공하면 고치는 중인 상태도 맞춰요
+  async function saveNote(patch, okMsg) {
+    const c = pnData(); if (!c) return false;
+    const id = pnEdit.id || newNoteId();
+    const data = Object.assign({ title: c.title, items: c.items, on: pnEdit.on, at: pnEdit.at || Date.now(), rev: pnEdit.rev }, patch, { by: A.user.uid });
+    const err = $('admPnErr'); err.className = 'form-err'; err.textContent = '';
+    document.querySelectorAll('#adminScreen .btn').forEach((b) => { b.disabled = true; });
+    try {
+      await store().collection(PN_COL).doc(id).set(data);
+      pnEdit = { id, on: data.on, rev: data.rev, at: data.at };
+      err.className = 'form-err form-ok'; err.textContent = okMsg;
+      return true;
+    } catch (e) {
+      console.warn('소식 저장 실패', e);
+      err.textContent = /permission|insufficient/i.test(String(e && e.message)) ? '저장하지 못했어요. Firestore 규칙을 확인해 주세요.' : '저장하지 못했어요. 인터넷 연결을 확인해 주세요.';
+      return false;
+    } finally {
+      document.querySelectorAll('#adminScreen .btn').forEach((b) => { b.disabled = false; });
+      drawEdit(); drawNotes();
+    }
+  }
+
+  function bindNotes() {
+    $('admPnNew').addEventListener('click', () => editNote(null));
+    $('admPnClose').addEventListener('click', () => { pnEdit = null; $('admPnEdit').hidden = true; drawNotes(); });
+    $('admPnTitle').addEventListener('input', drawEdit);
+    $('admPnItems').addEventListener('input', drawEdit);
+    $('admPnPreview').addEventListener('click', () => {
+      const c = pnData(); if (!c || !window.AppPatchNote) return;
+      window.AppPatchNote.show({ id: '', title: c.title, items: c.items }, false);   // 이 폰에서만 띄워 봐요 (봤다고 기억하지 않아요)
+    });
+    $('admPnSave').addEventListener('click', () => saveNote({}, pnEdit.on ? '고친 내용을 저장했어요. 아직 안 본 친구에게는 고친 내용으로 떠요.' : '임시 저장했어요. 친구들에게는 아직 안 떠요.'));
+    $('admPnPub').addEventListener('click', () => {
+      if (!pnData()) return;
+      if (!window.confirm('이 소식을 게시할까요?\n홈에 있는 친구에게 바로 한 번 떠요.')) return;
+      saveNote({ on: true, at: Date.now() }, '게시했어요. 친구들 홈에 바로 떠요.');
+    });
+    $('admPnAgain').addEventListener('click', () => {
+      if (!pnData()) return;
+      if (!window.confirm('이미 본 친구에게도 한 번 더 띄울까요?')) return;
+      saveNote({ on: true, at: Date.now(), rev: (pnEdit.rev || 0) + 1 }, '모두에게 한 번 더 뜨게 했어요.');
+    });
+    $('admPnHide').addEventListener('click', () => {
+      if (!window.confirm('이 소식을 숨길까요?\n더 이상 뜨지 않아요. (지우지는 않아요)')) return;
+      saveNote({ on: false }, '숨겼어요. 다시 게시하면 또 뜰 수 있어요.');
+    });
+    $('admPnDel').addEventListener('click', async () => {
+      if (!pnEdit || !pnEdit.id || pnEdit.on) return;
+      if (!window.confirm('이 소식을 지울까요? 되돌릴 수 없어요.')) return;
+      try { await store().collection(PN_COL).doc(pnEdit.id).delete(); pnEdit = null; $('admPnEdit').hidden = true; drawNotes(); }
+      catch (e) { $('admPnErr').className = 'form-err'; $('admPnErr').textContent = '지우지 못했어요.'; }
+    });
+    // 지금 events/patchnote.json 에 있는 소식을 그대로 옮겨요 (같은 id 라 이미 본 친구에게는 다시 안 떠요)
+    $('admPnImport').addEventListener('click', async () => {
+      const f = window.AppPatchNote && window.AppPatchNote.file;
+      if (!f || !window.confirm(`파일 소식(“${f.title}”)을 관리자 소식으로 옮길까요?\n이미 본 친구에게는 다시 안 떠요.`)) return;
+      try {
+        await store().collection(PN_COL).doc(f.id).set({ title: f.title, items: f.items, on: true, at: Date.now(), rev: 0, by: A.user.uid });
+        editNote(Object.assign({ id: f.id, on: true, at: Date.now(), rev: 0 }, f));
+        $('admPnErr').className = 'form-err form-ok'; $('admPnErr').textContent = '옮겼어요. 이제 여기서 고치고 숨길 수 있어요.';
+      } catch (e) { console.warn(e); window.alert('옮기지 못했어요. Firestore 규칙을 확인해 주세요.'); }
+    });
+  }
+
   function bindAdmin() {
     if (!$('adminScreen')) return;
     $('admStartChips').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { startMode = b.dataset.v; drawForm(); } });
@@ -393,6 +542,7 @@
     });
   }
   bindAdmin();
+  if ($('admPnNew')) bindNotes();
 
   window.AppAdmin = {
     isAdmin,
