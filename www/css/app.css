@@ -847,12 +847,12 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .duelrv__side--r { animation: vsInR .5s both; }
 .duelrv__sc { font-size: 30px; color: #fff; font-variant-numeric: tabular-nums; }
 .duelrv__tag { height: 22px; font-size: 13px; letter-spacing: 1px; }
-.duelrv__side--win .duelpf__av { animation: rvWin .6s ease-out; }
+.duelrv__side--win .duelpf__av { transform: scale(1.14); animation: rvWin .6s ease-out; }   /* 이긴 쪽 사진은 가운데 기준으로 커진 채 남아요 (칸 높이는 그대로라 이름 줄은 좌우가 같아요) */
 .duelrv__side--win .avatar { box-shadow: 0 0 0 3px var(--lantern), 0 0 26px rgba(240, 185, 90, .9); }
 .duelrv__side--win .duelrv__sc { color: var(--lantern); text-shadow: 0 0 12px rgba(240, 185, 90, .8); }
 .duelrv__side--win .duelrv__tag { color: var(--lantern); animation: vsPop .5s both; }
 .duelrv__side--lose { opacity: .55; filter: grayscale(.7); transition: opacity .5s, filter .5s; }
-@keyframes rvWin { 0% { transform: scale(1); } 45% { transform: scale(1.16); } 100% { transform: scale(1); } }
+@keyframes rvWin { 0% { transform: scale(1); } 55% { transform: scale(1.22); } 100% { transform: scale(1.14); } }
 .duelrv__delta { min-height: 26px; margin: 0; font-size: 18px; text-align: center; opacity: 0; }
 .duelrv__delta.show { animation: vsPop .5s both; opacity: 1; }
 .duelrv__delta--up { color: #7fe08a; }
@@ -943,14 +943,14 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 @keyframes kangLite { 0% { opacity: 0; } 12%, 70% { opacity: 1; } 100% { opacity: 0; } }
 
 /* 듀얼 대치·결과 화면 프로필: 좌우가 같은 칸 높이를 쓰게 맞춰요 (사진 칸 → 이름 한 줄 → 배지 줄 → 레이팅/점수) */
-.duelpf__av { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; flex: none; }
+.duelpf__av { display: flex; align-items: center; justify-content: center; width: 104px; height: 104px; flex: none; }
 .duelpf__av .avatar, .duelpf__av .smash { flex: none; }
 .pname--duel { flex-wrap: nowrap; justify-content: center; width: 100%; height: 26px; }
 .pname--duel > span:first-child { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; padding: 0 3px; }
 .duelpf__rk { display: flex; align-items: center; justify-content: center; height: 20px; }
 .duelpf__rk .rk { margin-left: 0; }
-.duelvs__mid { margin-top: 18px; flex: none; }
-.duelrv__vs { margin-top: 34px; }
+.duelvs__mid { margin-top: 22px; flex: none; }
+.duelrv__vs { margin-top: 38px; }
 .duelvs__side, .duelrv__side { gap: 6px; }
 
 /* 듀얼 승자의 한마디 */
