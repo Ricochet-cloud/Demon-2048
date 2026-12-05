@@ -44,3 +44,12 @@ html[data-rm='1'] .ins-hl2, html[data-motion='lite'] .ins-hl2 { animation: none;
   .ins-step { gap: 10px; padding: 10px; }
   .ins-step__pic, .ins-pic { flex-basis: 88px; width: 88px; }
 }
+
+/* 홈 권고 카드 (#homeInstallNag) — 홈 알림 카드(.homealert) 모양을 그대로 써요 */
+#homeInstallNag { margin: 0 0 14px; }
+#homeInstallNag[hidden] { display: none; }
+.homealert--install { border-color: var(--lantern); }
+.homealert--install p b { color: var(--lantern); }
+.nag-btns { display: flex; gap: 8px; }
+.nag-btns .homealert__btn { flex: 1; }
+.nag-never { display: block; margin: 8px auto 0; padding: 2px 6px; font: 11px 'Galmuri', sans-serif; color: var(--muted); text-decoration: underline; background: none; border: 0; cursor: pointer; }

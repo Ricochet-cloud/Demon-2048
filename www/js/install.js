@@ -4,6 +4,8 @@
 // - 이미 홈 화면 앱(standalone)이나 안드로이드 앱(APK)으로 열었으면 "이미 설치됨" 을 보여줘요
 // - 카톡·인스타 같은 앱 안 브라우저면 "먼저 사파리/브라우저로 열기" 를 맨 위에 보여줘요 (거기선 홈 화면 추가가 안 돼요)
 // - 안드로이드 크롬·삼성 인터넷이 설치를 허락하면(beforeinstallprompt) "바로 설치하기" 버튼이 생겨요
+// - 설치 안 한 폰(아이폰·안드로이드)이면 홈 위에 "홈 화면에 추가해 주세요" 권고 카드를 띄워요 (#homeInstallNag)
+//   ✕ 는 3일 동안 숨기고, '다시 안 보기'는 이 기기에서 계속 숨겨요 (localStorage game2048.installNag = 숨긴 시각 | 'never')
 // - 누를 곳 동그라미는 천천히 깜빡여요. 동작 줄이기(html[data-rm='1'])면 깜빡이지 않아요 (css/install.css)
 (() => {
   'use strict';
@@ -264,11 +266,47 @@
     if (sub) sub.textContent = installed() || justInstalled ? '✓ 설치됨' : '홈 화면에 추가하기';
   }
 
-  function draw() { drawStatus(); drawMenu(); }
+  // ───────── 홈 권고 카드 ─────────
+  const NAG = 'game2048.installNag', NAG_DAYS = 3;
+  const nagOff = () => { try { const v = localStorage.getItem(NAG); return v === 'never' || (v && Date.now() - +v < NAG_DAYS * 864e5); } catch (e) { return false; } };
+  const nagSet = (v) => { try { localStorage.setItem(NAG, v); } catch (e) { /* 이번 화면에서만 닫혀요 */ } };
+  function drawNag() {
+    const box = $('homeInstallNag'); if (!box) return;
+    const show = !installed() && !justInstalled && (isIos() || isAndroid()) && !nagOff();
+    box.hidden = !show;
+    if (!show) { box.textContent = ''; return; }
+    const ios = isIos(), app = inApp();
+    const text = app
+      ? `지금은 ${esc(app)} 안에서 열려 있어요. ${ios ? '사파리' : '브라우저'}로 열어 홈 화면에 추가하면 앱처럼 쓸 수 있어요.`
+      : ios ? '홈 화면에 추가하면 앱처럼 아이콘으로 바로 들어오고, <b>듀얼·토너먼트 알림</b>도 받을 수 있어요. (아이폰은 홈 화면 앱에서만 알림이 와요)'
+        : '홈 화면에 추가하면 앱처럼 아이콘으로 바로 들어오고, 주소창 없이 화면을 넓게 써요.';
+    const main = app ? `<button class="btn homealert__btn" type="button" data-nag="out">${ios ? '사파리로 열기' : '브라우저로 열기'}</button>`
+      : deferred ? '<button class="btn homealert__btn" type="button" data-nag="now">바로 설치하기</button>' : '';
+    box.innerHTML = `<div class="card homealert homealert--install">
+        <div class="homealert__head"><span class="homealert__tag">앱 설치</span><button class="homealert__x" type="button" data-nag="x" aria-label="3일 동안 닫기">✕</button></div>
+        <h2>홈 화면에 2048을 추가해 주세요</h2><p>${text}</p>
+        <div class="nag-btns">${main}<button class="btn btn--sub homealert__btn" type="button" data-go="install">설치 방법 보기</button></div>
+        <button class="nag-never" type="button" data-nag="never">다시 안 보기</button></div>`;
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('#homeInstallNag [data-nag]'); if (!b) return;
+    const k = b.dataset.nag;
+    if (k === 'x') { nagSet(String(Date.now())); drawNag(); toast('3일 뒤에 다시 알려 드릴게요. 홈 > 앱 설치에서 언제든 볼 수 있어요.'); }
+    else if (k === 'never') { nagSet('never'); drawNag(); toast('이제 안 띄울게요. 홈 > 앱 설치에서 언제든 볼 수 있어요.'); }
+    else if (k === 'out') openOutside();
+    else if (k === 'now' && deferred) {
+      const d = deferred; deferred = null;
+      try { d.prompt(); const r = await d.userChoice; if (r && r.outcome === 'accepted') justInstalled = true; } catch (err) { /* 무시 */ }
+      draw();
+    }
+  });
+
+  function draw() { drawStatus(); drawMenu(); drawNag(); }
 
   document.querySelectorAll('#insTabs [data-ins]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.ins; drawSteps(); }));
   window.addEventListener('screenchange', (e) => {
     drawMenu();
+    if (e.detail === 'home') drawNag();
     if (e.detail !== 'install') return;
     if (!tab) tab = guess();
     drawSteps(); drawStatus();
