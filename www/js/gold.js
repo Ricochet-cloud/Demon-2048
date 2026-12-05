@@ -9,9 +9,31 @@
 
   // ============ 설정 ============
   const DAY_START_HOUR = 6;               // 하루가 바뀌는 시각
-  const TILE_TARGETS = [128, 256, 512];   // "○○ 타일 만들기" 목표 (날마다 돌아가며 바뀌어요)
-  const SCORE_TARGET = 2000;              // "한 판에서 ○○점" 목표
-  const REWARD = { play: 10, tile: 20, score: 20, all: 20 };
+  // 오늘 미션 = 기본(한 판) + 게임 목표 1 + 친구와 1 + 놀거리 1 (+ 이벤트·토너먼트가 열려 있으면 보너스) → 기본~놀거리 네 개를 다 하면 "전부 달성"
+  // 날짜로 정해서 모두에게 같은 미션이 나와요. 순서는 날마다 한 칸씩 돌아요 (목표 3 · 친구 4 · 놀거리 5 → 60일마다 같은 조합)
+  const GOALS = [
+    { id: 'tile', tile: 256, reward: 20 },
+    { id: 'score', score: 2500, reward: 20 },
+    { id: 'tile', tile: 512, reward: 25 }
+  ];
+  // go: 누르면 가는 화면 (app.js 가 씀), need: 관리자 기능 스위치가 꺼져 있으면 그날은 대신 다른 걸로
+  const M = {
+    play:      { name: '게임 1판 끝내기', reward: 10, go: 'modes' },
+    board:     { name: '커피바 방명록(칠판)에 한 줄 남기기', reward: 20, go: 'cafe', need: 'cafe', hint: '커피바 칠판에 적으면 돼요' },
+    cheer:     { name: '친구에게 응원 보내기', reward: 20, go: 'board', hint: '우리 기록에서 친구 줄 밑 응원 보내기' },
+    duel:      { name: '듀얼 신청·수락하거나 듀얼 한 판 끝내기', reward: 20, go: 'duel', need: 'duel' },
+    challenge: { name: '오늘의 도전 한 판 하기', reward: 15, go: 'modes' },
+    run:       { name: '타임어택이나 수 제한 한 판 하기', reward: 15, go: 'modes' },
+    lp:        { name: '커피바에서 LP 골라 음악 틀기', reward: 15, go: 'cafe', need: 'cafe', hint: '선반의 판을 누르거나 ◀ ▶' },
+    try:       { name: '상점에서 꾸미기 입혀 보기', reward: 15, go: 'shop:deco', hint: '꾸미기 탭에서 아무 칸이나 눌러 봐요' },
+    joker:     { name: '조커카드 1장 쓰기', reward: 15, go: 'modes', hint: '없으면 조커카드 탭에서 살 수 있어요' },
+    ev:        { name: '보너스: 배팅 이벤트 참가해서 점수 올리기', reward: 30, go: 'event', bonus: true },
+    tn:        { name: '보너스: 토너먼트 참가하거나 경기 하기', reward: 30, go: 'tourney', need: 'tourney', bonus: true }
+  };
+  const SOCIAL = ['board', 'cheer', 'board', 'duel'];          // 방명록은 이틀에 한 번
+  const PLAY = ['challenge', 'run', 'lp', 'try', 'joker'];
+  const FALLBACK = { board: 'cheer', duel: 'cheer', lp: 'run' };   // 기능이 꺼진 날 대신할 미션
+  const REWARD_ALL = 20;
   const STREAK_REWARDS = { 3: 30, 7: 100, 14: 200, 30: 500 };   // 연속 출석 N일째에 받는 골드 (하루 한 판 이상 해야 출석)
   const JOKER_PRICE = { undo: 30, erase: 40, shuffle: 50, upgrade: 80 };   // 조커카드 가격
   const JOKER_HOLD = 99;                                                    // 종류별로 가질 수 있는 최대 개수
@@ -27,14 +49,36 @@
     const x = new Date((date || new Date()).getTime() - DAY_START_HOUR * 3600e3);
     return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
   }
-  const tileTarget = (day) => { const [y, m, d] = day.split('-').map(Number); return TILE_TARGETS[Math.floor(Date.UTC(y, m - 1, d) / 86400000) % TILE_TARGETS.length]; };
-  function missionList(day) {
-    return [
-      { id: 'play', name: '게임 1판 끝내기', reward: REWARD.play },
-      { id: 'tile', name: `${tileTarget(day)} 타일 만들기`, reward: REWARD.tile },
-      { id: 'score', name: `한 판에서 ${SCORE_TARGET}점 넘기기`, reward: REWARD.score },
-      { id: 'all', name: '오늘 미션 전부 달성', reward: REWARD.all }
-    ];
+  const dayNo = (day) => { const [y, m, d] = day.split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 86400000); };
+  const flagOn = (k) => { try { return !k || !window.AppAdmin || !window.AppAdmin.flag || window.AppAdmin.flag(k) !== false; } catch (e) { return true; } };
+  const goalOf = (day) => GOALS[dayNo(day) % GOALS.length];
+  const pickOn = (id) => (flagOn(M[id].need) ? id : FALLBACK[id] || id);
+  // 보너스가 지금 열려 있는지 (이벤트 진행 중 / 토너먼트 모집 중이거나 내 경기가 있음)
+  function bonusOpen(id) {
+    try {
+      if (!C.enabled || !flagOn(M[id].need)) return false;
+      if (id === 'ev') { const B = window.AppBetting, ev = B && B.current(); return !!ev && B.phase(ev) === 'live'; }
+      if (id === 'tn') { const T = window.AppTourney, v = T && T.view(); return !!v && (v.phase === 'reg' || (v.phase === 'run' && T.mineIn(v.t))); }
+    } catch (e) { /* 아직 못 읽었어요 */ }
+    return false;
+  }
+  // 그날의 기본 미션 id 네 개 (전부 달성 판단에 써요)
+  function baseIds(day) {
+    const n = dayNo(day), soc = pickOn(SOCIAL[n % SOCIAL.length]);
+    let ply = pickOn(PLAY[n % PLAY.length]);
+    if (M[soc].go === M[ply].go) ply = pickOn(PLAY[(n + 1) % PLAY.length]);   // 같은 화면(커피바 둘)이 겹치면 다음 놀거리로
+    return ['play', goalOf(day).id, soc, ply];
+  }
+  const nameOfGoal = (g) => (g.tile ? `${g.tile} 타일 만들기` : `한 판에서 ${g.score}점 넘기기`);
+  // done: 오늘 이미 한 것 (한 보너스는 이벤트가 끝나도 받을 수 있게 남겨요)
+  function missionList(day, done) {
+    const g = goalOf(day);
+    const out = baseIds(day).map((id) => (id === g.id
+      ? { id, name: nameOfGoal(g), reward: g.reward, go: 'modes', kind: 'goal' }
+      : Object.assign({ id, kind: id === 'play' ? 'base' : 'sys' }, M[id])));
+    ['ev', 'tn'].forEach((id) => { if (bonusOpen(id) || (done || []).includes(id)) out.push(Object.assign({ id, kind: 'bonus' }, M[id])); });
+    out.push({ id: 'all', name: '오늘 미션 전부 달성', reward: REWARD_ALL, kind: 'all', hint: '보너스는 빼고 위 네 개' });
+    return out;
   }
 
   // ============ 이 기기에 저장된 상태 ============
@@ -50,10 +94,10 @@
     return day;
   }
 
-  // 달성한 미션 목록에 id 를 넣고, 세 개를 다 하면 "전부 달성" 도 넣어요
-  function addDone(list, id) {
-    const out = union(list, [id]);
-    return ['play', 'tile', 'score'].every((k) => out.includes(k)) ? union(out, ['all']) : out;
+  // 달성한 미션 목록에 id 를 넣고, 그날 기본 미션 네 개를 다 하면 "전부 달성" 도 넣어요
+  function addDone(list, id, day) {
+    const out = union(list, id ? [id] : []);
+    return baseIds(day || ensureToday()).every((k) => out.includes(k)) ? union(out, ['all']) : out;
   }
 
   // 연속 출석: 오늘 한 판을 끝냈을 때 하루에 한 번 올려요 (어제도 했으면 +1, 아니면 1부터 다시)
@@ -128,24 +172,31 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  // 오늘 미션에 있는 것만 적어요 (보너스는 열려 있을 때만)
   function mark(id) {
-    ensureToday();
+    const day = ensureToday();
     if (S.done.includes(id)) return;
+    if (id !== 'play' && !baseIds(day).includes(id) && !(M[id] && M[id].bonus && bonusOpen(id))) return;
     const hadAll = S.done.includes('all');
-    S.done = addDone(S.done, id);
+    S.done = addDone(S.done, id, day);
     if (id === 'play') S.streak = bump(S.streak, S.day);
     changed();
-    toast(!hadAll && S.done.includes('all') ? '오늘 미션을 모두 달성했어요! 상점에서 보상을 받아요' : '미션 달성! 상점에서 보상을 받아요');
-    if (C.enabled && C.loaded) cloudUpdate((cur) => Object.assign(cur, { done: addDone(cur.done, id) })).catch((e) => console.warn('미션 저장 실패', e));
+    const nm = id === 'play' ? '' : (M[id] ? M[id].name.replace(/^보너스: /, '') : '');
+    toast(!hadAll && S.done.includes('all') ? '오늘 미션을 모두 달성했어요! 상점에서 보상을 받아요' : `미션 달성${nm && M[id] ? ' (' + nm + ')' : ''}! 상점에서 보상을 받아요`);
+    if (C.enabled && C.loaded) cloudUpdate((cur) => Object.assign(cur, { done: addDone(cur.done, id, cur.day) })).catch((e) => console.warn('미션 저장 실패', e));
   }
 
   window.addEventListener('game2048:over', () => mark('play'));
   window.addEventListener('game2048:win', () => mark('play'));
   window.addEventListener('game2048:merge', (e) => {
+    const g = goalOf(ensureToday());
+    if (!g.tile) return;
     const top = Math.max(...((e.detail && e.detail.values) || [0]));
-    if (top >= tileTarget(ensureToday())) mark('tile');
+    if (top >= g.tile) mark('tile');
   });
-  window.addEventListener('game2048:score', (e) => { if (e.detail && e.detail.score >= SCORE_TARGET) mark('score'); });
+  window.addEventListener('game2048:score', (e) => { const g = goalOf(ensureToday()); if (g.score && e.detail && e.detail.score >= g.score) mark('score'); });
+  window.addEventListener('game2048:challenge', () => mark('challenge'));
+  window.addEventListener('game2048:run', () => mark('run'));
 
   // 로그인 직후 / 클라우드를 다 받은 뒤: 계정 기준으로 맞춰요
   window.addEventListener('cloud:ready', () => {
@@ -281,12 +332,15 @@
         jk[kind]--;
         return Object.assign(cur, { jokers: jk });
       });
+      mark('joker');
     },
     // 오늘 미션 [{ id, name, reward, state: 'doing' | 'ready' | 'claimed' }]
     missions() {
       const day = ensureToday();
-      return missionList(day).map((m) => Object.assign({}, m, { state: S.claimed.includes(m.id) ? 'claimed' : S.done.includes(m.id) ? 'ready' : 'doing' }));
+      return missionList(day, S.done).map((m) => Object.assign({}, m, { state: S.claimed.includes(m.id) ? 'claimed' : S.done.includes(m.id) ? 'ready' : 'doing' }));
     },
+    // 다른 곳(커피바·듀얼·응원 등)에서 미션을 했을 때 불러요 — 오늘 미션에 없으면 아무 일도 없어요
+    mission(id) { try { mark(id); } catch (e) { console.warn('미션 표시 실패', e); } },
     claimable() { return this.missions().filter((m) => m.state === 'ready').length + (this.streak().ready ? 1 : 0); },
     // 연속 출석 { n: 연속 일수, today: 오늘 출석했는지, next: 다음 보상 일수, ready: 지금 받을 수 있는지, rewards }
     streak() {
@@ -307,7 +361,7 @@
       return got;
     },
     async claim(id) {
-      const m = missionList(ensureToday()).find((x) => x.id === id);
+      const m = missionList(ensureToday(), S.done).find((x) => x.id === id);
       if (!m) throw userError('없는 미션이에요.');
       await update((cur) => {
         if (!cur.done.includes(id)) throw userError('아직 달성하지 못했어요.');

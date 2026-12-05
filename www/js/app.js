@@ -1413,11 +1413,12 @@ function drawEvent(ev, list) {
     const card = document.createElement('div'); card.className = 'card';
     const h = document.createElement('h2'); h.textContent = '오늘 미션'; card.appendChild(h);
     G.missions().forEach((m) => {
-      const row = document.createElement('div'); row.className = 'mission mission--' + m.state;
+      const row = document.createElement('div'); row.className = 'mission mission--' + m.state + ' mission--k-' + (m.kind || 'base');
       const txt = document.createElement('div'); txt.className = 'mission__txt';
       const nm = document.createElement('b'); nm.textContent = m.name;
       const rw = document.createElement('span'); rw.className = 'gold gold--sm'; rw.textContent = '+' + m.reward;
       txt.appendChild(nm); txt.appendChild(rw);
+      if (m.hint && m.state === 'doing') { const hi = document.createElement('small'); hi.className = 'mission__hint'; hi.textContent = m.hint; txt.appendChild(hi); }
       row.appendChild(txt);
       if (m.state === 'ready') {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn mission__btn'; b.textContent = '받기';
@@ -1428,13 +1429,17 @@ function drawEvent(ev, list) {
           if (effective() === 'shop') refreshShop();
         });
         row.appendChild(b);
+      } else if (m.state === 'doing' && m.go) {   // 하러 가기: 그 기능이 있는 화면으로 바로 가요
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--sub mission__btn mission__go'; b.textContent = '하러 가기';
+        b.addEventListener('click', () => { if (m.go === 'shop:deco') { shopTab = 'deco'; refreshShop(); window.scrollTo(0, 0); } else go(m.go); });
+        row.appendChild(b);
       } else {
         const tag = document.createElement('em'); tag.className = 'tag'; tag.textContent = m.state === 'claimed' ? '받음' : '진행 중';
         row.appendChild(tag);
       }
       card.appendChild(row);
     });
-    const note = document.createElement('p'); note.className = 'dex__note'; note.textContent = '미션은 매일 오전 6시에 새로 바뀌어요.';
+    const note = document.createElement('p'); note.className = 'dex__note'; note.textContent = '미션은 매일 오전 6시에 새로 바뀌어요. 친구와 하는 미션·놀거리 미션은 날마다 돌아가며 나오고, 이벤트나 토너먼트가 열려 있으면 보너스 미션이 붙어요.';
     card.appendChild(note);
     box.appendChild(card);
     box.appendChild(renderStreak());
@@ -1550,6 +1555,7 @@ function drawEvent(ev, list) {
   let tryCur = null;
   function openTry(kind, x) {
     tryCur = { kind, x };
+    G.mission('try');   // 오늘 미션: 꾸미기 입혀 보기
     drawTry('');
     $('tryModal').classList.add('show');
     $('tryAct').hidden ? $('tryClose').focus() : $('tryAct').focus();
@@ -2012,7 +2018,7 @@ function drawEvent(ev, list) {
       const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = m;
       c.addEventListener('click', async () => {
         opts.hidden = true; btn.disabled = true;
-        try { await C.sendCheer(u.uid, m, G.dayKey()); markSent(u.uid); sent(); showMsg('응원을 보냈어요!'); }
+        try { await C.sendCheer(u.uid, m, G.dayKey()); markSent(u.uid); sent(); showMsg('응원을 보냈어요!'); G.mission('cheer'); }
         catch (err) {
           if (/permission|insufficient|already/i.test(String(err && (err.code || err.message)))) { markSent(u.uid); sent(); showMsg('오늘은 이미 응원을 보냈어요.'); }
           else { btn.disabled = false; showMsg('보내지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }

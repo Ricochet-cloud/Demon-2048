@@ -121,6 +121,7 @@
     const end = (v.ms && v.ms.f && v.ms.f.end) || 0;
     return Math.max(0, end + LOCK_MS - Date.now());
   }
+  const mission = () => { if (window.AppGold) window.AppGold.mission('tn'); };   // 오늘 미션(보너스): 토너먼트 참가·경기
   async function create() {
     if (!on()) throw userError('로그인 후에 쓸 수 있어요.');
     if (cache.failed) throw userError('토너먼트를 쓰려면 보안 규칙을 먼저 넣어야 해요.');
@@ -128,6 +129,7 @@
     if (v && v.phase !== 'done') throw userError('이미 열려 있는 토너먼트가 있어요.');
     if (openWait(v) > 0) throw userError('우승자가 먼저 다음 토너먼트를 열 수 있어요.');
     await col().add({ by: me(), at: Date.now(), st: 'reg', pl: [me()] });
+    mission();
   }
   async function join() {
     const t = cache.t, v = view();
@@ -142,6 +144,7 @@
       if (pl.length >= SIZE) throw userError('자리가 다 찼어요.');
       tx.update(ref, { pl: [...pl, me()] });
     });
+    mission();
     patch((x) => Object.assign({}, x, { pl: [...(x.pl || []), me()] }));
   }
   async function cancel() {
@@ -206,6 +209,7 @@
       await col().doc(cache.t.id).update({ [`m.${k}.s${side}`]: score, [`m.${k}.f${side}`]: true, [`m.${k}.e${side}`]: now });
       patch((t) => { const m = JSON.parse(JSON.stringify(t.m || {})); m[k] = Object.assign({}, m[k], { ['s' + side]: score, ['f' + side]: true, ['e' + side]: now }); return Object.assign({}, t, { m }); });
       try { localStorage.removeItem(PEND_KEY); localStorage.removeItem('game2048.duelLive'); } catch (e) { /* 무시 */ }
+      mission();
       return true;
     } catch (e) {
       try { localStorage.setItem(PEND_KEY, JSON.stringify({ id, score })); } catch (x) { /* 저장 공간 없음 */ }

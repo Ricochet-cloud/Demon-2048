@@ -266,6 +266,7 @@
   }
 
   // ---------- 하는 일 ----------
+  const mission = () => { if (window.AppGold) window.AppGold.mission('duel'); };   // 오늘 미션: 듀얼 신청·수락·한 판
   const asking = new Set();   // 지금 신청을 올리는 중인 상대 (연타나 두 화면에서 동시에 눌러도 한 번만 올라가요)
   async function challenge(toUid, kind) {
     if (!on()) throw new Error('로그인 후에 쓸 수 있어요.');
@@ -282,12 +283,14 @@
       const ref = await col().add(d);
       if (!cache.list.some((x) => x.id === ref.id)) cache.list.push(Object.assign({ id: ref.id }, d));   // 실시간 구독이 먼저 이 문서를 보내왔으면 또 넣지 않아요 (같은 신청이 두 줄로 보이던 문제)
       rebuild(); fire();
+      mission();
     } finally { asking.delete(toUid); }
   }
   async function accept(id) {
     const dl = Date.now() + OPEN_MS;
     await col().doc(id).update({ st: 'a', dl });
     patch(id, { st: 'a', dl });
+    mission();
   }
   async function decline(id) { await col().doc(id).update({ st: 'd' }); patch(id, { st: 'd' }); }
   async function cancel(id) { await col().doc(id).update({ st: 'c' }); patch(id, { st: 'c' }); }
@@ -308,6 +311,7 @@
       const fields = { ['s' + g]: score, ['f' + g]: true, ['e' + g]: Date.now() };
       await col().doc(id).update(fields);
       patch(id, fields);
+      mission();
       localStorage.removeItem(PEND_KEY);
       try { localStorage.removeItem('game2048.duelLive'); } catch (e) { /* 무시 */ }
       return true;

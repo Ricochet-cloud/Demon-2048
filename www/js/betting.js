@@ -171,20 +171,25 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 무시 */ } };
   let lastGain = 0, timer = null, chain = Promise.resolve();
 
+  const mission = () => { if (window.AppGold) window.AppGold.mission('ev'); };   // 오늘 미션(보너스): 편 고르기·점수 올리기
   function flush() {
     chain = chain.then(async () => {
       clearTimeout(timer);
       if (!C.enabled || !C.loaded || !S.pending || !S.pid) return;
       const d = S.pending, pid = S.pid, ev = events.find((e) => e.id === pid);
       if (!ev || Date.now() > endsAt(ev).getTime() + GRACE_MS) { S.pending -= d; save(); return; }   // 이미 끝난 이벤트 점수는 받지 않아요
+      let scored = false;
       await C.tx(async (t, ref) => {
+        scored = false;
         const snap = await t.get(ref), e = snap.exists ? snap.data().ev : null;
         if (!e || e.id !== pid || !e.side) return;   // 이 이벤트에 참가하지 않았으면 버려요
         const nx = { id: e.id, side: e.side, s: Math.max(0, (Number.isInteger(e.s) ? e.s : 0) + d) };
         if (Number.isInteger(e.g)) nx.g = e.g;   // 건 골드는 그대로 둬요
         t.set(ref, { ev: nx }, { merge: true });
+        scored = d > 0;
       });
       S.pending -= d; S.owner = C.uid; save();
+      if (scored) mission();
     }).catch((e) => console.warn('이벤트 점수 저장 실패', e));
     return chain;
   }
@@ -274,6 +279,7 @@
         t.set(ref, { ev: { id: ev.id, side: sideId, s: 0 } }, { merge: true });
       });
     } catch (e) { if (e.user) throw e; console.warn('편 고르기 실패', e); throw needNet(); }
+    mission();
     return got;
   }
 

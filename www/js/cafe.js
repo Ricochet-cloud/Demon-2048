@@ -211,6 +211,7 @@
   // 판 바꾸기: 톤암이 올라가고 → 지금 판이 빠지고 → 선반의 판이 턴테이블로 날아가 → 바늘이 내려가요
   async function swapTo(i, pick) {
     busy = true;
+    if (pick && window.AppGold) window.AppGold.mission('lp');   // 오늘 미션: LP 골라 틀기
     try {
       if (calm() || !onScreen()) { setRecord(i); if (pick) M.select(i); return; }
       const lite = motionLite();
@@ -616,6 +617,7 @@
       if (!n) { err.textContent = '오늘은 세 줄 다 썼어요. 내일 또 남겨 주세요.'; return; }
       await C.addBoard(text, day, n);
       input.value = '';
+      G.mission('board');   // 오늘 미션: 방명록 남기기
       say(any(['허허, 글씨가 반듯하구먼.', '좋은 말이네. 지우지 말고 둬야겠어.', '칠판이 한결 따뜻해졌구먼.']));
     } catch (x) { err.textContent = '적지 못했어요. 잠시 뒤에 다시 해 보세요.'; }
     finally { writing = false; $('cbPen').disabled = false; }
