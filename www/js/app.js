@@ -1315,7 +1315,7 @@ function drawEvent(ev, list) {
     const chips = $('dexThemes');
     chips.textContent = '';
     if (dexCat === null || themeCat(th.id) !== dexCat && dexCatAuto) dexCat = themeCat(th.id);
-    const cats = THEME_CATS.filter((c) => c !== '기본');   // 도감에서는 기본 숫자 테마가 없어서 12귀월은 '귀멸' 쪽에 넣어요
+    const cats = THEME_CATS.filter((c) => c !== '기본');   // 도감에는 그림 없는 기본 타일(기본 숫자·한자 숫자)이 없어요 (12귀월은 '귀멸')
     const catOf = (id) => (themeCat(id) === '기본' ? '귀멸' : themeCat(id));
     const row1 = document.createElement('div'); row1.className = 'chips dexcats';
     cats.forEach((c) => {
@@ -1743,7 +1743,7 @@ function drawEvent(ev, list) {
     vals.forEach((v) => {
       if (t.plain) {   // 그림이 없는 테마는 실제 게임과 같은 색깔 타일로 미리보기
         const n = document.createElement('div'); n.className = 'tile tilepv'; n.dataset.v = v;
-        n.appendChild(document.createElement('span')).textContent = v;
+        T.face(n.appendChild(document.createElement('span')), v, t);
         prev.appendChild(n);
       } else {
         const i = document.createElement('img'); i.src = T.imgOf(v, t); i.alt = ''; i.draggable = false; prev.appendChild(i);

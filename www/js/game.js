@@ -81,7 +81,7 @@
 
   function paint(t) {
     t.el.dataset.v = t.v > WIN_TILE ? 'big' : String(t.v);
-    t.el.firstChild.textContent = t.v;
+    window.AppThemes.face(t.el.firstChild, t.v);   // 숫자 (한자 숫자 테마면 한자)
     t.el.classList.toggle('long', String(t.v).length >= 4);
     const img = window.AppThemes.imgOf(t.v);
     t.el.classList.toggle('has-img', !!img);

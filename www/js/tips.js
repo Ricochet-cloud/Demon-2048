@@ -59,7 +59,7 @@
 
   function paint(el, v) {
     el.dataset.v = v > 2048 ? 'big' : String(v);
-    el.firstChild.textContent = v;
+    if (window.AppThemes && window.AppThemes.face) window.AppThemes.face(el.firstChild, v); else el.firstChild.textContent = v;
     el.classList.toggle('long', String(v).length >= 4);
     const img = window.AppThemes && window.AppThemes.imgOf ? window.AppThemes.imgOf(v) : '';
     el.classList.toggle('has-img', !!img);

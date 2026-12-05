@@ -3,6 +3,9 @@
 // - full: true 면 그림이 타일 전체를 채우고 숫자는 아래쪽에 겹쳐서 나와요 (false 는 아래 띠에 숫자가 있는 그림)
 // - names: 도감에 보이는 이름 (없으면 숫자만)
 // - plain: true 면 그림 없이 숫자만 있는 색깔 타일 (도감에는 나오지 않아요)
+// - hanja: true 면 plain 타일의 숫자를 한자 수사로 써요 (二·四·八 … 二千四十八, 구석에 작은 아라비아 숫자)
+// '기본' 분류 = 그림 없는 숫자 타일들(기본 숫자·한자 숫자). 처음 쓰는 사람의 기본값은 '기본 숫자'(plain)예요.
+//   12귀월(id default)은 이름만 default 라 그대로 두고 분류는 '귀멸'로 보여요. 원래 쓰던 사람은 계속 12귀월이에요.
 // 도감은 따로 저장하지 않고 '최고 타일' 에서 계산해요 (큰 타일을 만들려면 작은 타일을 모두 거쳐야 하니까요)
 (() => {
   'use strict';
@@ -12,13 +15,55 @@
 
   // 테마 목록은 js/shopdata.js (window.SHOP.themes) 에 있어요 — 새 테마는 거기에 한 줄 추가하고 이미지 폴더를 넣으면 돼요
   const LIST = ((window.SHOP && window.SHOP.themes) || []).map((t) => Object.assign({}, t, { values: t.plain ? [] : pow(t.max) }));
-  if (!LIST.length) LIST.push({ id: 'default', name: '12귀월', desc: '', dir: './images/', full: false, values: pow(16384), names: {}, bigName: '', cat: '기본' });
+  if (!LIST.length) LIST.push({ id: 'default', name: '12귀월', desc: '', dir: './images/', full: false, values: pow(16384), names: {}, bigName: '', cat: '귀멸' });
+  // 앱에 들어 있는 기본 타일 (shopdata 에 없어도 항상 있어요 — 무료, 그림 없음)
+  const BUILTIN = [
+    { id: 'plain', name: '기본 숫자', desc: '그림 없이 숫자만 보이는 깔끔한 타일이에요', cat: '기본', dir: '', full: false, plain: true, bigName: '' },
+    { id: 'hanja-num', name: '한자 숫자', desc: '숫자를 한자로 써요. 二·四·八 … 二千四十八까지 읽을 수 있을까요?', cat: '기본', dir: '', full: false, plain: true, hanja: true, bigName: '' }
+  ];
+  BUILTIN.forEach((b) => { if (!LIST.some((t) => t.id === b.id)) LIST.push(Object.assign({ values: [], names: {} }, b)); });
+  LIST.forEach((t) => { if (t.id === 'default' && t.cat === '기본') t.cat = '귀멸'; });   // 12귀월은 그림 테마라 '귀멸' 분류로
+  // 기본 타일을 목록 맨 앞에 (상점·프로필 '전체' 에서도 먼저 보여요)
+  LIST.sort((a, b) => (b.plain ? 1 : 0) - (a.plain ? 1 : 0));
 
-  const byId = (id) => LIST.find((t) => t.id === id) || LIST[0];
-  let currentId = 'default';
-  try { currentId = byId(localStorage.getItem(KEY)).id; } catch (e) { /* 저장소를 못 써도 기본 테마로 동작 */ }
+  const DEFAULT_ID = 'plain';
+  const byId = (id) => LIST.find((t) => t.id === id) || LIST.find((t) => t.id === DEFAULT_ID) || LIST[0];
+  let currentId = DEFAULT_ID;
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) currentId = byId(saved).id;
+    else if (localStorage.getItem('game2048.v1')) {   // 기본값이 바뀌기 전부터 쓰던 사람 (테마를 한 번도 안 바꿨으면 12귀월을 보고 있었어요)
+      currentId = byId('default').id; localStorage.setItem(KEY, currentId);
+    }
+  } catch (e) { /* 저장소를 못 써도 기본 테마로 동작 */ }
 
-  function apply() { document.documentElement.dataset.theme = currentId; document.documentElement.dataset.full = byId(currentId).full ? '1' : '0'; }
+  // ---- 한자 수사 ----
+  // 2 → 二, 16 → 十六, 128 → 百二十八, 1024 → 千二十四, 16384 → 一万六千三百八十四
+  // (일·한 공통 표기: 十·百·千 앞의 一 은 생략, 万 앞은 一万)
+  const D = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const four = (x) => {   // 0 ≤ x < 10000 → [천·백 부분, 십·일 부분]
+    let hi = '', lo = '';
+    [[1000, '千'], [100, '百']].forEach(([u, ch]) => { const d = Math.floor(x / u) % 10; if (d) hi += (d === 1 ? '' : D[d]) + ch; });
+    const t = Math.floor(x / 10) % 10; if (t) lo += (t === 1 ? '' : D[t]) + '十';
+    lo += D[x % 10];
+    return [hi, lo];
+  };
+  // 타일 안 줄: [만 단위] / [천·백] / [십·일] — 빈 줄은 빼고, 100 미만은 한 줄
+  function hanjaLines(n) {
+    n = Math.floor(n); if (!(n > 0)) return ['〇'];
+    const lines = [];
+    const man = Math.floor(n / 1e4);
+    if (man) { const [h, l] = four(man % 1e4); lines.push((man === 1 ? '一' : h + l) + '万'); }
+    four(n % 1e4).forEach((x) => { if (x) lines.push(x); });
+    return lines;
+  }
+  const hanja = (n) => hanjaLines(n).join('');
+
+  function apply() {
+    const t = byId(currentId), d = document.documentElement.dataset;
+    d.theme = currentId; d.full = t.full ? '1' : '0';
+    d.plain = t.plain ? '1' : '0';   // 그림 없는 기본 타일 색 (game.css [data-plain="1"])
+  }
   apply();
 
   window.AppThemes = {
@@ -39,6 +84,20 @@
       if (v > t.values[t.values.length - 1]) return t.dir + 'big.webp' + q;
       return null;
     },
+    // 타일 글자 쓰기: 보통은 숫자, 한자 숫자 테마면 한자 (span = 타일 안 글자 칸)
+    face(span, v, theme) {
+      const t = theme || byId(currentId);
+      if (!t.hanja) { span.textContent = v; span.classList.remove('hz'); span.style.removeProperty('--hzk'); return; }
+      const lines = hanjaLines(v), w = Math.max(...lines.map((l) => l.length));
+      span.textContent = lines.join('\n');
+      const n = document.createElement('small'); n.className = 'hzn'; n.textContent = v; span.appendChild(n);   // 구석 작은 숫자 (::after 는 연말 눈 모자가 써요)
+      span.classList.add('hz');
+      // 글자 크기 = 타일 폭에 대한 비율 (글자 수·줄 수가 많을수록 작게)
+      span.style.setProperty('--hzk', Math.min(0.6, 0.74 / w, 0.62 / lines.length).toFixed(3));
+    },
+    hanja,
+    hanjaLines,
+    defaultId: DEFAULT_ID,
     // 도감에 보여 줄 테마 (그림 없는 테마를 쓰고 있으면 그림이 있는 첫 테마)
     dexTheme() { const t = byId(currentId); return t.plain ? LIST.find((x) => !x.plain) : t; },
     // 지금까지 만든 타일들 (최고 타일 이하의 2의 거듭제곱은 전부 만든 것)
