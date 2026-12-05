@@ -11,6 +11,7 @@
 //   flags: { xmas, cafe, duel, tourney: bool, by, at } → 끄면 모두의 화면에서 메뉴·입구가 숨어요 (app.js · xmas.js 가 AppAdmin.flag() 로 봐요)
 // - 4단계: 유저 관리는 admin-users.js. 여기서는 내 관리 문서(game2048_mod/{내 uid})를 보고 이용 제한 화면과 관리자 알림을 띄워요
 // - 3단계: 업데이트 소식(패치노트)을 game2048_notes 에 쓰고·게시·숨기기·다시 띄우기 (patchnote.js 가 게시된 최신 소식을 띄워요)
+// - 알림 보내기는 admin-push.js. 소식 게시·다시 띄우기 때 '알림도 보내기'가 켜져 있으면 거기로 알림을 보내요
 (() => {
   'use strict';
 
@@ -476,6 +477,14 @@
     }
   }
 
+  // 게시·다시 띄우기에 성공하면 '알림도 보내기'가 켜져 있을 때 알림을 보내요 (admin-push.js)
+  const pnPush = () => !!(window.AppAdminPush && $('admPnPush') && $('admPnPush').checked);
+  async function pnAlert(ok, c) {
+    if (!ok || !pnPush()) return;
+    const extra = await window.AppAdminPush.noteAlert(c);
+    if (extra) $('admPnErr').textContent += extra;
+  }
+
   function bindNotes() {
     $('admPnNew').addEventListener('click', () => editNote(null));
     $('admPnClose').addEventListener('click', () => { pnEdit = null; $('admPnEdit').hidden = true; drawNotes(); });
@@ -487,14 +496,14 @@
     });
     $('admPnSave').addEventListener('click', () => saveNote({}, pnEdit.on ? '고친 내용을 저장했어요. 아직 안 본 친구에게는 고친 내용으로 떠요.' : '임시 저장했어요. 친구들에게는 아직 안 떠요.'));
     $('admPnPub').addEventListener('click', () => {
-      if (!pnData()) return;
-      if (!window.confirm('이 소식을 게시할까요?\n홈에 있는 친구에게 바로 한 번 떠요.')) return;
-      saveNote({ on: true, at: Date.now() }, '게시했어요. 친구들 홈에 바로 떠요.');
+      const c = pnData(); if (!c) return;
+      if (!window.confirm(`이 소식을 게시할까요?\n홈에 있는 친구에게 바로 한 번 떠요.${pnPush() ? '\n알림 켠 친구에게 알림도 가요.' : ''}`)) return;
+      saveNote({ on: true, at: Date.now() }, '게시했어요. 친구들 홈에 바로 떠요.').then((ok) => pnAlert(ok, c));
     });
     $('admPnAgain').addEventListener('click', () => {
-      if (!pnData()) return;
-      if (!window.confirm('이미 본 친구에게도 한 번 더 띄울까요?')) return;
-      saveNote({ on: true, at: Date.now(), rev: (pnEdit.rev || 0) + 1 }, '모두에게 한 번 더 뜨게 했어요.');
+      const c = pnData(); if (!c) return;
+      if (!window.confirm(`이미 본 친구에게도 한 번 더 띄울까요?${pnPush() ? '\n알림 켠 친구에게 알림도 가요.' : ''}`)) return;
+      saveNote({ on: true, at: Date.now(), rev: (pnEdit.rev || 0) + 1 }, '모두에게 한 번 더 뜨게 했어요.').then((ok) => pnAlert(ok, c));
     });
     $('admPnHide').addEventListener('click', () => {
       if (!window.confirm('이 소식을 숨길까요?\n더 이상 뜨지 않아요. (지우지는 않아요)')) return;

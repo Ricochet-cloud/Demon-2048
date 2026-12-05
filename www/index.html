@@ -623,6 +623,7 @@
         <div id="pushOpts" hidden>
           <label class="opt"><span>듀얼 알림 (신청·수락·결과)</span><input class="switch" id="optPushDuel" type="checkbox"></label>
           <label class="opt"><span>토너먼트 알림 (모집·대진·내 차례)</span><input class="switch" id="optPushTn" type="checkbox"></label>
+          <label class="opt"><span>소식·공지 알림 (업데이트 등)</span><input class="switch" id="optPushAn" type="checkbox"></label>
           <label class="opt"><span>저녁 복귀 알림 (오후 8시)</span><input class="switch" id="optPushDaily" type="checkbox"></label>
         </div>
       </div>
@@ -730,6 +731,46 @@
         <p class="form-err" id="admFlagErr" role="status"></p>
         <p class="admhint">누르는 즉시 모두의 화면에 반영돼요. 화면에서만 숨기는 거라 저장된 기록은 그대로예요.</p>
       </div>
+      <div class="card admform admsend" id="admSend">
+        <h2>알림 보내기 <small class="admcount" id="admSdReach"></small></h2>
+        <p class="admlbl">제목 <small id="admSdTitleLen">0/40</small></p>
+        <input class="field admtitle" id="admSdTitle" type="text" maxlength="40" placeholder="예: 새 꾸미기가 들어왔어요!">
+        <p class="admlbl">내용 <small id="admSdBodyLen">0/120</small></p>
+        <textarea class="field admmsg" id="admSdBody" maxlength="120" rows="3" placeholder="예: 상점에 해적 대모험 꾸미기 15종이 들어왔어요. 구경하러 오세요!"></textarea>
+        <p class="admlbl">받는 사람</p>
+        <div class="chips chips--tight" id="admSdTo">
+          <button class="chip" type="button" data-v="all">전원</button>
+          <button class="chip" type="button" data-v="pick">골라서</button>
+          <button class="chip" type="button" data-v="me">나에게 시험</button>
+        </div>
+        <div class="admsdpick" id="admSdPick" hidden></div>
+        <p class="admlbl">누르면 열릴 화면</p>
+        <select class="field admselect" id="admSdGo">
+          <option value="#home">홈</option>
+          <option value="#shop">상점</option>
+          <option value="#event">이벤트</option>
+          <option value="#duel">듀얼</option>
+          <option value="#tourney">토너먼트</option>
+          <option value="#modes">게임 모드</option>
+          <option value="#cafe">커피바</option>
+          <option value="#board">우리 기록</option>
+          <option value="#vote">테마 투표</option>
+          <option value="#pvote">프로필 투표</option>
+          <option value="#dex">도감</option>
+          <option value="#profile">프로필</option>
+        </select>
+        <p class="admlbl">미리보기</p>
+        <div class="admsdprev" aria-hidden="true">
+          <img src="./icon-192.png" alt="">
+          <span><b id="admSdPvT">제목</b><small id="admSdPvB"></small></span>
+          <em>지금</em>
+        </div>
+        <p class="form-err" id="admSdErr" role="status"></p>
+        <button class="btn btn--wide" id="admSdSend" type="button">보내기</button>
+        <p class="admlbl admsec">보낸 알림</p>
+        <div class="admpnlist" id="admSdList"></div>
+        <p class="admhint">설정에서 알림을 켠 친구에게만 가요. 아이폰은 홈 화면에 추가한 앱에서 켠 친구만 받아요. 친구가 '소식·공지 알림'을 꺼 두면 안 가요('나에게 시험'은 항상 가요). 🔔 표시는 알림을 받을 수 있는 친구예요.</p>
+      </div>
       <div class="card admform admnotes">
         <h2>업데이트 소식</h2>
         <p class="admnow" id="admPnNow"></p>
@@ -747,6 +788,7 @@
             <button class="btn btn--sub" id="admPnPreview" type="button">미리보기</button>
             <button class="btn btn--sub" id="admPnSave" type="button">저장</button>
           </div>
+          <label class="opt admsdopt" id="admPnPushRow"><span>게시할 때 알림도 보내기 <small>(알림 켠 모두에게)</small></span><input class="switch" id="admPnPush" type="checkbox" checked></label>
           <button class="btn btn--wide" id="admPnPub" type="button">게시하기</button>
           <div class="admbtns">
             <button class="btn btn--sub" id="admPnAgain" type="button" hidden>다시 띄우기</button>
@@ -982,6 +1024,7 @@
   <script src="./js/admin-users.js"></script>
   <script src="./js/admin-system.js"></script>
   <script src="./js/admin-stats.js"></script>
+  <script src="./js/admin-push.js"></script>
   <script src="./js/cafetracks.js"></script>
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>

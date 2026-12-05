@@ -203,3 +203,22 @@ html.has-mtbar.lock-scroll .screen--game .app {
 .admtable td { text-align: right; padding: 5px 4px; border-bottom: 1px dashed rgba(240, 185, 90, .2); font-variant-numeric: tabular-nums; }
 .admtable th:first-child, .admtable td:first-child { text-align: left; }
 #admStTableBtn { margin-top: 10px; }
+
+/* ---------- 알림 보내기 ---------- */
+.admsdpick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 220px; overflow-y: auto; }
+.admsdpick[hidden] { display: none; }
+.admsdpick button { min-height: 34px; padding: 4px 10px; font: 12px 'Galmuri', sans-serif; color: var(--paper); cursor: pointer; background: rgba(59, 42, 31, .8); border: 2px solid rgba(240, 185, 90, .3); }
+.admsdpick button.on { color: #2a1d14; background: var(--lantern); border-color: var(--lantern); }
+.admsdpick button.off { opacity: .55; }
+.admsdpick small { width: 100%; font-size: 11px; color: var(--muted); }
+.admsdprev { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; padding: 10px 12px; color: #1d1d1f; background: rgba(245, 242, 236, .94); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+.admsdprev img { flex: none; width: 34px; height: 34px; border-radius: 8px; }
+.admsdprev span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.admsdprev b { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.admsdprev small { font-size: 12px; line-height: 1.4; color: #3a3a3c; overflow-wrap: anywhere; }
+.admsdprev em { flex: none; font-size: 11px; font-style: normal; color: #6e6e73; }
+.admsend #admSdSend { margin-top: 10px; }
+.admsdopt { margin-top: 6px; border-bottom: 0; }
+.admsdopt small { font-size: 11px; color: var(--muted); }
+.admsdres { cursor: default; }
+.admsdres .admpn__t small { white-space: normal; line-height: 1.5; }

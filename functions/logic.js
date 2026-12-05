@@ -170,4 +170,19 @@ function statsSnapshot(users, day, now) {
   return { day, at: (now || new Date()).getTime(), n: Object.keys(u).length, act, seen, plays, gold, u, src: 'fn' };
 }
 
-module.exports = { duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot };
+// 관리자 알림 (관리자 화면 '알림 보내기'): game2048_sends 문서 → 보낼 알림 한 개 (틀린 문서면 null)
+// - to: ['*'] 이면 알림 켠 모두, 아니면 uid 목록 (100명까지). go: 누르면 열릴 화면 ('#shop' 처럼, 없으면 앱만 열어요)
+const ANN_TITLE = 40, ANN_BODY = 120;
+const cut = (s, n) => (typeof s === 'string' ? Array.from(s.replace(/\s+/g, ' ').trim()).slice(0, n).join('') : '');
+function announceMessage(d, id) {
+  if (!d || typeof d !== 'object') return null;
+  const title = cut(d.title, ANN_TITLE), body = cut(d.body, ANN_BODY);
+  if (!title || !Array.isArray(d.to)) return null;
+  const go = typeof d.go === 'string' && /^#[a-z]{2,12}$/.test(d.go) ? d.go : '';
+  const to = d.to.includes('*') ? '*'
+    : [...new Set(d.to.filter((u) => typeof u === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(u)))].slice(0, 100);
+  if (to !== '*' && !to.length) return null;
+  return { title, body, go, to, tag: 'an-' + String(id || '').slice(0, 30), test: d.test === true };
+}
+
+module.exports = { duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

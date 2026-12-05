@@ -3,19 +3,23 @@
 // - 토너먼트 모집·대진·내 차례 알림
 // - 매일 저녁 8시(한국)에 오늘 한 판도 안 한 사람에게 복귀 알림
 // - 알림 문서가 바뀌면 같은 기기 주소가 다른 계정에 남아 있는 것을 정리
+// - 관리자 화면 '알림 보내기'가 game2048_sends 문서를 만들면 알림 켠 친구(전원 또는 고른 사람)에게 보내고 결과를 그 문서에 적어요
 // - 매일 아침 5시 55분(한국)에 하루 현황 한 장을 game2048_stats/{날짜} 에 저장 (관리자 화면 현황 보기)
-// 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily (false 면 안 보내요)
+// 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily·tn·an (false 면 안 보내요)
 'use strict';
 
 const admin = require('firebase-admin');
-const { onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { duelMessages, dailyMessage, tourneyMessages, statsSnapshot, dayKey } = require('./logic');
+const { duelMessages, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
 setGlobalOptions({ region: REGION, maxInstances: 5 });
+
+// 관리자 uid: Firestore 규칙의 isAdmin(), 앱의 js/admin.js ADMINS 와 같아야 해요
+const ADMINS = ['DCRHAeMPIXUYoZBuJHuGqUUTn0b2'];
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -24,15 +28,16 @@ async function nickOf(uid) {
   try { const s = await db.collection('game2048_users').doc(uid).get(); return (s.exists && s.data().nickname) || '친구'; } catch (e) { return '친구'; }
 }
 
-// 한 사람에게 보내요. kind: 'duel' | 'daily' (그 사람이 끈 종류면 안 보내요). 만료된 주소는 문서에서 지워요
+// 한 사람에게 보내요. kind: 'duel' | 'daily' | 'tn' | 'an' (그 사람이 끈 종류면 안 보내요, null 이면 스위치와 상관없이). 만료된 주소는 문서에서 지워요
+// 보냈으면 { ok, fail } (기기 수), 안 보냈으면 null
 async function sendTo(uid, kind, msg, known) {
   const ref = db.collection('game2048_push').doc(uid);
   const snap = known || await ref.get();
-  if (!snap.exists) return;
+  if (!snap.exists) return null;
   const d = snap.data() || {};
-  if (d[kind] === false) return;
+  if (kind && d[kind] === false) return null;
   const tokens = Array.isArray(d.tk) ? d.tk.filter((t) => typeof t === 'string' && t) : [];
-  if (!tokens.length) return;
+  if (!tokens.length) return null;
   const res = await admin.messaging().sendEachForMulticast({
     tokens,
     data: { title: msg.title, body: msg.body, tag: msg.tag || '', go: msg.go || '' },   // 알림 표시는 앱의 서비스 워커가 해요
@@ -45,6 +50,7 @@ async function sendTo(uid, kind, msg, known) {
   });
   if (dead.length) await ref.set({ tk: admin.firestore.FieldValue.arrayRemove(...dead) }, { merge: true });
   logger.info('푸시', { uid, kind, ok: res.successCount, fail: res.failureCount });
+  return { ok: res.successCount, fail: res.failureCount };
 }
 
 exports.g2048DuelPush = onDocumentWritten('game2048_duels/{id}', async (event) => {
@@ -106,6 +112,36 @@ exports.g2048PushDedupe = onDocumentWritten('game2048_push/{uid}', async (event)
       if (o.id !== uid) await o.ref.set({ tk: admin.firestore.FieldValue.arrayRemove(t) }, { merge: true });
     }
   }
+});
+
+// 관리자 알림: 관리자 화면이 game2048_sends/{id} 를 만들면 보내고, 결과를 같은 문서에 적어요
+//   { st: 'ok' | 'x', n: 받은 사람 수, ok·fail: 기기 수, got: 받은 uid, err, done }
+//   규칙이 관리자만 만들게 막지만, 여기서도 by 를 한 번 더 확인해요. 10분 넘게 늦게 온 요청은 보내지 않아요
+exports.g2048AdminPush = onDocumentCreated('game2048_sends/{id}', async (event) => {
+  const snap = event.data;
+  if (!snap) return;
+  const d = snap.data() || {};
+  if (d.st) return;   // 이미 처리했어요
+  const stop = (err) => snap.ref.set({ st: 'x', err, done: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  if (!ADMINS.includes(d.by)) return stop('관리자가 보낸 게 아니에요');
+  const at = d.at && typeof d.at.toMillis === 'function' ? d.at.toMillis() : 0;
+  if (!at || Date.now() - at > 10 * 60e3) return stop('너무 늦게 도착한 요청이라 보내지 않았어요');
+  const m = announceMessage(d, event.params.id);
+  if (!m) return stop('제목이나 받는 사람이 비어 있어요');
+  const col = db.collection('game2048_push');
+  const docs = m.to === '*' ? (await col.get()).docs : await Promise.all(m.to.map((u) => col.doc(u).get()));
+  let ok = 0, fail = 0;
+  const got = [];
+  for (const s of docs) {
+    try {
+      const r = await sendTo(s.id, m.test ? null : 'an', m, s);   // 나에게 시험은 '소식 알림' 스위치와 상관없이 보내요
+      if (!r) continue;
+      ok += r.ok; fail += r.fail;
+      if (r.ok) got.push(s.id);
+    } catch (e) { fail++; logger.error('관리자 알림 실패', { uid: s.id, e: String(e) }); }
+  }
+  await snap.ref.set({ st: 'ok', n: got.length, ok, fail, got: got.slice(0, 200), done: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  logger.info('관리자 알림', { id: event.params.id, n: got.length, ok, fail });
 });
 
 // 하루 현황: 하루가 바뀌기(오전 6시) 직전에 모든 사람의 판 수·골드를 적어 둬요 → 관리자 화면이 전날과 빼서 판 수·골드 흐름을 보여줘요

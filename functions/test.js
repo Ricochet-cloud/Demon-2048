@@ -1,7 +1,7 @@
 // 알림 내용 시험: node test.js
 'use strict';
 const assert = require('assert');
-const { duelMessages, dailyMessage, dayKey, tourneyMessages, statsSnapshot } = require('./logic');
+const { duelMessages, dailyMessage, dayKey, tourneyMessages, statsSnapshot, announceMessage } = require('./logic');
 const nm = (u) => ({ a: '켄시', b: '대장' }[u] || '?');
 
 // 새 신청
@@ -100,4 +100,13 @@ const st = statsSnapshot([
 assert.deepStrictEqual(st.u, { a: [10, 300], b: [3, 0], c: [0, 0] });
 assert.strictEqual(st.act, 1); assert.strictEqual(st.plays, 13); assert.strictEqual(st.gold, 300); assert.strictEqual(st.n, 3);
 assert.strictEqual(dayKey(new Date('2026-12-04T20:55:00Z')), '2026-12-04');   // 한국 12월 5일 5시 55분 = 아직 4일
+// 관리자 알림
+let an = announceMessage({ title: '  새 꾸미기  ', body: '상점에\n들어왔어요', go: '#shop', to: ['*'] }, 'a1');
+assert.deepStrictEqual(an, { title: '새 꾸미기', body: '상점에 들어왔어요', go: '#shop', to: '*', tag: 'an-a1', test: false });
+an = announceMessage({ title: 'x'.repeat(60), body: '', go: 'javascript:alert(1)', to: ['u1', 'u1', 'bad uid', 3, 'u2'], test: true }, 'a2');
+assert.strictEqual(an.title.length, 40); assert.strictEqual(an.go, ''); assert.deepStrictEqual(an.to, ['u1', 'u2']); assert.strictEqual(an.test, true);
+assert.strictEqual(announceMessage({ title: '', to: ['*'] }, 'a3'), null);
+assert.strictEqual(announceMessage({ title: 'hi', to: [] }, 'a3'), null);
+assert.strictEqual(announceMessage({ title: 'hi', to: 'all' }, 'a3'), null);
+assert.strictEqual(Array.from(announceMessage({ title: '🎉'.repeat(50), to: ['*'] }, 'a4').title).length, 40);
 console.log('모두 통과');
