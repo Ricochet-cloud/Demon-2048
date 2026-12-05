@@ -4,6 +4,7 @@
 // - names: 도감에 보이는 이름 (없으면 숫자만)
 // - plain: true 면 그림 없이 숫자만 있는 색깔 타일 (도감에는 나오지 않아요)
 // - hanja: true 면 plain 타일의 숫자를 한자 수사로 써요 (二·四·八 … 二千四十八, 구석에 작은 아라비아 숫자)
+// - seq: 있으면 수사 대신 2부터 차례로 이 글자들을 한 글자씩 (마지막 글자는 그 위 모든 타일)
 // '기본' 분류 = 그림 없는 숫자 타일들(기본 숫자·한자 숫자). 처음 쓰는 사람의 기본값은 '기본 숫자'(plain)예요.
 //   12귀월(id default)은 이름만 default 라 그대로 두고 분류는 '귀멸'로 보여요. 원래 쓰던 사람은 계속 12귀월이에요.
 // 도감은 따로 저장하지 않고 '최고 타일' 에서 계산해요 (큰 타일을 만들려면 작은 타일을 모두 거쳐야 하니까요)
@@ -19,7 +20,9 @@
   // 앱에 들어 있는 기본 타일 (shopdata 에 없어도 항상 있어요 — 무료, 그림 없음)
   const BUILTIN = [
     { id: 'plain', name: '기본 숫자', desc: '그림 없이 숫자만 보이는 깔끔한 타일이에요', cat: '기본', dir: '', full: false, plain: true, bigName: '' },
-    { id: 'hanja-num', name: '한자 숫자', desc: '숫자를 한자로 써요. 二·四·八 … 二千四十八까지 읽을 수 있을까요?', cat: '기본', dir: '', full: false, plain: true, hanja: true, bigName: '' }
+    { id: 'hanja-num', name: '한자 숫자', desc: '숫자를 한자로 써요. 二·四·八 … 二千四十八까지 읽을 수 있을까요?', cat: '기본', dir: '', full: false, plain: true, hanja: true, bigName: '' },
+    // 한자 순서: 2부터 한 칸씩 一二三 … 十, 2048부터 요일 月火水木金土 (65536 = 土), 그 위는 모두 日
+    { id: 'hanja-seq', name: '한자 순서', desc: '一부터 十까지, 그다음은 月火水木金土 요일 순서로 한 글자씩 올라가요', cat: '기본', dir: '', full: false, plain: true, hanja: true, seq: '一二三四五六七八九十月火水木金土日', bigName: '' }
   ];
   BUILTIN.forEach((b) => { if (!LIST.some((t) => t.id === b.id)) LIST.push(Object.assign({ values: [], names: {} }, b)); });
   LIST.forEach((t) => { if (t.id === 'default' && t.cat === '기본') t.cat = '귀멸'; });   // 12귀월은 그림 테마라 '귀멸' 분류로
@@ -63,6 +66,7 @@
     const t = byId(currentId), d = document.documentElement.dataset;
     d.theme = currentId; d.full = t.full ? '1' : '0';
     d.plain = t.plain ? '1' : '0';   // 그림 없는 기본 타일 색 (game.css [data-plain="1"])
+    d.hz = t.hanja ? '1' : '0';      // 한자 타일 (game.css 에서 타일 폭에 맞춰 글자 크기)
   }
   apply();
 
@@ -88,7 +92,8 @@
     face(span, v, theme) {
       const t = theme || byId(currentId);
       if (!t.hanja) { span.textContent = v; span.classList.remove('hz'); span.style.removeProperty('--hzk'); return; }
-      const lines = hanjaLines(v), w = Math.max(...lines.map((l) => l.length));
+      const k = Math.round(Math.log2(v)) - 1;   // 2 → 0, 4 → 1 …
+      const lines = t.seq ? [t.seq[Math.max(0, Math.min(k, t.seq.length - 1))]] : hanjaLines(v), w = Math.max(...lines.map((l) => l.length));
       span.textContent = lines.join('\n');
       const n = document.createElement('small'); n.className = 'hzn'; n.textContent = v; span.appendChild(n);   // 구석 작은 숫자 (::after 는 연말 눈 모자가 써요)
       span.classList.add('hz');

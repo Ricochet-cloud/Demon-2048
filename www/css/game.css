@@ -109,7 +109,7 @@
 
 /* 한자 숫자 타일: 기본 숫자와 같은 색, 글자는 앱 글꼴(갈무리) 한자 (큰 수는 만 / 천·백 / 십·일 로 줄을 나눠요) + 오른쪽 아래 작은 숫자
    글자 크기는 타일 폭 × --hzk (themes.js face 가 글자 수·줄 수로 정해요) — 타일을 컨테이너로 써서 cqw 로 재요 */
-[data-theme="hanja-num"] .tile { container-type: size; }
+[data-hz="1"] .tile { container-type: size; }
 .tilepv { container-type: inline-size; }
 .tile > span.hz.hz {
   position: relative; white-space: pre-line; text-align: center; line-height: 1.04; letter-spacing: 0; padding: 0 0 9%;
