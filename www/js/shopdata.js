@@ -143,7 +143,12 @@ window.SHOP = {
     { id: 'icicle', name: '고드름', price: 160, pack: 9 },
     { id: 'wreath', name: '리스', price: 170, pack: 9 },
     { id: 'ribbon', name: '선물 리본', price: 150, pack: 9 },
-    { id: 'snowcap', name: '눈 쌓임', price: 140, pack: 9 }
+    { id: 'snowcap', name: '눈 쌓임', price: 140, pack: 9 },
+    { id: 'anchor', name: '닻 사슬', price: 140, pack: 10 },
+    { id: 'helm', name: '조타륜', price: 170, pack: 10 },
+    { id: 'coins', name: '금화 더미', price: 180, pack: 10 },
+    { id: 'porthole', name: '선창 창문', price: 150, pack: 10 },
+    { id: 'stretch', name: '쭉쭉 고무', price: 160, pack: 10 }
   ],
   titles: [
     { id: 'beginner', name: '귀살대 신입', price: 50, group: '일반' },
@@ -274,7 +279,12 @@ window.SHOP = {
     { id: 'snowglobe', name: '스노우볼', price: 170, pack: 9 },
     { id: 'bungeo', name: '붕어빵 노점', price: 120, pack: 9 },
     { id: 'bell', name: '제야의 종', price: 150, pack: 9 },
-    { id: 'blanket', name: '이불 밖은 위험해', price: 130, pack: 9 }
+    { id: 'blanket', name: '이불 밖은 위험해', price: 130, pack: 9 },
+    { id: 'bounty', name: '현상금 수배지', price: 170, pack: 10 },
+    { id: 'voyage', name: '노을 대항해', price: 180, pack: 10 },
+    { id: 'tmap', name: '보물 지도', price: 150, pack: 10 },
+    { id: 'kraken', name: '심해의 괴물', price: 160, pack: 10 },
+    { id: 'feast', name: '해적 잔치', price: 120, pack: 10 }
   ],
   nameFx: [
     { id: 'gold', name: '금빛', price: 80 },
@@ -338,7 +348,12 @@ window.SHOP = {
     { id: 'frozen', name: '꽁꽁', price: 140, pack: 9 },
     { id: 'ornament', name: '오너먼트', price: 180, pack: 9 },
     { id: 'yarn', name: '털실', price: 120, pack: 9 },
-    { id: 'countdown', name: '카운트다운', price: 170, pack: 9 }
+    { id: 'countdown', name: '카운트다운', price: 170, pack: 9 },
+    { id: 'doubloon', name: '금화 반짝', price: 170, pack: 10 },
+    { id: 'stretchy', name: '쭉 늘어나기', price: 150, pack: 10 },
+    { id: 'bountyfx', name: '수배지 글씨', price: 130, pack: 10 },
+    { id: 'tide', name: '밀물', price: 150, pack: 10 },
+    { id: 'captain', name: '선장의 기운', price: 180, pack: 10 }
   ],
   themes: [
     { id: 'default', name: '12귀월', desc: '십이귀월과 싸워 올라가요', cat: '기본', dir: './images/', full: false, max: 16384, bigName: '', ver: 1,
