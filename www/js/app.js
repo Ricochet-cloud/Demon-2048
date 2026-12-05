@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'admin', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'admin', 'install', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -2392,7 +2392,7 @@ function drawEvent(ev, list) {
 
   // 알림 카드 (설정): 켜기/끄기와 종류별 스위치
   const PUSH_NOTE = {
-    'ios-install': '아이폰은 사파리 아래 공유 버튼에서 "홈 화면에 추가"를 한 뒤, 홈 화면에 생긴 앱에서 열어야 알림을 켤 수 있어요.',
+    'ios-install': '아이폰은 사파리에서 "홈 화면에 추가"를 한 뒤, 홈 화면에 생긴 앱에서 열어야 알림을 켤 수 있어요. 하는 법은 홈 > 앱 설치에 그림으로 있어요.',
     unsupported: '이 브라우저는 알림을 지원하지 않아요. 크롬이나 삼성 인터넷, 사파리(홈 화면 앱)에서 열어 주세요.',
     denied: '알림이 막혀 있어요. 기기 설정에서 이 앱의 알림을 허용한 뒤 다시 열어 주세요.',
     off: '듀얼 신청이 오거나 결과가 났을 때, 토너먼트가 열리거나 내 차례가 됐을 때, 업데이트 소식이 있을 때, 그리고 저녁에 한 판 하라고 알려 줘요.',
@@ -2405,6 +2405,7 @@ function drawEvent(ev, list) {
     if (st === 'hidden') return;
     $('pushNote').textContent = PUSH_NOTE[st] || '';
     $('pushBtn').hidden = st === 'ios-install' || st === 'unsupported' || st === 'denied';
+    $('pushHow').hidden = st !== 'ios-install';   // 아이폰 사파리면 앱 설치 안내로
     $('pushBtn').disabled = false;
     $('pushBtn').textContent = st === 'on' ? '알림 끄기' : '알림 켜기';
     $('pushBtn').classList.toggle('btn--sub', st === 'on');

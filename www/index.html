@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="./css/cafe.css">
   <link rel="stylesheet" href="./css/xmas.css">
   <link rel="stylesheet" href="./css/admin.css">
+  <link rel="stylesheet" href="./css/install.css">
 </head>
 <body>
 
@@ -110,6 +111,7 @@
         <button class="menu__btn" data-go="shop"><span>상점</span><em class="tag tag--alert" id="homeShopTag" hidden>보상 받기</em></button>
         <button class="menu__btn" data-go="cafe"><span>커피바<small class="menu__sub" id="homeCafe"></small></span></button>
         <button class="menu__btn" data-go="settings"><span>설정</span></button>
+        <button class="menu__btn" data-go="install"><span>앱 설치<small class="menu__sub" id="homeInstall">홈 화면에 추가하기</small></span></button>
       </nav>
       <p class="foot" id="homeHint" hidden>프로필에서 닉네임과 사진을 정해 주세요</p>
     </div>
@@ -620,6 +622,7 @@
         <h2>알림</h2>
         <p id="pushNote"></p>
         <button class="btn btn--wide" id="pushBtn" type="button">알림 켜기</button>
+        <button class="btn btn--sub btn--wide" id="pushHow" type="button" data-go="install" hidden>홈 화면에 추가하는 법 보기</button>
         <div id="pushOpts" hidden>
           <label class="opt"><span>듀얼 알림 (신청·수락·결과)</span><input class="switch" id="optPushDuel" type="checkbox"></label>
           <label class="opt"><span>토너먼트 알림 (모집·대진·내 차례)</span><input class="switch" id="optPushTn" type="checkbox"></label>
@@ -646,6 +649,41 @@
         <h2>개발자에게 커피를 사주세요..</h2>
         <p>서버비에 보태져요. 마음만 받아도 충분해요.</p>
         <a class="btn btn--wide btn--link" href="https://qr.kakaopay.com/FI7hGBNK2" target="_blank" rel="noopener noreferrer">☕ 커피 사주기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 앱 설치 안내 — 아이폰·삼성 인터넷·크롬에서 홈 화면에 추가하는 법 (js/install.js, css/install.css). 그림은 직접 그린 SVG -->
+  <section class="screen screen--install" data-screen="install">
+    <div class="topbar">
+      <button class="topbar__back" data-back>홈</button>
+      <div class="topbar__title">앱 설치</div>
+      <span class="topbar__space"></span>
+    </div>
+    <div class="wrap">
+      <div class="card ins-intro">
+        <h2>홈 화면에 2048 추가하기</h2>
+        <p>홈 화면에 추가하면 앱처럼 아이콘을 눌러 바로 들어오고, 주소창 없이 화면을 넓게 써요. 돈도 들지 않고, 앱 스토어도 필요 없어요.</p>
+        <p class="ins-why" id="insWhy">아이폰은 <b>홈 화면 앱에서만</b> 듀얼·토너먼트 알림이 와요.</p>
+      </div>
+      <div class="ins-status card" id="insStatus" hidden></div>
+      <div class="card">
+        <h2>내 폰 고르기</h2>
+        <div class="chips ins-tabs" id="insTabs" role="tablist">
+          <button class="chip" type="button" role="tab" data-ins="ios">아이폰</button>
+          <button class="chip" type="button" role="tab" data-ins="samsung">삼성 인터넷</button>
+          <button class="chip" type="button" role="tab" data-ins="chrome">크롬</button>
+        </div>
+        <p class="ins-lead" id="insLead"></p>
+      </div>
+      <ol class="ins-steps" id="insSteps"></ol>
+      <div class="card">
+        <h2>카톡에서 열었다면</h2>
+        <p>카카오톡 안에서 링크를 열면 홈 화면 추가가 안 돼요. 아이폰은 오른쪽 아래 <b>···</b>(또는 공유) → <b>Safari로 열기</b>, 갤럭시는 오른쪽 위 <b>⋮</b> → <b>다른 브라우저로 열기</b>를 누른 뒤 위 순서대로 해 주세요.</p>
+      </div>
+      <div class="card">
+        <h2>잘 안 되면</h2>
+        <p>아이폰에서 <b>홈 화면에 추가</b>가 안 보이면 사파리가 아닌 다른 앱에서 연 거예요. 이미 추가했는데 예전 화면이 보이면 앱을 위로 밀어 완전히 닫았다가 다시 열어 주세요. 그래도 안 되면 공식 채팅방에 물어봐 주세요.</p>
       </div>
     </div>
   </section>
@@ -1028,6 +1066,7 @@
   <script src="./js/cafetracks.js"></script>
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>
+  <script src="./js/install.js"></script>
   <script src="./js/app.js"></script>
   <script src="./js/patchnote.js"></script>
 </body>
