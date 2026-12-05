@@ -447,6 +447,7 @@
 .evcard .ev__state { color: var(--lantern); font-size: 13px; }
 .evpick { display: flex; gap: 8px; margin-top: 10px; }
 .evpick__btn { flex: 1; min-height: 46px; background: var(--c); border-color: var(--c); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .6); }
+.evpick__btn--full, .evpick__btn--full:disabled { opacity: .4; filter: grayscale(.6); cursor: not-allowed; }   /* 상대보다 2명 이상 많아서 잠긴 편 */
 .evteams h2 { margin-bottom: 8px; }
 .evteams__cols { display: flex; gap: 8px; }
 .evteam { flex: 1; min-width: 0; }

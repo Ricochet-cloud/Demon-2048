@@ -3,8 +3,10 @@
 //   앱은 먼저 웹(GitHub Pages)에 올라간 최신 파일을 보고, 안 되면 앱 안에 들어 있는 파일을 써요
 //   → 새 이벤트는 git push 만 하면 앱을 새로 깔지 않아도 나타나요
 // - 내 문서의 ev 필드: { id: 이벤트 id, side: 내가 고른 편, s: 내가 모은 점수 }  (편은 한 번 고르면 못 바꿔요)
-// - 겨루는 점수: '상위 N명 합' 대결(events.json 의 top: N, 예전 avg: true 도 상위 3명 합으로 봐요)이면 편에서 점수가 높은 N명만 더해요
-//   사람이 N명보다 적으면 빈자리는 0점이라 혼자인 편은 불리하고, 사람이 많아도 N명까지만 들어가요. top 이 없으면 모두의 합계예요
+// - 겨루는 점수: 두 편 중 사람이 적은 편의 인원 K명(최소 1명)만큼, 편마다 점수가 높은 K명의 합으로 겨뤄요 (12/5~)
+//   '상위 N명 합' 대결(events.json 의 top: N, 예전 avg: true 도 3명으로 봐요)이면 K 는 N명을 넘지 않아요
+//   예) 1명 대 5명이면 1등끼리, 3명 대 4명이면 상위 3명끼리 겨뤄요. 사람이 많다고 무조건 이기지 않아요
+// - 편 고르기 제한: 상대 편보다 2명 이상 많은 편에는 새로 들어갈 수 없어요 (이미 들어간 사람은 그대로예요)
 // - 이긴 편(겨루는 점수가 높은 편)을 고른 사람이 이벤트가 끝난 뒤 골드를 한 번 받아요 (evClaim 에 받은 이벤트 id 를 적어 둬요)
 // - '골드 걸기' 이벤트(events.json 에 stake: {min, max} 가 있는 것): 편을 고를 때 골드를 걸어요 (ev.g = 건 골드)
 //   · 끝나면 이긴 편(점수 합이 높은 편)은 건 골드를 돌려받고, 진 편이 잃은 골드의 절반을 이긴 편이 건 금액 비율대로 나눠 가져요
@@ -111,15 +113,27 @@
       out[e.side].total += s; out[e.side].gold += g; out[e.side].members.push({ user: u, score: s, gold: g });
     });
     const a = out[ev.sides[0].id], b = out[ev.sides[1].id];
-    // val: 겨루는 점수. 상위 N명 합 대결(ev.top)이면 점수 높은 N명의 합 (모자란 자리는 0점), 아니면 모두의 합계
-    // 점수가 같으면 먼저 편을 고른 순서 대신 uid 순으로 정해서 누구 화면에서나 같은 N명이 들어가요
+    // k: 겨루는 인원. 사람이 적은 편의 인원(최소 1명), 상위 N명 합 대결(ev.top)이면 N명까지
+    // val: 겨루는 점수 = 편마다 점수 높은 k명의 합 (0명인 편은 0점)
+    // 점수가 같으면 먼저 편을 고른 순서 대신 uid 순으로 정해서 누구 화면에서나 같은 k명이 들어가요
+    const k = kOf(ev, a.members.length, b.members.length);
     [a, b].forEach((x) => {
       x.members.sort((p, q) => q.score - p.score || String(p.user.uid || '').localeCompare(String(q.user.uid || '')));
-      x.members.forEach((m, i) => { m.counted = !ev.top || i < ev.top; });
-      x.val = ev.top ? x.members.slice(0, ev.top).reduce((n, m) => n + m.score, 0) : x.total;
+      x.members.forEach((m, i) => { m.counted = i < k; });
+      x.val = x.members.slice(0, k).reduce((n, m) => n + m.score, 0);
     });
     const winners = a.val + b.val === 0 ? [] : a.val === b.val ? [a.side.id, b.side.id] : [a.val > b.val ? a.side.id : b.side.id];
-    return { a, b, winners, lead: a.val === b.val ? null : a.val > b.val ? a : b };
+    return { a, b, k, winners, lead: a.val === b.val ? null : a.val > b.val ? a : b };
+  }
+  function kOf(ev, na, nb) {
+    const k = Math.max(1, Math.min(na, nb));
+    return ev.top ? Math.min(ev.top, k) : k;
+  }
+  // 편 고르기 제한: 그 편이 상대 편보다 MAX_GAP명 이상 많으면 새로 못 들어가요. 들어갈 수 있으면 '', 막히면 이유를 돌려줘요
+  const MAX_GAP = 2;
+  function full(ev, list, sideId) {
+    const t = tally(ev, list), me = t.a.side.id === sideId ? t.a : t.b, other = me === t.a ? t.b : t.a;
+    return me.members.length - other.members.length >= MAX_GAP ? `${me.side.name} 편은 사람이 많아서 지금은 들어갈 수 없어요. ${other.side.name} 편을 골라 주세요.` : '';
   }
   // 내 상태: { side: 내 편 id 또는 '', score, win: 이겼는지, claimed: 이미 받았는지 }
   function mine(ev, list, uid) {
@@ -249,6 +263,8 @@
       const pm = mine(prev, list, C.uid);
       if (pm.side && !pm.final && !window.AppGold.owns('ew:' + prev.id) && !window.AppGold.owns('el:' + prev.id)) throw userError('앞 이벤트 결과를 정리하는 중이에요. 끝난 뒤 1시간쯤 지나면 참가할 수 있어요.');
     }
+    const me2 = list.find((u) => u.uid === C.uid);
+    if (!(me2 && me2.ev && me2.ev.id === ev.id)) { const why = full(ev, list, sideId); if (why) throw userError(why); }   // 사람이 많은 편에는 못 들어가요
     S.pending = 0; S.pid = ev.id; save();   // 참가하기 전에 얻은 점수는 세지 않아요
     try {
       if (ev.stake) await window.AppGold.joinStake(ev.id, sideId, stake, ev.stake.min, ev.stake.max);   // 골드 빼기 + 참가 기록을 한 번에
@@ -273,6 +289,6 @@
     return { w, l, streak, best };
   }
 
-  window.AppBetting = { settle, stats, load, current, phase, leftText, period, tally, mine, join, claimOld, flush, startsAt, endsAt,
+  window.AppBetting = { settle, stats, full, MAX_GAP, load, current, phase, leftText, period, tally, mine, join, claimOld, flush, startsAt, endsAt,
     get list() { return events; }, get ready() { return loadedOnce; } };
 })();

@@ -1081,7 +1081,7 @@ function drawEvent(ev, list) {
     if (ev.desc) card.appendChild(el('p', 'ev__desc', ev.desc));
     const left = B.leftText(ev);
     card.appendChild(el('p', 'ev__meta', `${B.period(ev)}${left ? ' · ' + left : ''}${ev.reward ? ' · 이긴 편 골드 ' + nf(ev.reward) : ''}`));
-    if (ev.top) card.appendChild(el('p', 'ev__rule', `편마다 점수가 높은 ${ev.top}명의 합으로 겨뤄요. ${ev.top}명이 안 되면 빈자리는 0점이에요.`));
+    card.appendChild(el('p', 'ev__rule', `사람이 적은 편 인원만큼${ev.top ? `(최대 ${ev.top}명)` : ''}, 편마다 점수가 높은 사람끼리 더해서 겨뤄요.${blind ? '' : ` 지금은 ${t.k}명 대 ${t.k}명이에요.`} 상대보다 ${B.MAX_GAP}명 이상 많은 편에는 새로 들어갈 수 없어요.`));
 
     const vs = el('div', 'evvs');
     [t.a, t.b].forEach((x, i) => {
@@ -1090,7 +1090,7 @@ function drawEvent(ev, list) {
       s.appendChild(sideFace(x.side));
       s.appendChild(el('b', 'evside__name', x.side.name));
       const sc = el('span', 'evside__score');
-      if (!blind && ev.top) sc.appendChild(el('small', 'evside__avg', `상위 ${ev.top}명 합`));
+      if (!blind) sc.appendChild(el('small', 'evside__avg', t.k === 1 ? '1등 점수' : `상위 ${t.k}명 합`));
       sc.appendChild(document.createTextNode(blind ? '비공개' : `${nf(x.val)}점`));
       s.appendChild(sc);
       s.appendChild(el('small', 'evside__n', `${blind ? '' : x.members.length + '명'}${!blind && ev.stake ? ' · 건 골드 ' + nf(x.gold) : ''}${my.side === x.side.id ? (blind ? '내 편' : ' · 내 편') : ''}`));
@@ -1149,7 +1149,9 @@ function drawEvent(ev, list) {
       }
       const row = el('div', 'evpick');
       ev.sides.forEach((s) => {
-        const b = el('button', 'btn evpick__btn', `${s.name} 편 들기`); b.type = 'button'; b.style.setProperty('--c', s.color);
+        const why = B.full(ev, list, s.id);   // 상대 편보다 2명 이상 많은 편은 잠가요
+        const b = el('button', 'btn evpick__btn' + (why ? ' evpick__btn--full' : ''), why ? `${s.name} 편 · 인원 마감` : `${s.name} 편 들기`); b.type = 'button'; b.style.setProperty('--c', s.color);
+        if (why) { b.disabled = true; b.title = why; row.appendChild(b); return; }
         b.addEventListener('click', async () => {
           const stake = amt ? Math.floor(Number(amt.value)) : 0;
           if (amt && !(stake >= ev.stake.min && stake <= ev.stake.max)) { toastMsg(`골드는 ${nf(ev.stake.min)}~${nf(ev.stake.max)} 사이로 걸 수 있어요.`); return; }
@@ -1170,15 +1172,15 @@ function drawEvent(ev, list) {
     if (blind) { body.appendChild(el('p', 'ev__rule evblind', (ev.stake ? '편별 점수와 응원단, 건 골드는 편을 고르고 골드를 건 뒤에 보여요.' : '편별 점수와 응원단은 편을 고른 뒤에 보여요.'))); return; }
     const teams = el('div', 'card evteams');
     teams.appendChild(el('h2', null, '응원단'));
-    if (ev.top) teams.appendChild(el('p', 'evteams__note', `★ 표시한 ${ev.top}명의 점수가 편 점수에 들어가요`));
+    teams.appendChild(el('p', 'evteams__note', `★ 표시한 사람(편마다 ${t.k}명)의 점수가 편 점수에 들어가요`));
     const cols = el('div', 'evteams__cols');
     [t.a, t.b].forEach((x) => {
       const col = el('div', 'evteam'); col.style.setProperty('--c', x.side.color);
       col.appendChild(el('h3', null, x.side.name));
       if (!x.members.length) col.appendChild(el('p', 'evteam__none', '아직 없어요'));
       x.members.forEach((m) => {
-        const r = el('div', 'evmem' + (m.user.uid === C.uid ? ' evmem--me' : '') + (ev.top && m.counted ? ' evmem--top' : ''));
-        if (ev.top) { const st = el('i', 'evmem__star', m.counted ? '★' : ''); st.setAttribute('aria-hidden', 'true'); r.appendChild(st); }
+        const r = el('div', 'evmem' + (m.user.uid === C.uid ? ' evmem--me' : '') + (m.counted ? ' evmem--top' : ''));
+        { const st = el('i', 'evmem__star', m.counted ? '★' : ''); st.setAttribute('aria-hidden', 'true'); r.appendChild(st); }
         r.appendChild(avatarEl(m.user.avatar, m.user.nickname, m.user.frame, m.user.photo));
         const nm = el('span', 'evmem__name'); nm.appendChild(nameLine(m.user, 'pname--bare', true));
         r.appendChild(nm); if (ev.stake) r.appendChild(el('small', 'evmem__gold', `골드 ${nf(m.gold)}`)); r.appendChild(el('b', null, nf(m.score)));
