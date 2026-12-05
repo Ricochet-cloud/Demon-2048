@@ -530,7 +530,13 @@
       </div>
       <div class="card deco" data-tab="tile" id="tileCard" hidden>
         <h2>타일 테마</h2>
-        <div class="themegrid" id="tilePick"></div>
+        <div class="tilecur" id="tileCur"></div>
+        <div class="pickbar" id="tileBar">
+          <div class="chips" id="tileChips" role="tablist" aria-label="테마 분류"></div>
+          <input class="field pickfind" id="tileFind" type="search" placeholder="테마 이름으로 찾기" autocomplete="off" maxlength="12">
+        </div>
+        <div class="tilepick" id="tilePick"></div>
+        <p class="pickcount" id="tileCount" aria-live="polite"></p>
         <button type="button" class="btn btn--sub btn--wide" data-go="shop">상점에서 더 보기</button>
       </div>
       <div class="card deco" data-tab="frame" id="frameCard" hidden>
@@ -941,6 +947,7 @@
       <div class="chips" id="dexThemes"></div>
       <div class="card">
         <h2>타일 도감 <span class="dex__count" id="dexCount"></span></h2>
+        <div class="dexuse" id="dexUse"></div>
         <div class="dex" id="dexGrid"></div>
         <p class="dex__note" id="dexNote">처음 만든 타일이 여기에 등록돼요.</p>
       </div>

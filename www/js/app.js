@@ -1327,12 +1327,26 @@ function drawEvent(ev, list) {
     const curCat = dexCat === '기본' ? '귀멸' : dexCat;
     T.list.filter((t) => !t.plain && (curCat === '전체' || catOf(t.id) === curCat)).forEach((t) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip' + (t.id === th.id ? ' on' : ''); b.textContent = t.name;
+      b.type = 'button'; b.className = 'chip' + (t.id === th.id ? ' on' : '') + (t.id === T.get().id ? ' cur' : ''); b.textContent = t.name;
+      if (t.id === T.get().id) b.title = '지금 쓰는 타일';
       b.addEventListener('click', () => { dexThemeId = t.id; refreshDex(); });
       row2.appendChild(b);
     });
     chips.appendChild(row1); chips.appendChild(row2);
     $('dexCount').textContent = `${got.length} / ${th.values.length}`;
+    // 보고 있는 테마로 바로 바꾸기 (가진 테마면 버튼, 아니면 상점 안내)
+    const use = $('dexUse'); use.textContent = '';
+    if (th.id === T.get().id) {
+      const tag = document.createElement('em'); tag.className = 'tag'; tag.textContent = '지금 쓰는 타일'; use.appendChild(tag);
+    } else if (ownsTheme(th)) {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn dexuse__btn'; btn.textContent = `'${th.name}' 타일로 바꾸기`;
+      btn.addEventListener('click', () => { useTileTheme(th.id, 'dex'); refreshDex(); });
+      use.appendChild(btn);
+    } else {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn--sub dexuse__btn'; btn.textContent = `상점에서 '${th.name}' 보기`;
+      btn.addEventListener('click', () => { shopTab = 'theme'; themeFilter = '전체'; go('shop'); });
+      use.appendChild(btn);
+    }
     const grid = $('dexGrid'), canPhoto = A.enabled && !!A.user && C.enabled;
     grid.textContent = '';
     const cells = th.values.map((v) => ({ v, label: th.names[v] || '', img: T.imgOf(v, th), on: v <= best }));
@@ -2163,24 +2177,77 @@ function drawEvent(ev, list) {
     applyPfTab();
   }
 
-  // 프로필의 '타일' 탭: 가진 타일 테마를 보고 바로 바꿔요 (사는 건 상점)
-  function renderTilePicker() {
-    const box = $('tilePick'); box.textContent = '';
-    const cur = T.get();
-    T.list.filter((t) => !t.off && (t.id === cur.id || ownsTheme(t))).forEach((t) => {
-      const on = t.id === cur.id;
-      const cell = document.createElement('div'); cell.className = 'card themecell' + (on ? ' on' : '');
-      const nm = document.createElement('b'); nm.textContent = t.name;
-      cell.appendChild(themePreview(t, [2, 512])); cell.appendChild(nm);
-      if (on) { const tag = document.createElement('em'); tag.className = 'tag'; tag.textContent = '사용 중'; cell.appendChild(tag); }
-      else {
-        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn themecell__btn'; btn.textContent = '바꾸기';
-        btn.addEventListener('click', () => { T.set(t.id); dexThemeId = null; refreshProfile(); });
-        cell.appendChild(btn);
-      }
-      box.appendChild(cell);
-    });
+  // 프로필의 '타일' 탭: 가진 타일 테마를 작은 칸 격자로 보고, 누르면 바로 바꿔요 (사는 건 상점)
+  // - 맨 위에 지금 쓰는 테마 한 줄, 그 아래 분류 칩 + 이름 찾기, 칸은 3열·높이 제한 스크롤
+  let tileCat = '전체', tileQuery = '', tileScrolled = false;
+  function useTileTheme(id, from) {
+    const t = T.byId(id);
+    if (!ownsTheme(t) || t.id === T.get().id) return;
+    T.set(t.id);
+    if (from === 'dex') dexThemeId = t.id; else dexThemeId = null;
+    toastMsg(`타일 테마를 '${t.name}'(으)로 바꿨어요`);
   }
+  function renderTilePicker() {
+    const cur = T.get();
+    // 1) 지금 쓰는 테마
+    const top = $('tileCur'); top.textContent = '';
+    const info = document.createElement('div'); info.className = 'tilecur__info';
+    const tag = document.createElement('em'); tag.className = 'tag'; tag.textContent = '사용 중';
+    const nm = document.createElement('b'); nm.textContent = cur.name;
+    info.appendChild(tag); info.appendChild(nm);
+    top.appendChild(info); top.appendChild(themePreview(cur, [2, 32, 512, 2048]));
+    // 2) 분류 칩 + 찾기
+    const owned = T.list.filter((t) => !t.off && ownsTheme(t));
+    const cats = THEME_CATS.filter((c) => c === '전체' || owned.some((t) => themeCat(t.id) === c));
+    if (cats.indexOf(tileCat) < 0) tileCat = '전체';
+    const chips = $('tileChips'); chips.textContent = '';
+    chips.hidden = cats.length <= 2;
+    cats.forEach((c) => {
+      const n = c === '전체' ? owned.length : owned.filter((t) => themeCat(t.id) === c).length;
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.tilecat = c;
+      b.className = 'chip' + (c === tileCat ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', c === tileCat ? 'true' : 'false');
+      b.textContent = `${c} ${n}`;
+      chips.appendChild(b);
+    });
+    const find = $('tileFind');
+    find.hidden = owned.length < 8;
+    $('tileBar').hidden = chips.hidden && find.hidden;
+    if (document.activeElement !== find) find.value = tileQuery;
+    // 3) 작은 칸 격자 (미리보기 2장 + 이름), 누르면 바로 바꿈
+    const q = tileQuery.trim().toLowerCase().replace(/\s+/g, '');
+    const list = owned.filter((t) => (tileCat === '전체' || themeCat(t.id) === tileCat) && (!q || t.name.toLowerCase().replace(/\s+/g, '').indexOf(q) >= 0));
+    const box = $('tilePick'); box.textContent = '';
+    list.forEach((t) => {
+      const on = t.id === cur.id;
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.tile = t.id;
+      b.className = 'tilecell' + (on ? ' on' : '');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? `${t.name} (사용 중)` : `${t.name}로 바꾸기`);
+      const pv = themePreview(t, [2, 512]); pv.querySelectorAll('img').forEach((i) => { i.loading = 'lazy'; });
+      const label = document.createElement('span'); label.textContent = t.name;
+      b.appendChild(pv); b.appendChild(label);
+      if (on) { const ck = document.createElement('i'); ck.className = 'tilecell__on'; ck.textContent = '사용 중'; b.appendChild(ck); }
+      box.appendChild(b);
+    });
+    if (!list.length) { const e = document.createElement('p'); e.className = 'pickempty'; e.textContent = '찾는 테마가 없어요.'; box.appendChild(e); }
+    $('tileCount').textContent = owned.length > list.length ? `${owned.length}개 중 ${list.length}개 보는 중` : `${owned.length}개`;
+    if (!tileScrolled) {   // 처음 열 때만 지금 쓰는 테마가 보이는 곳으로
+      const on = box.querySelector('.tilecell.on');
+      if (on && box.offsetParent) { tileScrolled = true; box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - 8); }
+    }
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest) return;
+    const c = e.target.closest('#tileChips .chip');
+    if (c) { tileCat = c.dataset.tilecat; renderTilePicker(); $('tilePick').scrollTop = 0; return; }
+    const cell = e.target.closest('#tilePick .tilecell');
+    if (cell && !cell.classList.contains('on')) {
+      const keep = $('tilePick').scrollTop;
+      useTileTheme(cell.dataset.tile, 'profile'); refreshProfile(); $('tilePick').scrollTop = keep;
+    }
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'tileFind') { tileQuery = e.target.value; renderTilePicker(); }
+  });
 
   // 프로필 꾸미기 탭 (사진 / 프레임 / 칭호 / 배경 / 이름 / 정보). 카드의 hidden 은 로그인 여부로 따로 정해져요
   let pfTab = 'avatar';
@@ -2188,7 +2255,7 @@ function drawEvent(ev, list) {
     document.querySelectorAll('#pfTabs .chip').forEach((b) => b.classList.toggle('on', b.dataset.tab === pfTab));
     document.querySelectorAll('.screen--profile .deco').forEach((c) => c.classList.toggle('on', c.dataset.tab === pfTab));
   }
-  document.querySelectorAll('#pfTabs .chip').forEach((b) => b.addEventListener('click', () => { pfTab = b.dataset.tab; applyPfTab(); }));
+  document.querySelectorAll('#pfTabs .chip').forEach((b) => b.addEventListener('click', () => { pfTab = b.dataset.tab; applyPfTab(); if (pfTab === 'tile') { tileScrolled = false; renderTilePicker(); } }));
 
   // 게임 모드 목록 — 새 모드는 여기에 { id, name, sub(), tag(), start() } 한 덩어리만 추가하면 돼요
   // (start 에서 window.Game2048.setMode('모드 id') 를 부르고 go('game') 으로 게임 화면으로 가요. 모드 규칙은 game.js 의 setMode 쪽에 추가해요)

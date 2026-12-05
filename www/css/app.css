@@ -727,10 +727,29 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .homerank h2 { display: flex; align-items: center; }
 .homemore { margin-left: auto; font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--lantern); }
 
-/* 프로필 타일 탭: 가진 테마 격자 */
-#tilePick { margin-top: 0; }
-#tilePick .themecell.on { border-color: var(--lantern); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), 0 0 12px rgba(255, 207, 128, .3); }
-#tilePick .themecell .tag { align-self: center; }
+/* 프로필 타일 탭: 지금 테마 한 줄 + 찾기 + 3열 작은 칸 (누르면 바로 바꿈) */
+.tilecur { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; padding: 8px 10px; border: 2px solid var(--lantern); background: rgba(0, 0, 0, .22); box-shadow: 0 0 10px rgba(255, 207, 128, .2); }
+.tilecur__info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 0 0 auto; max-width: 34%; }
+.tilecur__info b { font-size: 14px; line-height: 1.25; word-break: keep-all; }
+.tilecur .theme-card__prev { flex: 1; gap: 4px; }
+.tilecur .theme-card__prev img { border-width: 1px; }
+.tilecur .tilepv span, .tilecell .tilepv span { font-size: 12px; }
+.tilepick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 330px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 2px; -webkit-overflow-scrolling: touch; }
+.tilecell { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 5px; min-height: 0; border: 2px solid rgba(240, 185, 90, .35); background: rgba(0, 0, 0, .2); color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tilecell:active { transform: scale(.97); }
+.tilecell .theme-card__prev { grid-template-columns: repeat(2, 1fr); gap: 3px; }
+.tilecell .theme-card__prev img { border-width: 1px; }
+.tilecell span { font-size: 11px; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tilecell.on { border-color: var(--lantern); background: rgba(255, 207, 128, .12); box-shadow: 0 0 10px rgba(255, 207, 128, .35); }
+.tilecell__on { position: absolute; top: 2px; right: 2px; padding: 1px 4px; font-size: 9px; font-style: normal; background: var(--lantern); color: #2a1a0c; }
+#tileBar[hidden], #tileFind[hidden] { display: none; }
+#tileCard .btn--wide { margin-top: 10px; }
+
+/* 도감: 보고 있는 테마로 바로 바꾸기 */
+.dexuse { margin: -2px 0 10px; display: flex; }
+.dexuse .tag { margin: 0 auto; }
+.dexthemes .chip.cur::before { content: '●'; margin-right: 4px; font-size: 8px; color: var(--lantern); vertical-align: 2px; }
+.dexuse__btn { width: 100%; min-height: 38px; padding: 0 10px; font-size: 13px; }
 
 /* 홈 맨 위 제목 아래의 작은 공식 채팅방 링크 */
 .chatlink { display: inline-block; margin-top: 8px; padding: 3px 12px; font: 400 11px 'Galmuri', sans-serif; letter-spacing: 0; color: var(--lantern); text-decoration: none; background: rgba(59, 42, 31, .7); border: 1px solid rgba(240, 185, 90, .5); border-radius: 12px; }
