@@ -1,5 +1,7 @@
 /* 카페 테마 — 색과 배경은 전부 여기서 바꿔요 */
 @font-face { font-family: 'Galmuri'; src: url('../fonts/Galmuri-11.subset.ttf') format('truetype'); }
+/* 한자 숫자 타일용 갈무리11 한자 15자 (〇一二三四五六七八九十百千万億) — 위 글꼴엔 없는 글자만 따로, 3KB */
+@font-face { font-family: 'Galmuri'; src: url('../fonts/Galmuri-11.hanja.ttf') format('truetype'); unicode-range: U+3007, U+4E00, U+4E03, U+4E07, U+4E09, U+4E5D, U+4E8C, U+4E94, U+516B, U+516D, U+5341, U+5343, U+56DB, U+5104, U+767E; }
 
 :root {
   --bg: #3b2a1f;          /* 진한 에스프레소 갈색 */

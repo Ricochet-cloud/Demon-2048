@@ -107,18 +107,17 @@
 [data-plain="1"] .tile[data-v="2048"] span, .theme-card__prev .tilepv[data-v="2048"] span { background: #f6c945; color: #3a2905; box-shadow: inset 0 0 0 3px #fff3c4, 0 0 14px rgba(255, 207, 100, .95), 0 2px 0 rgba(0, 0, 0, .22); }
 [data-plain="1"] .tile[data-v="big"] span { background: #2b2540; color: #ffe08a; box-shadow: inset 0 0 0 3px #f6c945, 0 0 12px rgba(255, 207, 100, .7), 0 2px 0 rgba(0, 0, 0, .22); }
 
-/* 한자 숫자 타일: 기본 숫자와 같은 색, 글자만 명조 한자 (큰 수는 만 / 천·백 / 십·일 로 줄을 나눠요) + 오른쪽 아래 작은 숫자
+/* 한자 숫자 타일: 기본 숫자와 같은 색, 글자는 앱 글꼴(갈무리) 한자 (큰 수는 만 / 천·백 / 십·일 로 줄을 나눠요) + 오른쪽 아래 작은 숫자
    글자 크기는 타일 폭 × --hzk (themes.js face 가 글자 수·줄 수로 정해요) — 타일을 컨테이너로 써서 cqw 로 재요 */
 [data-theme="hanja-num"] .tile { container-type: size; }
 .tilepv { container-type: inline-size; }
 .tile > span.hz.hz {
   position: relative; white-space: pre-line; text-align: center; line-height: 1.04; letter-spacing: 0; padding: 0 0 9%;
-  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', 'Noto Serif CJK KR', 'Noto Serif KR', 'Noto Serif JP', 'Source Han Serif', 'Nanum Myeongjo', 'Batang', 'AppleMyungjo', serif;
-  font-weight: 700; font-size: 18px; font-size: calc(var(--hzk, .5) * 100cqw);
+  font-family: 'Galmuri', sans-serif; font-weight: 800; font-size: 18px; font-size: calc(var(--hzk, .5) * 100cqw);
 }
 .tile > span.hz > .hzn {
   position: absolute; pointer-events: none; right: 7%; bottom: 5%; letter-spacing: -.02em; opacity: .5;
-  font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-weight: 700; font-size: 8px; font-size: max(7px, 12cqw); line-height: 1;
+  font-family: 'Galmuri', sans-serif; font-weight: 400; font-size: 8px; font-size: max(7px, 12cqw); line-height: 1;
 }
 
 /* 조커카드 */
