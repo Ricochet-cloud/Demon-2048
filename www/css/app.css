@@ -969,14 +969,16 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 @keyframes smFlash { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .smash__crack { position: absolute; inset: 0; z-index: 2; pointer-events: none; filter: drop-shadow(0 0 2px #000); }
 .smash__crack svg { width: 100%; height: 100%; display: block; }
-.smash__piece { animation: smPiece 1s cubic-bezier(.3, .6, .6, 1) forwards; }
+/* 조각은 아바타를 복제한 거라 프레임(.fr-*) 클래스가 같이 붙어요. 움직이는 프레임(네온·용암·늘어나기 등)은 자기 animation 이 있어서
+   조각 날아가는 animation 을 덮어써 버려요 → 조각이 제자리에 붙어 있어 안 깨진 것처럼 보였어요. 그래서 조각 animation 은 항상 이기게 해요 */
+.smash > .avatar.smash__piece { animation: smPiece 1s cubic-bezier(.3, .6, .6, 1) forwards !important; }
 @keyframes smPiece { 0% { transform: none; opacity: 1; } 28% { transform: translate(calc(var(--dx) * .45), -22px) rotate(calc(var(--rot) * .35)); opacity: 1; } 100% { transform: translate(var(--dx), 200px) rotate(var(--rot)); opacity: 0; } }
 .duelrv__box--hit { animation: rvHit .38s linear; }
 @keyframes rvHit { 0%, 100% { transform: none; } 15% { transform: translate(-6px, 4px); } 35% { transform: translate(5px, -4px); } 55% { transform: translate(-4px, 2px); } 75% { transform: translate(3px, -2px); } }
 /* 기기 '동작 줄이기'면(설정에서 무시하지 않았다면) 망치·조각이 휘두르거나 날아가지 않고 제자리에서 나타났다 사라져요. 화면 흔들림·번쩍임은 빼요 */
 :root[data-rm='1'] .smash__hammer { transform: rotate(-20deg); animation: smFade .62s ease-out both; }
 :root[data-rm='1'] .smash__hammer--out { animation: smFadeOut .35s ease-in forwards; }
-:root[data-rm='1'] .smash__piece { animation: smFadeOut .8s ease-in forwards; }
+:root[data-rm='1'] .smash > .avatar.smash__piece { animation: smFadeOut .8s ease-in forwards !important; }
 :root[data-rm='1'] .smash__flash, :root[data-rm='1'] .smash__burst { display: none; }
 :root[data-rm='1'] .duelrv__box--hit { animation: none; }
 @keyframes smFade { from { opacity: 0; } to { opacity: 1; } }
