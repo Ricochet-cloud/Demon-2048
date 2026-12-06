@@ -729,17 +729,19 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 
 /* 프로필 타일 탭: 지금 테마 한 줄 + 찾기 + 3열 작은 칸 (누르면 바로 바꿈) */
 .tilecur { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; padding: 8px 10px; border: 2px solid var(--lantern); background: rgba(0, 0, 0, .22); box-shadow: 0 0 10px rgba(255, 207, 128, .2); }
-.tilecur__info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 0 0 auto; max-width: 34%; }
-.tilecur__info b { font-size: 14px; line-height: 1.25; word-break: keep-all; }
-.tilecur .theme-card__prev { flex: 1; gap: 4px; }
+/* 이름 길이와 상관없이 그림 4칸은 늘 같은 크기: 그림 줄 너비를 고정하고, 이름은 남는 칸에서 2줄까지 + 말줄임 */
+.tilecur__info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1 1 0; min-width: 0; }
+.tilecur__info b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; font-size: 14px; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.tilecur .theme-card__prev { flex: 0 0 66%; width: 66%; gap: 4px; }
 .tilecur .theme-card__prev img { border-width: 1px; }
 .tilecur .tilepv span, .tilecell .tilepv span { font-size: 12px; }
-.tilepick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 330px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 2px; -webkit-overflow-scrolling: touch; }
-.tilecell { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 5px; min-height: 0; border: 2px solid rgba(240, 185, 90, .35); background: rgba(0, 0, 0, .2); color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* minmax(0, 1fr): 긴 이름이 칸 너비를 밀어내지 않게 해서 세 칸·그림 크기를 똑같이 */
+.tilepick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 330px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 2px; -webkit-overflow-scrolling: touch; }
+.tilecell { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 5px; min-width: 0; min-height: 0; border: 2px solid rgba(240, 185, 90, .35); background: rgba(0, 0, 0, .2); color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tilecell:active { transform: scale(.97); }
 .tilecell .theme-card__prev { grid-template-columns: repeat(2, 1fr); gap: 3px; }
 .tilecell .theme-card__prev img { border-width: 1px; }
-.tilecell span { font-size: 11px; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tilecell > span { display: block; width: 100%; font-size: 11px; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tilecell.on { border-color: var(--lantern); background: rgba(255, 207, 128, .12); box-shadow: 0 0 10px rgba(255, 207, 128, .35); }
 .tilecell__on { position: absolute; top: 2px; right: 2px; padding: 1px 4px; font-size: 9px; font-style: normal; background: var(--lantern); color: #2a1a0c; }
 #tileBar[hidden], #tileFind[hidden] { display: none; }
