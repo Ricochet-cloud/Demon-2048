@@ -558,7 +558,7 @@
     refreshUsers().then(() => { drawSeats(); drawBoard(); });
     drawSeats();
     beat(); clearInterval(beatT); beatT = setInterval(beat, BEAT_MS);
-    clearInterval(tickT); tickT = setInterval(() => { drawSeats(); drawBoard(); paintSky(); }, 30e3);
+    clearInterval(tickT); tickT = setInterval(() => { drawSeats(); paintSky(); }, 30e3);
     if (!stopHere) stopHere = C.watchCafe((l) => { hereList = l; onHere(l); if (l.some((h) => !users[h.uid])) refreshUsers().then(drawSeats); drawSeats(); });
     if (!stopBoard) stopBoard = C.watchBoard(BOARD_N, (l) => { boardList = l; if (l.some((b) => !users[b.uid])) refreshUsers().then(drawBoard); drawBoard(); });
     $('cbBoard').hidden = false;
@@ -577,30 +577,63 @@
   window.addEventListener('pagehide', () => { if (onScreen() && online()) C.cafeHere(false).catch(() => {}); });
 
   // ───────── 방명록 칠판 (최근 8줄, 한 사람이 하루 3줄까지, 내 글은 지울 수 있어요) ─────────
-  function ago(t) {
-    const m = Math.max(0, Math.round((Date.now() - t) / 60e3));
-    if (m < 1) return '방금'; if (m < 60) return m + '분 전';
-    const h = Math.round(m / 60); if (h < 24) return h + '시간 전';
-    return Math.round(h / 24) + '일 전';
+  // 진짜 카페 칠판처럼 이름·시간 없이 글만, 줄 맞춤 없이 여기저기 흩어 써요.
+  // 자리·기울기·크기·분필색은 모두 글 id 로 정해져서 새로고침해도 같은 모습이에요.
+  // 내 글은 누르면 ✕ 가 나와 지울 수 있어요(관리자는 관리자 화면에서 지워요).
+  const INK = ['#f6f3ea', '#f6f3ea', '#f6f3ea', '#f6f3ea', '#ffe28a', '#ffb7c6', '#a9dcff', '#c8efa6'];
+  const DOODLE = [
+    'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z',                     // 별
+    'M12 20s-7-4.4-8.6-8.6C2.2 8 4.4 5 7.4 5c2 0 3.6 1.2 4.6 3 1-1.8 2.6-3 4.6-3 3 0 5.2 3 4 6.4C19 15.6 12 20 12 20z', // 하트
+    'M9 18.5a2.6 2.2 0 1 1-2.6-2.2c1.2 0 2.6.6 2.6 2.2V5l10-2v12.5a2.6 2.2 0 1 1-2.6-2.2c1.2 0 2.6.6 2.6 2.2',      // 음표
+    'M4 12c3-5 5 5 8 0s5 5 8 0'                                                                // 물결
+  ];
+  let seenBoard = null, openNote = '';
+  function doodle(seed) {
+    const li = document.createElement('li'); li.className = 'cb-scribble'; li.setAttribute('aria-hidden', 'true');
+    li.style.setProperty('--tilt', ((seed % 9) - 4) * 4 + 'deg');
+    li.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + DOODLE[seed % DOODLE.length] + '"/></svg>';
+    return li;
   }
   function drawBoard() {
     const ul = $('cbChalk'); ul.textContent = '';
-    if (!boardList.length) { const li = document.createElement('li'); li.className = 'cb-empty'; li.textContent = '아직 깨끗해요. 첫 줄을 남겨 보세요!'; ul.appendChild(li); return; }
-    boardList.forEach((b, i) => {
-      const u = users[b.uid] || {};
-      const li = document.createElement('li'); li.className = 'cb-line c' + (hash(b.uid || '') % 4);
-      li.style.setProperty('--tilt', ((hash(b.id) % 7) - 3) * 0.25 + 'deg');
-      const who = document.createElement('b'); who.textContent = (u.nickname || '손님');
-      const tx = document.createElement('span'); tx.textContent = b.text;
-      const when = document.createElement('em'); when.textContent = ago(b.at);
-      li.append(who, tx, when);
+    if (!boardList.length) { const li = document.createElement('li'); li.className = 'cb-empty'; li.textContent = '아직 깨끗해요. 첫 줄을 남겨 보세요!'; ul.appendChild(li); seenBoard = new Set(); return; }
+    const first = seenBoard === null, seen = seenBoard || new Set();
+    // 시간 순서 대신 id 로 섞어서 뒤죽박죽으로 놓아요
+    const list = boardList.slice().sort((x, y) => hash(x.id + '#') - hash(y.id + '#'));
+    const dSeed = hash(list[0].id + '*');
+    const dAt = list.length >= 3 ? 1 + dSeed % (list.length - 1) : -1;
+    list.forEach((b, i) => {
+      if (i === dAt) ul.appendChild(doodle(dSeed));
+      const h = hash(b.id), k = hash(b.id + '~');
+      const li = document.createElement('li'); li.className = 'cb-note';
+      li.style.setProperty('--tilt', ((h % 15) - 7) * 0.9 + 'deg');          // -6.3° ~ 6.3°
+      li.style.setProperty('--fs', 13 + ((h >>> 5) % 6) + 'px');              // 13 ~ 18px
+      li.style.setProperty('--ink', INK[(h >>> 9) % INK.length]);
+      li.style.setProperty('--dx', ((k % 21) - 10) + 'px');
+      li.style.setProperty('--dy', (((k >>> 4) % 11) - 5) + 'px');
+      li.style.alignSelf = ['flex-start', 'center', 'flex-end'][(k >>> 8) % 3];
+      if (!first && !seen.has(b.id)) li.classList.add('fresh');               // 방금 새로 적힌 글은 분필로 쓰듯 나타나요
+      const tx = document.createElement('span'); tx.textContent = b.text; li.appendChild(tx);
       if (b.uid === C.uid) {
+        li.classList.add('mine'); li.tabIndex = 0; li.setAttribute('role', 'button'); li.setAttribute('aria-label', '내 글: ' + b.text + ' (누르면 지우기 버튼이 나와요)');
+        if (openNote === b.id) li.classList.add('open');
         const x = document.createElement('button'); x.type = 'button'; x.className = 'cb-erase'; x.setAttribute('aria-label', '내 글 지우기'); x.textContent = '✕';
-        x.addEventListener('click', () => { C.removeBoard(b.id).catch(() => { $('cbErr').textContent = '지우지 못했어요. 잠시 뒤에 다시 해 보세요.'; }); });
+        x.addEventListener('click', (e) => {
+          e.stopPropagation();
+          C.removeBoard(b.id).then(() => { if (openNote === b.id) openNote = ''; }).catch(() => { $('cbErr').textContent = '지우지 못했어요. 잠시 뒤에 다시 해 보세요.'; });
+        });
+        const toggle = () => {
+          const on = !li.classList.contains('open');
+          ul.querySelectorAll('.cb-note.open').forEach((n) => n.classList.remove('open'));
+          li.classList.toggle('open', on); openNote = on ? b.id : '';
+        };
+        li.addEventListener('click', toggle);
+        li.addEventListener('keydown', (e) => { if (e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } });
         li.appendChild(x);
       }
       ul.appendChild(li);
     });
+    seenBoard = new Set(boardList.map((b) => b.id));
   }
   let writing = false;
   $('cbWrite').addEventListener('submit', async (e) => {
