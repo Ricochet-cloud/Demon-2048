@@ -24,6 +24,11 @@
     { id: 'sea', name: '바다', price: 300, desc: '아래로 파도가 넘실, 거품이 뽀글' },
     { id: 'neon', name: '네온사인', price: 350, desc: '분홍 네온이 가끔 지직거려요' },
     { id: 'tiles', name: '2048 타일', price: 400, desc: '타일이 줄지어 흘러가요' },
+    { id: 'receipt', name: '영수증', price: 150, desc: '뜯어낸 영수증에 바코드, 스캐너 빛이 삑' },
+    { id: 'ants', name: '개미 행렬', price: 200, desc: '개미들이 줄지어 위아래로 행진해요' },
+    { id: 'melon', name: '수박', price: 200, desc: '빨간 속에 까만 씨, 수박 한 조각이 살랑' },
+    { id: 'donut', name: '도넛', price: 250, desc: '분홍 글레이즈에 스프링클, 주르륵 흘러요' },
+    { id: 'rail', name: '기찻길', price: 300, desc: '레일 위로 작은 기차가 칙칙폭폭 지나가요' },
     { id: 'truechamp', name: '진정한 챔피언', price: 0, gift: true, desc: '진짜 1위에게 관리자가 직접 주는 챔피언 벨트예요' },   // gift: 관리자 화면에서만 줘요 (사기·받기 없음)
     { id: 'champ', name: '챔피언', price: 0, champ: true, desc: '지난 시즌 듀얼 1위가 받아요. 한 번 받으면 계속 가질 수 있어요' },
     { id: 'trophy', name: '우승 트로피', price: 0, tourney: true, desc: '토너먼트에서 우승한 사람만 받을 수 있어요' },

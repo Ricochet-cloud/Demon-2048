@@ -2162,9 +2162,9 @@ function drawEvent(ev, list) {
     $('nickCard').hidden = !online;
     $('avatarCard').hidden = !online;
     $('boardCard').hidden = !online;
-    ['meCard', 'frameCard', 'titleCard', 'bioCard', 'bgCard', 'nameCard', 'tileCard'].forEach((id) => { $(id).hidden = !online; });
+    ['meCard', 'frameCard', 'titleCard', 'bioCard', 'bgCard', 'nameCard', 'tileCard', 'edgeCard'].forEach((id) => { $(id).hidden = !online; });
     if (online) {
-      renderMe(); renderFramePicker(); renderTitlePicker(); renderTilePicker();
+      renderMe(); renderFramePicker(); renderTitlePicker(); renderTilePicker(); renderEdgePicker();
       renderStylePicker('bgPick', BGS, ownsBg, C.bg, 'bg', true); renderStylePicker('namePick', NAMEFX, ownsFx, C.nameFx, 'fx', false);
       if (document.activeElement !== $('bioInput')) $('bioInput').value = C.bio;
       renderAvatarPicker();
@@ -2249,13 +2249,65 @@ function drawEvent(ev, list) {
     if (e.target && e.target.id === 'tileFind') { tileQuery = e.target.value; renderTilePicker(); }
   });
 
-  // 프로필 꾸미기 탭 (사진 / 프레임 / 칭호 / 배경 / 이름 / 정보). 카드의 hidden 은 로그인 여부로 따로 정해져요
+  // 프로필의 '테두리' 탭: 가진 카드 테두리(듀얼 상점·특별 테두리)를 작은 칸으로 보고, 누르면 바로 장착해요 (사는 건 듀얼 상점)
+  // - 맨 위에 지금 장착한 테두리를 낀 내 카드 한 줄, 아래 '없음' + 가진 테두리 3열. 주의: 클래스 이름에 'edge-' 를 넣으면 테두리 CSS 가 붙어요
+  let edgeBusy = false;
+  function renderEdgePicker() {
+    const E = window.AppEdges, top = $('edgeCur'), box = $('edgePick');
+    if (!E || !top || !box) return;
+    const owned = G.ownedList(), eq = E.of(owned), cur = E.byId(eq);
+    const mine = E.LIST.filter((x) => E.owns(owned, x.id));
+    const card = (id, small) => {   // 내 카드 미리보기 (작은 칸은 사진만)
+      const pv = el('span', (small ? 'edgemini' : 'edgeprev') + (id ? ' edge-' + id : ''));
+      pv.appendChild(avatarEl(C.avatar, C.nickname, C.frame, C.photo));
+      if (!small) { const nm = el('b', 'rank__name' + (fxOf(C.nameFx) ? ' nm-' + C.nameFx : ''), C.nickname || '내 프로필'); pv.appendChild(nm); }
+      return pv;
+    };
+    // 1) 지금 장착
+    top.textContent = '';
+    const info = el('div', 'edgecur__info');
+    info.appendChild(el('em', 'tag', cur ? '장착 중' : '장착 안 함'));
+    info.appendChild(el('b', '', cur ? cur.name : '테두리 없음'));
+    info.appendChild(el('small', '', cur ? cur.desc : mine.length ? '아래에서 고르면 바로 장착돼요' : '듀얼 상점에서 듀얼 포인트로 살 수 있어요'));
+    top.appendChild(info); top.appendChild(card(eq, false));
+    // 2) 없음 + 가진 테두리
+    box.textContent = '';
+    [{ id: '', name: '없음' }].concat(mine).forEach((x) => {
+      const on = x.id === eq;
+      const c = el('button', 'edgecell pfedgecell' + (on ? ' edgecell--pick' : '')); c.type = 'button'; c.dataset.edge = x.id;
+      c.setAttribute('aria-pressed', on ? 'true' : 'false'); c.setAttribute('aria-label', on ? `${x.name} (장착 중)` : x.id ? `${x.name} 장착` : '테두리 빼기');
+      c.appendChild(card(x.id, true));
+      c.appendChild(el('b', 'edgecell__nm', x.name));
+      c.appendChild(el('small', 'edgecell__tag' + (on ? ' pfedgecell__on' : ''), on ? '장착 중' : x.id && E.special(x) ? '특별' : ''));
+      box.appendChild(c);
+    });
+    $('edgeCount').textContent = mine.length ? `${mine.length}개 가지고 있어요` : '아직 가진 테두리가 없어요';
+  }
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest) return;
+    if (e.target.closest('#edgeShopGo')) {   // 듀얼 상점을 펼친 채로 열어요
+      const t = $('shopToggle'); if (t) { t.setAttribute('aria-expanded', 'true'); $('shopBody').hidden = false; }
+      go('duel'); return;
+    }
+    const cell = e.target.closest('#edgePick .pfedgecell');
+    if (!cell || cell.classList.contains('edgecell--pick') || edgeBusy) return;
+    const id = cell.dataset.edge || '', E = window.AppEdges;
+    edgeBusy = true; cell.disabled = true;
+    try {
+      await G.setEdge(id);
+      toastMsg(id ? `카드 테두리를 '${E.byId(id).name}'(으)로 바꿨어요` : '카드 테두리를 뺐어요');
+    } catch (err) { toastMsg((err && err.message) || '잠시 뒤에 다시 해 주세요.'); }
+    edgeBusy = false;
+    refreshProfile();
+  });
+
+  // 프로필 꾸미기 탭 (사진 / 프레임 / 칭호 / 타일 / 배경 / 테두리 / 이름 / 정보). 카드의 hidden 은 로그인 여부로 따로 정해져요
   let pfTab = 'avatar';
   function applyPfTab() {
     document.querySelectorAll('#pfTabs .chip').forEach((b) => b.classList.toggle('on', b.dataset.tab === pfTab));
     document.querySelectorAll('.screen--profile .deco').forEach((c) => c.classList.toggle('on', c.dataset.tab === pfTab));
   }
-  document.querySelectorAll('#pfTabs .chip').forEach((b) => b.addEventListener('click', () => { pfTab = b.dataset.tab; applyPfTab(); if (pfTab === 'tile') { tileScrolled = false; renderTilePicker(); } }));
+  document.querySelectorAll('#pfTabs .chip').forEach((b) => b.addEventListener('click', () => { pfTab = b.dataset.tab; applyPfTab(); if (pfTab === 'tile') { tileScrolled = false; renderTilePicker(); } if (pfTab === 'edge') renderEdgePicker(); }));
 
   // 게임 모드 목록 — 새 모드는 여기에 { id, name, sub(), tag(), start() } 한 덩어리만 추가하면 돼요
   // (start 에서 window.Game2048.setMode('모드 id') 를 부르고 go('game') 으로 게임 화면으로 가요. 모드 규칙은 game.js 의 setMode 쪽에 추가해요)
