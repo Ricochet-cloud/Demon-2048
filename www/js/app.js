@@ -368,6 +368,82 @@
     return 1750;
   }
 
+  // 압살: 점수 차가 아주 크게 났을 때(AppDuel.crushed) 망치 깡! 대신 나와요.
+  // 망치로 깡! 퍽! 퍽! 퍽! 두들겨 패는 동안 사진이 빨갛게 부풀고 금이 가다가 → 펑! 터지면서 조각·연기가 날아가고 → 빨간 "압살!" 도장이 쾅 찍혀요. 끝나는 시간(ms)을 돌려줘요
+  // 터지는 불꽃과 글자는 진 쪽 칸(회색으로 흐려져요) 밖, 화면 맨 위 층에 띄워서 제 색 그대로 보이게 해요
+  // 간략 모션이면 화면 흔들림·연기를 빼고 조각도 적게, 기기 '동작 줄이기'면 휘두르기·날아가기 없이 제자리에서 나타났다 사라지는 조용한 버전이에요
+  const CRUSH_SHARDS = [
+    ['polygon(0 0, 40% 0, 30% 30%, 0 34%)', -150, -120, -80], ['polygon(40% 0, 70% 0, 62% 34%, 30% 30%)', -10, -170, 30],
+    ['polygon(70% 0, 100% 0, 100% 36%, 62% 34%)', 150, -130, 90], ['polygon(0 34%, 30% 30%, 44% 58%, 0 66%)', -180, -10, -120],
+    ['polygon(62% 34%, 100% 36%, 100% 64%, 56% 60%)', 180, 0, 110], ['polygon(30% 30%, 62% 34%, 56% 60%, 44% 58%)', 20, -60, 200],
+    ['polygon(0 66%, 44% 58%, 40% 100%, 0 100%)', -130, 120, -70], ['polygon(44% 58%, 56% 60%, 100% 64%, 100% 100%, 40% 100%)', 130, 130, 80]
+  ];
+  const CRUSH_HITS = 5, CRUSH_IN = 300, CRUSH_GAP = 260, CRUSH_AT = 150;   // 망치: 들어오고(300) → 260ms마다 한 번씩, 내려찍는 순간은 한 번 안에서 150ms
+  function fxLayer(cls, x, y) {   // 화면 맨 위 층에 붙는 효과 한 개 (x, y 는 화면 좌표)
+    const f = el('div', cls); f.style.left = Math.round(x) + 'px'; f.style.top = Math.round(y) + 'px';
+    document.body.appendChild(f); return f;
+  }
+  function crushAvatar(host, box) {
+    const av = host.querySelector('.avatar');
+    if (!av) return 0;
+    const lite = motionLite(), still = motionReduce();
+    const wrap = el('div', 'smash crush'); av.parentNode.insertBefore(wrap, av); wrap.appendChild(av);
+    wrap.appendChild(el('div', 'crush__heat'));   // 맞을수록 빨갛게 달아오르는 막 (사진 위에 겹쳐요)
+    host.classList.add('duelrv__side--crush');      // 터지기 전까진 진 쪽 칸을 회색으로 흐리지 않아요 (빨개지는 게 보이게)
+    const hm = el('div', 'smash__hammer crush__hammer'); hm.innerHTML = HAMMER; wrap.appendChild(hm);
+    const crack = el('div', 'smash__crack crush__crack'); crack.innerHTML = '<svg viewBox="0 0 88 88" shape-rendering="crispEdges" aria-hidden="true"><path class="ck1" d="M44 8 L40 28 L50 38 L38 52 L48 64 L42 82" fill="none" stroke="#fff" stroke-width="3"/><path class="ck2" d="M50 38 L70 34 L82 44 M38 52 L18 58 L8 50 M40 28 L22 20" fill="none" stroke="#fff" stroke-width="2"/><path class="ck3" d="M70 34 L76 14 M18 58 L14 78 M48 64 L66 74 M22 20 L12 30" fill="none" stroke="#ffd0c0" stroke-width="2"/></svg>';
+    const mid = () => { const r = wrap.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; };
+    const POPS = [[-38, -34, -14], [40, -26, 12], [-30, 30, 8], [36, 34, -10]];
+    for (let i = 0; i < CRUSH_HITS; i++) {
+      setTimeout(() => {   // 한 대 칠 때마다
+        if (window.AppSound) {
+          AppSound.play(i ? 'pound' : 'smash', i);
+          if (!navigator.userActivation || navigator.userActivation.hasBeenActive) AppSound.buzz(i ? [30] : [50, 30, 80]);
+        }
+        wrap.style.setProperty('--sw', (1 + (i + 1) * 0.06).toFixed(2));   // 맞을수록 부풀고 빨개져요
+        wrap.style.setProperty('--red', ((i + 1) / CRUSH_HITS).toFixed(2));
+        wrap.classList.remove('crush--hit'); void wrap.offsetWidth; wrap.classList.add('crush--hit');
+        if (i === 0) { kangText(wrap, lite); wrap.appendChild(crack); }
+        else {
+          const [cx, cy] = mid(), [dx, dy, rot] = POPS[(i - 1) % POPS.length];
+          const p = fxLayer('crush__pop' + (lite ? ' crush__pop--lite' : ''), cx + dx, cy + dy);
+          p.style.setProperty('--rot', rot + 'deg'); p.appendChild(el('b', '', '퍽!'));
+          setTimeout(() => p.remove(), 600);
+        }
+        if (i >= 1) crack.classList.add('crush__crack--2');
+        if (i >= 3) crack.classList.add('crush__crack--3');
+        if (!lite) { box.classList.remove('duelrv__box--hit'); void box.offsetWidth; box.classList.add('duelrv__box--hit'); }
+      }, CRUSH_IN + i * CRUSH_GAP + CRUSH_AT);
+    }
+    const BOOM = CRUSH_IN + CRUSH_HITS * CRUSH_GAP + 120;
+    setTimeout(() => { hm.classList.add('smash__hammer--out'); wrap.classList.remove('crush--hit'); wrap.classList.add('crush--swell'); }, BOOM - 260);   // 망치가 빠지고 마지막으로 부풀어요
+    setTimeout(() => {   // 펑!
+      if (window.AppSound) { AppSound.play('boom'); if (!navigator.userActivation || navigator.userActivation.hasBeenActive) AppSound.buzz([120, 40, 200]); }
+      const [cx, cy] = mid();
+      av.style.visibility = 'hidden'; crack.remove(); wrap.classList.remove('crush--swell', 'crush--hit'); wrap.classList.add('crush--done');
+      setTimeout(() => host.classList.remove('duelrv__side--crush'), 250);
+      (lite ? CRUSH_SHARDS.filter((_, k) => k % 2 === 0) : CRUSH_SHARDS).forEach(([clip, dx, dy, rot]) => {
+        const c = av.cloneNode(true); c.style.visibility = 'visible'; c.classList.add('smash__piece', 'crush__piece');
+        c.style.clipPath = clip; c.style.setProperty('--dx', dx + 'px'); c.style.setProperty('--dy', dy + 'px'); c.style.setProperty('--rot', rot + 'deg');
+        wrap.appendChild(c);
+      });
+      const boom = fxLayer('crush__boom' + (lite ? ' crush__boom--lite' : ''), cx, cy);
+      boom.appendChild(el('i', 'crush__fire')); boom.appendChild(el('i', 'crush__ring'));
+      if (!lite) for (let k = 0; k < 6; k++) { const s = el('i', 'crush__smoke'); s.style.setProperty('--a', (k * 60 + 15) + 'deg'); boom.appendChild(s); }
+      setTimeout(() => boom.remove(), 1100);
+      if (!lite) { const fl = el('div', 'crush__redflash'); document.body.appendChild(fl); setTimeout(() => fl.remove(), 700); }
+      box.classList.remove('duelrv__box--hit');
+      if (!lite) { box.classList.add('duelrv__box--boom'); setTimeout(() => box.classList.remove('duelrv__box--boom'), 520); }
+    }, BOOM);
+    setTimeout(() => {   // 빨간 "압살!" 도장 (화면 밖으로 잘리지 않게 가운데 쪽으로 당겨요)
+      const [cx, cy] = mid(), W = window.innerWidth || 360;
+      const t = fxLayer('crush__stamp' + (lite ? ' crush__stamp--lite' : ''), Math.min(W - 110, Math.max(110, cx)), cy - 4);
+      t.appendChild(el('b', '', '압살!'));
+      setTimeout(() => t.remove(), still ? 1900 : 2100);
+    }, BOOM + 140);
+    return BOOM + 1500;
+  }
+
   function showReveal(x) {
     return new Promise((resolve) => {
       const me = C.uid, mineA = x.d.a === me;
@@ -401,8 +477,10 @@
         else {
           const W = win ? L : R, X = win ? R : L;
           W.host.classList.add('duelrv__side--win'); X.host.classList.add('duelrv__side--lose');
-          W.tag.textContent = x.s.k === 'forfeit' ? '기권승' : '승리!'; X.tag.textContent = x.s.k === 'forfeit' ? '기권' : '패배';
-          smashDur = smashAvatar(X.host, box.querySelector('.duelrv__box'));   // 진 쪽 아바타를 망치로 깨요
+          const crush = !!(D.crushed && D.crushed(x));   // 점수 차가 아주 크면 압살
+          W.tag.textContent = x.s.k === 'forfeit' ? '기권승' : crush ? '압살승!' : '승리!'; X.tag.textContent = x.s.k === 'forfeit' ? '기권' : '패배';
+          if (crush) W.tag.classList.add('duelrv__tag--crush');
+          smashDur = (crush ? crushAvatar : smashAvatar)(X.host, box.querySelector('.duelrv__box'));   // 진 쪽 아바타를 망치로 깨요 (압살이면 두들겨 패다가 펑)
           if (smashDur) setTimeout(() => ok.classList.add('show'), Math.max(0, smashDur - 300));
           setTimeout(() => {   // 승자의 한마디: 진 쪽이면 보여주고, 이긴 쪽이면 남길 수 있게 열어요
             if (!win && x.d.wm) { fillSay(sayP, opp, x.d.wm); sayP.hidden = false; sayP.classList.add('show'); }

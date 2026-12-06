@@ -235,6 +235,18 @@
       for (let i = 0; i < 4; i++) noise(t + 0.1 + i * 0.05, 0.04, 0.14 - i * 0.025, 2800 + i * 400, 1.1);   // 작은 조각들
       pluck(noteFreq(12), t + 0.13, 0.12);
     },
+    pound(i) {                                         // 압살: 망치로 두들겨 패는 "퍽" (칠수록 조금씩 낮고 세져요)
+      const t = ctx.currentTime, n = Math.max(0, Math.min(5, i || 0));
+      osc('sine', 150 - n * 8, 50, t, 0.16, 0.5 + n * 0.04, sfxBus, 0.002);
+      noise(t, 0.05, 0.32 + n * 0.03, 1300 - n * 120, 0.7, 'lowpass');
+    },
+    boom() {                                           // 압살: 펑! 터지는 큰 울림 + 쏴아 흩어지는 소리 + 낮게 내려앉는 두 음
+      const t = ctx.currentTime;
+      osc('sine', 110, 32, t, 0.7, 0.8, sfxBus, 0.002); taiko(t, 0.6);
+      noise(t, 0.5, 0.45, 900, 0.6, 'lowpass'); noise(t + 0.04, 0.7, 0.18, 3200, 0.7, 'highpass');
+      for (let i = 0; i < 6; i++) noise(t + 0.12 + i * 0.06, 0.04, 0.12 - i * 0.015, 2400 + i * 500, 1.1);   // 조각들
+      pluck(noteFreq(3), t + 0.3, 0.16); pluck(noteFreq(0), t + 0.46, 0.18);
+    },
     host() {                                           // 사회자 멘트: 따뜻한 두 음
       const t = ctx.currentTime;
       pluck(noteFreq(7), t, 0.2); pluck(noteFreq(10), t + 0.1, 0.18);

@@ -42,6 +42,9 @@
     return { k: 'active', left: d.dl - now };
   }
   const finished = (s) => s.k === 'done' || s.k === 'forfeit';
+  // 압살: 끝까지 둔 대결에서 점수 차가 이만큼 이상이면 결과 화면에 망치 깡! 대신 '두들겨 패다가 펑 → 압살!' 연출이 나와요 (기권승은 빼요)
+  const CRUSH = { ta: 2500, ml: 200, nm: 10000 };
+  const crushed = (x) => !!(x && x.s && x.s.k === 'done' && x.s.w && CRUSH[x.d.m] && Math.abs((x.d.sa || 0) - (x.d.sb || 0)) >= CRUSH[x.d.m]);
 
   // 이번 시즌의 끝난 대결을 시간순으로 훑어 레이팅 표를 만들어요
   function compute(list, now) {
@@ -370,6 +373,6 @@
     PTS, DAY_CAP, OPP_CAP, awardOf: (id) => cache.awards.get(id) || 0,
     stateOf, load, loadPrev, settle, stat, table, mine, openWith, todo, sideOf, leftText, flush,
     challenge, accept, decline, cancel, begin, finish,
-    SAY_MAX, cleanSay, winnerOf, canSay, say
+    SAY_MAX, cleanSay, winnerOf, canSay, say, CRUSH, crushed
   };
 })();

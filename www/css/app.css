@@ -992,6 +992,66 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .smash__kang--lite b { font-size: 34px; text-shadow: 2px 2px 0 #3a1606; animation: kangLite .8s ease-out forwards; }
 @keyframes kangLite { 0% { opacity: 0; } 12%, 70% { opacity: 1; } 100% { opacity: 0; } }
 
+/* 압살: 점수 차가 아주 크면 망치로 깡! 퍽! 퍽! 두들겨 패다가(사진이 빨갛게 부풀어요) 펑! 터지고 빨간 "압살!" 도장이 찍혀요.
+   흔들림·부풀기는 .crush 칸(사진을 감싼 틀)에만 걸어서, 움직이는 프레임(.fr-*)의 animation 과 부딪히지 않아요 */
+.crush { scale: var(--sw, 1); transition: scale .12s ease-out; }
+.crush__heat { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(circle at 50% 55%, #ff7a3a, #d4141c 70%); mix-blend-mode: multiply; opacity: calc(var(--red, 0) * .75); box-shadow: 0 0 calc(var(--red, 0) * 26px) rgba(255, 50, 30, .9); transition: opacity .12s; }
+.duelrv__side--lose.duelrv__side--crush { opacity: 1; filter: none; }
+.smash__hammer.crush__hammer { transform: rotate(55deg); animation: crHmIn .3s ease-out both, crHmPound .26s .3s 5 both; }
+.smash__hammer.crush__hammer.smash__hammer--out { animation: crHmOut .3s ease-in forwards; }
+@keyframes crHmIn { from { transform: rotate(75deg); opacity: 0; } to { transform: rotate(55deg); opacity: 1; } }
+@keyframes crHmPound { 0% { transform: rotate(55deg); animation-timing-function: cubic-bezier(.55, 0, 1, .55); } 58% { transform: rotate(-32deg); animation-timing-function: ease-out; } 100% { transform: rotate(55deg); } }
+@keyframes crHmOut { from { transform: rotate(55deg); opacity: 1; } to { transform: rotate(80deg) translateY(30px); opacity: 0; } }
+.crush--hit { animation: crHit .22s ease-out; }
+@keyframes crHit { 0% { transform: none; } 25% { transform: translateY(5px) scale(1.14, .8); } 60% { transform: translateY(-2px) scale(.95, 1.06); } 100% { transform: none; } }
+.crush--swell { animation: crSwell .26s ease-in forwards; }
+@keyframes crSwell { 0% { transform: none; } 20% { transform: translate(-3px, 1px) scale(1.06); } 40% { transform: translate(3px, -1px) scale(1.12); } 60% { transform: translate(-3px, 0) scale(1.18); } 80% { transform: translate(2px, 1px) scale(1.26); } 100% { transform: scale(1.32); } }
+.crush--done { scale: 1; transition: none; }
+.crush--done .crush__heat { display: none; }
+.crush__crack .ck2, .crush__crack .ck3 { opacity: 0; }
+.crush__crack--2 .ck2, .crush__crack--3 .ck3 { opacity: 1; }
+.smash > .avatar.smash__piece.crush__piece { animation: crPiece .95s cubic-bezier(.12, .7, .4, 1) forwards !important; }
+@keyframes crPiece { 0% { transform: none; opacity: 1; } 55% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 1; } 100% { transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 90px)) rotate(calc(var(--rot) * 1.4)); opacity: 0; } }
+/* 퍽! (한 대 칠 때마다 사진 둘레에 작게) */
+.crush__pop { position: fixed; z-index: 95; width: 0; height: 0; pointer-events: none; }
+.crush__pop b { position: absolute; left: 0; top: 0; display: block; max-width: none; white-space: nowrap; font-size: 24px; line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 2px #3a1606; paint-order: stroke fill; text-shadow: 2px 2px 0 #3a1606; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); animation: crPop .55s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+@keyframes crPop { 0% { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(.3); opacity: 0; } 20% { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1.25); opacity: 1; } 70% { transform: translate(-50%, -60%) rotate(var(--rot, 0deg)) scale(1); opacity: 1; } 100% { transform: translate(-50%, -75%) rotate(var(--rot, 0deg)) scale(.9); opacity: 0; } }
+.crush__pop--lite b { animation: kangLite .55s ease-out forwards; }
+/* 펑! 불꽃 + 퍼지는 고리 + 연기 */
+.crush__boom { position: fixed; z-index: 94; width: 0; height: 0; pointer-events: none; }
+.crush__boom i { position: absolute; left: 0; top: 0; border-radius: 50%; }
+.crush__fire { width: 200px; height: 200px; margin: -100px 0 0 -100px; background: radial-gradient(circle, #fff 0 12%, #ffe27a 22%, #ff8a2a 40%, #e8241c 58%, rgba(120, 10, 10, 0) 72%); animation: crFire .6s ease-out forwards; }
+@keyframes crFire { 0% { transform: scale(.2); opacity: 1; } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+.crush__ring { width: 120px; height: 120px; margin: -60px 0 0 -60px; border: 6px solid #fff2b0; box-shadow: 0 0 18px #ff8a2a, inset 0 0 12px #ff8a2a; animation: crRing .55s ease-out forwards; }
+@keyframes crRing { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.6); opacity: 0; border-width: 1px; } }
+.crush__smoke { width: 46px; height: 46px; margin: -23px 0 0 -23px; background: radial-gradient(circle, rgba(90, 80, 80, .9), rgba(60, 50, 50, 0) 70%); animation: crSmoke 1s ease-out .08s both; }
+@keyframes crSmoke { from { transform: rotate(var(--a)) translateX(10px) scale(.4); opacity: .9; } to { transform: rotate(var(--a)) translateX(92px) scale(1.8); opacity: 0; } }
+.crush__boom--lite .crush__fire { animation-duration: .45s; }
+.crush__redflash { position: fixed; inset: 0; z-index: 93; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(255, 60, 40, .0) 30%, rgba(200, 0, 0, .55)); animation: crRed .65s ease-out forwards; }
+@keyframes crRed { from { opacity: 1; } to { opacity: 0; } }
+.duelrv__box--boom { animation: crBoomShake .5s linear; }
+@keyframes crBoomShake { 0%, 100% { transform: none; } 10% { transform: translate(-12px, 8px) rotate(-1deg); } 25% { transform: translate(10px, -9px) rotate(1deg); } 40% { transform: translate(-8px, 5px); } 55% { transform: translate(7px, -4px); } 70% { transform: translate(-4px, 2px); } 85% { transform: translate(2px, -1px); } }
+/* 빨간 "압살!" 도장: 크게 날아와 쾅 찍히고 잠깐 남았다가 사라져요 */
+.crush__stamp { position: fixed; z-index: 96; width: 0; height: 0; pointer-events: none; }
+.crush__stamp b { position: absolute; left: 0; top: 0; display: block; max-width: none; white-space: nowrap; font-size: 58px; line-height: 1; font-weight: 900; letter-spacing: 2px; color: #ff2a22; -webkit-text-stroke: 3px #2a0303; paint-order: stroke fill; text-shadow: 4px 4px 0 #2a0303, 0 0 22px rgba(255, 30, 20, .9); transform: translate(-50%, -50%) rotate(-10deg); animation: crStamp 2.1s cubic-bezier(.3, 1.4, .5, 1) forwards; }
+@keyframes crStamp { 0% { transform: translate(-50%, -50%) rotate(-24deg) scale(3.2); opacity: 0; } 12% { transform: translate(-50%, -50%) rotate(-10deg) scale(.88); opacity: 1; } 18% { transform: translate(-50%, -50%) rotate(-10deg) scale(1.06); } 24%, 82% { transform: translate(-50%, -50%) rotate(-10deg) scale(1); opacity: 1; } 100% { transform: translate(-50%, -60%) rotate(-10deg) scale(1); opacity: 0; } }
+.crush__stamp--lite b { font-size: 50px; text-shadow: 3px 3px 0 #2a0303; }
+.duelrv__side--win .duelrv__tag.duelrv__tag--crush { color: #ff3a2a; text-shadow: 0 0 10px rgba(255, 40, 20, .8); }
+/* 동작 줄이기면: 망치는 제자리에서 깜빡, 부풀기·흔들기·날아가기 없이 빨개졌다가 조각이 그 자리에서 사라지고, 글자는 커지지 않고 스르륵 나타나요 */
+:root[data-rm='1'] .smash__hammer.crush__hammer { transform: rotate(-20deg); animation: smFade .3s ease-out both, crHmBlink .26s .3s 5 both; }
+:root[data-rm='1'] .smash__hammer.crush__hammer.smash__hammer--out { animation: smFadeOut .3s ease-in forwards; }
+@keyframes crHmBlink { 0%, 100% { opacity: 1; } 58% { opacity: .55; } }
+:root[data-rm='1'] .crush, :root[data-rm='1'] .crush--done { scale: 1; transition: none; }
+:root[data-rm='1'] .crush--hit, :root[data-rm='1'] .crush--swell { animation: none; }
+:root[data-rm='1'] .smash > .avatar.smash__piece.crush__piece { animation: smFadeOut .7s ease-in forwards !important; }
+:root[data-rm='1'] .crush__pop b { animation: kangLite .55s ease-out forwards; }
+:root[data-rm='1'] .crush__ring, :root[data-rm='1'] .crush__smoke, :root[data-rm='1'] .crush__redflash { display: none; }
+:root[data-rm='1'] .crush__fire { animation: crFireSoft .6s ease-out forwards; }
+@keyframes crFireSoft { 0% { opacity: 0; } 30% { opacity: .7; } 100% { opacity: 0; } }
+:root[data-rm='1'] .duelrv__box--boom { animation: none; }
+:root[data-rm='1'] .crush__stamp b { animation: crStampSoft 1.9s ease-out forwards; }
+@keyframes crStampSoft { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+
 /* 듀얼 대치·결과 화면 프로필: 좌우가 같은 칸 높이를 쓰게 맞춰요 (사진 칸 → 이름 한 줄 → 배지 줄 → 레이팅/점수) */
 .duelpf__av { display: flex; align-items: center; justify-content: center; width: 104px; height: 104px; flex: none; }
 .duelpf__av .avatar, .duelpf__av .smash { flex: none; }
