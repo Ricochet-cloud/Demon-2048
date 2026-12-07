@@ -90,5 +90,5 @@
     checkReward().catch((e) => console.warn('주간 보상 확인 실패', e));
   });
 
-  window.AppWeekly = { key: weekKey, prevKey: () => shift(weekKey(), -7), scoreOf, flush, reward: REWARD, minScore: MIN_SCORE };
+  window.AppWeekly = { key: weekKey, prevKey: () => shift(weekKey(), -7), scoreOf, flush, pending: () => (C.enabled && S.pending > 0 && (!S.owner || S.owner === C.uid) ? S.pending : 0), reward: REWARD, minScore: MIN_SCORE };
 })();

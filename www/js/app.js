@@ -207,10 +207,11 @@
   let homeRankSeq = 0;
   async function refreshHomeRank() {
     const card = $('homeRank'), seq = ++homeRankSeq;
-    if (!(A.enabled && A.user && C.loaded && !C.failed)) { card.hidden = true; $('cheerBox').hidden = true; return; }
+    if (!(A.enabled && A.user && C.loaded && !C.failed)) { card.hidden = true; $('cheerBox').hidden = true; renderHomeRival([]); return; }
     try {
       const list = await C.loadAll();
       if (seq !== homeRankSeq || effective() !== 'home') return;
+      renderHomeRival(list.slice());
       renderRank(list.sort((a, b) => SE.bestOf(b) - SE.bestOf(a)).slice(0, 3), $('homeRankList'), true);
       $('homeSeason').textContent = `${SE.monthNo(SE.key())}월 시즌 · ${SE.leftText()}`;
       renderHomeCheers(list);
@@ -260,6 +261,113 @@
     box.hidden = !(t.total || un || sy) || !flagOn('duel');
     if (t.total || un || sy) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : '', un ? `새 결과 ${un}건` : '', sy ? `새 한마디 ${sy}건` : ''].filter(Boolean).join(' · ')}  ›`;
   }
+
+  // ---------- 라이벌 (rival.js): 친구 한 명을 찍어 두고 홈에서 이번 주 점수·듀얼 맞대결을 비교해요 ----------
+  const RV = window.AppRival;
+  const RV_HIDE = 'game2048.rivalHide';   // 라이벌이 없을 때 뜨는 '정하기' 카드를 ✕ 로 닫았는지
+  let rvList = [], rvPicking = false;
+  const rvOn = () => !!(RV && A.enabled && A.user && C.enabled && C.loaded && !C.failed && flagOn('rival'));
+  async function rvSet(uid, name) {
+    try {
+      const r = await RV.set(uid);
+      showMsg(uid ? `${name || '친구'}님을 라이벌로 찍었어요! 🔥` : '라이벌을 풀었어요.');
+      if (r && r.local) console.warn('라이벌은 이 기기에만 저장됐어요 (보안 규칙 game2048_rivals 확인)');
+    } catch (e) { showMsg(e && e.user ? e.message : '바꾸지 못했어요. 잠시 뒤에 다시 해 주세요.'); }
+  }
+  // 친구 고르기 칩 (사진 + 이름). 지금 라이벌이면 ✓
+  function rvPicker(list, done) {
+    const box = el('div', 'rvpick');
+    const friends = list.filter((u) => u.uid !== C.uid && u.nickname);
+    if (!friends.length) { box.appendChild(el('p', 'foot', '아직 찍을 친구가 없어요.')); return box; }
+    friends.forEach((u) => {
+      const b = el('button', 'rvpick__btn' + (u.uid === RV.uid ? ' rvpick__btn--on' : '')); b.type = 'button';
+      b.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+      b.appendChild(el('span', 'rvpick__nm ' + fxCls(u), (u.uid === RV.uid ? '✓ ' : '') + u.nickname));
+      b.addEventListener('click', () => { rvPicking = false; if (u.uid !== RV.uid) rvSet(u.uid, u.nickname); else renderHomeRival(); if (done) done(); });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  // 이번 주 점수 줄다리기 막대: 내 몫만큼 왼쪽(내 색)이 차요. 둘 다 0이면 반반
+  function rvBar(a, b) {
+    const bar = el('div', 'rvbar'), fill = el('i', 'rvbar__me');
+    const pct = a + b > 0 ? Math.round((a / (a + b)) * 100) : 50;
+    fill.style.setProperty('--p', Math.max(4, Math.min(96, pct)) + '%');
+    bar.appendChild(fill); bar.appendChild(el('b', 'rvbar__mid'));
+    return bar;
+  }
+  function renderHomeRival(list) {
+    const box = $('homeRival'); if (!box) return;
+    if (list) rvList = list;
+    if (!rvOn() || !rvList.length) { box.hidden = true; return; }
+    const them = RV.uid ? rvList.find((u) => u.uid === RV.uid) : null;
+    box.textContent = '';
+    box.className = 'card rivalcard' + (them ? '' : ' rivalcard--empty');
+    if (!them || rvPicking) {   // 라이벌이 없거나 바꾸는 중: 친구 고르기
+      if (!them && !rvPicking && lsGet(RV_HIDE, 0)) { box.hidden = true; return; }
+      const h = el('h2', 'rivalcard__h', rvPicking && them ? '🔥 라이벌 바꾸기' : '🔥 라이벌 정하기');
+      const x = el('button', 'rivalcard__x', rvPicking && them ? '취소' : '✕'); x.type = 'button';
+      x.setAttribute('aria-label', rvPicking && them ? '바꾸기 취소' : '라이벌 정하기 닫기');
+      x.addEventListener('click', () => { if (rvPicking && them) { rvPicking = false; renderHomeRival(); } else { lsSet(RV_HIDE, 1); box.hidden = true; showMsg('랭킹에서 친구를 누르면 언제든 라이벌로 찍을 수 있어요.'); } });
+      h.appendChild(x); box.appendChild(h);
+      box.appendChild(el('p', 'rivalcard__lead', '친구 한 명을 찍으면 이번 주 점수와 듀얼 맞대결을 여기서 나란히 볼 수 있어요.'));
+      box.appendChild(rvPicker(rvList));
+      if (them) { const off = el('button', 'btn btn--sub rivalcard__off', '라이벌 풀기'); off.type = 'button'; off.addEventListener('click', () => { rvPicking = false; rvSet(''); }); box.appendChild(off); }
+      box.hidden = false;
+      return;
+    }
+    const mine = Object.assign({}, rvList.find((u) => u.uid === C.uid) || {}, { uid: C.uid, nickname: C.nickname, avatar: C.avatar, frame: C.frame, photo: C.photo, nameFx: C.nameFx });
+    const wk = RV.week(rvList, them.uid);
+    // 머리: 🔥 라이벌 · 바꾸기
+    const h = el('h2', 'rivalcard__h', '🔥 라이벌');
+    const ch = el('button', 'rivalcard__x', '바꾸기'); ch.type = 'button';
+    ch.addEventListener('click', () => { rvPicking = true; renderHomeRival(); });
+    h.appendChild(ch); box.appendChild(h);
+    // 나 vs 라이벌
+    const face = el('div', 'rvface');
+    const side = (u, cls) => { const s = el('div', 'rvface__side ' + cls); s.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); s.appendChild(nameLine(u, 'pname--row', true)); return s; };
+    face.appendChild(side(mine, 'rvface__side--me')); face.appendChild(el('b', 'rvface__vs', 'VS')); face.appendChild(side(them, 'rvface__side--them'));
+    box.appendChild(face);
+    // 이번 주 점수
+    const sec = el('div', 'rvsec');
+    sec.appendChild(el('small', 'rvsec__t', '이번 주 점수'));
+    const nums = el('div', 'rvnums');
+    nums.appendChild(el('b', 'rvnums__me' + (wk.me > wk.them ? ' rvnums--lead' : ''), nf(wk.me)));
+    nums.appendChild(rvBar(wk.me, wk.them));
+    nums.appendChild(el('b', 'rvnums__them' + (wk.them > wk.me ? ' rvnums--lead' : ''), nf(wk.them)));
+    sec.appendChild(nums);
+    const gap = Math.abs(wk.me - wk.them);
+    sec.appendChild(el('p', 'rvsec__say' + (wk.me > wk.them ? ' rvsec__say--up' : wk.me < wk.them ? ' rvsec__say--down' : ''),
+      !wk.me && !wk.them ? '이번 주는 아직 둘 다 0점이에요. 먼저 치고 나가 볼까요?'
+        : wk.me > wk.them ? `${nf(gap)}점 앞서고 있어요!`
+          : wk.me < wk.them ? `${nf(gap)}점 뒤지고 있어요. 한 판 더?` : '딱 동점이에요!'));
+    if (wk.pme || wk.pthem) sec.appendChild(el('small', 'rvsec__prev', `지난주 ${nf(wk.pme)} : ${nf(wk.pthem)} · ${wk.pme > wk.pthem ? '이겼어요' : wk.pme < wk.pthem ? '졌어요' : '비겼어요'}`));
+    box.appendChild(sec);
+    // 듀얼 맞대결 (이번 시즌)
+    if (flagOn('duel')) {
+      const ds = el('div', 'rvsec rvsec--duel');
+      ds.appendChild(el('small', 'rvsec__t', `⚔ 듀얼 맞대결 · ${SE.monthNo(SE.key())}월 시즌`));
+      const v = D.ready && !D.failed ? D.vs(them.uid) : null;
+      ds.appendChild(el('p', 'rvsec__duel', !v ? '전적을 불러오는 중이에요.' : !v.n ? '아직 맞대결이 없어요.'
+        : `${v.w}승 ${v.l}패${v.d ? ' ' + v.d + '무' : ''} · 최근 ${v.last === 'w' ? '승' : v.last === 'l' ? '패' : '무'}`));
+      if (v) ds.appendChild(duelAsk(them));
+      box.appendChild(ds);
+    }
+    box.hidden = false;
+  }
+  // 랭킹에서 친구 줄을 누르면 나오는 버튼: 라이벌로 찍기 / ✓ 내 라이벌
+  function rivalAsk(u) {
+    const b = el('button', 'btn btn--sub cheerrow__btn rvask'); b.type = 'button';
+    const draw = () => { const on = RV.uid === u.uid; b.textContent = on ? '✓ 내 라이벌' : '🔥 라이벌로 찍기'; b.classList.toggle('rvask--on', on); };
+    draw();
+    b.addEventListener('click', async () => {
+      if (RV.uid === u.uid) { if (!window.confirm(`${u.nickname || '이 친구'}님을 라이벌에서 풀까요?`)) return; await rvSet(''); }
+      else { if (RV.uid && !window.confirm(`라이벌을 ${u.nickname || '이 친구'}님으로 바꿀까요?`)) return; lsSet(RV_HIDE, 0); await rvSet(u.uid, u.nickname); }
+      draw();
+    });
+    return b;
+  }
+  window.addEventListener('rival:change', () => { if (effective() === 'home') renderHomeRival(); });
 
   let duelUsers = [], duelSeq = 0, duelSure = '';
   const tnBot = (uid) => (window.AppTourney && window.AppTourney.botOf ? window.AppTourney.botOf(uid) : null);   // 토너먼트봇 (사람 목록에는 없어요)
@@ -2120,6 +2228,7 @@ function drawEvent(ev, list) {
     });
     row.appendChild(btn); row.appendChild(opts);
     row.appendChild(duelAsk(u));
+    if (window.AppRival && flagOn('rival')) row.appendChild(rivalAsk(u));
     return row;
   }
 
@@ -2710,7 +2819,7 @@ function drawEvent(ev, list) {
     setTimeout(() => toastMsg(`🎖 ${nf(n)}판 달성! 상점 > 칭호에서 '${t.name}' 칭호${playEdge(t) ? '와 진흙탕 테두리' : ''}를 받아 가세요`), 900);
   });
   window.addEventListener('tourney:champ', () => { toastMsg('🏆 토너먼트 우승! 우승 트로피 테두리를 받았어요'); if (effective() === 'duel') drawEdgeShop(); });
-  window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') renderHomeDuel(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
+  window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') { renderHomeDuel(); renderHomeRival(); } if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });
   // 앱을 켜 둔 채로 받은 알림은 화면 아래 안내로 보여줘요
   window.addEventListener('push:message', (e) => {

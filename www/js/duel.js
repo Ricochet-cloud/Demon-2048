@@ -234,6 +234,16 @@
     const order = [...t.values()].sort((a, b) => b.r - a.r || b.w - a.w || (a.uid < b.uid ? -1 : 1));
     return { r: p.r, w: p.w, l: p.l, d: p.d, streak: p.streak, played: p.w + p.l + p.d, rank: order.findIndex((x) => x.uid === uid) + 1 };
   }
+  // 나와 이 사람의 이번 시즌 맞대결 전적 { w, l, d, n, last: 가장 최근 결과(내 쪽에서 'w'|'l'|'d') } — 라이벌 카드(app.js)에서 써요
+  function vs(uid) {
+    const u = me(), o = { w: 0, l: 0, d: 0, n: 0, last: '' };
+    if (!cache.res || !u || !uid) return o;
+    cache.res.res.filter((x) => (x.d.a === u && x.d.b === uid) || (x.d.a === uid && x.d.b === u)).forEach((x) => {
+      const r = x.s.w == null ? 'd' : x.s.w === (x.d.a === u ? 'a' : 'b') ? 'w' : 'l';
+      o[r]++; o.n++; o.last = r;
+    });
+    return o;
+  }
   const table = () => (cache.res ? [...cache.res.players.values()].sort((a, b) => b.r - a.r || b.w - a.w || (a.uid < b.uid ? -1 : 1)) : []);
 
   // 나와 관련된 대결을 종류별로
@@ -371,7 +381,7 @@
     get failed() { return cache.failed; },
     get ready() { return !!cache.res; },
     PTS, DAY_CAP, OPP_CAP, awardOf: (id) => cache.awards.get(id) || 0,
-    stateOf, load, loadPrev, settle, stat, table, mine, openWith, todo, sideOf, leftText, flush,
+    stateOf, load, loadPrev, settle, stat, vs, table, mine, openWith, todo, sideOf, leftText, flush,
     challenge, accept, decline, cancel, begin, finish,
     SAY_MAX, cleanSay, winnerOf, canSay, say, CRUSH, crushed
   };

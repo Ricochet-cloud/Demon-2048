@@ -8,7 +8,7 @@
 // - 동작 줄이기(AppMotion.reduce)면 간판이 흔들리지 않고 조용히 나타나요
 // - 2단계: notice(홈 공지 띠 한 줄, 기간 지정)와 flags(기능 스위치: 연말 꾸미기·커피바·듀얼·토너먼트, 없으면 켜짐)
 //   notice: { on, text(120자), start·end('YYYY-MM-DD', 아침 6시 기준 하루, 빈칸 = 제한 없음), by, at } → notice.js 가 events/notices.json 공지 앞에 붙여요
-//   flags: { xmas, cafe, duel, tourney: bool, by, at } → 끄면 모두의 화면에서 메뉴·입구가 숨어요 (app.js · xmas.js 가 AppAdmin.flag() 로 봐요)
+//   flags: { xmas, cafe, duel, tourney, rival: bool, by, at } → 끄면 모두의 화면에서 메뉴·입구가 숨어요 (app.js · xmas.js 가 AppAdmin.flag() 로 봐요)
 // - 4단계: 유저 관리는 admin-users.js. 여기서는 내 관리 문서(game2048_mod/{내 uid})를 보고 이용 제한 화면과 관리자 알림을 띄워요
 // - 3단계: 업데이트 소식(패치노트)을 game2048_notes 에 쓰고·게시·숨기기·다시 띄우기 (patchnote.js 가 게시된 최신 소식을 띄워요)
 // - 알림 보내기는 admin-push.js. 소식 게시·다시 띄우기 때 '알림도 보내기'가 켜져 있으면 거기로 알림을 보내요
@@ -164,7 +164,7 @@
   }
   const doc = (id) => store().collection(COL).doc(id);
   // 공지 띠(notice)와 기능 스위치(flags)도 같은 방식으로 실시간으로 봐요 (2단계)
-  const FLAGS = ['xmas', 'cafe', 'duel', 'tourney'];   // 기능 스위치 이름. 문서에 없으면 켜짐
+  const FLAGS = ['xmas', 'cafe', 'duel', 'tourney', 'rival'];   // 기능 스위치 이름. 문서에 없으면 켜짐
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   function cleanNotice(d) {
     d = d || {};
@@ -355,7 +355,8 @@
     xmas: ['연말 꾸미기', '눈·전구·트리. 12월에만 보이고, 끄면 모두에게서 사라져요'],
     cafe: ['커피바', '끄면 홈의 커피바 버튼이 숨고 들어갈 수 없어요'],
     duel: ['듀얼', '끄면 게임 모드와 홈에서 듀얼이 숨어요. 이미 끝난 기록은 그대로예요'],
-    tourney: ['토너먼트', '끄면 게임 모드에서 토너먼트가 숨어요']
+    tourney: ['토너먼트', '끄면 게임 모드에서 토너먼트가 숨어요'],
+    rival: ['라이벌', '끄면 홈의 라이벌 카드와 랭킹의 라이벌 찍기 버튼이 숨어요. 찍어 둔 라이벌은 그대로 남아요']
   };
   function drawFlags() {
     const box = $('admFlags');

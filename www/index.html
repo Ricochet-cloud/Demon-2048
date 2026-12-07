@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="./css/xmas.css">
   <link rel="stylesheet" href="./css/admin.css">
   <link rel="stylesheet" href="./css/install.css">
+  <link rel="stylesheet" href="./css/rival.css">
 </head>
 <body>
 
@@ -99,6 +100,7 @@
         <button class="btn btn--sub seasonreward__btn" id="seasonRewardBtn" type="button">보상 받기</button>
       </div>
       <button class="card homeduel" id="homeDuel" data-go="duel" hidden></button>
+      <div class="card rivalcard" id="homeRival" hidden></div>
       <button class="card homerank" id="homeRank" data-go="board" aria-label="우리 기록 전체 보기" hidden>
         <h2>TOP3 <small class="seasontag" id="homeSeason"></small><span class="homemore">전체 보기 ›</span></h2>
         <div class="rank" id="homeRankList"></div>
@@ -402,7 +404,7 @@
         <h2>우리 기록 <small class="seasontag" id="boardSeason"></small></h2>
         <div class="chips" id="rankTabs"></div>
         <div class="rank" id="rankList"></div>
-        <p class="foot rankhint" id="rankHint">친구 줄을 누르면 응원 보내기와 듀얼 신청이 열려요</p>
+        <p class="foot rankhint" id="rankHint">친구 줄을 누르면 응원·듀얼 신청·라이벌 찍기가 열려요</p>
         <p class="dex__note" id="weekNote" hidden></p>
         <p id="rankMsg"></p>
       </div>
@@ -1074,6 +1076,7 @@
   <script src="./js/edges.js"></script>
   <script src="./js/push.js"></script>
   <script src="./js/duel.js"></script>
+  <script src="./js/rival.js"></script>
   <script src="./js/tourney.js"></script>
   <script src="./js/tnhost.js"></script>
   <script src="./js/tips.js"></script>
