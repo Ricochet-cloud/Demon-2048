@@ -340,8 +340,18 @@
 
 /* ───────── 단골 도장 카드 (js/cafe.js drawReg) ───────── */
 .cb-reg { padding: 10px 12px 12px; border: 2px solid var(--gold); border-top: 0; border-bottom: 0; background: linear-gradient(#2f1d10, #26170b); box-shadow: inset 0 6px 10px rgba(0, 0, 0, .35); }
-.cb-reg h2 { margin: 0; font-size: 13px; color: var(--gold); letter-spacing: 1px; }
-.cb-reg h2 small { float: right; font-size: 11px; letter-spacing: 0; color: rgba(236, 214, 173, .7); }
+.cb-reg h2 { margin: 0; font-size: 13px; letter-spacing: 1px; }
+/* 제목 줄 = 접기·펴기 버튼 */
+.cb-regfold { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px 0; border: 0; background: none; color: var(--gold); text-align: left; cursor: pointer; letter-spacing: inherit; }
+.cb-regttl { flex: none; }
+.cb-regfold small { font-size: 11px; letter-spacing: 0; color: rgba(236, 214, 173, .7); }
+.cb-regsum { display: none; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cb-regcardn { margin-left: auto; }
+.cb-chev { flex: none; width: 7px; height: 7px; margin: 0 3px 3px 2px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(-135deg); margin-bottom: -2px; transition: transform .2s; }
+.cb-reg.folded .cb-chev { transform: rotate(45deg); margin-bottom: 3px; }
+.cb-reg.folded .cb-regsum { display: block; }
+.cb-reg.folded .cb-regcardn { display: none; }
+.cb-regfold:focus-visible { outline: 1px dashed var(--gold); outline-offset: 2px; }
 .cb-card { position: relative; margin-top: 8px; padding: 10px 12px 10px; border-radius: 6px; color: #4a2e18; overflow: hidden;
   background: radial-gradient(circle at 88% 12%, rgba(120, 70, 30, .16) 0 13%, transparent 13.6% 15%, rgba(120, 70, 30, .1) 15.4%, transparent 16.5%),
     repeating-linear-gradient(0deg, rgba(120, 80, 40, .05) 0 2px, transparent 2px 5px), linear-gradient(160deg, #f6e8cc, #e8d1a7);

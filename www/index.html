@@ -246,8 +246,9 @@
       </section>
       <!-- 단골 도장 카드 (js/cafe.js 단골 도장 카드 · 도장 수는 gold.js cafeStamp) -->
       <section class="cb-reg" id="cbReg">
-        <h2>단골 도장 카드 <small id="cbRegCard"></small></h2>
-        <div class="cb-card">
+        <h2><button class="cb-regfold" id="cbRegFold" type="button" aria-expanded="true" aria-controls="cbRegBody">
+          <span class="cb-regttl">단골 도장 카드</span><small class="cb-regsum" id="cbRegSum"></small><small class="cb-regcardn" id="cbRegCard"></small><i class="cb-chev" aria-hidden="true"></i></button></h2>
+        <div class="cb-card" id="cbRegBody">
           <div class="cb-cardhead">
             <span class="cb-badge" id="cbRegBadge" aria-hidden="true"></span>
             <span class="cb-lvname"><small>커피바 등급</small><b id="cbRegName"></b></span>

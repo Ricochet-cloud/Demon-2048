@@ -756,6 +756,7 @@
     $('cbRegBadge').textContent = L.icon; $('cbRegName').textContent = L.name;
     $('cbRegN').textContent = '도장 ' + n.toLocaleString('ko-KR') + '개';
     $('cbRegCard').textContent = '카드 ' + (n ? Math.floor((n - 1) / CARD) + 1 : 1) + '장째';
+    $('cbRegSum').textContent = L.icon + ' ' + L.name + ' · 도장 ' + n.toLocaleString('ko-KR') + ' · 오늘 ' + ((st.today & 1) ? '●' : '○') + ((st.today & 2) ? '●' : '○');   // 접혔을 때 보이는 한 줄
     const ol = $('cbStamps'); ol.textContent = '';
     for (let i = 0; i < CARD; i++) {
       const c = document.createElement('li'); c.className = 'cb-st' + (i < shown ? ' on' : '');
@@ -783,6 +784,23 @@
     });
   }
   // 창가 꾸미기: 단골 머그(10) · VIP 꽃 화분(30) · 지분 고양이 쿠션(80)
+  // 접기·펴기: 제목을 누르면 카드가 접혀요. 이 기기에 기억해요(game2048.cafeRegFold). 접혀 있을 때 도장이 찍히면 잠깐 펼쳐서 보여 주고 다시 접어요
+  const FOLD_KEY = 'game2048.cafeRegFold';
+  let peekT = 0;
+  const foldSaved = () => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch (e) { return false; } };
+  function setFold(on, save) {
+    $('cbReg').classList.toggle('folded', on);
+    $('cbRegFold').setAttribute('aria-expanded', on ? 'false' : 'true');
+    $('cbRegBody').hidden = on;
+    if (save) { clearTimeout(peekT); peekT = 0; try { localStorage.setItem(FOLD_KEY, on ? '1' : '0'); } catch (e) { /* 무시 */ } }
+  }
+  $('cbRegFold').addEventListener('click', () => setFold(!$('cbReg').classList.contains('folded'), true));
+  setFold(foldSaved(), false);
+  function peekOpen() {   // 도장 연출 동안만 펼쳐요
+    if (!foldSaved()) return;
+    setFold(false, false); clearTimeout(peekT);
+    peekT = setTimeout(() => { peekT = 0; if (foldSaved()) setFold(true, false); }, 3800);
+  }
   function drawSill(n) { document.querySelectorAll('#cbSill [data-sill]').forEach((g) => { g.style.display = n >= +g.dataset.sill ? '' : 'none'; }); }
   // 전설의 단골: 골든 크레마 카드 테두리를 바로 넣어 줘요 (edges.js crema)
   let edgeAsk = false;
@@ -830,6 +848,7 @@
       const before = G.cafeStamps().n;
       const r = await G.cafeStamp(kind);
       if (!r) return;
+      peekOpen();
       drawReg(true);
       stampTool();
       const up = levelOf(r.n) > levelOf(before) ? LEVELS[levelOf(r.n)] : null;
