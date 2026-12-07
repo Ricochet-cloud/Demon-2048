@@ -233,6 +233,22 @@
           <label class="cb-vol" aria-label="음악 크기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#c2924a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><input id="cbVol" type="range" min="0" max="100" step="5"><span id="cbVolN"></span></label>
         </div>
       </section>
+      <!-- 단골 도장 카드 (js/cafe.js 단골 도장 카드 · 도장 수는 gold.js cafeStamp) -->
+      <section class="cb-reg" id="cbReg">
+        <h2>단골 도장 카드 <small id="cbRegCard"></small></h2>
+        <div class="cb-card">
+          <div class="cb-cardhead">
+            <span class="cb-badge" id="cbRegBadge" aria-hidden="true"></span>
+            <span class="cb-lvname"><small>커피바 등급</small><b id="cbRegName"></b></span>
+            <span class="cb-regn" id="cbRegN"></span>
+          </div>
+          <ol class="cb-stamps" id="cbStamps" aria-label="이번 카드에 찍은 도장"></ol>
+          <div class="cb-ladder" id="cbLadder"></div>
+          <p class="cb-regnext" id="cbRegNext"></p>
+          <p class="cb-regtoday" id="cbRegToday" aria-label="오늘 찍은 도장"></p>
+          <p class="cb-reghelp">하루 한 번 들르면 도장 1개, 방명록을 쓰거나 친구에게 인사하면 보너스 1개 (아침 6시에 새 날)</p>
+        </div>
+      </section>
       <section class="cb-menu">
         <h2>오늘의 메뉴 <small>내 골드 <b id="cbGold">0</b></small></h2>
         <div class="cb-menugrid" id="cbMenu"></div>

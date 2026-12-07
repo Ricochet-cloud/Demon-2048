@@ -527,7 +527,7 @@
     hiWait = Date.now() + 4000; setTimeout(drawSeats, 4100);   // 연달아 보내지 않게 4초 쉬어요
     hiTo = '';
     bubble(C.uid, HI[k].e + ' → ' + nameOf(to), false);
-    try { await C.cafeHi(to, k); } catch (e) { bubble(C.uid, '인사를 못 보냈어요', false); }
+    try { await C.cafeHi(to, k); stamp('bonus'); } catch (e) { bubble(C.uid, '인사를 못 보냈어요', false); }
   }
   // 자리 목록이 바뀔 때: 새로 들어온 친구는 종소리로, 새 인사는 말풍선으로 보여줘요
   function onHere(list) {
@@ -652,28 +652,118 @@
       input.value = '';
       G.mission('board');   // 오늘 미션: 방명록 남기기
       say(any(['허허, 글씨가 반듯하구먼.', '좋은 말이네. 지우지 말고 둬야겠어.', '칠판이 한결 따뜻해졌구먼.']));
+      setTimeout(() => stamp('bonus'), 1800);   // 할아버지 말이 먼저 나오고 도장
     } catch (x) { err.textContent = '적지 못했어요. 잠시 뒤에 다시 해 보세요.'; }
     finally { writing = false; $('cbPen').disabled = false; }
   });
 
+  // ───────── 단골 도장 카드: 하루 한 번 들르면 도장 1개, 방명록을 쓰거나 인사를 보내면 보너스 1개 (하루 최대 2개) ─────────
+  // 도장 수는 gold.js 가 산 물건 목록에 'cf:…' 표시 하나로 남겨요(골드·판수 칭호와 같은 신뢰 수준이라 규칙은 안 바꿨어요).
+  // 등급은 모은 도장 수로만 정해요. 등급 보상(숨은 LP·단골 메뉴 등)은 다음 단계에서 붙여요.
+  const LEVELS = [
+    { id: 'guest', name: '손님', at: 0, icon: '☕' },
+    { id: 'regular', name: '단골', at: 10, icon: '🥐' },
+    { id: 'vip', name: 'VIP', at: 30, icon: '🎩' },
+    { id: 'owner', name: '바 지분 보유자', at: 80, icon: '🗝️' },
+    { id: 'legend', name: '전설의 단골', at: 200, icon: '👑' }
+  ];
+  const levelOf = (n) => { let k = 0; LEVELS.forEach((l, i) => { if (n >= l.at) k = i; }); return k; };
+  const CARD = 10;   // 도장 카드 한 장 칸 수
+  const STAMP_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 1.4"/>'
+    + '<path d="M12 17h14v5a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6z M26 18.5h2.2a2.8 2.8 0 0 1 0 5.6H25.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'
+    + '<path d="M16 14c-1-1.4 1-2.4 0-4M21 14c-1-1.4 1-2.4 0-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const STAMP_TALK = {
+    visit: ['오늘도 왔구먼. 도장 하나 쾅!', '단골 카드 이리 줘 보게. 쾅! 하나 찍었네.', '왔으면 도장부터 찍어야지. 허허.'],
+    bonus: ['칠판도 쓰고 인사도 하고… 보너스 도장 하나 더 찍어 주지.', '가게 분위기를 살려 줬으니 덤으로 하나 더!']
+  };
+  const UP_TALK = {
+    regular: '이제 자네도 어엿한 단골이구먼! 늘 앉던 자리는 자네 거야.',
+    vip: 'VIP 손님이시구먼. 오늘부터는 잔도 제일 좋은 걸로 내주지.',
+    owner: '허허, 이 정도면 이 가게 지분이 자네한테도 있는 셈이야.',
+    legend: '전설의 단골이 나타났구먼! 이 커피바 역사에 자네 이름을 새겨 두지.'
+  };
+  let stampBusy = false;
+  function drawReg(pop) {
+    const box = $('cbReg'); if (!box || !G || !G.cafeStamps) return;
+    const st = G.cafeStamps(), n = st.n, li = levelOf(n), L = LEVELS[li], nx = LEVELS[li + 1];
+    const shown = n === 0 ? 0 : ((n - 1) % CARD) + 1;   // 10칸이 다 차면 다음 도장까지 꽉 찬 카드를 보여줘요
+    box.dataset.lv = L.id;
+    $('cbRegBadge').textContent = L.icon; $('cbRegName').textContent = L.name;
+    $('cbRegN').textContent = '도장 ' + n.toLocaleString('ko-KR') + '개';
+    $('cbRegCard').textContent = '카드 ' + (n ? Math.floor((n - 1) / CARD) + 1 : 1) + '장째';
+    const ol = $('cbStamps'); ol.textContent = '';
+    for (let i = 0; i < CARD; i++) {
+      const c = document.createElement('li'); c.className = 'cb-st' + (i < shown ? ' on' : '');
+      if (i < shown) { c.innerHTML = STAMP_SVG; c.style.setProperty('--r', (((hash(n - shown + i + 'st') % 25) - 12)) + 'deg'); }
+      else { const b = document.createElement('b'); b.textContent = i + 1; c.appendChild(b); }
+      if (pop && i === shown - 1) c.classList.add('pop');
+      ol.appendChild(c);
+    }
+    $('cbRegNext').textContent = nx ? nx.icon + ' ' + nx.name + '까지 도장 ' + (nx.at - n) + '개' : '가장 높은 등급이에요. 늘 와 줘서 고맙네!';
+    const t = st.today;
+    $('cbRegToday').innerHTML = '';
+    [[1, '들르기'], [2, '방명록·인사']].forEach(([bit, nm]) => {
+      const s = document.createElement('span'); s.className = 'cb-today' + (t & bit ? ' ok' : '');
+      s.textContent = (t & bit ? '✔ ' : '○ ') + nm; $('cbRegToday').appendChild(s);
+    });
+    const lad = $('cbLadder'); lad.textContent = '';
+    LEVELS.forEach((l, i) => {
+      if (i) {   // 등급 사이 줄: 그 구간을 얼마나 왔는지 채워요
+        const p = LEVELS[i - 1], k = Math.max(0, Math.min(1, (n - p.at) / (l.at - p.at)));
+        const seg = document.createElement('i'); seg.className = 'cb-seg'; seg.style.setProperty('--f', Math.round(k * 100) + '%'); lad.appendChild(seg);
+      }
+      const e = document.createElement('span'); e.className = 'cb-rung' + (i < li ? ' past' : i === li ? ' now' : '');
+      e.textContent = l.icon; e.title = l.name + (l.at ? ' · 도장 ' + l.at + '개' : '');
+      e.setAttribute('aria-label', e.title); lad.appendChild(e);
+    });
+  }
+  async function stamp(kind) {
+    if (!G || !G.cafeStamp || stampBusy) return;
+    if (C && C.enabled && !C.loaded) return;   // 클라우드를 다 받은 뒤(cloud:ready)에 다시 해요
+    stampBusy = true;
+    try {
+      const before = G.cafeStamps().n;
+      const r = await G.cafeStamp(kind);
+      if (!r) return;
+      drawReg(true);
+      if (window.AppSound) window.AppSound.play('stamp');
+      const up = levelOf(r.n) > levelOf(before) ? LEVELS[levelOf(r.n)] : null;
+      if (up) {
+        setTimeout(() => say(UP_TALK[up.id] || '축하하네!'), 600);
+        toastMsg(up.icon + ' 커피바 등급이 올랐어요: ' + up.name);
+      } else {
+        if (onScreen() && (kind === 'visit' || Math.random() < 0.6)) setTimeout(() => say(any(STAMP_TALK[kind])), kind === 'visit' ? 0 : 300);
+        toastMsg(kind === 'visit' ? '☕ 단골 도장 1개! (오늘 들르기)' : '☕ 보너스 도장 1개!');
+      }
+    } catch (e) { /* 인터넷이 없으면 다음에 들를 때 다시 찍어요 */ }
+    finally { stampBusy = false; }
+  }
+  function toastMsg(msg) {
+    const t = $('toast'); if (!t) return;
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastMsg.t); toastMsg.t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+  window.addEventListener('gold:change', () => { if (inCafe) drawReg(false); });
+
   window.addEventListener('bgmchange', draw);
-  let greetT = 0, inCafe = false;
-  window.addEventListener('cloud:ready', () => { if (inCafe) enterSocial(); });
+  let greetT = 0, inCafe = false, visitT = 0;
+  window.addEventListener('cloud:ready', () => { if (inCafe) { enterSocial(); drawReg(false); clearTimeout(visitT); visitT = setTimeout(() => { if (onScreen()) stamp('visit'); }, 1500); } });
   window.addEventListener('screenchange', (e) => {
-    clearTimeout(greetT);
+    clearTimeout(greetT); clearTimeout(visitT);
     if (e.detail !== 'cafe') {
       clearInterval(typeT); clearTimeout(hideT); $('cbBubble').classList.remove('show');
       if (inCafe) { inCafe = false; leaveSocial(); clearTimeout(catT); spriteRun(false); sipT.forEach(clearTimeout); sipT = []; $('cbSip').className = 'cb-sip'; setCounterCup(MENU[0], false); }
       return;
     }
-    fit(); draw(); paintSky(true); drawMenu();
+    fit(); draw(); paintSky(true); drawMenu(); drawReg(false);
     if (!inCafe) {
       inCafe = true; enterSocial(); catEnter(); spriteRun(true);
       if (window.AppSound) window.AppSound.play('bell');   // 문 열고 들어오면 딸랑딸랑
     }
     greetT = setTimeout(() => { if (onScreen()) say(greeting()); }, 500);   // 들어오면 먼저 인사해요
+    visitT = setTimeout(() => { if (onScreen()) stamp('visit'); }, 2600);   // 인사를 들은 뒤 오늘 도장을 찍어요
   });
   window.addEventListener('xmaschange', () => paintSky(true));   // 연말 꾸미기를 켜고 끄면 창밖 날씨를 다시 정해요
   draw(); paintSky(true);
-  window.AppCafe = { sky: (at) => paintSky(true, at), skyNow };   // 확인용: AppCafe.sky(시각) 으로 그 시각의 창밖을 볼 수 있어요
+  window.AppCafe = { sky: (at) => paintSky(true, at), skyNow, LEVELS, level: (n) => LEVELS[levelOf(n == null ? (G && G.cafeStamps ? G.cafeStamps().n : 0) : n)] };   // 확인용: AppCafe.sky(시각) 으로 그 시각의 창밖을 볼 수 있어요
 })();

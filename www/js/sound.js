@@ -285,6 +285,12 @@
         noise(t + d, 0.02, pk * 0.5, 6000, 1.2, 'highpass');
       });
     },
+    stamp() {                                          // 커피바 단골 도장 "쾅": 고무도장이 종이를 누르는 둔탁한 소리 + 종이 바스락 + 작은 방울
+      const t = ctx.currentTime;
+      osc('sine', 140, 60, t, 0.14, 0.5, sfxBus, 0.002);
+      noise(t, 0.05, 0.3, 900, 0.7, 'lowpass'); noise(t + 0.01, 0.08, 0.1, 3000, 0.9, 'bandpass');
+      pluck(noteFreq(10), t + 0.12, 0.1);
+    },
     hi() {                                             // 커피바 인사 받았을 때: 작게 "띵동"
       const t = ctx.currentTime;
       pluck(noteFreq(9), t, 0.16); pluck(noteFreq(7), t + 0.14, 0.15);

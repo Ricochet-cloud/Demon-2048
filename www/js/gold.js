@@ -226,6 +226,16 @@
   }
   const withDp = (owned, bal, seen) => [...owned.filter((x) => !DP_RE.test(String(x))), `dp:${bal}:${seen}`];
 
+  // 커피바 단골 도장: 산 물건 목록에 'cf:<모은 도장>:<마지막으로 찍은 날>:<그날 찍은 것>' 표시 하나로 남겨요 (규칙을 안 바꿔도 돼요)
+  // 그날 찍은 것은 비트로 1 = 들르기, 2 = 보너스(방명록·인사). 하루에 최대 2개예요
+  const CF_RE = /^cf:(\d{1,6}):(\d{4}-\d{2}-\d{2}):([0-3])$/;
+  const CF_BIT = { visit: 1, bonus: 2 };
+  function cfOf(owned, day) {
+    let n = 0, d = '', m = 0;
+    (owned || []).forEach((x) => { const r = CF_RE.exec(String(x)); if (r && +r[1] >= n) { n = +r[1]; d = r[2]; m = +r[3]; } });
+    return { n, day: d, today: d === day ? m : 0 };
+  }
+
   // 끝까지 한 판 수 (게임 오버로 끝난 판). 서버 기록과 합친 값이라 기기를 바꿔도 이어져요
   const playsNow = () => { try { return (window.Game2048 && window.Game2048.records().plays) || 0; } catch (e) { return 0; } };
   const GIFT_ITEM_RE = /^title:[A-Za-z0-9_-]{1,40}$/;   // 선물로 줄 수 있는 물건 (지금은 칭호만)
@@ -242,6 +252,24 @@
         return Object.assign(cur, { owned });
       });
       return true;
+    },
+    // 커피바 단골 도장 { n: 모은 도장, today: 오늘 찍은 것(비트 1 들르기 · 2 보너스) }
+    cafeStamps() { return cfOf(S.owned, ensureToday()); },
+    // 도장 찍기 (kind: 'visit' 들르기 | 'bonus' 방명록·인사). 오늘 이미 찍었으면 null, 찍었으면 { n: 찍은 뒤 도장 수, kind }
+    // 두 기기에서 동시에 해도 트랜잭션 안에서 다시 봐서 한 번만 찍혀요
+    async cafeStamp(kind) {
+      const bit = CF_BIT[kind];
+      if (!bit) return null;
+      if (cfOf(S.owned, ensureToday()).today & bit) return null;   // 이 기기에서 이미 찍은 날이면 서버에 묻지 않아요
+      let out = null;
+      await update((cur) => {
+        const c = cfOf(cur.owned, cur.day);
+        if (c.today & bit) return cur;
+        const n = Math.min(999999, c.n + 1);
+        out = { n, kind };
+        return Object.assign(cur, { owned: [...cur.owned.filter((x) => !CF_RE.test(String(x))), `cf:${n}:${cur.day}:${c.today | bit}`] });
+      });
+      return out;
     },
     dp() { return dpOf(S.owned); },
     // 듀얼 포인트 정산: fn(이미 정산한 시각) → { add: 더할 포인트, seen: 이번에 정산한 마지막 시각 }. 두 기기에서 동시에 해도 한 번만 들어가요 (트랜잭션 안에서 다시 계산해요)
