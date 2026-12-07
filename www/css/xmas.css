@@ -37,14 +37,14 @@
 .xm-b { animation: xm-blink 2.7s ease-in-out infinite; }
 @keyframes xm-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 /* 동작 줄이기·간략: 깜빡이지 않고 은은하게 켜져 있어요 */
-:root[data-rm='1'] .xm-b, :root[data-motion='lite'] .xm-b { animation: none; opacity: .9; }
+:root[data-rm='1'] .xm-b { animation: none; opacity: .9; }
 
 /* 노란 카페 조명 (12월이 아닐 때·연말 꾸미기를 껐을 때). 모두 따뜻한 노란빛, 동그란 전구, 갈색 전선, 촛불처럼 은은하게 일렁여요 */
 .xm-lights--warm .xm-b { --c: #ffc56b; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3cf, #ffc56b 55%, #e8963a); box-shadow: 0 0 7px 2px rgba(255, 190, 100, .75); animation: xm-glow 4.2s ease-in-out infinite; }
 .xm-lights--warm .xm-b::before { background: #4a3626; }
 .xm-lights--warm .xm-wire path { stroke: #4a3626; }
 @keyframes xm-glow { 0%, 100% { opacity: 1; } 45% { opacity: .78; } 60% { opacity: .9; } }
-:root[data-rm='1'] .xm-lights--warm .xm-b, :root[data-motion='lite'] .xm-lights--warm .xm-b { animation: none; opacity: .95; }
+:root[data-rm='1'] .xm-lights--warm .xm-b { animation: none; opacity: .95; }
 .ios-app .xm-lights--warm .xm-b { box-shadow: 0 0 10px 3px rgba(255, 190, 100, .7); }
 
 /* 홈 '2048' 글자 위 산타 모자 + 인사 한 줄 */
@@ -91,4 +91,4 @@
 .cb-xl { animation: xm-blink 2.4s ease-in-out infinite; }
 .cb-xl:nth-child(2n) { animation-delay: -1.2s; }
 .cb-xl:nth-child(3n) { animation-delay: -.6s; }
-:root[data-rm='1'] .cb-xl, :root[data-motion='lite'] .cb-xl { animation: none; }
+:root[data-rm='1'] .cb-xl { animation: none; }

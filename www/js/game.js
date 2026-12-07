@@ -584,7 +584,7 @@
     osReduce,
     forced,
     reduce: () => osReduce() && !forced(),                       // 조용한 연출로 보여줘야 하는지
-    lite: () => lite || (osReduce() && !forced())                 // 간략 연출인지 (설정 '간략' 또는 동작 줄이기)
+    lite: () => lite || (osReduce() && !forced())                 // 타일 간략 연출인지 (설정 '타일 움직임 간략' 또는 동작 줄이기) — 타일 말고 다른 연출엔 쓰지 않아요
   };
   function applyMotion() {
     const rm = window.AppMotion.reduce();

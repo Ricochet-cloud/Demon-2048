@@ -18,7 +18,7 @@
   const adminOff = () => !!(window.AppAdmin && !window.AppAdmin.flag('xmas'));   // 관리자 화면 기능 스위치로 모두에게서 껐을 때
   const on = (t) => season(t) && !userOff() && !adminOff();
   const calm = () => (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
-  const lite = () => { try { return localStorage.getItem('game2048.motion') === 'lite'; } catch (e) { return false; } };
+  const lite = () => false;   // 설정 '타일 움직임 간략'은 타일에만 써요 (예전엔 눈 수도 줄였어요)
 
   // ───────── 눈 ─────────
   // 눈 한 겹을 만들어 두고 지금 보이는 화면 안(배경 바로 위)으로 옮겨 다녀요

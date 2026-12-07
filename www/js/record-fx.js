@@ -10,7 +10,6 @@
   const GOLD = ['#ffd76a', '#ffcf80', '#fff2b8', '#f6b73c', '#ffe9a0', '#ff9f6a'];
   const XMAS = ['#ffffff', '#e8f6ff', '#ffd76a', '#ff6b6b', '#7ee08a'];
   const calm = () => !!(window.AppMotion && window.AppMotion.reduce());
-  const lite = () => { try { return localStorage.getItem('game2048.motion') === 'lite'; } catch (e) { return false; } };
   const xmas = () => !!(window.AppXmas && window.AppXmas.on());
 
   let layer = null, endT = 0;
@@ -73,7 +72,7 @@
     const bx = br.left - lr.left + br.width / 2, by = br.top - lr.top + br.height * 0.35;
     tag(L, bx, br.top - lr.top);
     if (!calm()) {
-      const snow = xmas(), k = lite() ? 0.5 : 1;
+      const snow = xmas(), k = 1;
       burst(L, bx, by, Math.round(20 * k), 0, snow);
       burst(L, sr.left - lr.left + sr.width / 2, sr.top - lr.top + sr.height * 0.3, Math.round(16 * k), 260, snow);
       burst(L, (bx + sr.left - lr.left + sr.width / 2) / 2, by - 18, Math.round(16 * k), 520, snow);

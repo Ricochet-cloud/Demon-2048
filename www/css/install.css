@@ -37,7 +37,7 @@
 .ins-hl { fill: rgba(255, 176, 64, .1); stroke: #ff9a1f; stroke-width: 2.2; }
 .ins-hl2 { fill: none; stroke: #ff9a1f; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: insPing 1.8s ease-out infinite; }
 @keyframes insPing { 0% { opacity: .9; transform: scale(1); } 80%, 100% { opacity: 0; transform: scale(1.7); } }
-html[data-rm='1'] .ins-hl2, html[data-motion='lite'] .ins-hl2 { animation: none; opacity: 0; }
+html[data-rm='1'] .ins-hl2 { animation: none; opacity: 0; }
 
 /* 좁은 폰: 그림을 조금 작게 */
 @media (max-width: 350px) {

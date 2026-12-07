@@ -526,10 +526,9 @@
     ['polygon(0 0, 55% 0, 40% 38%, 0 45%)', -46, -10, -40], ['polygon(55% 0, 100% 0, 100% 40%, 62% 52%, 40% 38%)', 44, -22, 55],
     ['polygon(0 45%, 40% 38%, 62% 52%, 48% 100%, 0 100%)', -28, 10, -25], ['polygon(100% 40%, 100% 100%, 48% 100%, 62% 52%)', 34, 4, 35]
   ];
-  // 모션 '간략'(game2048.motion = 'lite')이면 화면 흔들림·빛 줄기를 빼고 깡! 글자도 짧게 떠요
   // 기기 '동작 줄이기'가 켜져 있으면(설정에서 무시하지 않았다면) 망치를 건너뛰지 않고, 흔들림·날아가는 조각 없이 조용한 간략 연출로 보여줘요
   const motionReduce = () => (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
-  const motionLite = () => { try { return localStorage.getItem('game2048.motion') === 'lite' || motionReduce(); } catch (e) { return motionReduce(); } };
+  const motionLite = () => motionReduce();   // 설정 '타일 움직임 간략'은 타일에만 쓰고, 여기선 기기 동작 줄이기만 봐요
   function kangText(wrap, lite) {
     // 진 쪽 칸은 흐리게(회색) 바뀌니까, 글자는 화면 맨 위 층에 따로 띄워서 노란색 그대로 보이게 해요
     const k = el('div', 'smash__kang' + (lite ? ' smash__kang--lite' : '')), r = wrap.getBoundingClientRect();

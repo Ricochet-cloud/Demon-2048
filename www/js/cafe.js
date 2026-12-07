@@ -24,7 +24,7 @@
   const levelOf = (n) => { let k = 0; LEVELS.forEach((l, i) => { if (n >= l.at) k = i; }); return k; };
   const stampsNow = () => (window.AppGold && window.AppGold.cafeStamps ? window.AppGold.cafeStamps().n : 0);
   const lvName = (need) => (LEVELS.find((l) => l.at === need) || { name: '도장 ' + need + '개' }).name;
-  const motionLite = () => { try { return localStorage.getItem('game2048.motion') === 'lite' || calm(); } catch (e) { return calm(); } };
+  const motionLite = () => calm();   // 기기 동작 줄이기일 때만 조용하게 (설정 '타일 움직임 간략'은 타일에만)
 
   // ───────── LP 재킷 그림 ─────────
   const ART = {

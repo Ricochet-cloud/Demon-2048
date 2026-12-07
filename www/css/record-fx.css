@@ -42,8 +42,8 @@
 @keyframes rfxBlinkX { 0% { background-color: rgba(255, 233, 160, .85); } 100% { background-color: rgba(34, 73, 45, .92); } }
 
 /* 간략·동작 줄이기: 빛이 일렁이지 않고 가만히, '신기록!' 은 제자리에서 나타났다 사라져요 (폭죽은 JS 가 안 만들어요) */
-[data-motion="lite"] .hud__box--rec, html[data-rm='1'] .hud__box--rec { animation: none; }
-[data-motion="lite"] .hud__box--flash, html[data-rm='1'] .hud__box--flash { animation: rfxBlink .6s ease-out 2; }
-html[data-xmas='1'][data-rm='1'] .hud__box--flash, html[data-xmas='1'][data-motion="lite"] .hud__box--flash { animation: rfxBlinkX .6s ease-out 2; }
+html[data-rm='1'] .hud__box--rec { animation: none; }
+html[data-rm='1'] .hud__box--flash { animation: rfxBlink .6s ease-out 2; }
+html[data-xmas='1'][data-rm='1'] .hud__box--flash { animation: rfxBlinkX .6s ease-out 2; }
 html[data-rm='1'] .rfx__tag { animation: rfxTagQuiet 2s linear both; }
 @keyframes rfxTagQuiet { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }

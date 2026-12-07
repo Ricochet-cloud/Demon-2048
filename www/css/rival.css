@@ -43,7 +43,7 @@
 .rvask--on { color: #ffb27a; border-color: #e8794a; }
 
 /* 간략 모드·동작 줄이기: 불꽃 깜빡임 없이, 막대는 바로 그 자리 */
-html[data-motion='lite'] .rvface__vs, html[data-rm='1'] .rvface__vs { animation: none; }
+html[data-rm='1'] .rvface__vs { animation: none; }
 html[data-rm='1'] .rvbar__me { animation: none; }
 
 /* 2단계: 나를 라이벌로 찍은 친구 */
@@ -63,7 +63,7 @@ html[data-rm='1'] .rvbar__me { animation: none; }
 @keyframes rvcrown { 0%, 100% { transform: translateX(-50%) rotate(-12deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-6deg) translateY(-3px); } }
 .rvstamp { position: absolute; bottom: -6px; left: 50%; z-index: 4; padding: 1px 4px; font: 700 11px 'Galmuri', sans-serif; white-space: nowrap; color: #ff5a3c; background: rgba(40, 16, 10, .85); border: 2px solid #ff5a3c; transform: translateX(-50%) rotate(-10deg); box-shadow: 0 0 6px rgba(255, 80, 50, .45); }
 .rvsec__rec { display: block; margin-top: 4px; font-size: 10px; text-align: center; color: #ffcf9a; }
-html[data-motion='lite'] .rvcrown, html[data-rm='1'] .rvcrown { animation: none; }
+html[data-rm='1'] .rvcrown { animation: none; }
 
 /* 숙적 카드 테두리 (edges.js nemesis, 라이벌전 10승): 왼쪽 금빛·오른쪽 붉은빛이 가운데서 밀고 당기며, 맞닿는 곳이 하얗게 번쩍여요 */
 .edge-nemesis { box-shadow: -4px 0 12px rgba(255, 200, 90, .4), 4px 0 12px rgba(232, 69, 42, .45); }
