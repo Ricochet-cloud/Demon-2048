@@ -50,7 +50,7 @@
   let over = false, locked = false, winShown = false;
   let undoSnap = null;
   let jk = 0, picking = null;   // 이번 판에 쓴 조커 수 / 지우기·올리기에서 타일을 고르는 중인 조커
-  // 신기록 폭죽 (일반 모드만): bb = 이 판을 시작할 때의 최고 점수, nr = 이 판에서 이미 터뜨렸는지. 판당 한 번, 기록이 0이면 안 터져요 (js/record-fx.js)
+  // 신기록 폭죽 (일반 모드 + 일반 규칙 듀얼·토너먼트): bb = 이 판을 시작할 때의 최고 점수, nr = 이 판에서 이미 터뜨렸는지. 판당 한 번, 기록이 0이면 안 터져요 (js/record-fx.js)
   let bb = 0, nr = false;
   const JOKER_MAX = 3;          // 한 판에 쓸 수 있는 조커 수
   let toastTimer = null;
@@ -62,6 +62,8 @@
   const isRun = () => mode === 'timeattack' || mode === 'limit';
   let runMoves = 0, runStart = 0, runTimer = null;
   let duelCtx = null;   // 듀얼 중이면 { id, seed, label } — 같은 시작 배치·같은 새 타일 순서로, 한 번만 해요 (기록은 듀얼 쪽으로 가요)
+  // 일반 규칙 듀얼·토너먼트(시간·수 제한 없음)는 더 못 움직일 때까지 끝까지 두면 내 최고 점수·최고 타일에도 들어가요 (endDuelNormal).
+  // 도중에 나가거나 앱이 꺼져서 그 점수로 끝난 판, 타임어택·수 제한 듀얼은 듀얼 점수로만 쓰고 기록에는 안 넣어요
   const weekNow = () => (window.AppWeekly ? window.AppWeekly.key() : today());
   const today = () => (window.AppGold ? window.AppGold.dayKey() : new Date().toISOString().slice(0, 10));
   function hashSeed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -235,7 +237,7 @@
   }
 
   function afterMove() {
-    if (duelCtx && mode === 'normal') { duelGain(); updateHud(); if (!canMove()) endDuelNormal(); return; }
+    if (duelCtx && mode === 'normal') { duelGain(); checkNewBest(); updateHud(); if (!canMove()) endDuelNormal(); return; }
     if (isRun()) { runAfterMove(); return; }
     emit('game2048:score', { score, gain: undoSnap ? Math.max(0, score - undoSnap.score) : 0 });
     recordBest();
@@ -260,7 +262,7 @@
 
   // 이 판에서 처음으로 내 최고 기록을 넘는 순간 한 번만 알려요 (다른 기기 기록이 더 높으면 그것까지 넘어야 해요)
   function checkNewBest() {
-    if (mode !== 'normal' || duelCtx || nr || bb <= 0) return;
+    if (mode !== 'normal' || nr || bb <= 0) return;   // 일반 규칙 듀얼·토너먼트도 (끝까지 두면 기록이 돼요)
     if (score > bb && score >= (saved.best || 0)) { nr = true; updateHud(); emit('game2048:newbest', { score, prev: bb }); }
   }
 
@@ -282,16 +284,12 @@
       $('bestLbl').textContent = mode === 'timeattack' ? '남은 시간' : '남은 수';
       $('best').textContent = mode === 'timeattack' ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left);
       $('best').parentNode.classList.toggle('hud__box--low', mode === 'timeattack' ? left <= 10 : left <= 10);
-    } else if (duelCtx) {   // 일반 듀얼: 기록에 안 넣는 판이라 최고 점수 대신 최고 타일을 보여줘요
-      $('bestLbl').textContent = '최고 타일';
-      $('best').textContent = maxTile || '-';
-      $('best').parentNode.classList.remove('hud__box--low');
-    } else {
+    } else {   // 일반 판·일반 규칙 듀얼(끝까지 두면 기록에 들어가요)
       $('bestLbl').textContent = '최고 점수';
       $('best').textContent = Math.max(saved.best, score) || '-';
       $('best').parentNode.classList.remove('hud__box--low');
     }
-    $('best').parentNode.classList.toggle('hud__box--rec', mode === 'normal' && !duelCtx && nr);   // 신기록 중: 최고 점수 칸이 금색으로 빛나며 점수를 따라 올라가요
+    $('best').parentNode.classList.toggle('hud__box--rec', mode === 'normal' && nr);   // 신기록 중: 최고 점수 칸이 금색으로 빛나며 점수를 따라 올라가요
     updateJokers();
   }
 
@@ -311,7 +309,7 @@
   function showModal(title, win) {
     $('modalTitle').textContent = title;
     if (duelCtx) {
-      $('modalStats').innerHTML = `점수 <b>${score}</b> · 최고 타일 <b>${maxTile}</b>`;
+      $('modalStats').innerHTML = `점수 <b>${score}</b> · 최고 타일 <b>${maxTile}</b>${mode === 'normal' ? `<br>최고 점수 <b>${Math.max(saved.best, score)}</b>${nr ? ' ★' : ''}` : ''}`;
       $('modalNote').textContent = runNote;
       $('continueBtn').style.display = 'none';
       $('modal').classList.add('show');
@@ -432,13 +430,15 @@
   function startDuelNormal() {
     clearBoard();
     rngState = duelCtx.seed >>> 0;
+    bb = saved.best || 0; nr = false;   // 이번 시즌 최고 점수를 넘으면 신기록 폭죽
     addRandomTile(); addRandomTile();
     updateHud();
   }
   function endDuelNormal() {
     if (over) return;
     over = true;
-    runNote = '듀얼 점수를 올리는 중이에요. 결과는 듀얼 화면에서 봐요.';
+    recordBest();   // 끝까지 둔 일반 규칙 판이라 최고 점수·최고 타일에 넣어요 (조커가 없는 판이라 (조커사용) 표시도 없어요)
+    runNote = (nr ? '최고 점수도 새로 썼어요! ' : '') + '듀얼 점수를 올리는 중이에요. 결과는 듀얼 화면에서 봐요.';
     emit('game2048:duel', { id: duelCtx.id, score });
     updateHud();
     showModal('더 못 움직여요', false);
