@@ -50,6 +50,8 @@
   let over = false, locked = false, winShown = false;
   let undoSnap = null;
   let jk = 0, picking = null;   // 이번 판에 쓴 조커 수 / 지우기·올리기에서 타일을 고르는 중인 조커
+  // 신기록 폭죽 (일반 모드만): bb = 이 판을 시작할 때의 최고 점수, nr = 이 판에서 이미 터뜨렸는지. 판당 한 번, 기록이 0이면 안 터져요 (js/record-fx.js)
+  let bb = 0, nr = false;
   const JOKER_MAX = 3;          // 한 판에 쓸 수 있는 조커 수
   let toastTimer = null;
   // 모드: 'normal' 평소 게임 / 'challenge' 오늘의 도전 (하루 한 판, 모두 같은 시작과 같은 새 타일 순서)
@@ -237,6 +239,7 @@
     if (isRun()) { runAfterMove(); return; }
     emit('game2048:score', { score, gain: undoSnap ? Math.max(0, score - undoSnap.score) : 0 });
     recordBest();
+    checkNewBest();
     if (maxTile >= WIN_TILE && !winShown) { winShown = true; saveGame(); updateHud(); showModal('🎉 2048 달성!', true); emit('game2048:win'); return; }
     if (!canMove()) {
       over = true; saved.plays = (saved.plays || 0) + 1;
@@ -249,16 +252,22 @@
   // ============ 기록 · 저장 ============
   function recordBest() {
     let changed = rollover();   // 켜 둔 채로 달이 바뀐 경우
-    if (changed) updateHud();
+    if (changed) { if (!saved.best) bb = 0; updateHud(); }   // 판 도중에 새 시즌이 되면 이번 판은 폭죽 없이
     if (score > saved.best) { saved.best = score; saved.bestJk = mode === 'normal' && jk > 0; changed = true; }   // 조커를 쓴 판의 기록은 (조커사용) 표시가 붙어요
     if (maxTile > saved.bestTile) { saved.bestTile = maxTile; changed = true; }
     if (changed) { save(); emit('game2048:record'); }
   }
 
+  // 이 판에서 처음으로 내 최고 기록을 넘는 순간 한 번만 알려요 (다른 기기 기록이 더 높으면 그것까지 넘어야 해요)
+  function checkNewBest() {
+    if (mode !== 'normal' || duelCtx || nr || bb <= 0) return;
+    if (score > bb && score >= (saved.best || 0)) { nr = true; updateHud(); emit('game2048:newbest', { score, prev: bb }); }
+  }
+
   function saveGame() {
     if (isRun() || duelCtx) return;   // 기록 도전 판·듀얼 판은 저장하지 않아요 (일반 판이 덮어써지면 안 돼요)
     // 끝난 판은 이어하지 않고 지워요 (다음에 켜면 새 판)
-    const g = over ? null : { ...snapshot(), jk, winShown };
+    const g = over ? null : { ...snapshot(), jk, winShown, bb, nr };
     if (mode === 'challenge') { if (saved.challenge) saved.challenge.game = g; }
     else saved.game = g;
     save();
@@ -282,6 +291,7 @@
       $('best').textContent = Math.max(saved.best, score) || '-';
       $('best').parentNode.classList.remove('hud__box--low');
     }
+    $('best').parentNode.classList.toggle('hud__box--rec', mode === 'normal' && !duelCtx && nr);   // 신기록 중: 최고 점수 칸이 금색으로 빛나며 점수를 따라 올라가요
     updateJokers();
   }
 
@@ -327,6 +337,7 @@
     $('tiles').innerHTML = '';
     tiles = []; score = 0; maxTile = 0; over = false; locked = false; sliding = false; pend = ''; winShown = false;
     undoSnap = null; jk = 0; picking = null; board().classList.remove('picking');
+    bb = saved.best || 0; nr = false;
     addRandomTile(); addRandomTile();
     saveGame(); updateHud();
   }
@@ -393,6 +404,8 @@
       if (!g.tiles.every((t) => Number.isInteger(t.r) && Number.isInteger(t.c) && t.r >= 0 && t.r < SIZE && t.c >= 0 && t.c < SIZE && t.v >= 2)) return false;
       restore(g);
       jk = Math.max(0, Math.min(JOKER_MAX, g.jk | 0)); winShown = !!g.winShown; undoSnap = null; over = false;
+      // 예전에 저장된 판(bb 없음)은 이미 기록을 가진 판이면 다시 터뜨리지 않아요
+      if (Number.isFinite(g.bb)) { bb = Math.max(0, g.bb); nr = !!g.nr; } else { bb = saved.best || 0; nr = score >= bb && bb > 0; }
       return true;
     } catch (e) { return false; }
   }
@@ -478,7 +491,7 @@
     try { localStorage.setItem('game2048.duelLive', JSON.stringify({ id: duelCtx.id, score })); } catch (e) { /* 저장 공간 없음 */ }   // 앱이 갑자기 꺼져도 다음에 이 점수로 끝낼 수 있게
     const gain = Math.max(0, score - dsc); dsc = score; if (gain) emit('game2048:dscore', { gain });
   }
-  function clearBoard() { pend = ''; $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; board().classList.remove('picking'); }
+  function clearBoard() { pend = ''; $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; bb = 0; nr = false; board().classList.remove('picking'); }
   function applyModeUI() {
     const ch = mode === 'challenge', run = isRun();
     const title = document.querySelector('#screen-game .topbar__title'), hint = document.querySelector('#screen-game .hint');
@@ -609,6 +622,7 @@
       saved.best = Math.max(saved.best || 0, r.best || 0);
       saved.bestTile = Math.max(saved.bestTile || 0, r.bestTile || 0);
       saved.plays = Math.max(saved.plays || 0, r.plays || 0);
+      if (!nr && score < saved.best) bb = Math.max(bb, saved.best);   // 다른 기기에서 받은 기록이 더 높으면 이번 판은 그 기록을 넘어야 폭죽
       save(); updateHud();
     },
     repaint() { tiles.forEach(paint); },

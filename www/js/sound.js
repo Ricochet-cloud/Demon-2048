@@ -313,6 +313,16 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.05); g.gain.setValueAtTime(0.32, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.05);
     },
+    record() {                                         // 신기록 '띠링': 맑은 종 두 음이 올라가고, 뒤에서 작은 폭죽이 '톡톡' 터져요
+      const t = ctx.currentTime;
+      [[1568, 0, 0.2], [2093, 0.11, 0.18]].forEach(([f, d, pk]) => {       // 솔(G6) → 도(C7)
+        osc('sine', f, f, t + d, 0.75, pk, sfxBus, 0.002);
+        osc('sine', f * 2.01, f * 2.01, t + d, 0.25, pk * 0.25, sfxBus, 0.002);   // 종 같은 배음
+      });
+      pluck(noteFreq(10), t + 0.11, 0.12);
+      for (let i = 0; i < 5; i++) noise(t + 0.2 + i * 0.09 + Math.random() * 0.03, 0.035, 0.09 - i * 0.012, 3200 + i * 450, 1.2);   // 톡톡 터지는 작은 불꽃
+      noise(t + 0.22, 0.6, 0.05, 7000, 0.6, 'highpass');                   // 반짝이는 잔향
+    },
     win() {                                            // 승리: 올라가는 펜타토닉 뒤에 밝은 화음 + 심벌 같은 반짝임
       const t = ctx.currentTime; thump(t, 0.32);
       [0, 1, 2, 3, 5].forEach((n, i) => pluck(noteFreq(n), t + i * 0.1, 0.22));
@@ -341,6 +351,7 @@
   window.addEventListener('game2048:undo', () => play('undo'));
   window.addEventListener('game2048:over', () => { play('over'); buzz([90, 60, 160]); });
   window.addEventListener('game2048:win', () => { play('win'); buzz([40, 40, 40, 40, 120]); });
+  window.addEventListener('game2048:newbest', () => { play('record'); buzz([25, 50, 25]); });
 
   // ---------- 설정 화면 / 소리 버튼 ----------
   const ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">'
