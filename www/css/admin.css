@@ -226,3 +226,28 @@ html.has-mtbar.lock-scroll .screen--game .app {
 .admsdside .admpill { margin: 0; }
 .admsdside .admtag { padding: 4px 7px; font-size: 11px; color: var(--muted); }
 #admSdList { clear: both; }
+
+/* ---------- 화면 정리 (12/7): 탭 · 도움말 접기 · 목록 더 보기 · 입력란 접기 ---------- */
+.admtabs { position: sticky; top: 0; z-index: 5; gap: 4px; margin: 0 -4px 12px; padding: 8px 4px; background: rgba(42, 29, 21, .96); border-bottom: 1px solid rgba(240, 185, 90, .3); }
+.admtabs .chip { position: relative; min-height: 38px; padding: 0 2px; font-size: 12px; letter-spacing: -.3px; white-space: nowrap; }
+.admtabs .chip.admdot::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; background: #e0553a; border-radius: 50%; }
+#adminScreen .admoff { display: none !important; }
+.admhid { display: none !important; }
+.admmore { justify-self: center; min-width: 50%; text-align: center; }
+/* 도움말: 제목 옆 ? 를 눌러야 보여요 */
+.admform .admhelp { display: none; }
+.admform .admhelp.show { display: block; }
+.admq { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 6px; padding: 0; vertical-align: 2px; font: 700 11px 'Galmuri', sans-serif; color: var(--muted); cursor: pointer; background: transparent; border: 1px solid rgba(240, 185, 90, .45); border-radius: 50%; }
+.admq.on { color: #2a1c13; background: var(--gold); border-color: var(--gold); }
+/* 점검 한 장 */
+.admmaint h2 .admpill { vertical-align: 2px; }
+.admmaint .admrows:empty { display: none; }
+.admmaint .admrows { margin-top: 4px; }
+.admfold { margin-top: 12px; padding-top: 12px; border-top: 2px dashed rgba(240, 185, 90, .3); }
+.admfold .admbtns .btn { flex: 1; }
+.admsend #admSdSend { margin-top: 0; }
+#admUsers .admsearch { margin-top: 4px; }
+/* 관리자 화면의 보조 버튼은 계절 꾸미기(연말 초록)와 상관없이 원목색 — 주 버튼(빨강)과 헷갈리지 않게 */
+html .screen--admin .btn.btn--sub { background: linear-gradient(180deg, var(--wood-m), var(--wood-d)); }
+#adminScreen .card { scroll-margin-top: 64px; }   /* 위에 붙은 탭에 가리지 않게 */
+#adminScreen .form-err:empty { display: none; }

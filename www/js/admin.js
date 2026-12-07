@@ -258,13 +258,15 @@
     const LABEL = { off: '정상 운영 중', planned: '점검 예약됨', soon: '곧 점검 시작', on: '점검 중' };
     const st = $('admStatus');
     st.textContent = LABEL[ph];
-    st.className = 'admpill admpill--' + ph;
+    st.className = 'admpill admpill--sm admpill--' + ph;
+    const tabOps = document.querySelector('#admTabs [data-v="ops"]');
+    if (tabOps) tabOps.classList.toggle('admdot', ph !== 'off');   // 점검 중·예약이면 '운영' 탭에 점
     const rows = [];
     if (ph !== 'off') {
       rows.push(['시작', maint.on ? '바로 시작함' : when(maint.start)]);
       rows.push(['끝', maint.end ? when(maint.end) : '정하지 않음 (직접 끝내기)']);
       rows.push(['안내 글', maint.msg || DEF_MSG]);
-    } else rows.push(['', got || !A.enabled ? '친구들 모두 평소처럼 게임할 수 있어요.' : '설정을 불러오는 중이에요.']);
+    } else if (!got && A.enabled) rows.push(['', '설정을 불러오는 중이에요.']);
     const box = $('admRows');
     box.textContent = '';
     rows.forEach(([k, v]) => {
@@ -276,8 +278,9 @@
     $('admStop').hidden = ph !== 'on';
     $('admCancel').hidden = !(ph === 'planned' || ph === 'soon');
     $('admGo').textContent = startMode === 'now' ? (ph === 'on' ? '점검 내용 고치기' : '지금 점검 켜기') : (ph === 'planned' || ph === 'soon' ? '예약 바꾸기' : '점검 예약하기');
+    $('admMtOpen').textContent = ph === 'on' ? '점검 내용 고치기' : ph === 'off' ? '점검 켜기·예약' : '예약 바꾸기';
+    $('admMtOpen').hidden = !$('admMtForm').hidden;
     drawStatusTime(now);
-    if ($('admUid')) $('admUid').textContent = A && A.user ? A.user.uid : '';
   }
 
   function drawForm() {
@@ -290,8 +293,8 @@
   }
 
   // 관리자 화면을 열 때마다: 지금 설정을 입력칸에 채워요
-  function openAdmin() {
-    if (!isAdmin()) return;
+  // 점검 입력칸을 지금 설정으로 채워요 (화면을 열 때 · '점검 켜기·예약'을 누를 때)
+  function fillMaint() {
     const ph = phase(maint);
     $('admMsg').value = maint.msg && ph !== 'off' ? maint.msg : DEF_MSG;
     startMode = ph === 'planned' || ph === 'soon' ? 'at' : 'now';
@@ -299,8 +302,15 @@
     $('admStartAt').value = toLocal(startMode === 'at' ? maint.start : soon);
     endMode = ph !== 'off' && maint.end ? 'at' : ph !== 'off' ? 'none' : '60';
     $('admEndAt').value = toLocal(maint.end && ph !== 'off' ? maint.end : (startMode === 'at' ? maint.start || soon : Date.now()) + 60 * 60e3);
+  }
+
+  function openAdmin() {
+    if (!isAdmin()) return;
+    fillMaint();
     $('admErr').textContent = '';
+    $('admMtForm').hidden = true;
     drawForm();
+    drawTabs();
     fillNotice();
     drawFlags();
     $('admFlagErr').textContent = '';
@@ -326,6 +336,38 @@
     }
   }
   const save = (data, okMsg) => saveDoc('maint', Object.assign({ on: false, msg: '', start: 0, end: 0 }, data), $('admErr'), okMsg);
+
+  // ───────── 화면 정리: 탭 · 도움말 접기 · 긴 목록 접기 (12/7) ─────────
+  // 탭: 카드마다 data-tab (stat 현황 · ops 운영 · news 소식·알림 · user 친구 · etc 선물·기타). 고른 탭은 기억해요
+  const TAB_KEY = 'game2048.admTab', TABS = ['stat', 'ops', 'news', 'user', 'etc'];
+  let tab = (() => { try { const v = localStorage.getItem(TAB_KEY); return TABS.includes(v) ? v : 'stat'; } catch (e) { return 'stat'; } })();
+  function drawTabs() {
+    document.querySelectorAll('#admTabs [data-v]').forEach((b) => { b.classList.toggle('on', b.dataset.v === tab); b.setAttribute('aria-selected', b.dataset.v === tab ? 'true' : 'false'); });
+    document.querySelectorAll('#adminScreen [data-tab]').forEach((c) => c.classList.toggle('admoff', c.dataset.tab !== tab));
+  }
+  // 도움말(.admhelp)은 접어 두고, 카드 제목 옆 ? 를 누르면 펼쳐요
+  function bindHelp() {
+    document.querySelectorAll('#adminScreen .admhelp').forEach((p) => {
+      const card = p.closest('.card'), h = card && card.querySelector('h2');
+      if (!h || h.querySelector('.admq')) return;
+      const q = document.createElement('button'); q.type = 'button'; q.className = 'admq'; q.textContent = '?'; q.setAttribute('aria-label', '도움말');
+      q.addEventListener('click', () => { const on = !p.classList.contains('show'); p.classList.toggle('show', on); q.classList.toggle('on', on); });
+      const first = h.firstChild;
+      h.insertBefore(q, first ? first.nextSibling : null);
+    });
+  }
+  // 긴 목록: 앞의 n 줄만 보이고 '더 보기'로 펼쳐요 (admin-push · admin-system 도 같이 써요)
+  function more(box, n) {
+    const old = box.querySelector(':scope > .admmore'); if (old) old.remove();
+    const rows = Array.from(box.children);
+    const open = box.dataset.more === '1';
+    rows.forEach((r, i) => r.classList.toggle('admhid', !open && i >= n));
+    if (rows.length <= n) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'admtag admmore';
+    b.textContent = open ? '접기' : `더 보기 (${rows.length - n}개 더)`;
+    b.addEventListener('click', () => { box.dataset.more = open ? '' : '1'; more(box, n); });
+    box.appendChild(b);
+  }
 
   // ───────── 홈 공지 띠 (2단계) ─────────
   // 하루는 아침 6시에 바뀌어요 (notice.js · gold.js 와 같아요)
@@ -401,7 +443,7 @@
     $('admPnNow').textContent = lv ? `지금 뜨는 소식: “${lv.title}” (${pnDate(lv.at)} 게시)`
       : (window.AppPatchNote && window.AppPatchNote.file ? `관리자 소식이 없어서 파일 소식이 떠요: “${window.AppPatchNote.file.title}”` : '지금 뜨는 소식이 없어요.');
     box.textContent = '';
-    notes.slice(0, 8).forEach((n) => {
+    notes.slice(0, 20).forEach((n) => {
       const b = document.createElement('button'); b.type = 'button';
       b.className = 'admpn' + (pnEdit && pnEdit.id === n.id ? ' on' : '');
       const t = document.createElement('span'); t.className = 'admpn__t';
@@ -416,6 +458,7 @@
       b.addEventListener('click', () => editNote(n));
       box.appendChild(b);
     });
+    more(box, 3);
     const f = window.AppPatchNote && window.AppPatchNote.file;
     $('admPnImport').hidden = !(f && !notes.some((n) => n.id === f.id));
     if (f) $('admPnImport').textContent = `파일 소식 “${f.title}” 가져오기`;
@@ -560,6 +603,14 @@
       save({}, '점검 예약을 취소했어요.');
     });
     $('admPreview').addEventListener('click', () => { preview = true; apply(); });
+    $('admMtOpen').addEventListener('click', () => { fillMaint(); $('admMtForm').hidden = false; drawForm(); });
+    $('admMtClose').addEventListener('click', () => { $('admMtForm').hidden = true; $('admErr').textContent = ''; drawAdmin(); });
+    $('admTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === tab) return;
+      tab = b.dataset.v; try { localStorage.setItem(TAB_KEY, tab); } catch (er) { /* 무시 */ }
+      drawTabs(); window.scrollTo(0, 0);
+    });
+    bindHelp();
 
     // 공지 띠 저장
     $('admNtText').addEventListener('input', () => { $('admNtLen').textContent = `${$('admNtText').value.length}/${NOTICE_MAX}`; });
@@ -572,10 +623,6 @@
       if (start && end && end < start) { err.textContent = '마지막 날은 첫날보다 뒤로 정해 주세요.'; return; }
       saveDoc('notice', { on: $('admNtOn').checked, text, start: DAY_RE.test(start) ? start : '', end: DAY_RE.test(end) ? end : '' }, err,
         $('admNtOn').checked ? '공지를 올렸어요. 홈 맨 위에 바로 흘러가요.' : '공지를 내렸어요.');
-    });
-    $('admNtClear').addEventListener('click', () => {
-      if (!window.confirm('공지를 내릴까요?')) return;
-      saveDoc('notice', Object.assign({}, notice, { on: false }), $('admNtErr'), '공지를 내렸어요.').then(fillNotice);
     });
 
     // 기능 스위치: 누르면 바로 저장해요 (끌 때만 한 번 물어봐요)
@@ -600,7 +647,7 @@
     refresh: drawAdmin,
     _phase: phase,          // 테스트용
     flag: (k) => flags[k] !== false,
-    _store: store, _when: when, _left: left,           // 유저 관리(admin-users.js)가 같이 써요                   // 기능 스위치 (없으면 켜짐)
+    _store: store, _when: when, _left: left, _more: more,           // 유저 관리(admin-users.js)가 같이 써요                   // 기능 스위치 (없으면 켜짐)
     get notice() { return Object.assign({}, notice); }  // 홈 공지 띠 (notice.js 가 events/notices.json 공지와 이어 붙여요)
   };
   apply();

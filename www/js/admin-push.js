@@ -108,11 +108,11 @@
     finally { $('admSdSend').disabled = false; }
   }
 
-  // 보낸 알림 목록: 최근 8개를 실시간으로 봐요 (서버 함수가 결과를 적으면 바로 바뀌어요)
+  // 보낸 알림 목록: 최근 20개(앞의 3개만 펼쳐 둠)를 실시간으로 봐요 (서버 함수가 결과를 적으면 바로 바뀌어요)
   function watch() {
     if (unsub || !AD.isAdmin()) return;
     try {
-      unsub = store().collection(COL).orderBy('at', 'desc').limit(8).onSnapshot((qs) => {
+      unsub = store().collection(COL).orderBy('at', 'desc').limit(20).onSnapshot((qs) => {
         sends = qs.docs.map((d) => Object.assign({ id: d.id }, d.data()));
         drawList();
       }, (e) => { console.warn('보낸 알림 읽기 실패', e); unsub = null; });
@@ -152,6 +152,7 @@
       row.appendChild(t); row.appendChild(side);
       box.appendChild(row);
     });
+    AD._more(box, 3);
   }
 
   // ───────── 기록 지우기 ─────────
@@ -198,6 +199,8 @@
   $('admSdBody').addEventListener('input', drawForm);
   $('admSdSend').addEventListener('click', sendForm);
   $('admSdClean').addEventListener('click', delOld);
+  $('admSdOpen').addEventListener('click', () => { $('admSdForm').hidden = false; $('admSdOpen').hidden = true; $('admSdTitle').focus(); });
+  $('admSdClose').addEventListener('click', () => { $('admSdForm').hidden = true; $('admSdOpen').hidden = false; $('admSdErr').textContent = ''; });
   window.addEventListener('screenchange', (e) => {
     if (e.detail !== 'admin' || !AD.isAdmin()) return;
     watch(); loadUsers(); drawPick(); drawForm();

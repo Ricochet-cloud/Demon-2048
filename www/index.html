@@ -761,7 +761,14 @@
       <div class="topbar__space"></div>
     </div>
     <div class="wrap">
-      <div class="card admform" id="admStats">
+      <div class="chips admtabs" id="admTabs" role="tablist">
+        <button class="chip" type="button" data-v="stat">현황</button>
+        <button class="chip" type="button" data-v="ops">운영</button>
+        <button class="chip" type="button" data-v="news">소식·알림</button>
+        <button class="chip" type="button" data-v="user">친구</button>
+        <button class="chip" type="button" data-v="etc">선물·기타</button>
+      </div>
+      <div class="card admform" id="admStats" data-tab="stat">
         <h2>현황 <button class="admtag admtag--head" id="admStReload" type="button">새로고침</button></h2>
         <div class="admtiles" id="admStTiles"></div>
         <p class="admhint" id="admStBase"></p>
@@ -778,42 +785,40 @@
         <button class="admtag" id="admStTableBtn" type="button">표로 보기</button>
         <p class="form-err" id="admStErr" role="status"></p>
       </div>
-      <div class="card admstat">
-        <h2>점검 상태</h2>
-        <div class="admstat__head"><span class="admpill" id="admStatus">정상 운영 중</span><small id="admLeft"></small></div>
+      <div class="card admform admmaint" data-tab="ops">
+        <h2>점검 <span class="admpill admpill--sm" id="admStatus">정상 운영 중</span> <small class="admcount" id="admLeft"></small></h2>
         <div class="admrows" id="admRows"></div>
         <button class="btn btn--wide admstop" id="admStop" type="button" hidden>점검 끝내기</button>
         <button class="btn btn--sub btn--wide" id="admCancel" type="button" hidden>예약 취소</button>
-      </div>
-      <div class="card admform">
-        <h2>점검 설정</h2>
-        <p class="admlbl">시작</p>
-        <div class="chips chips--tight" id="admStartChips">
-          <button class="chip" type="button" data-v="now">지금 바로</button>
-          <button class="chip" type="button" data-v="at">시간 예약</button>
+        <button class="btn btn--sub btn--wide" id="admMtOpen" type="button">점검 켜기·예약</button>
+        <div class="admfold" id="admMtForm" hidden>
+          <p class="admlbl">시작</p>
+          <div class="chips chips--tight" id="admStartChips">
+            <button class="chip" type="button" data-v="now">지금 바로</button>
+            <button class="chip" type="button" data-v="at">시간 예약</button>
+          </div>
+          <input class="field admtime" id="admStartAt" type="datetime-local" hidden>
+          <p class="admlbl">끝나는 시간</p>
+          <div class="chips chips--tight chips--wrap" id="admEndChips">
+            <button class="chip" type="button" data-v="30">30분</button>
+            <button class="chip" type="button" data-v="60">1시간</button>
+            <button class="chip" type="button" data-v="120">2시간</button>
+            <button class="chip" type="button" data-v="at">직접</button>
+            <button class="chip" type="button" data-v="none">안 정함</button>
+          </div>
+          <input class="field admtime" id="admEndAt" type="datetime-local" hidden>
+          <p class="admlbl">안내 글 <small id="admMsgLen">0/100</small></p>
+          <textarea class="field admmsg" id="admMsg" maxlength="100" rows="3"></textarea>
+          <button class="btn btn--wide" id="admGo" type="button">지금 점검 켜기</button>
+          <div class="admbtns">
+            <button class="btn btn--sub" id="admPreview" type="button">점검 화면 미리보기</button>
+            <button class="btn btn--sub" id="admMtClose" type="button">닫기</button>
+          </div>
         </div>
-        <input class="field admtime" id="admStartAt" type="datetime-local" hidden>
-        <p class="admlbl">끝나는 시간</p>
-        <div class="chips chips--tight chips--wrap" id="admEndChips">
-          <button class="chip" type="button" data-v="30">30분</button>
-          <button class="chip" type="button" data-v="60">1시간</button>
-          <button class="chip" type="button" data-v="120">2시간</button>
-          <button class="chip" type="button" data-v="at">직접</button>
-          <button class="chip" type="button" data-v="none">안 정함</button>
-        </div>
-        <input class="field admtime" id="admEndAt" type="datetime-local" hidden>
-        <p class="admlbl">안내 글 <small id="admMsgLen">0/100</small></p>
-        <textarea class="field admmsg" id="admMsg" maxlength="100" rows="3"></textarea>
         <p class="form-err" id="admErr" role="status"></p>
-        <button class="btn btn--wide" id="admGo" type="button">지금 점검 켜기</button>
-        <p class="admhint">예약하면 시작 10분 전부터 모두의 화면 맨 위에 안내 띠가 떠요. 끝나는 시간이 지나면 저절로 풀려요. 관리자는 점검 중에도 그대로 들어와서 시험해 볼 수 있어요.</p>
+        <p class="admhint admhelp">예약하면 시작 10분 전부터 모두의 화면 맨 위에 안내 띠가 떠요. 끝나는 시간이 지나면 저절로 풀려요. 관리자는 점검 중에도 그대로 들어와서 시험해 볼 수 있어요. 미리보기는 이 폰에서만 떠요.</p>
       </div>
-      <div class="card">
-        <h2>미리보기</h2>
-        <p>친구들이 보게 될 점검 화면을 이 폰에서만 띄워 봐요. 다른 사람에게는 안 보여요.</p>
-        <button class="btn btn--sub btn--wide" id="admPreview" type="button">점검 화면 미리보기</button>
-      </div>
-      <div class="card admform admnotice">
+      <div class="card admform admnotice" data-tab="ops">
         <h2>홈 공지 띠 <span class="admpill admpill--sm" id="admNtState">꺼짐</span></h2>
         <p class="admnow" id="admNtNow"></p>
         <p class="admlbl">공지 글 <small id="admNtLen">0/120</small></p>
@@ -825,17 +830,46 @@
         <label class="opt"><span>홈에 보이기</span><input class="switch" id="admNtOn" type="checkbox"></label>
         <p class="form-err" id="admNtErr" role="status"></p>
         <button class="btn btn--wide" id="admNtSave" type="button">공지 저장</button>
-        <button class="btn btn--sub btn--wide" id="admNtClear" type="button">공지 내리기</button>
-        <p class="admhint">하루는 아침 6시에 바뀌어요. events/notices.json 공지가 있으면 이 공지가 맨 앞에 오고 이어서 흘러가요.</p>
+        <p class="admhint admhelp">홈에 보이기를 끄고 저장하면 공지가 내려가요. 하루는 아침 6시에 바뀌어요. events/notices.json 공지가 있으면 이 공지가 맨 앞에 오고 이어서 흘러가요.</p>
       </div>
-      <div class="card admform">
+      <div class="card admform" data-tab="ops">
         <h2>기능 스위치</h2>
         <div id="admFlags"></div>
         <p class="form-err" id="admFlagErr" role="status"></p>
-        <p class="admhint">누르는 즉시 모두의 화면에 반영돼요. 화면에서만 숨기는 거라 저장된 기록은 그대로예요.</p>
+        <p class="admhint admhelp">누르는 즉시 모두의 화면에 반영돼요. 화면에서만 숨기는 거라 저장된 기록은 그대로예요.</p>
       </div>
-      <div class="card admform admsend" id="admSend">
+      <div class="card admform admnotes" data-tab="news">
+        <h2>업데이트 소식</h2>
+        <p class="admnow" id="admPnNow"></p>
+        <div class="admpnlist" id="admPnList"></div>
+        <button class="btn btn--sub btn--wide" id="admPnImport" type="button" hidden>지금 파일 소식 가져오기</button>
+        <button class="btn btn--wide" id="admPnNew" type="button">새 소식 쓰기</button>
+        <div class="admpnedit" id="admPnEdit" hidden>
+          <p class="admlbl"><span id="admPnHead">새 소식</span> <small id="admPnState"></small></p>
+          <p class="admlbl">제목 <small id="admPnTitleLen">0/30</small></p>
+          <input class="field admtitle" id="admPnTitle" type="text" maxlength="30">
+          <p class="admlbl">내용 · 한 줄에 하나 <small id="admPnCount">0/10줄</small></p>
+          <textarea class="field admmsg admpnitems" id="admPnItems" rows="8" placeholder="✨ 새 꾸미기 10종이 상점에 들어왔어요&#10;🐛 듀얼 결과가 늦게 뜨던 문제를 고쳤어요"></textarea>
+          <p class="form-err" id="admPnErr" role="status"></p>
+          <div class="admbtns">
+            <button class="btn btn--sub" id="admPnPreview" type="button">미리보기</button>
+            <button class="btn btn--sub" id="admPnSave" type="button">저장</button>
+          </div>
+          <label class="opt admsdopt" id="admPnPushRow"><span>게시할 때 알림도 보내기 <small>(알림 켠 모두에게)</small></span><input class="switch" id="admPnPush" type="checkbox" checked></label>
+          <button class="btn btn--wide" id="admPnPub" type="button">게시하기</button>
+          <div class="admbtns">
+            <button class="btn btn--sub" id="admPnAgain" type="button" hidden>다시 띄우기</button>
+            <button class="btn btn--sub" id="admPnHide" type="button" hidden>숨기기</button>
+            <button class="btn btn--sub" id="admPnDel" type="button" hidden>지우기</button>
+            <button class="btn btn--sub" id="admPnClose" type="button">닫기</button>
+          </div>
+        </div>
+        <p class="admhint admhelp">게시하면 홈에 있는 친구에게 바로 한 번 떠요. 게시한 것 중 가장 최근 소식 하나만 뜨고, 설정의 '지난 소식 보기'에도 그게 나와요. 이미 본 친구는 고쳐도 다시 안 뜨고, '다시 띄우기'를 누르면 모두에게 한 번 더 떠요. 관리자 소식이 하나도 게시돼 있지 않으면 예전처럼 events/patchnote.json 이 떠요.</p>
+      </div>
+      <div class="card admform admsend" id="admSend" data-tab="news">
         <h2>알림 보내기 <small class="admcount" id="admSdReach"></small></h2>
+        <button class="btn btn--wide" id="admSdOpen" type="button">새 알림 쓰기</button>
+        <div class="admfold" id="admSdForm" hidden>
         <p class="admlbl">제목 <small id="admSdTitleLen">0/40</small></p>
         <input class="field admtitle" id="admSdTitle" type="text" maxlength="40" placeholder="예: 새 꾸미기가 들어왔어요!">
         <p class="admlbl">내용 <small id="admSdBodyLen">0/120</small></p>
@@ -869,49 +903,24 @@
           <em>지금</em>
         </div>
         <p class="form-err" id="admSdErr" role="status"></p>
-        <button class="btn btn--wide" id="admSdSend" type="button">보내기</button>
+        <div class="admbtns">
+          <button class="btn" id="admSdSend" type="button">보내기</button>
+          <button class="btn btn--sub" id="admSdClose" type="button">닫기</button>
+        </div>
+        </div>
         <p class="admlbl admsec">보낸 알림 <button class="admtag admtag--head" id="admSdClean" type="button">7일 지난 것 정리</button></p>
         <div class="admpnlist" id="admSdList"></div>
         <p class="form-err" id="admSdListErr" role="status"></p>
-        <p class="admhint">설정에서 알림을 켠 친구에게만 가요. 아이폰은 홈 화면에 추가한 앱에서 켠 친구만 받아요. 친구가 '소식·공지 알림'을 꺼 두면 안 가요('나에게 시험'은 항상 가요). 🔔 표시는 알림을 받을 수 있는 친구예요.</p>
+        <p class="admhint admhelp">설정에서 알림을 켠 친구에게만 가요. 아이폰은 홈 화면에 추가한 앱에서 켠 친구만 받아요. 친구가 '소식·공지 알림'을 꺼 두면 안 가요('나에게 시험'은 항상 가요). 🔔 표시는 알림을 받을 수 있는 친구예요.</p>
       </div>
-      <div class="card admform admnotes">
-        <h2>업데이트 소식</h2>
-        <p class="admnow" id="admPnNow"></p>
-        <div class="admpnlist" id="admPnList"></div>
-        <button class="btn btn--sub btn--wide" id="admPnImport" type="button" hidden>지금 파일 소식 가져오기</button>
-        <button class="btn btn--wide" id="admPnNew" type="button">새 소식 쓰기</button>
-        <div class="admpnedit" id="admPnEdit" hidden>
-          <p class="admlbl"><span id="admPnHead">새 소식</span> <small id="admPnState"></small></p>
-          <p class="admlbl">제목 <small id="admPnTitleLen">0/30</small></p>
-          <input class="field admtitle" id="admPnTitle" type="text" maxlength="30">
-          <p class="admlbl">내용 · 한 줄에 하나 <small id="admPnCount">0/10줄</small></p>
-          <textarea class="field admmsg admpnitems" id="admPnItems" rows="8" placeholder="✨ 새 꾸미기 10종이 상점에 들어왔어요&#10;🐛 듀얼 결과가 늦게 뜨던 문제를 고쳤어요"></textarea>
-          <p class="form-err" id="admPnErr" role="status"></p>
-          <div class="admbtns">
-            <button class="btn btn--sub" id="admPnPreview" type="button">미리보기</button>
-            <button class="btn btn--sub" id="admPnSave" type="button">저장</button>
-          </div>
-          <label class="opt admsdopt" id="admPnPushRow"><span>게시할 때 알림도 보내기 <small>(알림 켠 모두에게)</small></span><input class="switch" id="admPnPush" type="checkbox" checked></label>
-          <button class="btn btn--wide" id="admPnPub" type="button">게시하기</button>
-          <div class="admbtns">
-            <button class="btn btn--sub" id="admPnAgain" type="button" hidden>다시 띄우기</button>
-            <button class="btn btn--sub" id="admPnHide" type="button" hidden>숨기기</button>
-            <button class="btn btn--sub" id="admPnDel" type="button" hidden>지우기</button>
-            <button class="btn btn--sub" id="admPnClose" type="button">닫기</button>
-          </div>
-        </div>
-        <p class="admhint">게시하면 홈에 있는 친구에게 바로 한 번 떠요. 게시한 것 중 가장 최근 소식 하나만 뜨고, 설정의 '지난 소식 보기'에도 그게 나와요. 이미 본 친구는 고쳐도 다시 안 뜨고, '다시 띄우기'를 누르면 모두에게 한 번 더 떠요. 관리자 소식이 하나도 게시돼 있지 않으면 예전처럼 events/patchnote.json 이 떠요.</p>
-      </div>
-      <div class="card admform" id="admUsers">
-        <h2>친구 관리 <small class="admcount" id="admUserCount"></small></h2>
+      <div class="card admform" id="admUsers" data-tab="user">
+        <h2>친구 관리 <small class="admcount" id="admUserCount"></small> <button class="admtag admtag--head" id="admUserReload" type="button">새로고침</button></h2>
         <div class="admsearch">
           <input class="field" id="admUserQ" type="search" placeholder="닉네임으로 찾기" autocomplete="off">
-          <button class="btn btn--sub" id="admUserReload" type="button">새로고침</button>
         </div>
         <div class="admpnlist admuserlist" id="admUserList"></div>
       </div>
-      <div class="card admform admuserbox" id="admUser" hidden>
+      <div class="card admform admuserbox" id="admUser" data-tab="user" hidden>
         <div class="admuser__head">
           <div><h2 id="admUName"></h2><small id="admUUid"></small></div>
           <button class="btn btn--sub" id="admUClose" type="button">닫기</button>
@@ -959,11 +968,13 @@
         <input class="field admwhy" id="admUBanWhy" type="text" maxlength="60" placeholder="사유 (선택, 제한 화면에 보여요)">
         <button class="btn btn--wide admstop" id="admUBanGo" type="button">이용 제한하기</button>
         <button class="btn btn--sub btn--wide" id="admUBanOff" type="button" hidden>제한 풀기</button>
-        <p class="admhint">바꾸면 그 친구 화면에 바로 반영되고, 화면 아래에 관리자 알림이 떠요. 제한 중인 친구는 '이용 제한 중' 화면만 보이고 기록을 남길 수 없어요.</p>
+        <p class="admhint admhelp">바꾸면 그 친구 화면에 바로 반영되고, 화면 아래에 관리자 알림이 떠요. 제한 중인 친구는 '이용 제한 중' 화면만 보이고 기록을 남길 수 없어요.</p>
       </div>
-      <div class="card admform" id="admGifts">
+      <div class="card admform" id="admGifts" data-tab="etc">
         <h2>전체 선물</h2>
         <div class="admpnlist" id="admGiftList"></div>
+        <button class="btn btn--wide" id="admGiftOpen" type="button">새 선물 만들기</button>
+        <div class="admfold" id="admGiftForm" hidden>
         <p class="admlbl admsec">새 선물</p>
         <input class="field admwhy" id="admGiftTitle" type="text" maxlength="24" placeholder="제목 (예: 연말 감사 선물)">
         <input class="field admwhy" id="admGiftText" type="text" maxlength="100" placeholder="한마디 (선택)">
@@ -975,23 +986,26 @@
           <label><span class="admlbl">첫날 (비우면 바로)</span><input class="field admtime" id="admGiftStart" type="date"></label>
           <label><span class="admlbl">마지막 날 (비우면 계속)</span><input class="field admtime" id="admGiftEnd" type="date"></label>
         </div>
+        <div class="admbtns">
+          <button class="btn" id="admGiftGo" type="button">모두에게 선물 보내기</button>
+          <button class="btn btn--sub" id="admGiftClose" type="button">닫기</button>
+        </div>
+        </div>
         <p class="form-err" id="admGiftErr" role="status"></p>
-        <button class="btn btn--wide" id="admGiftGo" type="button">모두에게 선물 보내기</button>
-        <p class="admhint">로그인한 모두의 홈에 선물 카드가 뜨고, 한 사람이 한 번만 받아요. 끄면 아직 안 받은 친구는 더 못 받아요. 한 사람에게만 줄 때는 위의 친구 관리를 써요.</p>
+        <p class="admhint admhelp">로그인한 모두의 홈에 선물 카드가 뜨고, 한 사람이 한 번만 받아요. 끄면 아직 안 받은 친구는 더 못 받아요. 한 사람에게만 줄 때는 '친구' 탭을 써요.</p>
       </div>
-      <div class="card admform">
+      <div class="card admform" data-tab="etc">
         <h2>듀얼 <button class="admtag admtag--head" id="admDuelReload" type="button">새로고침</button></h2>
         <div class="admpnlist" id="admDuelList"></div>
         <p class="form-err" id="admDuelErr" role="status"></p>
-        <p class="admhint">신청 중이거나 진행 중인 대결을 취소할 수 있어요. 취소하면 없던 대결이 돼요. 시즌 1위 확정은 지금처럼 자동이에요(새 시즌 5일 오전 8시). 챔피언 테두리 회수는 친구 관리에서 해요.</p>
+        <p class="admhint admhelp">신청 중이거나 진행 중인 대결을 취소할 수 있어요. 취소하면 없던 대결이 돼요. 시즌 1위 확정은 지금처럼 자동이에요(새 시즌 5일 오전 8시). 챔피언 테두리 회수는 '친구' 탭에서 해요.</p>
       </div>
-      <div class="card admform">
+      <div class="card admform" data-tab="etc">
         <h2>커피바 칠판 <button class="admtag admtag--head" id="admBoardReload" type="button">새로고침</button></h2>
         <div class="admpnlist" id="admBoardList"></div>
         <p class="form-err" id="admBoardErr" role="status"></p>
-        <p class="admhint">최근 글 30개예요. 지우면 모두의 칠판에서 바로 사라져요.</p>
+        <p class="admhint admhelp">최근 글 30개예요. 지우면 모두의 칠판에서 바로 사라져요.</p>
       </div>
-      <p class="foot">관리자 uid <span id="admUid"></span></p>
     </div>
   </section>
 

@@ -36,7 +36,7 @@
   }
   function drawGifts() {
     const box = $('admGiftList'); box.textContent = '';
-    gifts.slice(0, 8).forEach((g) => {
+    gifts.slice(0, 30).forEach((g) => {
       const row = document.createElement('div'); row.className = 'admpn admgift' + (g.on ? ' on' : '');
       const t = document.createElement('span'); t.className = 'admpn__t';
       const h = document.createElement('b'); h.textContent = g.title;
@@ -51,6 +51,7 @@
       row.appendChild(b);
       box.appendChild(row);
     });
+    AD._more(box, 3);
   }
   async function toggleGift(g) {
     const err = $('admGiftErr');
@@ -151,6 +152,7 @@
       row.appendChild(x);
       box.appendChild(row);
     });
+    AD._more(box, 5);
   }
   async function delBoard(b) {
     const err = $('admBoardErr');
@@ -162,6 +164,8 @@
   // ───────── 연결 ─────────
   fillTitles();
   $('admGiftGo').addEventListener('click', makeGift);
+  $('admGiftOpen').addEventListener('click', () => { $('admGiftForm').hidden = false; $('admGiftOpen').hidden = true; });
+  $('admGiftClose').addEventListener('click', () => { $('admGiftForm').hidden = true; $('admGiftOpen').hidden = false; $('admGiftErr').textContent = ''; });
   $('admDuelReload').addEventListener('click', () => loadDuels());
   $('admBoardReload').addEventListener('click', () => loadBoard());
   window.addEventListener('screenchange', async (e) => {
