@@ -78,7 +78,7 @@
 .modal__stats b { color: var(--lantern); }
 .modal__note { min-height: 20px; margin: 0 0 14px; font-size: 12px; color: var(--lantern); font-weight: 700; word-break: keep-all; }
 .modal__card .btn { width: 100%; }
-@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile span { animation: none !important; } .tile .ring, .tile .spark { display: none; } }
+/* 동작 줄이기 */ html[data-rm='1'] .tile { transition: none; } html[data-rm='1'] .tile span { animation: none !important; } html[data-rm='1'] .tile .ring, html[data-rm='1'] .tile .spark { display: none; }
 
 /* 그림이 타일 전체를 채우는 테마(shopdata 의 full: true): 숫자는 아래쪽에 어두운 그라데이션 위로 겹쳐요 */
 [data-full="1"] .tile.has-img[data-v] span {
