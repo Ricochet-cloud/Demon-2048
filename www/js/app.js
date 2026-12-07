@@ -1525,8 +1525,11 @@ function drawEvent(ev, list) {
         const r = el('div', 'evmem' + (m.user.uid === C.uid ? ' evmem--me' : '') + (m.counted ? ' evmem--top' : ''));
         { const st = el('i', 'evmem__star', m.counted ? '★' : ''); st.setAttribute('aria-hidden', 'true'); r.appendChild(st); }
         r.appendChild(avatarEl(m.user.avatar, m.user.nickname, m.user.frame, m.user.photo));
-        const nm = el('span', 'evmem__name'); nm.appendChild(nameLine(m.user, 'pname--bare', true));
-        r.appendChild(nm); if (ev.stake) r.appendChild(el('small', 'evmem__gold', `골드 ${nf(m.gold)}`)); r.appendChild(el('b', null, nf(m.score)));
+        // 이름 줄 + 그 아래 골드 줄 (반쪽 칸이 좁아도 이름이 보이게, 긴 이름은 … 로 줄여요)
+        const who = el('span', 'evmem__who');
+        const nm = el('span', 'evmem__name'); nm.appendChild(nameLine(m.user, 'pname--bare', true)); who.appendChild(nm);
+        if (ev.stake) who.appendChild(el('small', 'evmem__gold', `골드 ${nf(m.gold)}`));
+        r.appendChild(who); r.appendChild(el('b', null, nf(m.score)));
         col.appendChild(r);
       });
       cols.appendChild(col);

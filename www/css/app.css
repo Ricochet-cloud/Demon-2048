@@ -610,7 +610,11 @@
 .evmem__star { width: 10px; flex: none; font-style: normal; font-size: 10px; color: var(--c, var(--lantern)); text-align: center; }
 .evmem:not(.evmem--top) .evmem__star + .avatar, .evmem:not(.evmem--top) b { opacity: .55; }
 .evteams__note { margin: -4px 0 8px; font-size: 11px; color: var(--muted); }
-.evmem__gold { margin-left: auto; padding-right: 8px; font-size: 10px; color: var(--muted); }
+.evmem__who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.evmem__name { flex: none; display: block; max-width: 100%; line-height: 1.35; }
+.evmem__name .pname--bare > span { white-space: nowrap; }
+.evmem__gold { font-size: 10px; line-height: 1.2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evmem b { flex: none; }
 
 /* 1등: 프로필 카드 전체 테두리가 불타는 효과 (패왕) — 카드 배경은 건드리지 않고 테두리만 따로 그린다 */
 .rank__item--king { position: relative; border-color: transparent; animation: kingglow 1.4s ease-in-out infinite alternate; }
@@ -1587,3 +1591,25 @@ html[data-rm='1'] [class*='edge-']::before, html[data-rm='1'] [class*='edge-']::
 .pfedgecells { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px 12px 8px; }
 .pfedgecell .edgecell__tag:empty::before { content: '\00a0'; }
 .pfedgecell__on { color: var(--lantern); opacity: 1; }
+
+/* 작은 프로필 사진(30px 이하: 토너먼트 대진표·관중석·채팅, 배팅 응원단, 테두리 고르기 칸)은
+   프레임 무늬가 사진을 덮어 지저분해 보여서, 무늬 대신 그 프레임 대표 색(--frc) 얇은 테두리 한 줄만 보여요.
+   큰 곳(프로필 카드·순위표 등)은 그대로예요. 새 프레임을 만들면 아래 목록에 .fr-이름 { --frc: 색; } 한 줄 추가 (없으면 금색) */
+.fr-silver { --frc: #d3dae2; } .fr-gold { --frc: #f6cf62; } .fr-sakura { --frc: #f6a9c4; } .fr-wave { --frc: #3091d6; } .fr-flame { --frc: #f89429; } .fr-ice { --frc: #d0eaf8; }
+.fr-wisteria { --frc: #b27aff; } .fr-rainbow { --frc: #facf53; } .fr-moon { --frc: #c9d8ff; } .fr-thunder { --frc: #ffe433; } .fr-blood { --frc: #e0102c; } .fr-sun { --frc: #e8461a; }
+.fr-bamboo { --frc: #7fd36a; } .fr-ink { --frc: #f1ece0; } .fr-neon { --frc: #ff4fd8; } .fr-starlight { --frc: #ffe9a0; } .fr-aurora { --frc: #9192fc; } .fr-stitch { --frc: #f7e7ce; }
+.fr-candy { --frc: #ff5b7a; } .fr-steel { --frc: #e6f0ff; } .fr-heart { --frc: #ff528d; } .fr-sunset { --frc: #ffaf64; } .fr-gilded { --frc: #d4ad4f; } .fr-glass { --frc: #c3cfd4; }
+.fr-pixel { --frc: #b8a6ff; } .fr-leaf { --frc: #9fe86a; } .fr-choco { --frc: #8a4f2a; } .fr-ember { --frc: #ff6e1e; } .fr-prism { --frc: #ffaf6b; } .fr-round { --frc: #efcc6a; }
+.fr-squish { --frc: #feb7d8; } .fr-cane { --frc: #e63946; } .fr-circuit { --frc: #19e3c8; } .fr-royal { --frc: #9868f1; } .fr-vine { --frc: #6fc24f; } .fr-spark { --frc: #f1d16e; }
+.fr-ghost { --frc: #cbb8ff; } .fr-scroll { --frc: #d4b375; } .fr-glitch { --frc: #e9fbff; } .fr-film { --frc: #efe6cf; } .fr-stamp { --frc: #f6eedb; } .fr-rope { --frc: #d9b878; }
+.fr-bulb { --frc: #fbcf59; } .fr-double { --frc: #d8b45a; } .fr-target { --frc: #e63946; } .fr-gem { --frc: #4baeef; } .fr-lace { --frc: #fcf1f3; } .fr-chain { --frc: #b8c4d0; }
+.fr-wood { --frc: #b07a45; } .fr-tape { --frc: #ffd24a; } .fr-pearl { --frc: #f2e6f0; } .fr-puff { --frc: #add6f8; } .fr-velvet { --frc: #be2850; } .fr-dew { --frc: #aecfad; }
+.fr-molten { --frc: #ff8a24; } .fr-nebula { --frc: #4e6eee; } .fr-honey { --frc: #f6ac1b; } .fr-chess { --frc: #f3f3f3; } .fr-zipper { --frc: #9aa3ad; } .fr-rune { --frc: #7af0ff; }
+.fr-sticker { --frc: #ffffff; } .fr-memorial { --frc: #a8a8a8; } .fr-wanted { --frc: #f9daa2; } .fr-bread { --frc: #d9953f; } .fr-heaven { --frc: #fffbea; } .fr-censor { --frc: #ff3b3b; }
+.fr-knit { --frc: #c0393f; } .fr-icicle { --frc: #b4e6ff; } .fr-wreath { --frc: #3a9a46; } .fr-ribbon { --frc: #d8263a; } .fr-snowcap { --frc: #f4f8ff; } .fr-anchor { --frc: #a9b2ba; }
+.fr-helm { --frc: #c9953e; } .fr-coins { --frc: #fed03e; } .fr-porthole { --frc: #d8aa51; } .fr-stretch { --frc: #fe5a46; } .fr-gochujang { --frc: #ae1d08; } .fr-crispy { --frc: #e6a43a; }
+.fr-pepperoni { --frc: #f7c233; } .fr-gimbap { --frc: #f7f5ed; } .fr-sushiplate { --frc: #e0492e; }
+:is(.tnt__p, .seat, .tnchat__row, .evmem, .edgemini) .avatar[class*="fr-"] { border: 2px solid var(--frc, var(--gold)) !important; background: var(--depth) !important; box-shadow: none !important; box-shadow: 0 0 4px color-mix(in srgb, var(--frc, var(--gold)) 55%, transparent) !important; outline: 0 !important; filter: none !important; image-rendering: auto; }
+:is(.tnt__p, .tnchat__row, .evmem, .edgemini) .avatar[class*="fr-"] { animation: none !important; transform: none !important; }
+:is(.tnt__p, .seat, .tnchat__row, .evmem, .edgemini) .avatar[class*="fr-"] img { filter: none !important; transform: none !important; }
+.tnt__p .avatar[class*="fr-"], .edgemini .avatar[class*="fr-"] { border-width: 1.5px !important; }
