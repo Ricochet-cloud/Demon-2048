@@ -24,7 +24,11 @@
     { id: 'glitch', name: '버그 남', em: '🐞', frame: 'glitch', bg: 'bsod', fx: 'glitchfx', n: 3, fxName: '가끔 지지직 어긋나요' },
     { id: 'candy', name: '솜사탕', em: '🍭', frame: 'candy', bg: 'cotton', fx: 'candy', n: 2, fxName: '몽글몽글 구름이 지나가요' },
     { id: 'latte', name: '커피바 단골', em: '☕', frame: 'choco', bg: 'latte', fx: 'cream', n: 3, fxName: '커피 김이 모락모락' },
-    { id: 'neon', name: '네온 시티', em: '🌃', frame: 'neon', bg: 'neon', fx: 'neon', n: 2, fxName: '간판처럼 지직 깜빡여요' }
+    { id: 'neon', name: '네온 시티', em: '🌃', frame: 'neon', bg: 'neon', fx: 'neon', n: 2, fxName: '간판처럼 지직 깜빡여요' },
+    // 11차 음식 (12/7): 처음부터 세트로 만든 묶음 — 물건은 add-style-pack-11.js 로 shopdata 에 들어가요
+    { id: 'chicken', name: '치킨', em: '🍗', frame: 'crispy', bg: 'chicken', fx: 'crunch', n: 3, fxName: "'바삭!' 소리가 톡톡 튀어요" },
+    { id: 'pizza', name: '피자 한 판', em: '🍕', frame: 'pepperoni', bg: 'pizza', fx: 'cheesy', n: 3, fxName: '치즈가 주욱 늘어나요' },
+    { id: 'sushi', name: '회전초밥', em: '🍣', frame: 'sushiplate', bg: 'conveyor', fx: 'wasabi', n: 4, fxName: '와사비가 코를 찡~' }
   ];
   const S = window.SHOP || {};
   const has = (arr, id) => (arr || []).some((x) => x.id === id);
