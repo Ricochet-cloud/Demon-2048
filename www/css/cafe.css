@@ -414,3 +414,17 @@
 .cb-reg.served .cb-card { animation: cb-served 1.2s ease-in-out 2; }
 @keyframes cb-served { 50% { box-shadow: 0 3px 0 #b88f5b, 0 0 0 3px rgba(255, 207, 128, .9), 0 0 22px rgba(255, 207, 128, .7); } }
 .cafebar.lite .cb-reg.served .cb-card, :root[data-rm='1'] .cafebar .cb-reg.served .cb-card { animation: none !important; box-shadow: 0 3px 0 #b88f5b, 0 0 0 3px rgba(255, 207, 128, .9); }
+
+/* ───────── 단골 보상 ②: 자리 머그컵 · 단골 분필 (js/cafe.js drawSeats · drawBoard) ───────── */
+.cb-mug--regular { background: #fbf5ea; box-shadow: 3px 1px 0 -1px #fbf5ea, inset 0 -4px 0 #5f8a5a, 0 1px 2px rgba(0, 0, 0, .5); }
+.cb-mug--vip { background: linear-gradient(#ffe9a6, #d9a441); box-shadow: 3px 1px 0 -1px #e8b850, 0 0 6px rgba(255, 210, 90, .7); }
+.cb-mug--owner { background: linear-gradient(#e8fff8, #7fc1b2); box-shadow: 3px 1px 0 -1px #9fd6c9, 0 0 6px rgba(120, 220, 200, .6); }
+.cb-mug--legend { background: linear-gradient(135deg, #fff1c4, #f3b44a 50%, #d2453b); box-shadow: 3px 1px 0 -1px #f0a24a, 0 0 8px 1px rgba(255, 150, 80, .85); }
+.cb-mug--legend::after { content: '♛'; position: absolute; left: 50%; top: -9px; margin-left: -4px; font-size: 8px; line-height: 1; color: #ffd36b; text-shadow: 0 0 3px rgba(0, 0, 0, .7); }
+.cb-note[data-lv='vip'] { --ink: #ffd36b; text-shadow: 0 0 6px rgba(255, 211, 107, .45); }
+.cb-note[data-lv='owner'] { --ink: #9ff0d8; text-shadow: 0 0 6px rgba(159, 240, 216, .45); }
+.cb-note[data-lv='legend'] { --ink: #ffd08a; }
+.cb-note[data-lv='legend'] > span { text-shadow: none; background: linear-gradient(90deg, #ffe08a, #ffb38a, #ff9ec4, #ffe08a) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 4px rgba(255, 200, 120, .55)); animation: cb-legendink 6s linear infinite; }
+@keyframes cb-legendink { to { background-position: 200% 0; } }
+.cafebar.lite .cb-note[data-lv='legend'] > span, :root[data-rm='1'] .cafebar .cb-note[data-lv='legend'] > span { animation: none !important; }

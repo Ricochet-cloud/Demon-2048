@@ -725,7 +725,7 @@
   });
   // 테두리가 많아져서: 위에 크게 보기 한 칸 + 아래 작은 칸(판매 3열 · 특별 2열). 작은 칸을 누르면 위에서 크게 보고 사기·장착해요
   let edgePick = '', tnwAsk = 0;   // tnwAsk: 토너먼트 우승 횟수를 마지막으로 세러 간 시각
-  const edgeTag = (e) => (e.gift ? '관리자 지급' : e.champ ? '챔피언 전용' : e.tourney ? '우승 전용' : e.plays ? `${nf(e.plays)}판` : e.tnw ? `우승 ${e.tnw}회` : e.rvw ? `라이벌 ${e.rvw}승` : `⚔${nf(e.price)}`);
+  const edgeTag = (e) => (e.gift ? '관리자 지급' : e.champ ? '챔피언 전용' : e.tourney ? '우승 전용' : e.plays ? `${nf(e.plays)}판` : e.tnw ? `우승 ${e.tnw}회` : e.rvw ? `라이벌 ${e.rvw}승` : e.cafe ? `단골 도장 ${e.cafe}` : `⚔${nf(e.price)}`);
   function drawEdgeShop() {
     const box = $('edgeGrid'); if (!box || !window.AppEdges) return;
     const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned);
@@ -764,6 +764,12 @@
       const n = G.rivalRecord().w, can = n >= e.rvw;
       btn.textContent = can ? '받기' : `라이벌전 ${e.rvw}승`; btn.disabled = !can;
       if (!can) tx.lastChild.textContent = `${e.desc} (지금 ${nf(n)}승)`;
+      if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg(`${e.name} 테두리를 받았어요! 장착을 눌러 보세요.`); })); }
+    }
+    else if (e.cafe) {   // 골든 크레마: 커피바 단골 도장을 채우면 무료로 받아요 (커피바에서 전설의 단골이 될 때 바로 들어와요)
+      const n = G.cafeStamps ? G.cafeStamps().n : 0, can = n >= e.cafe;
+      btn.textContent = can ? '받기' : `단골 도장 ${e.cafe}개`; btn.disabled = !can;
+      if (!can) tx.lastChild.textContent = `${e.desc} (지금 도장 ${nf(n)}개)`;
       if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg(`${e.name} 테두리를 받았어요! 장착을 눌러 보세요.`); })); }
     }
     else if (e.tnw) {   // 광란 테두리: 토너먼트 우승 횟수를 채우면 무료로 받아요 (대회 기록에서 세요)

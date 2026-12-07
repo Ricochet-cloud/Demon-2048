@@ -535,6 +535,8 @@
   let stopHere = null, stopBoard = null, beatT = 0, tickT = 0, hereList = [], boardList = [], users = {};
   const online = () => !!(C && C.enabled && C.loaded);
   async function refreshUsers() { try { (await C.loadAll()).forEach((u) => { users[u.uid] = u; }); } catch (e) { /* 다음에 다시 */ } }
+  // 친구의 단골 도장 수: 친구 문서의 owned 에서 세요 (나는 내 기기 값)
+  const stampsOf = (uid) => (uid === C.uid ? stampsNow() : users[uid] && G && G.cafeStampsOf ? G.cafeStampsOf(users[uid].owned) : 0);
   const userOf = (uid) => users[uid] || (uid === C.uid ? { uid, nickname: C.nickname, avatar: C.avatar, frame: C.frame, photo: C.photo, nameFx: C.nameFx } : null);
   function drawSeats() {
     const box = $('cbStools'), now = Date.now();
@@ -547,7 +549,9 @@
       const seat = document.createElement('div'); seat.className = 'cb-stool' + (uid === C.uid ? ' cb-mine' : '');
       const av = window.AppUI ? window.AppUI.avatarEl(u.avatar, u.nickname, u.frame, u.photo) : document.createElement('div');
       const nm = window.AppUI ? window.AppUI.nameLine(u, 'cb-who', true) : document.createElement('div');
-      const cup = document.createElement('i'); cup.className = 'cb-mug'; cup.setAttribute('aria-hidden', 'true');
+      const cup = document.createElement('i'), lv = LEVELS[levelOf(stampsOf(uid))];
+      cup.className = 'cb-mug cb-mug--' + lv.id; cup.setAttribute('aria-hidden', 'true');   // 자리 위 머그컵이 단골 등급마다 달라져요
+      if (lv.at) seat.title = lv.icon + ' ' + lv.name;
       seat.append(av, cup, nm);
       const bb = bubbles[uid];
       if (bb && bb.until > now) { const t = document.createElement('span'); t.className = 'cb-hibub' + (bb.toMe ? ' tome' : ''); t.textContent = bb.text; seat.appendChild(t); }
@@ -675,6 +679,8 @@
       li.style.setProperty('--tilt', ((h % 15) - 7) * 0.9 + 'deg');          // -6.3° ~ 6.3°
       li.style.setProperty('--fs', 13 + ((h >>> 5) % 6) + 'px');              // 13 ~ 18px
       li.style.setProperty('--ink', INK[(h >>> 9) % INK.length]);
+      const blv = levelOf(stampsOf(b.uid));
+      if (blv >= 2) li.dataset.lv = LEVELS[blv].id;   // VIP 부터는 단골 분필(금색·민트·전설 무지개 금빛)로 써져요. 이름은 여전히 안 보여요
       li.style.setProperty('--dx', ((k % 21) - 10) + 'px');
       li.style.setProperty('--dy', (((k >>> 4) % 11) - 5) + 'px');
       li.style.alignSelf = ['flex-start', 'center', 'flex-end'][(k >>> 8) % 3];
@@ -746,6 +752,7 @@
     const st = G.cafeStamps(), n = st.n, li = levelOf(n), L = LEVELS[li], nx = LEVELS[li + 1];
     const shown = n === 0 ? 0 : ((n - 1) % CARD) + 1;   // 10칸이 다 차면 다음 도장까지 꽉 찬 카드를 보여줘요
     box.dataset.lv = L.id;
+    drawSill(n);
     $('cbRegBadge').textContent = L.icon; $('cbRegName').textContent = L.name;
     $('cbRegN').textContent = '도장 ' + n.toLocaleString('ko-KR') + '개';
     $('cbRegCard').textContent = '카드 ' + (n ? Math.floor((n - 1) / CARD) + 1 : 1) + '장째';
@@ -775,6 +782,20 @@
       e.setAttribute('aria-label', e.title); lad.appendChild(e);
     });
   }
+  // 창가 꾸미기: 단골 머그(10) · VIP 꽃 화분(30) · 지분 고양이 쿠션(80)
+  function drawSill(n) { document.querySelectorAll('#cbSill [data-sill]').forEach((g) => { g.style.display = n >= +g.dataset.sill ? '' : 'none'; }); }
+  // 전설의 단골: 골든 크레마 카드 테두리를 바로 넣어 줘요 (edges.js crema)
+  let edgeAsk = false;
+  async function legendEdge(announce) {
+    const E = window.AppEdges, e = E && E.LIST.find((x) => x.cafe);
+    if (!e || edgeAsk || !G.claimEdge || stampsNow() < e.cafe || G.owns('ed:' + e.id) || (C && C.enabled && !C.loaded)) return;
+    edgeAsk = true;
+    try {
+      await G.claimEdge(e.id);
+      if (announce) setTimeout(() => { if (onScreen()) say('이건 전설의 단골한테만 주는 거라네. 금빛 크레마 테두리… 자네 프로필에 둘러 보게.'); toastMsg('☕ 골든 크레마 카드 테두리를 받았어요! 프로필 > 테두리에서 장착해요'); }, 13000);
+    } catch (x) { /* 다음에 들를 때 다시 */ }
+    finally { edgeAsk = false; }
+  }
   async function stamp(kind) {
     if (!G || !G.cafeStamp || stampBusy) return;
     if (C && C.enabled && !C.loaded) return;   // 클라우드를 다 받은 뒤(cloud:ready)에 다시 해요
@@ -788,6 +809,7 @@
       const up = levelOf(r.n) > levelOf(before) ? LEVELS[levelOf(r.n)] : null;
       if (up) {
         upAt = Date.now(); markShelf(); drawMenu();
+        if (up.id === 'legend') legendEdge(true);
         const lp = TRACKS.find((t) => t.lv === up.at), dr = MENU.find((x) => x.lv === up.at);
         setTimeout(() => say(UP_TALK[up.id] || '축하하네!'), 600);
         if (lp || dr) setTimeout(() => { if (onScreen()) say('선물이 있다네. ' + (lp ? '단골 선반에 \'' + lp.name + '\' 판을 꽂아 뒀고, ' : '') + (dr ? '메뉴판에 \'' + dr.name + '\'도 새로 올렸지.' : '')); }, 6500);
@@ -831,7 +853,7 @@
 
   window.addEventListener('bgmchange', draw);
   let greetT = 0, inCafe = false, visitT = 0;
-  window.addEventListener('cloud:ready', () => { if (inCafe) { enterSocial(); drawReg(false); clearTimeout(visitT); visitT = setTimeout(() => { if (onScreen()) stamp('visit'); }, 1500); } });
+  window.addEventListener('cloud:ready', () => { if (inCafe) { enterSocial(); drawReg(false); legendEdge(false); clearTimeout(visitT); visitT = setTimeout(() => { if (onScreen()) stamp('visit'); }, 1500); } });
   window.addEventListener('screenchange', (e) => {
     clearTimeout(greetT); clearTimeout(visitT);
     if (e.detail !== 'cafe') {
@@ -839,7 +861,7 @@
       if (inCafe) { inCafe = false; leaveSocial(); clearTimeout(catT); spriteRun(false); sipT.forEach(clearTimeout); sipT = []; $('cbSip').className = 'cb-sip'; setCounterCup(MENU[0], false); }
       return;
     }
-    fit(); draw(); paintSky(true); drawMenu(); drawReg(false);
+    fit(); draw(); paintSky(true); drawMenu(); drawReg(false); legendEdge(false);
     if (!inCafe) {
       inCafe = true; enterSocial(); catEnter(); spriteRun(true);
       if (window.AppSound) window.AppSound.play('bell');   // 문 열고 들어오면 딸랑딸랑

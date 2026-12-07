@@ -258,6 +258,7 @@
     },
     // 커피바 단골 도장 { n: 모은 도장, today: 오늘 찍은 것(비트 1 들르기 · 2 보너스) }
     cafeStamps() { return cfOf(S.owned, ensureToday()); },
+    cafeStampsOf(owned) { return cfOf(owned, '').n; },   // 친구 문서의 owned 로 그 친구의 도장 수 (등급 배지·칠판 글씨 색)
     // 도장 찍기 (kind: 'visit' 들르기 | 'bonus' 방명록·인사). 오늘 이미 찍었으면 null, 찍었으면 { n: 찍은 뒤 도장 수, kind }
     // 두 기기에서 동시에 해도 트랜잭션 안에서 다시 봐서 한 번만 찍혀요
     async cafeStamp(kind) {
@@ -320,7 +321,8 @@
     },
     async claimEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || !(e.champ || e.tourney || e.plays || e.tnw || e.rvw)) throw userError('받을 수 없는 테두리예요.');
+      if (!e || !(e.champ || e.tourney || e.plays || e.tnw || e.rvw || e.cafe)) throw userError('받을 수 없는 테두리예요.');
+      if (e.cafe && cfOf(S.owned, '').n < e.cafe) throw userError(`커피바 단골 도장 ${e.cafe}개를 모으면 받을 수 있어요.`);
       if (e.rvw && this.rivalRecord().w < e.rvw) throw userError(`라이벌전 ${e.rvw}승을 채우면 받을 수 있어요.`);
       if (e.plays && playsNow() < e.plays) throw userError(`${e.plays}판을 채우면 받을 수 있어요.`);
       if (e.tnw) {   // 토너먼트 우승 횟수 테두리: 받기 직전에 대회 기록을 다시 세어 확인해요
