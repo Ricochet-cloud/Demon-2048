@@ -3,6 +3,7 @@
 //   서버 함수 g2048AdminPush 가 알림 켠 친구에게 푸시를 보내고, 결과 { st, n, ok, fail, got, err } 를 같은 문서에 적어요
 // - 친구가 설정에서 '소식·공지 알림'(game2048_push 의 an)을 끄면 안 가요. '나에게 시험'은 스위치와 상관없이 가요
 // - 🔔 표시: game2048_push 를 관리자가 읽어서 지금 알림을 받을 수 있는 친구를 보여줘요
+// - 보낸 알림 기록은 줄마다 '지우기', 머리의 '정리'로 7일 지난 기록을 한꺼번에 지워요 (규칙: 관리자만 delete). 이미 간 알림은 그대로예요
 (() => {
   'use strict';
 
@@ -12,6 +13,7 @@
   const store = () => AD._store();
   const C = () => window.AppCloud;
   const COL = 'game2048_sends', TITLE = 40, BODY = 120, PICK_MAX = 100;
+  const OLD_DAYS = 7;                  // '정리'로 지우는 기준 (며칠 지난 기록)
   const p2 = (n) => String(n).padStart(2, '0');
   const clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
   const ago = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -139,9 +141,45 @@
       const st = document.createElement('span');
       st.className = 'admpill admpill--sm admpill--' + (s.st === 'ok' ? 'live' : s.st === 'x' ? 'off' : 'planned');
       st.textContent = s.st === 'ok' ? '보냄' : s.st === 'x' ? '안 보냄' : '보내는 중';
-      row.appendChild(t); row.appendChild(st);
+      const side = document.createElement('span'); side.className = 'admsdside';
+      side.appendChild(st);
+      // 서버 함수가 아직 결과를 안 적은 기록은 못 지워요 (지우면 함수가 결과를 적다가 꼬여요)
+      if (s.st || !ms(s.at) || Date.now() - ms(s.at) > 3 * 60e3) {
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'admtag'; x.textContent = '지우기';
+        x.addEventListener('click', () => delOne(s, x));
+        side.appendChild(x);
+      }
+      row.appendChild(t); row.appendChild(side);
       box.appendChild(row);
     });
+  }
+
+  // ───────── 기록 지우기 ─────────
+  // 기록만 지워요. 이미 친구 폰에 간 알림은 그대로예요
+  const listMsg = (txt, good) => { const e = $('admSdListErr'); e.className = 'form-err' + (good ? ' form-ok' : ''); e.textContent = txt; };
+  const delFail = (e) => /permission|insufficient/i.test(String(e && e.message)) ? '지우지 못했어요. Firestore 규칙(알림 보내기 블록의 delete)을 확인해 주세요.' : '지우지 못했어요. 인터넷 연결을 확인해 주세요.';
+  async function delOne(s, btn) {
+    if (!window.confirm(`이 알림 기록을 지울까요?\n“${s.title || '(제목 없음)'}”\n\n기록만 지워요. 이미 간 알림은 그대로예요.`)) return;
+    btn.disabled = true;
+    try { await store().collection(COL).doc(s.id).delete(); listMsg('기록을 지웠어요.', true); }
+    catch (e) { console.warn('알림 기록 지우기 실패', e); listMsg(delFail(e)); btn.disabled = false; }
+  }
+  async function delOld() {
+    const btn = $('admSdClean'); btn.disabled = true; listMsg('');
+    try {
+      const cut = firebase.firestore.Timestamp.fromMillis(Date.now() - OLD_DAYS * 864e5);
+      const qs = await store().collection(COL).where('at', '<', cut).get();
+      if (!qs.size) { listMsg(`${OLD_DAYS}일 지난 기록이 없어요.`, true); return; }
+      if (!window.confirm(`${OLD_DAYS}일 지난 알림 기록 ${qs.size}개를 지울까요?\n\n기록만 지워요. 이미 간 알림은 그대로예요.`)) return;
+      const docs = qs.docs;
+      for (let i = 0; i < docs.length; i += 400) {   // 한 번에 500개까지라 나눠서 지워요
+        const b = store().batch();
+        docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+        await b.commit();
+      }
+      listMsg(`${docs.length}개를 지웠어요.`, true);
+    } catch (e) { console.warn('오래된 알림 기록 정리 실패', e); listMsg(delFail(e)); }
+    finally { btn.disabled = false; }
   }
 
   // 업데이트 소식 게시 → 알림도 (admin.js 가 게시에 성공하면 불러요)
@@ -159,6 +197,7 @@
   $('admSdTitle').addEventListener('input', drawForm);
   $('admSdBody').addEventListener('input', drawForm);
   $('admSdSend').addEventListener('click', sendForm);
+  $('admSdClean').addEventListener('click', delOld);
   window.addEventListener('screenchange', (e) => {
     if (e.detail !== 'admin' || !AD.isAdmin()) return;
     watch(); loadUsers(); drawPick(); drawForm();

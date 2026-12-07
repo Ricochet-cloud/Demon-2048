@@ -222,3 +222,7 @@ html.has-mtbar.lock-scroll .screen--game .app {
 .admsdopt small { font-size: 11px; color: var(--muted); }
 .admsdres { cursor: default; }
 .admsdres .admpn__t small { white-space: normal; line-height: 1.5; }
+.admsdside { flex: none; display: grid; gap: 6px; justify-items: end; }
+.admsdside .admpill { margin: 0; }
+.admsdside .admtag { padding: 4px 7px; font-size: 11px; color: var(--muted); }
+#admSdList { clear: both; }
