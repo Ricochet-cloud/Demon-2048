@@ -207,9 +207,25 @@ function rivalPassMessage(gain, picker, rivalName, log, now, day) {
   return {
     title: `🔥 라이벌 ${rivalName}님이 나를 앞질렀어요`,
     body: `이번 주 점수 ${num(gain.now)} : ${num(ps)} · 다시 따라잡아 볼까요?`,
-    tag: 'rival-' + gain.uid, go: '#home',
+    tag: 'rival-' + gain.uid, go: '#rival',
     log: { d: day, n: (L.n || 0) + 1, t: Object.assign({}, L.d === day ? L.t : {}, { [gain.uid]: now }) }
   };
 }
 
-module.exports = { weekGain, rivalPassMessage, RIVAL_DAY_MAX, duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+// 라이벌 신청·수락 알림(12/7): game2048_rivals/{uid} 의 r 이 새로 정해졌을 때 상대(r)에게 보내요
+// - 상대 문서(target)도 나를 가리키면 '수락' → 라이벌 성립, 아니면 '신청'
+// - r 이 그대로(p 표시만 바뀜)거나 지워진 경우는 알림 없음
+function rivalLinkMessage(uid, before, after, target, name) {
+  const r = after && typeof after.r === 'string' ? after.r : '';
+  if (!r || r === uid || (before && before.r === r)) return null;
+  const who = name || '친구';
+  const ok = !!(target && target.r === uid);
+  return {
+    to: r, accepted: ok,
+    title: ok ? `🔥 ${who}님과 라이벌이 됐어요` : `📨 ${who}님이 라이벌 신청을 보냈어요`,
+    body: ok ? '신청을 받아 줬어요 · 이번 주 점수로 겨뤄 봐요' : '라이벌 화면에서 받을지 골라 주세요',
+    tag: 'rvlink-' + uid, go: '#rival'
+  };
+}
+
+module.exports = { weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

@@ -1,7 +1,7 @@
 // 알림 내용 시험: node test.js
 'use strict';
 const assert = require('assert');
-const { weekGain, rivalPassMessage, RIVAL_DAY_MAX, duelMessages, dailyMessage, dayKey, tourneyMessages, statsSnapshot, announceMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, dailyMessage, dayKey, tourneyMessages, statsSnapshot, announceMessage } = require('./logic');
 const nm = (u) => ({ a: '켄시', b: '대장' }[u] || '?');
 
 // 새 신청
@@ -116,7 +116,7 @@ assert.deepStrictEqual(weekGain({ week: { k: 'w0', s: 900 } }, { week: { k: 'w1'
 const g1 = Object.assign(weekGain({ week: { k: 'w1', s: 900 } }, { week: { k: 'w1', s: 1200 } }), { uid: 'r' });
 const pk = (s, k) => ({ week: { k: k || 'w1', s } });
 let rv = rivalPassMessage(g1, pk(1000), '대장', null, 1e9, 'd1');
-assert.ok(rv && rv.title.includes('대장') && rv.body.includes('1,200') && rv.body.includes('1,000') && rv.go === '#home');
+assert.ok(rv && rv.title.includes('대장') && rv.body.includes('1,200') && rv.body.includes('1,000') && rv.go === '#rival');
 assert.deepStrictEqual(rv.log, { d: 'd1', n: 1, t: { r: 1e9 } });
 assert.strictEqual(rivalPassMessage(g1, pk(1300), '대장', null, 1e9, 'd1'), null);   // 아직 못 앞지름
 assert.strictEqual(rivalPassMessage(g1, pk(800), '대장', null, 1e9, 'd1'), null);    // 이미 앞서 있었음
@@ -126,5 +126,15 @@ assert.ok(rivalPassMessage(g1, pk(900), '대장', null, 1e9, 'd1'));            
 assert.strictEqual(rivalPassMessage(g1, pk(1000), '대장', rv.log, 1e9 + 3600e3, 'd1'), null);   // 같은 라이벌 3시간 안
 assert.ok(rivalPassMessage(g1, pk(1000), '대장', rv.log, 1e9 + 4 * 3600e3, 'd1'));
 assert.strictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd1', n: RIVAL_DAY_MAX, t: {} }, 1e9, 'd1'), null);   // 하루 한도
+
+// 라이벌 신청·수락 알림
+let lk = rivalLinkMessage('A', null, { r: 'B' }, null, '대장');
+assert.ok(lk && lk.to === 'B' && !lk.accepted && lk.title.includes('신청'));
+lk = rivalLinkMessage('A', { r: 'C' }, { r: 'B' }, { r: 'A' }, '대장');
+assert.ok(lk && lk.accepted && lk.title.includes('라이벌이 됐어요'));
+assert.strictEqual(rivalLinkMessage('A', { r: 'B' }, { r: 'B', p: true }, { r: 'A' }, '대장'), null);   // p 표시만
+assert.strictEqual(rivalLinkMessage('A', { r: 'B' }, null, null, '대장'), null);                        // 지움
+assert.strictEqual(rivalLinkMessage('A', null, { r: 'A' }, null, '대장'), null);                        // 나 자신
+assert.ok(rivalLinkMessage('A', null, { r: 'B' }, { r: 'C' }, '').title.includes('친구'));
 assert.deepStrictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd0', n: RIVAL_DAY_MAX, t: { r: 1e9 } }, 1e9, 'd1').log, { d: 'd1', n: 1, t: { r: 1e9 } });   // 날이 바뀌면 다시
 console.log('모두 통과');

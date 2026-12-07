@@ -3,6 +3,7 @@
 //   받은 표시는 받은 사람 owned 의 'gf:<id>' 라서, 친구 목록에서 몇 명이 받았는지 셀 수 있어요
 // - 듀얼: 최근 98시간 안의 신청 중·진행 중 대결을 보고 취소해요 (st 'c'). 끝난 대결은 기기마다 저장돼서 여기서 바꾸지 않아요
 // - 커피바 칠판: 최근 글을 보고 지워요 (칠판은 실시간이라 모두의 화면에서 바로 사라져요)
+// - 라이벌: 라이벌 사이·신청(game2048_rivals) 을 보고 한 쌍씩 또는 전부 지워요 (초기화). 라이벌전 기록(owned rvw 등)은 그대로
 // - 배팅 이벤트는 지금처럼 관리 프로그램(events.json)으로 해요
 (() => {
   'use strict';
@@ -161,6 +162,53 @@
     catch (e) { fail(err, e, '지우지'); }
   }
 
+  // ───────── 라이벌 초기화 ─────────
+  let rivals = [];
+  async function loadRivals() {
+    const err = $('admRivalErr'); err.textContent = '';
+    try {
+      const qs = await store().collection('game2048_rivals').get();
+      rivals = []; qs.forEach((d) => rivals.push({ uid: d.id, r: String((d.data() || {}).r || '') }));
+    } catch (e) { rivals = []; fail(err, e, '불러오지'); }
+    drawRivals();
+  }
+  function drawRivals() {
+    const box = $('admRivalList'); box.textContent = '';
+    const by = {}; rivals.forEach((x) => { by[x.uid] = x.r; });
+    const done = new Set(), rows = [];
+    rivals.forEach((x) => {
+      if (done.has(x.uid)) return;
+      const pair = by[x.r] === x.uid;
+      done.add(x.uid); if (pair) done.add(x.r);
+      rows.push({ ids: pair ? [x.uid, x.r] : [x.uid], text: pair ? `🔥 ${nameOf(x.uid)} ⚔ ${nameOf(x.r)}` : `📨 ${nameOf(x.uid)} → ${nameOf(x.r)}`, sub: pair ? '라이벌' : '신청 중' });
+    });
+    rows.sort((a, b) => b.ids.length - a.ids.length);
+    if (!rows.length) box.textContent = '라이벌도 신청도 없어요.';
+    rows.forEach((x) => {
+      const row = document.createElement('div'); row.className = 'admpn';
+      const t = document.createElement('span'); t.className = 'admpn__t';
+      const h = document.createElement('b'); h.textContent = x.text;
+      const sm = document.createElement('small'); sm.textContent = x.sub;
+      t.appendChild(h); t.appendChild(sm); row.appendChild(t);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'admtag'; b.textContent = x.ids.length > 1 ? '해제' : '지우기';
+      b.addEventListener('click', () => delRivals(x.ids, `${x.text}\n${x.ids.length > 1 ? '이 라이벌을 해제할까요?' : '이 신청을 지울까요?'}`));
+      row.appendChild(b); box.appendChild(row);
+    });
+    $('admRivalAll').disabled = !rows.length;
+    AD._more(box, 6);
+  }
+  async function delRivals(ids, ask) {
+    const err = $('admRivalErr');
+    if (!window.confirm(ask)) return;
+    try {
+      const b = store().batch();
+      ids.forEach((id) => b.delete(store().collection('game2048_rivals').doc(id)));
+      await b.commit();
+      ok(err, ids.length > 2 ? `라이벌을 모두 초기화했어요 (${ids.length}명).` : '지웠어요. 친구들 화면에도 바로 반영돼요.');
+      loadRivals();
+    } catch (e) { fail(err, e, '지우지'); }
+  }
+
   // ───────── 연결 ─────────
   fillTitles();
   $('admGiftGo').addEventListener('click', makeGift);
@@ -168,9 +216,11 @@
   $('admGiftClose').addEventListener('click', () => { $('admGiftForm').hidden = true; $('admGiftOpen').hidden = false; $('admGiftErr').textContent = ''; });
   $('admDuelReload').addEventListener('click', () => loadDuels());
   $('admBoardReload').addEventListener('click', () => loadBoard());
+  $('admRivalReload').addEventListener('click', () => loadRivals());
+  $('admRivalAll').addEventListener('click', () => delRivals(rivals.map((x) => x.uid), `라이벌 ${rivals.length}건(사이·신청)을 전부 초기화할까요?\n라이벌전 승수·칭호·조커는 그대로예요.`));
   window.addEventListener('screenchange', async (e) => {
     if (e.detail !== 'admin' || !AD.isAdmin()) return;
     await loadUsers();
-    loadGifts(); loadDuels(); loadBoard();
+    loadGifts(); loadDuels(); loadBoard(); loadRivals();
   });
 })();

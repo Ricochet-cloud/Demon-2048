@@ -13,7 +13,7 @@ const admin = require('firebase-admin');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { weekGain, rivalPassMessage, duelMessages, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -75,8 +75,13 @@ exports.g2048RivalPush = onDocumentWritten('game2048_users/{uid}', async (event)
   if (!gain) return;
   gain.uid = uid;
   const qs = await db.collection('game2048_rivals').where('r', '==', uid).get();
+  // 신청·수락(12/7): 서로 가리키는 사이(라이벌)일 때만 추월 알림 — 신청만 보낸 사람에겐 안 가요
   const pickers = qs.docs.map((d) => d.id).filter((p) => p !== uid);
   if (!pickers.length) return;
+  const mine = await db.collection('game2048_rivals').doc(uid).get();
+  const mate = mine.exists ? mine.data().r : '';
+  if (!mate || !pickers.includes(mate)) return;
+  pickers.length = 0; pickers.push(mate);
   const name = (after && after.nickname) || '친구', now = Date.now(), day = dayKey(new Date(now));
   for (const p of pickers) {
     try {
@@ -88,6 +93,19 @@ exports.g2048RivalPush = onDocumentWritten('game2048_users/{uid}', async (event)
       await sendTo(p, 'rv', m);
     } catch (e) { logger.error('라이벌 푸시 실패', e); }
   }
+});
+
+// 라이벌 신청·수락(12/7): 내 라이벌 문서의 r 이 새로 정해지면 상대에게 '신청 왔어요' 또는 '라이벌이 됐어요'. 알림 종류 스위치는 rv
+exports.g2048RivalLinkPush = onDocumentWritten('game2048_rivals/{uid}', async (event) => {
+  const uid = event.params.uid;
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  if (!after || !after.r || (before && before.r === after.r)) return;   // p 표시·삭제는 읽기 없이 끝
+  try {
+    const [ts, us] = await Promise.all([db.collection('game2048_rivals').doc(after.r).get(), db.collection('game2048_users').doc(uid).get()]);
+    const m = rivalLinkMessage(uid, before, after, ts.exists ? ts.data() : null, us.exists ? us.data().nickname : '');
+    if (m) await sendTo(m.to, 'rv', m);
+  } catch (e) { logger.error('라이벌 신청 푸시 실패', e); }
 });
 
 // 토너먼트: 모집이 열릴 때(모두에게) · 대진이 뽑힐 때 · 내 경기 상대가 정해질 때(내 차례). 알림 종류 스위치는 tn

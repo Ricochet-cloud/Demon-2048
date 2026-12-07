@@ -266,32 +266,32 @@
     if (t.total || un || sy) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : '', un ? `새 결과 ${un}건` : '', sy ? `새 한마디 ${sy}건` : ''].filter(Boolean).join(' · ')}  ›`;
   }
 
-  // ---------- 라이벌 (rival.js): 친구 한 명을 찍어 두고 홈에서 이번 주 점수·듀얼 맞대결을 비교해요 ----------
+  // ---------- 라이벌 (rival.js): 신청 → 수락하면 서로 라이벌. #rival 화면에서 이번 주 점수·라이벌전·듀얼 맞대결 ----------
   const RV = window.AppRival;
-  const RV_SEEN = 'game2048.rivalSeen';   // 라이벌 화면에서 마지막으로 본 라이벌전 결과(주)와 나를 찍은 친구 — 홈 메뉴 '새 소식' 표시용
-  let rvList = [], rvPicking = false;
+  const RV_SEEN = 'game2048.rivalSeen';   // 라이벌 화면에서 마지막으로 본 라이벌전 결과(주)·받은 신청 — 홈 메뉴 '새 소식' 표시용
+  const RV_KEEP = 'game2048.rivalKeep';   // 판정 뒤 '계속하기'를 누른 주 (그 주에는 계속/끝내기 상자를 접어요)
+  let rvList = [];
   const rvOn = () => !!(RV && A.enabled && A.user && C.enabled && C.loaded && !C.failed && flagOn('rival'));
-  async function rvSet(uid, name) {
-    try {
-      const r = await RV.set(uid);
-      showMsg(uid ? `${name || '친구'}님을 라이벌로 찍었어요! 🔥` : '라이벌을 풀었어요.');
-      if (r && r.local) console.warn('라이벌은 이 기기에만 저장됐어요 (보안 규칙 game2048_rivals 확인)');
-    } catch (e) { showMsg(e && e.user ? e.message : '바꾸지 못했어요. 잠시 뒤에 다시 해 주세요.'); }
+  const rvName = (uid) => (rvList.find((u) => u.uid === uid) || {}).nickname || '친구';
+  const rvWhen = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]}) 오전 ${d.getHours()}시`; };
+  async function rvDo(fn, okMsg) {
+    try { await fn(); if (okMsg) showMsg(okMsg); }
+    catch (e) { showMsg(e && e.user ? e.message : /permission|insufficient/i.test(String(e && (e.code || e.message))) ? '저장이 막혔어요. 보안 규칙을 확인해 주세요.' : '하지 못했어요. 잠시 뒤에 다시 해 주세요.'); }
+    if (effective() === 'board' || effective() === 'profile') refreshProfile();
   }
-  // 친구 고르기 칩 (사진 + 이름). 지금 라이벌이면 ✓
-  function rvPicker(list, done) {
-    const box = el('div', 'rvpick');
-    const friends = list.filter((u) => u.uid !== C.uid && u.nickname).sort((a, b) => (RV.isFan(b.uid) ? 1 : 0) - (RV.isFan(a.uid) ? 1 : 0));
-    if (!friends.length) { box.appendChild(el('p', 'foot', '아직 찍을 친구가 없어요.')); return box; }
-    friends.forEach((u) => {
-      const b = el('button', 'rvpick__btn' + (u.uid === RV.uid ? ' rvpick__btn--on' : '')); b.type = 'button';
-      b.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-      b.appendChild(el('span', 'rvpick__nm ' + fxCls(u), (u.uid === RV.uid ? '✓ ' : '') + u.nickname));
-      if (RV.isFan(u.uid)) b.appendChild(el('small', 'rvpick__fan', '나를 찍음'));
-      b.addEventListener('click', () => { rvPicking = false; if (u.uid !== RV.uid) rvSet(u.uid, u.nickname); else renderHomeRival(); if (done) done(); });
-      box.appendChild(b);
-    });
-    return box;
+  const rvRequest = (u) => rvDo(async () => {
+    const out = RV.outgoing;
+    if (out && out !== u.uid && !window.confirm(`${rvName(out)}님에게 보낸 신청을 취소하고 ${u.nickname || '이 친구'}님에게 신청할까요?`)) throw Object.assign(new Error(''), { user: true, quiet: true });
+    await RV.request(u.uid);
+  }, RV.incoming.includes(u.uid) ? `${u.nickname || '친구'}님과 라이벌이 됐어요! 🔥` : `${u.nickname || '친구'}님에게 라이벌 신청을 보냈어요. 수락하면 라이벌이 돼요.`);
+  // 친구 한 칸 (사진 + 이름 + 상태 글씨)
+  function rvCell(u, tag, onClick, cls) {
+    const b = el('button', 'rvpick__btn' + (cls ? ' ' + cls : '')); b.type = 'button';
+    b.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+    b.appendChild(el('span', 'rvpick__nm ' + fxCls(u), u.nickname || '친구'));
+    if (tag) b.appendChild(el('small', 'rvpick__fan', tag));
+    if (onClick) b.addEventListener('click', onClick); else b.disabled = true;
+    return b;
   }
   // 이번 주 점수 줄다리기 막대: 내 몫만큼 왼쪽(내 색)이 차요. 둘 다 0이면 반반
   function rvBar(a, b) {
@@ -301,42 +301,74 @@
     bar.appendChild(fill); bar.appendChild(el('b', 'rvbar__mid'));
     return bar;
   }
-  // 나를 라이벌로 찍은 친구 이름들 (rvList 에 있는 사람만)
-  const rvFanNames = (except) => RV.fans.filter((id) => id !== except).map((id) => (rvList.find((u) => u.uid === id) || {}).nickname).filter(Boolean);
+  // 받은 신청 줄: 수락 · 거절(이 기기에서 숨김)
+  function rvIncoming(box, canAccept) {
+    const inc = RV.incoming.map((id) => rvList.find((u) => u.uid === id)).filter(Boolean);
+    if (!inc.length) return;
+    const sec = el('div', 'rvsec rvsec--req');
+    sec.appendChild(el('small', 'rvsec__t', `📨 받은 신청 ${inc.length}건`));
+    inc.forEach((u) => {
+      const row = el('div', 'rvreq');
+      row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+      row.appendChild(nameLine(u, 'pname--row rvreq__nm', true));
+      const ok = el('button', 'btn rvreq__btn', '수락'); ok.type = 'button'; ok.disabled = !canAccept;
+      ok.addEventListener('click', () => {
+        const out = RV.outgoing;
+        if (!window.confirm(`${u.nickname || '이 친구'}님의 라이벌 신청을 받을까요?${out ? `\n${rvName(out)}님에게 보낸 신청은 취소돼요.` : ''}\n라이벌이 되면 다음 월요일 판정까지 바꿀 수 없어요.`)) return;
+        rvDo(() => RV.accept(u.uid), `${u.nickname || '친구'}님과 라이벌이 됐어요! 🔥`);
+      });
+      const no = el('button', 'btn btn--sub rvreq__btn', '거절'); no.type = 'button';
+      no.addEventListener('click', () => { RV.decline(u.uid); showMsg('신청을 숨겼어요. 친구가 신청을 취소하면 완전히 사라져요.'); });
+      row.appendChild(ok); row.appendChild(no); sec.appendChild(row);
+    });
+    if (!canAccept) sec.appendChild(el('small', 'rvsec__prev', '지금 라이벌이 있어서 받을 수 없어요. 라이벌을 끝내면 받을 수 있어요.'));
+    box.appendChild(sec);
+  }
+  // 라이벌이 없을 때: 받은 신청 + 보낸 신청 + 친구에게 신청하기
+  function rvEmpty(box) {
+    box.appendChild(el('h2', 'rivalcard__h', '🔥 라이벌 신청'));
+    box.appendChild(el('p', 'rivalcard__lead', '친구에게 신청하고 상대가 수락하면 라이벌이 돼요. 매주 점수로 라이벌전을 벌이고, 이기면 월요일에 조커 1장!'));
+    rvIncoming(box, true);
+    const out = RV.outgoing;
+    if (out) {
+      const u = rvList.find((x) => x.uid === out) || { uid: out, nickname: '친구' };
+      const sec = el('div', 'rvsec rvsec--req');
+      sec.appendChild(el('small', 'rvsec__t', '📤 보낸 신청'));
+      const row = el('div', 'rvreq');
+      row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+      const t = el('div', 'rvreq__nm'); t.appendChild(nameLine(u, 'pname--row', true)); t.appendChild(el('small', '', '수락을 기다리는 중이에요')); row.appendChild(t);
+      const x = el('button', 'btn btn--sub rvreq__btn', '취소'); x.type = 'button';
+      x.addEventListener('click', () => { if (window.confirm('보낸 신청을 취소할까요?')) rvDo(() => RV.cancel(), '신청을 취소했어요.'); });
+      row.appendChild(x); sec.appendChild(row); box.appendChild(sec);
+    }
+    const sec = el('div', 'rvsec');
+    sec.appendChild(el('small', 'rvsec__t', out ? '다른 친구에게 신청하기' : '친구에게 신청하기'));
+    const pick = el('div', 'rvpick');
+    const friends = rvList.filter((u) => u.uid !== C.uid && u.nickname && u.uid !== out);
+    if (!friends.length) pick.appendChild(el('p', 'foot', '아직 신청할 친구가 없어요.'));
+    friends.forEach((u) => {
+      const inc = RV.incoming.includes(u.uid), busy = !inc && RV.isTaken(u.uid);
+      pick.appendChild(rvCell(u, inc ? '신청 옴' : busy ? '라이벌 있음' : '', busy ? null : () => {
+        if (!window.confirm(inc ? `${u.nickname}님의 신청을 받아 라이벌이 될까요?` : `${u.nickname}님에게 라이벌 신청을 보낼까요?`)) return;
+        rvRequest(u);
+      }, busy ? 'rvpick__btn--off' : ''));
+    });
+    sec.appendChild(pick); box.appendChild(sec);
+  }
   function renderHomeRival(list) {
     if (list) { rvList = list; rvJudge(); }
     rvMenu();
     const box = $('rivalCard'); if (!box || effective() !== 'rival') return;   // 카드는 라이벌 화면(#rival)에서만 그려요. 홈에는 메뉴 버튼 한 줄만
     if (!rvOn() || !rvList.length) { box.hidden = true; return; }
-    const them = RV.uid ? rvList.find((u) => u.uid === RV.uid) : null;
+    const tid = RV.partner, them = tid ? rvList.find((u) => u.uid === tid) : null;
     box.textContent = '';
     box.className = 'card rivalcard' + (them ? '' : ' rivalcard--empty');
-    if (!them || rvPicking) {   // 라이벌이 없거나 바꾸는 중: 친구 고르기
-      const fanNames = rvFanNames('');
-      const h = el('h2', 'rivalcard__h', rvPicking && them ? '🔥 라이벌 바꾸기' : '🔥 라이벌 정하기');
-      if (rvPicking && them) {
-        const x = el('button', 'rivalcard__x', '취소'); x.type = 'button'; x.setAttribute('aria-label', '바꾸기 취소');
-        x.addEventListener('click', () => { rvPicking = false; renderHomeRival(); });
-        h.appendChild(x);
-      }
-      box.appendChild(h);
-      if (!them && fanNames.length) box.appendChild(el('p', 'rvfan', `🔥 ${fanNames.join(', ')}님이 나를 라이벌로 찍었어요. 나도 찍어 볼까요?`));
-      box.appendChild(el('p', 'rivalcard__lead', '친구 한 명을 찍으면 이번 주 점수와 듀얼 맞대결을 여기서 나란히 볼 수 있어요.'));
-      box.appendChild(rvPicker(rvList));
-      if (them) { const off = el('button', 'btn btn--sub rivalcard__off', '라이벌 풀기'); off.type = 'button'; off.addEventListener('click', () => { rvPicking = false; rvSet(''); }); box.appendChild(off); }
-      box.hidden = false;
-      return;
-    }
+    if (!them) { rvEmpty(box); box.hidden = false; return; }
     const mine = Object.assign({}, rvList.find((u) => u.uid === C.uid) || {}, { uid: C.uid, nickname: C.nickname, avatar: C.avatar, frame: C.frame, photo: C.photo, nameFx: C.nameFx });
-    const wk = RV.week(rvList, them.uid);
-    // 머리: 🔥 라이벌 · 바꾸기
-    const h = el('h2', 'rivalcard__h', '🔥 라이벌');
-    const ch = el('button', 'rivalcard__x', '바꾸기'); ch.type = 'button';
-    ch.addEventListener('click', () => { rvPicking = true; renderHomeRival(); });
-    h.appendChild(ch); box.appendChild(h);
-    // 나 vs 라이벌
+    const wk = RV.week(rvList, them.uid), L = RV.lock();
+    box.appendChild(el('h2', 'rivalcard__h', '🔥 라이벌'));
+    // 나 vs 라이벌 — 지난주 라이벌전 결과(이번 주 동안): 이긴 쪽 사진에 왕관, 진 쪽에 '복수전!' 도장
     const face = el('div', 'rvface');
-    // 지난주 라이벌전 결과(이번 주 동안): 이긴 쪽 사진에 왕관, 진 쪽에 '복수전!' 도장
     const rec = G.rivalRecord(), lastRes = rec.last && rec.last.k === W.prevKey() ? rec.last.res : '';
     const side = (u, cls, won) => {
       const s = el('div', 'rvface__side ' + cls), av = el('div', 'rvface__av');
@@ -348,10 +380,6 @@
     const wonMe = lastRes === 'w' ? true : lastRes === 'l' ? false : null;
     face.appendChild(side(mine, 'rvface__side--me', wonMe)); face.appendChild(el('b', 'rvface__vs', 'VS')); face.appendChild(side(them, 'rvface__side--them', wonMe == null ? null : !wonMe));
     box.appendChild(face);
-    // 나를 찍은 친구: 라이벌도 나를 찍었으면 '맞라이벌', 다른 친구가 찍었으면 이름만 작게
-    if (RV.isFan(them.uid)) box.appendChild(el('p', 'rvfan rvfan--mutual', `⚔ 맞라이벌! ${them.nickname || '라이벌'}님도 나를 라이벌로 찍었어요`));
-    const others = rvFanNames(them.uid);
-    if (others.length) box.appendChild(el('p', 'rvfan rvfan--others', `나를 찍은 친구: ${others.join(', ')}`));
     // 이번 주 점수
     const sec = el('div', 'rvsec');
     sec.appendChild(el('small', 'rvsec__t', '이번 주 점수'));
@@ -366,8 +394,10 @@
         : wk.me > wk.them ? `${nf(gap)}점 앞서고 있어요!`
           : wk.me < wk.them ? `${nf(gap)}점 뒤지고 있어요. 한 판 더?` : '딱 동점이에요!'));
     if (lastRes) sec.appendChild(el('small', 'rvsec__prev', `지난주 라이벌전 ${nf(wk.pme)} : ${nf(wk.pthem)} · ${lastRes === 'w' ? '승리 👑 조커 1장' : lastRes === 'l' ? '패배 · 이번 주는 복수전!' : '무승부'}`));
-    else if (wk.pme || wk.pthem) sec.appendChild(el('small', 'rvsec__prev', `지난주 ${nf(wk.pme)} : ${nf(wk.pthem)} · ${wk.pme > wk.pthem ? '이겼어요' : wk.pme < wk.pthem ? '졌어요' : '비겼어요'}`));
-    // 라이벌전 통산 전적과 다음 칭호까지 남은 승수 (이번 주에 이기면 다음 주 월요일 조커 1장)
+    // 이번 주가 판정되는지: 목요일 6시 뒤에 라이벌이 됐으면 다음 주부터
+    const ws = RV.weekStart(W.key());
+    if (RV.pairedAt >= ws + 3 * 864e5) sec.appendChild(el('small', 'rvsec__prev', '목요일 오전 6시 뒤에 라이벌이 돼서 라이벌전은 다음 주부터 판정해요.'));
+    // 라이벌전 통산 전적과 다음 칭호까지 남은 승수
     const nextT = TITLES.filter((t) => t.rvw && !t.off && !G.owns('title:' + t.id)).sort((a, b) => a.rvw - b.rvw)[0];
     const recTxt = rec.w + rec.l + rec.d ? `라이벌전 통산 ${rec.w}승 ${rec.l}패${rec.d ? ' ' + rec.d + '무' : ''}` : '이번 주에 이기면 월요일에 조커 1장!';
     const nextTxt = !nextT ? '' : rec.w >= nextT.rvw ? ` · 상점에서 '${nextT.name}' 받기` : ` · '${nextT.name}'까지 ${nextT.rvw - rec.w}승`;
@@ -383,55 +413,80 @@
       if (v) ds.appendChild(duelAsk(them));
       box.appendChild(ds);
     }
+    // 잠금 · 판정 뒤 계속/끝내기 (월요일 6시 ~ 목요일 6시)
+    const lk = el('div', 'rvsec rvlock');
+    if (L.locked) lk.appendChild(el('small', 'rvlock__t', `🔒 ${rvWhen(L.until)} 판정까지 라이벌을 바꿀 수 없어요`));
+    else if (L.canEnd) {
+      const kept = lsGet(RV_KEEP, {}).k === W.key() + ':' + them.uid;
+      lk.appendChild(el('small', 'rvlock__t', kept ? `이번 주도 계속해요. ${rvWhen(L.endBy)} 전까지는 끝낼 수 있어요.` : `이번 주도 ${them.nickname}님과 계속할까요? ${rvWhen(L.endBy)} 전까지 고를 수 있고, 그대로 두면 계속이에요.`));
+      const row = el('div', 'rvlock__row');
+      if (!kept) { const k = el('button', 'btn rvreq__btn', '계속하기'); k.type = 'button'; k.addEventListener('click', () => { lsSet(RV_KEEP, { k: W.key() + ':' + them.uid }); renderHomeRival(); }); row.appendChild(k); }
+      const x = el('button', 'btn btn--sub rvreq__btn', '라이벌 끝내기'); x.type = 'button';
+      x.addEventListener('click', () => { if (window.confirm(`${them.nickname}님과 라이벌을 끝낼까요?\n이번 주 라이벌전은 판정하지 않아요. 지금까지의 승수와 칭호는 그대로예요.`)) rvDo(() => RV.end(), '라이벌을 끝냈어요.'); });
+      row.appendChild(x); lk.appendChild(row);
+    }
+    box.appendChild(lk);
+    rvIncoming(box, false);
     box.hidden = false;
   }
   // 지난주 라이벌전 판정: 홈을 그릴 때 아직 안 남긴 주면 한 번 기록해요 (이기면 조커 1장)
-  let rvJudging = '';
+  // 상대가 라이벌을 끝냈으면 판정을 먼저 한 뒤 내 쪽도 정리해요
+  let rvJudging = '', rvLeaving = false;
   async function rvJudge() {
-    if (!rvOn() || !RV.uid) return;
+    if (!rvOn() || !RV.live) return;
     const r = RV.prevResult(rvList);
-    if (!r || rvJudging === r.k || ['rvw:', 'rvl:', 'rvd:'].some((p) => G.owns(p + r.k))) return;
-    rvJudging = r.k;
-    try {
-      const got = await G.claimRival(r.k, r.res);
-      const name = (rvList.find((u) => u.uid === RV.uid) || {}).nickname || '라이벌';
-      const jk = got.joker ? (JOKER_INFO.find((j) => j.id === got.joker) || {}).name : '';
-      toastMsg(r.res === 'w' ? `👑 지난주 라이벌전 승리! ${nf(r.me)} : ${nf(r.them)}${jk ? ` · 조커 '${jk}' 1장을 받았어요` : ''}`
-        : r.res === 'l' ? `지난주 라이벌전은 ${name}님 승리 (${nf(r.me)} : ${nf(r.them)}) · 이번 주는 복수전!` : `지난주 라이벌전은 무승부! (${nf(r.me)} : ${nf(r.them)})`);
-      if (effective() === 'home' || effective() === 'rival') { renderHomeRival(); $('homeShopTag').hidden = G.claimable() === 0 && !playReady().length; }
-    } catch (e) { if (!(e && e.user)) rvJudging = ''; }   // 인터넷 문제면 다음에 다시 해요
+    if (r && rvJudging !== r.k && !['rvw:', 'rvl:', 'rvd:'].some((p) => G.owns(p + r.k))) {
+      rvJudging = r.k;
+      try {
+        const got = await G.claimRival(r.k, r.res);
+        const name = rvName(r.uid);
+        const jk = got.joker ? (JOKER_INFO.find((j) => j.id === got.joker) || {}).name : '';
+        toastMsg(r.res === 'w' ? `👑 지난주 라이벌전 승리! ${nf(r.me)} : ${nf(r.them)}${jk ? ` · 조커 '${jk}' 1장을 받았어요` : ''}`
+          : r.res === 'l' ? `지난주 라이벌전은 ${name}님 승리 (${nf(r.me)} : ${nf(r.them)}) · 이번 주는 복수전!` : `지난주 라이벌전은 무승부! (${nf(r.me)} : ${nf(r.them)})`);
+        $('homeShopTag').hidden = G.claimable() === 0 && !playReady().length;
+      } catch (e) { if (!(e && e.user)) { rvJudging = ''; return; } }   // 인터넷 문제면 다음에 다시 해요 (정리도 미뤄요)
+    }
+    if (RV.ended && !rvLeaving) {
+      rvLeaving = true;
+      const name = rvName(RV.target);
+      try { await RV.leave(); toastMsg(`${name}님이 라이벌을 끝냈어요. 새 라이벌에게 신청해 보세요.`); } catch (e) { /* 다음에 다시 */ }
+      rvLeaving = false;
+    }
+    if (effective() === 'rival') renderHomeRival();
+    rvMenu();
   }
-  // 랭킹에서 친구 줄을 누르면 나오는 버튼: 라이벌로 찍기 / ✓ 내 라이벌
+  // 랭킹에서 친구 줄을 누르면 나오는 버튼: 라이벌 신청 / 신청 받기 / 보낸 신청 / 내 라이벌
   function rivalAsk(u) {
     const b = el('button', 'btn btn--sub cheerrow__btn rvask'); b.type = 'button';
-    const draw = () => { const on = RV.uid === u.uid; b.textContent = on ? '✓ 내 라이벌' : '🔥 라이벌로 찍기'; b.classList.toggle('rvask--on', on); };
-    draw();
-    b.addEventListener('click', async () => {
-      if (RV.uid === u.uid) { if (!window.confirm(`${u.nickname || '이 친구'}님을 라이벌에서 풀까요?`)) return; await rvSet(''); }
-      else { if (RV.uid && !window.confirm(`라이벌을 ${u.nickname || '이 친구'}님으로 바꿀까요?`)) return; await rvSet(u.uid, u.nickname); }
-      draw();
-      if (effective() === 'board' || effective() === 'profile') refreshProfile();   // 줄의 '내 라이벌·맞라이벌' 표시도 바로 바꿔요
-    });
+    const P = RV.partner, inc = RV.incoming.includes(u.uid);
+    if (P === u.uid) { b.textContent = '🔥 내 라이벌'; b.classList.add('rvask--on'); b.addEventListener('click', () => go('rival')); }
+    else if (P) { b.textContent = '라이벌이 있어요'; b.disabled = true; }
+    else if (RV.outgoing === u.uid) { b.textContent = '신청 보냄 · 수락 기다리는 중'; b.addEventListener('click', () => go('rival')); }
+    else if (inc) { b.textContent = '📨 라이벌 신청 받기'; b.classList.add('rvask--on'); b.addEventListener('click', () => { if (window.confirm(`${u.nickname || '이 친구'}님의 라이벌 신청을 받을까요?\n라이벌이 되면 다음 월요일 판정까지 바꿀 수 없어요.`)) rvRequest(u); }); }
+    else if (RV.isTaken(u.uid)) { b.textContent = '이미 라이벌이 있는 친구예요'; b.disabled = true; }
+    else { b.textContent = '🔥 라이벌 신청'; b.addEventListener('click', () => { if (window.confirm(`${u.nickname || '이 친구'}님에게 라이벌 신청을 보낼까요?`)) rvRequest(u); }); }
     return b;
   }
-  // 홈 메뉴의 '라이벌' 버튼: 한 줄 요약 + 새 소식(아직 안 본 라이벌전 결과·나를 새로 찍은 친구)
+  // 홈 메뉴의 '라이벌' 버튼: 한 줄 요약 + 새 소식(아직 안 본 라이벌전 결과·새로 받은 신청)
   const rvSeen = () => { const v = lsGet(RV_SEEN, {}); return v && v.owner === C.uid ? v : { owner: C.uid, k: '', fans: [] }; };
+  const rvMarkSeen = () => lsSet(RV_SEEN, { owner: C.uid, k: (G.rivalRecord().last || {}).k || '', fans: RV.incoming });
   function rvNews() {
     if (!rvOn()) return false;
     const seen = rvSeen(), rec = G.rivalRecord(), pk = W.prevKey();
-    return !!(rec.last && rec.last.k === pk && seen.k !== pk) || RV.fans.some((id) => !(seen.fans || []).includes(id));
+    return !!(rec.last && rec.last.k === pk && seen.k !== pk) || RV.incoming.some((id) => !(seen.fans || []).includes(id));
   }
   function rvMenu() {
     const btn = $('homeRivalBtn'); if (!btn) return;
     btn.hidden = !rvOn();
     if (btn.hidden) return;
-    const them = RV.uid ? rvList.find((u) => u.uid === RV.uid) : null;
-    let sub = '친구 한 명 찍기';
+    const P = RV.partner, them = P ? rvList.find((u) => u.uid === P) : null, inc = RV.incoming.length;
+    let sub = '친구에게 신청하기';
     if (them) {
       const wk = RV.week(rvList, them.uid), gap = Math.abs(wk.me - wk.them);
       sub = `vs ${them.nickname || '라이벌'} · ${wk.me > wk.them ? nf(gap) + '점 앞섬' : wk.me < wk.them ? nf(gap) + '점 뒤짐' : '동점'}`;
-    } else if (RV.uid) sub = '';
-    else if (RV.fans.length) sub = `나를 찍은 친구 ${RV.fans.length}명`;
+    } else if (P) sub = '';
+    else if (inc) sub = `받은 신청 ${inc}건`;
+    else if (RV.outgoing) sub = `${rvName(RV.outgoing)}님 수락 기다리는 중`;
     $('homeRivalSub').textContent = sub;
     $('homeRivalTag').hidden = !rvNews();
   }
@@ -440,22 +495,23 @@
     const box = $('rivalCard');
     if (!rvOn()) { box.hidden = true; $('rivalOff').hidden = false; return; }
     $('rivalOff').hidden = true;
-    const mark = () => lsSet(RV_SEEN, { owner: C.uid, k: (G.rivalRecord().last || {}).k || '', fans: RV.fans });
     try {
       renderHomeRival(await C.loadAll());
       D.load().then(() => { if (effective() === 'rival') renderHomeRival(); }).catch(() => {});
     } catch (e) { box.hidden = true; }
-    mark();
+    rvMarkSeen();
   }
-  window.addEventListener('rival:change', () => { const n = effective(); if (n === 'home') rvMenu(); if (n === 'rival') { renderHomeRival(); lsSet(RV_SEEN, { owner: C.uid, k: (G.rivalRecord().last || {}).k || '', fans: RV.fans }); } });
-  window.addEventListener('rival:fans', () => { const n = effective(); if (n === 'profile' || n === 'board') refreshProfile(); });   // 랭킹의 '나를 찍음' 표시
-  // 누가 새로 나를 라이벌로 찍으면 한 번 알려줘요
+  window.addEventListener('rival:change', () => { const n = effective(); if (n === 'home') rvMenu(); if (n === 'rival') { rvJudge(); rvMarkSeen(); } });
+  window.addEventListener('rival:fans', () => { const n = effective(); if (n === 'profile' || n === 'board') refreshProfile(); });   // 랭킹의 라이벌 표시
+  // 새 신청이 오거나, 내 신청을 받아 라이벌이 되면 한 번 알려줘요
   window.addEventListener('rival:fan', async (e) => {
     if (!rvOn()) return;
     let list = rvList;
-    if (!e.detail.every((id) => list.some((u) => u.uid === id))) { try { list = await C.loadAll(); } catch (err) { /* 이름 없이 알려요 */ } }
-    const names = e.detail.map((id) => (list.find((u) => u.uid === id) || {}).nickname).filter(Boolean);
-    toastMsg(`🔥 ${names.length ? names.join(', ') + '님이' : '친구가'} 나를 라이벌로 찍었어요!`);
+    if (!e.detail.every((id) => list.some((u) => u.uid === id))) { try { list = await C.loadAll(); rvList = list; } catch (err) { /* 이름 없이 알려요 */ } }
+    const nm = (id) => (list.find((u) => u.uid === id) || {}).nickname || '친구';
+    const paired = e.detail.filter((id) => id === RV.partner), asked = e.detail.filter((id) => id !== RV.partner);
+    if (paired.length) toastMsg(`🔥 ${nm(paired[0])}님이 신청을 받았어요! 이제 라이벌이에요`);
+    else if (asked.length) toastMsg(`📨 ${asked.map(nm).join(', ')}님이 라이벌 신청을 보냈어요`);
   });
 
   let duelUsers = [], duelSeq = 0, duelSure = '';
@@ -2452,9 +2508,9 @@ function drawEvent(ev, list) {
       if (rankOf(SE.bestOf(u))) nm.appendChild(rankBadge(SE.bestOf(u)));
       if (u.uid === C.uid) { const t = document.createElement('small'); t.textContent = '나'; nm.appendChild(t); }
       if (king) { const t = document.createElement('small'); t.className = 'rank__king'; t.textContent = '패왕'; nm.appendChild(t); }
-      if (u.uid !== C.uid && RV && flagOn('rival') && (RV.isFan(u.uid) || RV.uid === u.uid)) {   // 라이벌 표시: 내 라이벌 · 나를 찍음 · 둘 다면 맞라이벌
-        const t = document.createElement('small'); t.className = 'rank__rv' + (RV.isFan(u.uid) && RV.uid === u.uid ? ' rank__rv--mutual' : '');
-        t.textContent = RV.isFan(u.uid) ? (RV.uid === u.uid ? '맞라이벌' : '나를 찍음') : '내 라이벌'; nm.appendChild(t);
+      if (u.uid !== C.uid && RV && flagOn('rival')) {   // 라이벌 표시: 내 라이벌 · 신청 옴 · 신청 보냄
+        const tx = RV.partner === u.uid ? '라이벌' : RV.incoming.includes(u.uid) ? '신청 옴' : RV.outgoing === u.uid ? '신청 보냄' : '';
+        if (tx) { const t = document.createElement('small'); t.className = 'rank__rv' + (tx === '라이벌' ? ' rank__rv--mutual' : ''); t.textContent = tx; nm.appendChild(t); }
       }
       if ((week || chal) && i === 0 && val(u) > 0) { const t = document.createElement('small'); t.className = 'rank__first'; t.textContent = '1등'; nm.appendChild(t); }
       const sub = document.createElement('span');
