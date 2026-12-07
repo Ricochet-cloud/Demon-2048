@@ -73,7 +73,10 @@
   // 노력(판수) 칭호: 끝까지 한 판 수(plays)를 채우면 상점 칭호 탭에서 받아요 (shopdata.js 의 plays, tools/shop-admin/add-play-titles.js 가 넣어요)
   const playsNow = () => readSaved().plays || 0;
   const playEdge = (t) => (window.AppEdges ? window.AppEdges.LIST.find((e) => e.plays && e.plays === t.plays) : null);
-  const playReady = () => TITLES.filter((t) => t.plays && !t.off && !G.owns('title:' + t.id) && playsNow() >= t.plays);
+  const playReady = () => TITLES.filter((t) => !t.off && !G.owns('title:' + t.id) && ((t.plays && playsNow() >= t.plays) || (t.rvw && G.rivalRecord().w >= t.rvw)));   // 판수·라이벌전 칭호 중 받을 수 있는 것
+  const rvEdge = (t) => (window.AppEdges ? window.AppEdges.LIST.find((e) => e.rvw && e.rvw === t.rvw) : null);
+  // 조건 칭호의 진행: 판수(plays) 또는 라이벌전 이긴 주 수(rvw) → { n, need, unit } (아니면 null)
+  const titleGoal = (t) => (t.plays ? { n: playsNow(), need: t.plays, unit: '판' } : t.rvw ? { n: G.rivalRecord().w, need: t.rvw, unit: '승' } : null);
   const STORE_KEY = 'game2048.v1';   // game.js 와 같은 키
   const $ = (id) => document.getElementById(id);
   const A = window.AppAuth;
@@ -301,7 +304,7 @@
   const rvFanNames = (except) => RV.fans.filter((id) => id !== except).map((id) => (rvList.find((u) => u.uid === id) || {}).nickname).filter(Boolean);
   function renderHomeRival(list) {
     const box = $('homeRival'); if (!box) return;
-    if (list) rvList = list;
+    if (list) { rvList = list; rvJudge(); }
     if (!rvOn() || !rvList.length) { box.hidden = true; return; }
     const them = RV.uid ? rvList.find((u) => u.uid === RV.uid) : null;
     box.textContent = '';
@@ -330,8 +333,17 @@
     h.appendChild(ch); box.appendChild(h);
     // 나 vs 라이벌
     const face = el('div', 'rvface');
-    const side = (u, cls) => { const s = el('div', 'rvface__side ' + cls); s.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); s.appendChild(nameLine(u, 'pname--row', true)); return s; };
-    face.appendChild(side(mine, 'rvface__side--me')); face.appendChild(el('b', 'rvface__vs', 'VS')); face.appendChild(side(them, 'rvface__side--them'));
+    // 지난주 라이벌전 결과(이번 주 동안): 이긴 쪽 사진에 왕관, 진 쪽에 '복수전!' 도장
+    const rec = G.rivalRecord(), lastRes = rec.last && rec.last.k === W.prevKey() ? rec.last.res : '';
+    const side = (u, cls, won) => {
+      const s = el('div', 'rvface__side ' + cls), av = el('div', 'rvface__av');
+      av.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+      if (won === true) av.appendChild(el('span', 'rvcrown', '👑'));
+      if (won === false) av.appendChild(el('span', 'rvstamp', '복수전!'));
+      s.appendChild(av); s.appendChild(nameLine(u, 'pname--row', true)); return s;
+    };
+    const wonMe = lastRes === 'w' ? true : lastRes === 'l' ? false : null;
+    face.appendChild(side(mine, 'rvface__side--me', wonMe)); face.appendChild(el('b', 'rvface__vs', 'VS')); face.appendChild(side(them, 'rvface__side--them', wonMe == null ? null : !wonMe));
     box.appendChild(face);
     // 나를 찍은 친구: 라이벌도 나를 찍었으면 '맞라이벌', 다른 친구가 찍었으면 이름만 작게
     if (RV.isFan(them.uid)) box.appendChild(el('p', 'rvfan rvfan--mutual', `⚔ 맞라이벌! ${them.nickname || '라이벌'}님도 나를 라이벌로 찍었어요`));
@@ -350,7 +362,13 @@
       !wk.me && !wk.them ? '이번 주는 아직 둘 다 0점이에요. 먼저 치고 나가 볼까요?'
         : wk.me > wk.them ? `${nf(gap)}점 앞서고 있어요!`
           : wk.me < wk.them ? `${nf(gap)}점 뒤지고 있어요. 한 판 더?` : '딱 동점이에요!'));
-    if (wk.pme || wk.pthem) sec.appendChild(el('small', 'rvsec__prev', `지난주 ${nf(wk.pme)} : ${nf(wk.pthem)} · ${wk.pme > wk.pthem ? '이겼어요' : wk.pme < wk.pthem ? '졌어요' : '비겼어요'}`));
+    if (lastRes) sec.appendChild(el('small', 'rvsec__prev', `지난주 라이벌전 ${nf(wk.pme)} : ${nf(wk.pthem)} · ${lastRes === 'w' ? '승리 👑 조커 1장' : lastRes === 'l' ? '패배 · 이번 주는 복수전!' : '무승부'}`));
+    else if (wk.pme || wk.pthem) sec.appendChild(el('small', 'rvsec__prev', `지난주 ${nf(wk.pme)} : ${nf(wk.pthem)} · ${wk.pme > wk.pthem ? '이겼어요' : wk.pme < wk.pthem ? '졌어요' : '비겼어요'}`));
+    // 라이벌전 통산 전적과 다음 칭호까지 남은 승수 (이번 주에 이기면 다음 주 월요일 조커 1장)
+    const nextT = TITLES.filter((t) => t.rvw && !t.off && !G.owns('title:' + t.id)).sort((a, b) => a.rvw - b.rvw)[0];
+    const recTxt = rec.w + rec.l + rec.d ? `라이벌전 통산 ${rec.w}승 ${rec.l}패${rec.d ? ' ' + rec.d + '무' : ''}` : '이번 주에 이기면 월요일에 조커 1장!';
+    const nextTxt = !nextT ? '' : rec.w >= nextT.rvw ? ` · 상점에서 '${nextT.name}' 받기` : ` · '${nextT.name}'까지 ${nextT.rvw - rec.w}승`;
+    sec.appendChild(el('small', 'rvsec__rec', recTxt + nextTxt));
     box.appendChild(sec);
     // 듀얼 맞대결 (이번 시즌)
     if (flagOn('duel')) {
@@ -363,6 +381,22 @@
       box.appendChild(ds);
     }
     box.hidden = false;
+  }
+  // 지난주 라이벌전 판정: 홈을 그릴 때 아직 안 남긴 주면 한 번 기록해요 (이기면 조커 1장)
+  let rvJudging = '';
+  async function rvJudge() {
+    if (!rvOn() || !RV.uid) return;
+    const r = RV.prevResult(rvList);
+    if (!r || rvJudging === r.k || ['rvw:', 'rvl:', 'rvd:'].some((p) => G.owns(p + r.k))) return;
+    rvJudging = r.k;
+    try {
+      const got = await G.claimRival(r.k, r.res);
+      const name = (rvList.find((u) => u.uid === RV.uid) || {}).nickname || '라이벌';
+      const jk = got.joker ? (JOKER_INFO.find((j) => j.id === got.joker) || {}).name : '';
+      toastMsg(r.res === 'w' ? `👑 지난주 라이벌전 승리! ${nf(r.me)} : ${nf(r.them)}${jk ? ` · 조커 '${jk}' 1장을 받았어요` : ''}`
+        : r.res === 'l' ? `지난주 라이벌전은 ${name}님 승리 (${nf(r.me)} : ${nf(r.them)}) · 이번 주는 복수전!` : `지난주 라이벌전은 무승부! (${nf(r.me)} : ${nf(r.them)})`);
+      if (effective() === 'home') { renderHomeRival(); $('homeShopTag').hidden = G.claimable() === 0 && !playReady().length; }
+    } catch (e) { if (!(e && e.user)) rvJudging = ''; }   // 인터넷 문제면 다음에 다시 해요
   }
   // 랭킹에서 친구 줄을 누르면 나오는 버튼: 라이벌로 찍기 / ✓ 내 라이벌
   function rivalAsk(u) {
@@ -691,7 +725,7 @@
   });
   // 테두리가 많아져서: 위에 크게 보기 한 칸 + 아래 작은 칸(판매 3열 · 특별 2열). 작은 칸을 누르면 위에서 크게 보고 사기·장착해요
   let edgePick = '', tnwAsk = 0;   // tnwAsk: 토너먼트 우승 횟수를 마지막으로 세러 간 시각
-  const edgeTag = (e) => (e.gift ? '관리자 지급' : e.champ ? '챔피언 전용' : e.tourney ? '우승 전용' : e.plays ? `${nf(e.plays)}판` : e.tnw ? `우승 ${e.tnw}회` : `⚔${nf(e.price)}`);
+  const edgeTag = (e) => (e.gift ? '관리자 지급' : e.champ ? '챔피언 전용' : e.tourney ? '우승 전용' : e.plays ? `${nf(e.plays)}판` : e.tnw ? `우승 ${e.tnw}회` : e.rvw ? `라이벌 ${e.rvw}승` : `⚔${nf(e.price)}`);
   function drawEdgeShop() {
     const box = $('edgeGrid'); if (!box || !window.AppEdges) return;
     const E = window.AppEdges, owned = G.ownedList(), pts = G.dp().bal, eq = E.of(owned);
@@ -725,6 +759,12 @@
       btn.textContent = can ? '받기' : `${nf(e.plays)}판 플레이`; btn.disabled = !can;
       if (!can) tx.lastChild.textContent = `${e.desc} (지금 ${nf(n)}판)`;
       if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg('진흙탕 테두리를 받았어요! 장착을 눌러 보세요.'); })); }
+    }
+    else if (e.rvw) {   // 숙적: 라이벌전 이긴 주 수를 채우면 무료로 받아요 (라이벌전 칭호 10승 단계를 받을 때도 같이 들어와요)
+      const n = G.rivalRecord().w, can = n >= e.rvw;
+      btn.textContent = can ? '받기' : `라이벌전 ${e.rvw}승`; btn.disabled = !can;
+      if (!can) tx.lastChild.textContent = `${e.desc} (지금 ${nf(n)}승)`;
+      if (can) { btn.classList.remove('btn--sub'); btn.addEventListener('click', run(async () => { await G.claimEdge(e.id); showMsg(`${e.name} 테두리를 받았어요! 장착을 눌러 보세요.`); })); }
     }
     else if (e.tnw) {   // 광란 테두리: 토너먼트 우승 횟수를 채우면 무료로 받아요 (대회 기록에서 세요)
       const n = TN && TN.myWinsNow ? TN.myWinsNow() : null, can = n != null && n >= e.tnw;
@@ -1832,8 +1872,8 @@ function drawEvent(ev, list) {
     const h = document.createElement('h2'); h.textContent = '칭호'; card.appendChild(h);
     let grp = null;
     const on = TITLES.filter((t) => !t.off);   // 순서: 골드로 사는 칭호 → 업적 칭호 → 노력(판수) 칭호 → 후원자 칭호
-    const n = playsNow();
-    on.filter((t) => t.price).concat(on.filter((t) => !t.price && !t.sponsor && !t.plays), on.filter((t) => t.plays).sort((a, b) => a.plays - b.plays), on.filter((t) => t.sponsor)).forEach((t) => {
+    on.filter((t) => t.price).concat(on.filter((t) => !t.price && !t.sponsor && !t.plays && !t.rvw), on.filter((t) => t.plays).sort((a, b) => a.plays - b.plays), on.filter((t) => t.rvw).sort((a, b) => a.rvw - b.rvw), on.filter((t) => t.sponsor)).forEach((t) => {
+      const goal = titleGoal(t), n = goal ? goal.n : 0;
       const g = t.group || '업적';
       if (g !== grp) { grp = g; const hh = document.createElement('h3'); hh.className = 'shop__group'; hh.textContent = g; card.appendChild(hh); }
       const own = ownsTitle(t);
@@ -1841,27 +1881,28 @@ function drawEvent(ev, list) {
       row.addEventListener('click', (e) => { if (!e.target.closest('button')) openTry('title', t); });   // 줄을 누르면 내 카드에 달아 본 모습
       const txt = document.createElement('div'); txt.className = 'mission__txt';
       const nm = document.createElement('b'); nm.textContent = t.name; txt.appendChild(nm);
-      if (!t.price) { const how = document.createElement('span'); how.className = 'dex__note'; how.textContent = '얻는 법 · ' + t.how + (t.plays && playEdge(t) ? ' · 진흙탕 테두리도 함께' : ''); txt.appendChild(how); }
-      if (t.plays && !own) {   // 판수 칭호: 지금 몇 판인지 막대로 보여줘요
+      if (!t.price) { const how = document.createElement('span'); how.className = 'dex__note'; how.textContent = '얻는 법 · ' + t.how + (t.plays && playEdge(t) ? ' · 진흙탕 테두리도 함께' : '') + (t.rvw && rvEdge(t) ? ` · ${rvEdge(t).name} 테두리도 함께` : ''); txt.appendChild(how); }
+      if (goal && !own) {   // 판수·라이벌전 칭호: 지금 얼마나 채웠는지 막대로 보여줘요
         const bar = document.createElement('span'); bar.className = 'playbar';
-        const fill = document.createElement('i'); fill.style.width = Math.min(100, Math.floor(n / t.plays * 100)) + '%'; bar.appendChild(fill);
-        const cnt = document.createElement('small'); cnt.textContent = `${nf(Math.min(n, t.plays))} / ${nf(t.plays)}판`; bar.appendChild(cnt);
+        const fill = document.createElement('i'); fill.style.width = Math.min(100, Math.floor(n / goal.need * 100)) + '%'; bar.appendChild(fill);
+        const cnt = document.createElement('small'); cnt.textContent = `${nf(Math.min(n, goal.need))} / ${nf(goal.need)}${goal.unit}`; bar.appendChild(cnt);
         txt.appendChild(bar);
       }
       row.appendChild(txt);
-      if (t.plays && !own && n >= t.plays) {   // 판수를 채웠으면 받기 (골드로는 못 사요)
+      if (goal && !own && n >= goal.need) {   // 판수·승수를 채웠으면 받기 (골드로는 못 사요)
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn mission__btn'; b.textContent = '받기';
         b.addEventListener('click', async () => {
           b.disabled = true;
           try {
-            const got = await G.claimPlays(t.id);
-            showMsg(`'${t.name}' 칭호를 받았어요!${got.some((k) => /^ed:/.test(k)) ? ' 진흙탕 테두리도 들어왔어요 (듀얼 상점에서 장착).' : ''} 프로필에서 달 수 있어요.`);
+            const got = t.rvw ? await G.claimRivalTitle(t.id) : await G.claimPlays(t.id);
+            const ed = got.find((k) => /^ed:/.test(k)), en = ed && window.AppEdges ? (window.AppEdges.byId(ed.slice(3)) || {}).name : '';
+            showMsg(`'${t.name}' 칭호를 받았어요!${en ? ` ${en} 테두리도 들어왔어요 (듀얼 상점에서 장착).` : ''} 프로필에서 달 수 있어요.`);
           } catch (err) { showMsg(err.user ? err.message : '받지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
           if (effective() === 'shop') refreshShop();
         });
         row.appendChild(b);
       } else if (t.price) row.appendChild(buyTag(own, t.price, () => buy(`${t.name} 칭호`, t.price, 'title:' + t.id)));
-      else { const tag = document.createElement('em'); tag.className = 'tag' + (t.sponsor && !own ? ' tag--sponsor' : ''); tag.textContent = own ? '보유' : t.sponsor ? '후원하기' : t.plays ? `${nf(t.plays)}판` : '잠김'; row.appendChild(tag); }   // 후원자 칭호는 골드로 못 사요 (관리자가 선물로 보내요)
+      else { const tag = document.createElement('em'); tag.className = 'tag' + (t.sponsor && !own ? ' tag--sponsor' : ''); tag.textContent = own ? '보유' : t.sponsor ? '후원하기' : goal ? `${nf(goal.need)}${goal.unit}` : '잠김'; row.appendChild(tag); }   // 후원자 칭호는 골드로 못 사요 (관리자가 선물로 보내요)
       card.appendChild(row);
     });
     box.appendChild(card);

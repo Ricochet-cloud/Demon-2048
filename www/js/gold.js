@@ -261,7 +261,7 @@
     // 카드 테두리: 사기(포인트) / 챔피언 전용 받기(무료) / 쓰기·벗기
     async buyEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || e.champ || e.tourney || e.plays || e.tnw || e.gift) throw userError('살 수 없는 테두리예요.');
+      if (!e || e.champ || e.tourney || e.plays || e.tnw || e.rvw || e.gift) throw userError('살 수 없는 테두리예요.');
       await update((cur) => {
         if (cur.owned.includes('ed:' + id)) throw userError('이미 가지고 있어요.');
         const { bal, seen } = dpOf(cur.owned);
@@ -271,7 +271,8 @@
     },
     async claimEdge(id) {
       const e = window.AppEdges && window.AppEdges.byId(id);
-      if (!e || !(e.champ || e.tourney || e.plays || e.tnw)) throw userError('받을 수 없는 테두리예요.');
+      if (!e || !(e.champ || e.tourney || e.plays || e.tnw || e.rvw)) throw userError('받을 수 없는 테두리예요.');
+      if (e.rvw && this.rivalRecord().w < e.rvw) throw userError(`라이벌전 ${e.rvw}승을 채우면 받을 수 있어요.`);
       if (e.plays && playsNow() < e.plays) throw userError(`${e.plays}판을 채우면 받을 수 있어요.`);
       if (e.tnw) {   // 토너먼트 우승 횟수 테두리: 받기 직전에 대회 기록을 다시 세어 확인해요
         const T = window.AppTourney, n = T && T.myWins ? await T.myWins(true) : 0;
@@ -295,6 +296,48 @@
       return added;
     },
     playsNow: () => playsNow(),
+    // 라이벌전(주간): 지난주 결과를 산 물건 목록에 'rvw:주'(이김)·'rvl:주'(짐)·'rvd:주'(비김) 로 남겨요 (주마다 한 번)
+    // 이기면 조커카드 1장(가득 찬 종류는 빼고 아무거나). 돌려주는 값: { res, joker: 받은 조커 종류 또는 '' }
+    async claimRival(weekKey, res) {
+      const k = String(weekKey || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !['w', 'l', 'd'].includes(res)) throw userError('기록할 수 없는 라이벌전이에요.');
+      let joker = '';
+      await update((cur) => {
+        if (['rvw:', 'rvl:', 'rvd:'].some((p) => cur.owned.includes(p + k))) throw userError('이미 기록했어요.');
+        const out = { owned: [...cur.owned, `rv${res}:${k}`] };
+        if (res === 'w') {
+          const jk = normJk(cur.jokers), can = Object.keys(JOKER_PRICE).filter((x) => jk[x] < JOKER_HOLD);
+          if (can.length) { joker = can[Math.floor(Math.random() * can.length)]; jk[joker]++; out.jokers = jk; }
+        }
+        return Object.assign(cur, out);
+      });
+      return { res, joker };
+    },
+    // 라이벌전 전적 { w, l, d, last: { k, res } | null } (산 물건 목록의 표시를 세요)
+    rivalRecord(owned) {
+      const o = { w: 0, l: 0, d: 0, last: null };
+      (owned || S.owned).forEach((x) => {
+        const m = /^rv([wld]):(\d{4}-\d{2}-\d{2})$/.exec(String(x));
+        if (!m) return;
+        o[m[1]]++;
+        if (!o.last || m[2] > o.last.k) o.last = { k: m[2], res: m[1] };
+      });
+      return o;
+    },
+    // 라이벌전 승리 칭호 받기 (shopdata titles 의 rvw: 이긴 주 수). 그 승수로 받을 수 있는 테두리(edges.js rvw)도 같이 넣어요
+    async claimRivalTitle(titleId) {
+      const t = (window.SHOP.titles || []).find((x) => x.id === titleId && x.rvw > 0 && !x.off);
+      if (!t) throw userError('받을 수 없는 칭호예요.');
+      const n = this.rivalRecord().w;
+      if (n < t.rvw) throw userError(`라이벌전 ${t.rvw}승을 채우면 받을 수 있어요. (지금 ${n}승)`);
+      const keys = ['title:' + t.id].concat((window.AppEdges ? window.AppEdges.LIST : []).filter((e) => e.rvw && e.rvw <= t.rvw).map((e) => 'ed:' + e.id));
+      let added = [];
+      await update((cur) => {
+        added = keys.filter((k) => !cur.owned.includes(k));
+        return added.length ? Object.assign(cur, { owned: [...cur.owned, ...added] }) : cur;
+      });
+      return added;
+    },
     // 테두리를 빼요. 쓰고 있었으면 벗겨요
     async dropEdge(id) {
       await update((cur) => (cur.owned.some((x) => x === 'ed:' + id || x === 'eq:' + id) ? Object.assign(cur, { owned: cur.owned.filter((x) => x !== 'ed:' + id && x !== 'eq:' + id) }) : cur));

@@ -56,3 +56,20 @@ html[data-rm='1'] .rvbar__me { animation: none; }
 .rvpick__fan { padding: 0 4px; font-size: 9px; color: #2b1a10; background: #ff9a5c; }
 .rank__rv { margin-left: 4px; padding: 0 4px; font-size: 10px; color: #ffd2b0; border: 1px solid #e8794a; }
 .rank__rv--mutual { color: #2b1a10; background: #ff9a5c; }
+
+/* 3단계: 라이벌전 결과 — 이긴 쪽 왕관, 진 쪽 '복수전!' 도장, 통산 전적 */
+.rvface__av { position: relative; }
+.rvface:has(.rvcrown) { margin-top: 14px; }
+.rvface__av:has(.rvstamp) { margin-bottom: 8px; }
+.rvcrown { position: absolute; top: -17px; left: 50%; z-index: 4; font-size: 22px; line-height: 1; transform: translateX(-50%) rotate(-12deg); filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, .5)); animation: rvcrown 2.4s ease-in-out infinite; }
+@keyframes rvcrown { 0%, 100% { transform: translateX(-50%) rotate(-12deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-6deg) translateY(-3px); } }
+.rvstamp { position: absolute; bottom: -6px; left: 50%; z-index: 4; padding: 1px 4px; font: 700 11px 'Galmuri', sans-serif; white-space: nowrap; color: #ff5a3c; background: rgba(40, 16, 10, .85); border: 2px solid #ff5a3c; transform: translateX(-50%) rotate(-10deg); box-shadow: 0 0 6px rgba(255, 80, 50, .45); }
+.rvsec__rec { display: block; margin-top: 4px; font-size: 10px; text-align: center; color: #ffcf9a; }
+html[data-motion='lite'] .rvcrown, html[data-rm='1'] .rvcrown { animation: none; }
+
+/* 숙적 카드 테두리 (edges.js nemesis, 라이벌전 10승): 왼쪽 금빛·오른쪽 붉은빛이 가운데서 밀고 당기며, 맞닿는 곳이 하얗게 번쩍여요 */
+.edge-nemesis { box-shadow: -4px 0 12px rgba(255, 200, 90, .4), 4px 0 12px rgba(232, 69, 42, .45); }
+.edge-nemesis::before { padding: 4px; background: linear-gradient(90deg, #ffe7a6, #f0b95a 38%, #fff8e6 47%, #ffffff 50%, #ffd0c0 53%, #e8452a 62%, #8e1d12) 0 0 / 160% 100%; animation: rvtug 2.8s ease-in-out infinite alternate; }
+.edge-nemesis::after { content: '⚔'; position: absolute; top: -11px; left: 50%; z-index: 3; font-size: 15px; line-height: 1; color: #fff; text-shadow: -2px 0 4px #f0b95a, 2px 0 4px #e8452a; transform: translateX(-50%); pointer-events: none; animation: rvspark 1.4s steps(2) infinite; }
+@keyframes rvtug { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@keyframes rvspark { 50% { text-shadow: -3px 0 7px #ffcf80, 3px 0 7px #ff6a3c; } }

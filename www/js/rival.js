@@ -4,6 +4,9 @@
 // - 이 기기에도 같이 저장해 둬서(game2048.rival.v1) 앱을 열자마자 바로 보이고, 규칙을 아직 안 넣었어도 이 기기에서는 써져요
 // - 2단계: 모두의 라이벌 문서를 실시간으로 봐서(친구 6~7명이라 문서도 그만큼) 나를 라이벌로 찍은 친구(fans)를 알아요
 //   새로 나를 찍은 친구가 생기면 'rival:fan' 이벤트(detail: uid 목록)로 한 번 알려요 (본 목록은 game2048.rivalFans.v1)
+// - 3단계 라이벌전: 지난주 점수로 나 vs 라이벌 승부를 앱이 판정해요(prevResult). 결과는 gold.js claimRival 이 owned 에 rvw/rvl/rvd:주 로 남기고,
+//   이기면 조커 1장. 라이벌을 지난주 목요일 오전 6시 전에 찍어 둔 경우만 판정해요 (주말에 이길 만한 친구로 바꿔 끼우는 걸 막으려고요)
+//   at: 라이벌을 찍은 시각(서버 at, 없으면 이 기기에 적은 시각)
 // - 홈 카드 그리기는 app.js 의 '라이벌' 부분, 모양은 css/rival.css. 관리자 기능 스위치 'rival' 로 모두에게서 숨길 수 있어요
 (() => {
   'use strict';
@@ -18,10 +21,12 @@
   const fire = () => window.dispatchEvent(new Event('rival:change'));
 
   const FKEY = 'game2048.rivalFans.v1';
-  let cur = '', synced = false, fans = [], unsub = null;
+  let cur = '', curAt = 0, synced = false, fans = [], unsub = null;
+  const tsMs = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : Number.isFinite(v) ? v : 0);
   function fromLocal() {
     const s = read();
     cur = s.owner && s.owner === me() ? (s.r || '') : '';   // 다른 계정이 이 기기에서 찍은 라이벌은 안 써요
+    curAt = cur ? (Number(s.at) || 0) : 0;
   }
 
   // 로그인하면 서버에 저장된 라이벌을 받아요 (서버에 없고 이 기기에만 있으면 서버로 올려요)
@@ -31,7 +36,7 @@
     try {
       const snap = await firebase.firestore().collection(COL).doc(me()).get();
       const r = snap.exists ? String(snap.data().r || '') : '';
-      if (r) { cur = r; write({ owner: me(), r }); }
+      if (r) { curAt = r === cur && curAt ? Math.min(curAt, tsMs(snap.data().at) || curAt) : (tsMs(snap.data().at) || Date.now()); cur = r; write({ owner: me(), r, at: curAt }); }
       else if (cur) await save(cur).catch(() => {});
       synced = true;
     } catch (e) { console.warn('라이벌 불러오기 실패 (보안 규칙을 넣었는지 확인)', e); }
@@ -51,7 +56,8 @@
   async function set(uid) {
     uid = String(uid || '');
     if (uid && uid === me()) throw Object.assign(new Error('나를 라이벌로 찍을 수는 없어요.'), { user: true });
-    cur = uid; write({ owner: me(), r: uid }); fire();
+    if (uid !== cur) curAt = uid ? Date.now() : 0;
+    cur = uid; write({ owner: me(), r: uid, at: curAt }); fire();
     try { await save(uid); return { ok: true }; }
     catch (e) { console.warn('라이벌 저장 실패', e); return { ok: false, local: true }; }
   }
@@ -89,6 +95,21 @@
   window.AppRival = {
     get uid() { return cur; },
     get synced() { return synced; },
+    get at() { return curAt; },
+    // 지난주 라이벌전 { k: 지난주, me, them, res: 'w'|'l'|'d' } — 판정할 수 없으면 null
+    // (라이벌이 없음 · 지난주 목요일 6시 뒤에 찍음 · 둘 다 0점)
+    prevResult(list) {
+      const W = window.AppWeekly, pk = W.prevKey();
+      if (!cur || !list) return null;
+      const [y, m, d] = pk.split('-').map(Number);
+      const cutoff = Date.UTC(y, m - 1, d + 3, 6 - 9);   // 지난주 목요일 오전 6시 (한국)
+      if (!curAt || curAt >= cutoff) return null;
+      const mine = list.find((u) => u.uid === me()), them = list.find((u) => u.uid === cur);
+      if (!mine || !them) return null;
+      const a = W.scoreOf(mine, pk), b = W.scoreOf(them, pk);
+      if (!a && !b) return null;
+      return { k: pk, me: a, them: b, res: a > b ? 'w' : a < b ? 'l' : 'd' };
+    },
     get fans() { return fans.slice(); },   // 나를 라이벌로 찍은 친구 uid
     isFan: (uid) => fans.includes(uid),
     set, sync,
