@@ -428,3 +428,31 @@
   filter: drop-shadow(0 0 4px rgba(255, 200, 120, .55)); animation: cb-legendink 6s linear infinite; }
 @keyframes cb-legendink { to { background-position: 200% 0; } }
 .cafebar.lite .cb-note[data-lv='legend'] > span, :root[data-rm='1'] .cafebar .cb-note[data-lv='legend'] > span { animation: none !important; }
+
+/* ───────── 도장 찍는 손 (js/cafe.js stampTool): 고무도장이 내려와 '쾅!' 누르고 올라가요 ───────── */
+.cb-reg { position: relative; }
+.cb-st.waiting svg { visibility: hidden; }
+.cb-st.waiting::before { display: none; }
+.cb-st.pop svg { animation-duration: .45s; }
+.cb-tool { position: absolute; z-index: 5; width: var(--sz, 46px); height: calc(var(--sz, 46px) * 66 / 48); margin: 0 0 0 calc(var(--sz, 46px) / -2); pointer-events: none;
+  transform-origin: 50% 100%; translate: 0 -100%; animation: cb-tool 1.45s cubic-bezier(.3, .6, .3, 1) both; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)); }
+.cb-tool svg { display: block; width: 100%; height: 100%; }
+/* 칸 가운데(top) 에 고무 바닥이 닿도록: 그림 아래쪽 10% 는 고무라 살짝 내려 둬요 */
+.cb-tool { margin-top: calc(var(--sz, 46px) * .2); }
+@keyframes cb-tool {
+  0% { opacity: 0; transform: translateY(-70px) rotate(-14deg); }
+  18% { opacity: 1; transform: translateY(-46px) rotate(-8deg); }
+  34% { transform: translateY(0) rotate(0) scale(1, 1); }
+  42% { transform: translateY(2px) scale(1.06, .86); }
+  56% { transform: translateY(0) scale(1, 1); }
+  78% { opacity: 1; transform: translateY(-38px) rotate(6deg); }
+  100% { opacity: 0; transform: translateY(-60px) rotate(10deg); } }
+.cb-bang { position: absolute; left: 70%; top: 58%; font-size: 15px; font-weight: 700; color: #b8322a; white-space: nowrap; letter-spacing: -.5px;
+  text-shadow: 0 0 0 #fff, 1px 1px 0 #fff4dc, -1px -1px 0 #fff4dc, 1px -1px 0 #fff4dc, -1px 1px 0 #fff4dc; animation: cb-bang 1.45s ease-out both; }
+@keyframes cb-bang { 0%, 36% { opacity: 0; transform: scale(.4) rotate(-8deg); } 46% { opacity: 1; transform: scale(1.25) rotate(-8deg); } 56% { transform: scale(1) rotate(-8deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(-8deg) translateY(-6px); } }
+.cb-tool .cb-bang { translate: 0 0; }
+/* 동작 줄이기·간략: 도장이 그 자리에 눌린 채로 나타났다가 조용히 사라져요 */
+.cb-tool.quiet, :root[data-rm='1'] .cafebar .cb-tool { animation: cb-tool-calm 1.25s ease-out both !important; }
+.cb-tool.quiet .cb-bang, :root[data-rm='1'] .cafebar .cb-bang { animation: cb-bang-calm 1.25s ease-out both !important; }
+@keyframes cb-tool-calm { 0% { opacity: 0; } 15%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cb-bang-calm { 0%, 10% { opacity: 0; } 20%, 75% { opacity: 1; } 100% { opacity: 0; } }

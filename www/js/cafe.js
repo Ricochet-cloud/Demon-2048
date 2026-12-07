@@ -796,6 +796,32 @@
     } catch (x) { /* 다음에 들를 때 다시 */ }
     finally { edgeAsk = false; }
   }
+  // 도장 찍는 손: 나무 손잡이 고무도장이 위에서 내려와 새 칸을 '쾅!' 누르고 올라가요.
+  // 카드가 화면 밖이면 먼저 카드 쪽으로 살짝 내려 줘요. 동작 줄이기·간략이면 도장이 그 자리에서 눌렸다 사라지기만 해요
+  const TOOL_SVG = '<svg viewBox="0 0 48 66" aria-hidden="true"><defs><linearGradient id="cbTw" x1="0" x2="1"><stop offset="0" stop-color="#7a4a24"/><stop offset=".45" stop-color="#c48a52"/><stop offset="1" stop-color="#6b3e1c"/></linearGradient></defs>'
+    + '<circle cx="24" cy="9" r="8" fill="url(#cbTw)" stroke="#3b200c" stroke-width="1.4"/><path d="M19 15h10l2 18H17z" fill="url(#cbTw)" stroke="#3b200c" stroke-width="1.4"/>'
+    + '<rect x="6" y="32" width="36" height="14" rx="3" fill="url(#cbTw)" stroke="#3b200c" stroke-width="1.4"/><rect x="8" y="46" width="32" height="5" fill="#2e1a0c"/>'
+    + '<rect x="8" y="51" width="32" height="6" rx="1.5" fill="#c3362b" stroke="#7d1d15" stroke-width="1"/><path d="M20 6.5a5 4 0 0 1 7-1.5" stroke="#f2d1a6" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/></svg>';
+  function stampTool() {
+    const reg = $('cbReg'), slot = reg && reg.querySelector('.cb-st.pop');
+    const ding = (ms) => setTimeout(() => { if (window.AppSound) window.AppSound.play('stamp'); }, ms);
+    if (!slot) { ding(0); return; }
+    const r0 = slot.getBoundingClientRect();
+    if (r0.top < 40 || r0.bottom > innerHeight - 20) slot.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+    const quiet = calm() || motionLite(), wait0 = r0.top < 40 || r0.bottom > innerHeight - 20 ? 450 : 0;
+    slot.classList.add('waiting');   // 도장이 내려오기 전까지 칸은 비워 둬요
+    setTimeout(() => {
+      const r = slot.getBoundingClientRect(), b = reg.getBoundingClientRect();
+      const tool = document.createElement('div'); tool.className = 'cb-tool' + (quiet ? ' quiet' : '');
+      tool.innerHTML = TOOL_SVG + '<b class="cb-bang">쾅!</b>';
+      tool.style.left = (r.left - b.left + r.width / 2) + 'px'; tool.style.top = (r.top - b.top + r.height / 2) + 'px';
+      tool.style.setProperty('--sz', Math.round(r.width * 1.15) + 'px');
+      reg.appendChild(tool);
+      setTimeout(() => slot.classList.remove('waiting'), quiet ? 150 : 520);   // 도장이 닿는 순간 칸에 자국이 생겨요
+      ding(quiet ? 100 : 480);
+      setTimeout(() => tool.remove(), quiet ? 1300 : 1500);
+    }, wait0);
+  }
   async function stamp(kind) {
     if (!G || !G.cafeStamp || stampBusy) return;
     if (C && C.enabled && !C.loaded) return;   // 클라우드를 다 받은 뒤(cloud:ready)에 다시 해요
@@ -805,7 +831,7 @@
       const r = await G.cafeStamp(kind);
       if (!r) return;
       drawReg(true);
-      if (window.AppSound) window.AppSound.play('stamp');
+      stampTool();
       const up = levelOf(r.n) > levelOf(before) ? LEVELS[levelOf(r.n)] : null;
       if (up) {
         upAt = Date.now(); markShelf(); drawMenu();
