@@ -391,3 +391,26 @@
 .cb-today.ok { color: #fff; border: 1px solid #a8331f; background: #b8322a; }
 .cb-reghelp { margin: 7px 0 0; font-size: 10.5px; line-height: 1.45; color: rgba(74, 46, 24, .7); }
 .cb-st:not(.on) { transform: scale(.86); }
+
+/* ───────── 단골 보상: 숨은 LP 선반 · 단골 메뉴 · 모카의 한 잔 서비스 ───────── */
+.cb-crate--reg { margin-top: 10px; padding-top: 6px; border-top: 1px dashed rgba(240, 185, 90, .3); }
+.cb-crate--reg .cb-row, .cb-crate--reg .cb-names { grid-template-columns: repeat(4, minmax(0, 62px)); }
+.cb-regtag { font-size: 11.5px; color: var(--gold); }
+.cb-regtag small { margin-left: 4px; font-size: 10px; color: rgba(236, 214, 173, .55); }
+.cb-lock { display: none; position: absolute; inset: 0; z-index: 2; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: repeating-linear-gradient(135deg, rgba(20, 10, 4, .82) 0 6px, rgba(36, 20, 10, .82) 6px 12px); }
+.cb-lock b { font-size: 17px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+.cb-lock small { max-width: 92%; font-size: 9px; line-height: 1.15; text-align: center; color: #f3dcae; }
+.cb-slot.locked .cb-lock { display: flex; }
+.cb-slot.locked .cb-peek { opacity: 0; }
+.cb-slot.locked .cb-jk svg { filter: grayscale(1) blur(1.5px); opacity: .5; }
+.cb-crate--reg .cb-names span:not(.on) { color: #e6c98e; }
+.cb-item.reg { border-color: rgba(120, 190, 140, .45); background: linear-gradient(rgba(120, 190, 140, .1), rgba(255, 220, 170, .04)); }
+.cb-item.reg:not(.locked) em::before { content: '☕ '; }
+.cb-item.locked { cursor: pointer; border-style: dashed; background: rgba(0, 0, 0, .2); }
+.cb-item.locked svg { filter: grayscale(1) brightness(.55); opacity: .6; }
+.cb-item.locked b { color: rgba(236, 214, 173, .5); }
+.cb-item.locked em { font-size: 9px; color: rgba(236, 214, 173, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cb-reg.served .cb-card { animation: cb-served 1.2s ease-in-out 2; }
+@keyframes cb-served { 50% { box-shadow: 0 3px 0 #b88f5b, 0 0 0 3px rgba(255, 207, 128, .9), 0 0 22px rgba(255, 207, 128, .7); } }
+.cafebar.lite .cb-reg.served .cb-card, :root[data-rm='1'] .cafebar .cb-reg.served .cb-card { animation: none !important; box-shadow: 0 3px 0 #b88f5b, 0 0 0 3px rgba(255, 207, 128, .9); }

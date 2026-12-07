@@ -230,6 +230,9 @@
   // 그날 찍은 것은 비트로 1 = 들르기, 2 = 보너스(방명록·인사). 하루에 최대 2개예요
   const CF_RE = /^cf:(\d{1,6}):(\d{4}-\d{2}-\d{2}):([0-3])$/;
   const CF_BIT = { visit: 1, bonus: 2 };
+  const CF_CARD = 10;                       // 도장 카드 한 장 칸 수. 한 장을 다 채울 때마다 조커 1장 (고양이 모카의 '한 잔 서비스')
+  const CFK_RE = /^cfk:(\d{1,6})$/;         // 'cfk:<조커를 받은 카드 수>'
+  const cfkOf = (owned) => { let k = 0; (owned || []).forEach((x) => { const r = CFK_RE.exec(String(x)); if (r) k = Math.max(k, +r[1]); }); return k; };
   function cfOf(owned, day) {
     let n = 0, d = '', m = 0;
     (owned || []).forEach((x) => { const r = CF_RE.exec(String(x)); if (r && +r[1] >= n) { n = +r[1]; d = r[2]; m = +r[3]; } });
@@ -270,6 +273,24 @@
         return Object.assign(cur, { owned: [...cur.owned.filter((x) => !CF_RE.test(String(x))), `cf:${n}:${cur.day}:${c.today | bit}`] });
       });
       return out;
+    },
+    // 다 채운 도장 카드 몫의 조커를 받아요 (못 받은 카드가 여러 장이면 한꺼번에). 받은 조커 종류 목록을 돌려줘요
+    cafeCardsDue() { return Math.max(0, Math.floor(cfOf(S.owned, '').n / CF_CARD) - cfkOf(S.owned)); },
+    async cafeCardJoker() {
+      if (!this.cafeCardsDue()) return [];
+      const got = [];
+      await update((cur) => {
+        const full = Math.floor(cfOf(cur.owned, cur.day).n / CF_CARD), done = cfkOf(cur.owned);
+        if (full <= done) return cur;
+        const jk = normJk(cur.jokers);
+        for (let k = done; k < full; k++) {
+          const can = Object.keys(JOKER_PRICE).filter((x) => jk[x] < JOKER_HOLD);
+          if (!can.length) break;   // 조커가 다 꽉 찼으면 그 카드 몫은 넘어가요
+          const p = can[Math.floor(Math.random() * can.length)]; jk[p]++; got.push(p);
+        }
+        return Object.assign(cur, { jokers: jk, owned: [...cur.owned.filter((x) => !CFK_RE.test(String(x))), 'cfk:' + full] });
+      });
+      return got;
     },
     dp() { return dpOf(S.owned); },
     // 듀얼 포인트 정산: fn(이미 정산한 시각) → { add: 더할 포인트, seen: 이번에 정산한 마지막 시각 }. 두 기기에서 동시에 해도 한 번만 들어가요 (트랜잭션 안에서 다시 계산해요)

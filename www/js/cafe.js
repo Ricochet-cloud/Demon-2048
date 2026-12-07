@@ -13,6 +13,17 @@
   const onScreen = () => location.hash === '#cafe' && bar.offsetParent !== null;
   // calm: 기기 '동작 줄이기'가 켜져 있고 설정에서 무시하지 않았을 때 (판 날아가기·타자 효과는 빼요. 고양이는 다리 움직임 없이 천천히 걸어요)
   const calm = () => (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+  // 단골 등급 (모은 도장 수로 정해요). 숨은 LP·단골 메뉴의 lv 도 이 도장 수예요
+  const LEVELS = [
+    { id: 'guest', name: '손님', at: 0, icon: '☕' },
+    { id: 'regular', name: '단골', at: 10, icon: '🥐' },
+    { id: 'vip', name: 'VIP', at: 30, icon: '🎩' },
+    { id: 'owner', name: '바 지분 보유자', at: 80, icon: '🗝️' },
+    { id: 'legend', name: '전설의 단골', at: 200, icon: '👑' }
+  ];
+  const levelOf = (n) => { let k = 0; LEVELS.forEach((l, i) => { if (n >= l.at) k = i; }); return k; };
+  const stampsNow = () => (window.AppGold && window.AppGold.cafeStamps ? window.AppGold.cafeStamps().n : 0);
+  const lvName = (need) => (LEVELS.find((l) => l.at === need) || { name: '도장 ' + need + '개' }).name;
   const motionLite = () => { try { return localStorage.getItem('game2048.motion') === 'lite' || calm(); } catch (e) { return calm(); } };
 
   // ───────── LP 재킷 그림 ─────────
@@ -28,7 +39,18 @@
       + '<g stroke="#f6ead6" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"><path d="M25 25c-3-4 3-6 0-11M32 25c-3-4 3-6 0-11"/></g>'
       + '<path d="M46 12v13a3 3 0 1 1-2-2.8V12l7-2v4z" fill="#f0b95a"/>',
     dawn: '<rect x="0" y="36" width="62" height="26" fill="#3f3462" opacity=".65"/><path d="M14 36a17 17 0 0 1 34 0z" fill="#ffd9a8"/>'
-      + '<g stroke="#ffd9a8" stroke-width="1.6" opacity=".6"><path d="M8 42h46M14 48h34M20 54h22"/></g><circle cx="48" cy="13" r="1.4" fill="#fff"/><circle cx="16" cy="18" r="1" fill="#fff"/>'
+      + '<g stroke="#ffd9a8" stroke-width="1.6" opacity=".6"><path d="M8 42h46M14 48h34M20 54h22"/></g><circle cx="48" cy="13" r="1.4" fill="#fff"/><circle cx="16" cy="18" r="1" fill="#fff"/>',
+    // 숨은 LP 재킷
+    bossa: '<path d="M8 50q14-8 23 0t23 0v12H8z" fill="#244022" opacity=".7"/><g transform="rotate(-28 31 32)"><ellipse cx="31" cy="40" rx="10" ry="9" fill="#e7b46a"/><ellipse cx="31" cy="30" rx="7.5" ry="7" fill="#e7b46a"/>'
+      + '<circle cx="31" cy="35" r="3" fill="#4a2a12"/><rect x="29.6" y="6" width="2.8" height="24" fill="#6b3f1f"/><rect x="28.5" y="4" width="5" height="5" rx="1" fill="#4a2a12"/></g>'
+      + '<g fill="#f3e2b0"><path d="M46 14v9a2.4 2.4 0 1 1-1.6-2.2V14z"/><path d="M14 18v7a2 2 0 1 1-1.4-1.8V18z"/></g>',
+    velvet: '<path d="M0 0h62v8q-8 10-16 2t-15 2-15-2-16 0z" fill="#b8344f"/><path d="M0 8v54h10q-4-30 2-54z M62 8v54H52q4-30-2-54z" fill="#5a1020"/>'
+      + '<path d="M25 30l-7-4v8z M37 30l7-4v8z" fill="#e8c27a"/><circle cx="31" cy="30" r="2.6" fill="#e8c27a"/><path d="M22 46h18" stroke="#e8c27a" stroke-width="1.4" opacity=".7"/>',
+    waltz: '<rect x="15" y="30" width="32" height="20" rx="2" fill="#f6e7c8"/><path d="M15 30l4-10h24l4 10z" fill="#e9cfa0"/><circle cx="31" cy="40" r="4" fill="#c9a2d8"/>'
+      + '<path d="M47 40h5v-4" fill="none" stroke="#f6e7c8" stroke-width="2"/><g fill="#fff0f6"><circle cx="20" cy="12" r="1.3"/><circle cx="44" cy="10" r="1"/><circle cx="52" cy="22" r="1.2"/></g>'
+      + '<path d="M28 8l1.5 4 4 .4-3 2.6 1 4-3.5-2.2-3.5 2.2 1-4-3-2.6 4-.4z" fill="#fff0f6" opacity=".9"/>',
+    legend: '<circle cx="31" cy="34" r="17" fill="none" stroke="#2a1a0a" stroke-width="1.2" opacity=".5"/><path d="M20 30h22v6a11 11 0 0 1-22 0z" fill="#2a1a0a"/><path d="M42 31.5c5 0 5 7-1 7" fill="none" stroke="#2a1a0a" stroke-width="2.2"/>'
+      + '<path d="M20 22l4 3 3-6 4 6 4-6 3 6 4-3-2 6H22z" fill="#fff3c4" stroke="#2a1a0a" stroke-width="1"/><g fill="#fff3c4"><circle cx="10" cy="12" r="1.4"/><circle cx="52" cy="50" r="1.2"/><circle cx="50" cy="12" r="1"/></g>'
   };
   const labelBg = (t) => 'radial-gradient(circle, ' + t.label + ' 0 58%, ' + t.color[1] + ' 60% 100%)';
 
@@ -194,6 +216,12 @@
 
   // ───────── LP 선반 ─────────
   const slots = [], names = [];
+  // 숨은 LP 는 아래 '단골 선반' 한 줄에 따로 놓아요
+  if (TRACKS.some((t) => t.lv)) {
+    const crate = document.createElement('div'); crate.className = 'cb-crate cb-crate--reg';
+    crate.innerHTML = '<div class="cb-regtag">☕ 단골 선반 <small>도장을 모으면 한 장씩 열려요</small></div><div class="cb-row" id="cbRow2"></div><div class="cb-names" id="cbNames2"></div>';
+    $('cbRow').parentNode.after(crate);
+  }
   TRACKS.forEach((t, i) => {
     const slot = document.createElement('div'); slot.className = 'cb-slot';
     const peek = document.createElement('div'); peek.className = 'cb-peek';
@@ -202,10 +230,20 @@
     jk.style.background = 'linear-gradient(160deg, ' + t.color[0] + ', ' + t.color[1] + ')';
     jk.innerHTML = '<svg viewBox="0 0 62 62" aria-hidden="true">' + (ART[t.art] || '') + '</svg>';
     jk.addEventListener('click', () => choose(i));
-    slot.append(peek, jk); $('cbRow').appendChild(slot); slots.push(slot);
-    const n = document.createElement('span'); n.textContent = t.name; $('cbNames').appendChild(n); names.push(n);
+    if (t.lv) { const lk = document.createElement('span'); lk.className = 'cb-lock'; lk.innerHTML = '<b>🔒</b><small></small>'; lk.querySelector('small').textContent = '도장 ' + t.lv; jk.appendChild(lk); }
+    slot.append(peek, jk); $(t.lv ? 'cbRow2' : 'cbRow').appendChild(slot); slots.push(slot);
+    const n = document.createElement('span'); n.textContent = t.name; $(t.lv ? 'cbNames2' : 'cbNames').appendChild(n); names.push(n);
   });
-  function markShelf() { slots.forEach((s, i) => { s.classList.toggle('on', i === vis); names[i].classList.toggle('on', i === vis); }); }
+  const isLocked = (i) => (M.locked ? M.locked(i) : false);
+  function markShelf() {
+    slots.forEach((s, i) => {
+      const lk = isLocked(i), t = TRACKS[i];
+      s.classList.toggle('on', i === vis); names[i].classList.toggle('on', i === vis);
+      s.classList.toggle('locked', lk);
+      names[i].textContent = lk ? '???' : t.name;
+      s.querySelector('.cb-jk').setAttribute('aria-label', lk ? '잠긴 판 — ' + lvName(t.lv) + ' 등급에서 열려요' : t.name + ' — ' + t.desc);
+    });
+  }
   function setRecord(i) { vis = i; $('cbRecLbl').style.background = labelBg(TRACKS[i]); rec.classList.remove('out'); markShelf(); }
 
   // 판 바꾸기: 톤암이 올라가고 → 지금 판이 빠지고 → 선반의 판이 턴테이블로 날아가 → 바늘이 내려가요
@@ -242,14 +280,22 @@
   }
   function choose(i) {
     if (busy) return;
+    if (isLocked(i)) {   // 잠긴 판: 할아버지가 언제 열리는지 알려줘요
+      const t = TRACKS[i], left = t.lv - stampsNow();
+      say('그 판은 \'' + lvName(t.lv) + '\' 손님한테만 틀어 준다네. 도장 ' + left + '개만 더 모아 오게.');
+      return;
+    }
     const st = M.state();
     if (i === vis) { M.setOn(!st.on); return; }   // 이미 올라간 판을 또 누르면 재생/멈춤
     swapTo(i, true);
   }
   function pick(dir) {
     const n = TRACKS.length, at = vis < 0 ? 0 : vis, st = M.state();
-    if (st.mode === 'shuffle' && n > 1) { let k; do { k = Math.floor(Math.random() * n); } while (k === at); return k; }
-    return (at + dir + n) % n;
+    const open = TRACKS.map((_, k) => k).filter((k) => !isLocked(k));
+    if (st.mode === 'shuffle' && open.length > 1) { let k; do { k = open[Math.floor(Math.random() * open.length)]; } while (k === at); return k; }
+    let k = at;
+    for (let c = 0; c < n; c++) { k = (k + dir + n) % n; if (!isLocked(k)) return k; }
+    return 0;
   }
 
   // ───────── 화면 그리기 ─────────
@@ -361,7 +407,16 @@
     { id: 'vinchaud', name: '뱅쇼', desc: '과일과 계피를 넣고 끓인 겨울 와인', price: 25, cup: 'glass', liq: '#7a1e2c', foam: '', art: 'orange', band: '#7a1e2c',
       talk: ['계피 향 맡아 보게. 겨울엔 이게 제일이야.', '알코올은 다 날렸으니 걱정 말게.'] },
     { id: 'ssanghwa', name: '쌍화차', desc: '대추·잣 띄운 진한 한방차', price: 20, cup: 'bowl', liq: '#5b2a14', foam: '', art: 'jujube', band: '#6d4c2f',
-      talk: ['쌍화차엔 달걀노른자를 띄우던 시절도 있었지. 허허.', '이거 한 잔이면 몸이 뜨끈해진다네.'] }
+      talk: ['쌍화차엔 달걀노른자를 띄우던 시절도 있었지. 허허.', '이거 한 잔이면 몸이 뜨끈해진다네.'] },
+    // ── 단골 전용 메뉴: lv(단골 도장 수)를 채우면 열려요 ──
+    { id: 'house', name: '단골 블렌드', desc: '할아버지가 자네 입맛대로 볶은 원두', price: 15, cup: 'mug', liq: '#4a2412', foam: '#c58d5a', art: 'beans', band: '#5f8a5a', lv: 10,
+      talk: ['자네 입맛은 내가 다 알지. 산미는 줄이고 고소하게 볶았다네.', '단골한테만 내주는 원두야. 다른 손님한텐 비밀일세.'] },
+    { id: 'einspanner', name: '아인슈페너', desc: '차가운 크림을 높이 올린 비엔나 커피', price: 22, cup: 'glass', liq: '#2a140a', foam: '#fbf5ea', art: 'cream', band: '#7a2142', lv: 30,
+      talk: ['크림부터 마시지 말고, 크림 사이로 커피를 마시는 거라네.', 'VIP 잔엔 크림을 한 숟갈 더 올렸지.'] },
+    { id: 'catlatte', name: '모카 라떼', desc: '고양이 모카 얼굴을 그린 라떼', price: 25, cup: 'mug', liq: '#c79a6c', foam: '#f1dfc4', art: 'cat', band: '#c9a2d8', lv: 80,
+      talk: ['모카 얼굴 닮았나? 본인은 영 마음에 안 드는 눈치야.', '수염 그리는 게 제일 어렵다네. 허허.'] },
+    { id: 'legend', name: '전설의 한 잔', desc: '금빛 크레마, 전설의 단골 명예의 잔', price: 40, cup: 'bowl', liq: '#6b3a14', foam: '#d9a441', art: 'gold', band: '#e7b24a', lv: 200,
+      talk: ['이 잔은 이 가게 생기고 처음 내는 걸세. 천천히 음미하게.', '금빛 크레마 보이나? 자네 같은 손님을 위해 아껴 둔 원두야.'] }
   ];
   const BEANS = [
     { id: 'yirga', name: '에티오피아 예가체프', note: '꽃향기와 산뜻한 산미', talk: '예가체프는 꽃향이 나지. 한 모금 머금어 보게.' },
@@ -380,6 +435,10 @@
       else if (d.art === 'marsh') art = '<rect x="38" y="33" width="8" height="6" rx="2" fill="#fff" transform="rotate(-12 42 36)"/><rect x="50" y="31" width="8" height="6" rx="2" fill="#ffe3ec" transform="rotate(10 54 34)"/><rect x="45" y="37" width="7" height="5" rx="2" fill="#fff"/>';
       else if (d.art === 'peel') art = '<path d="M40 36q4-3 8 0M50 33q4-3 8 0M46 39q4-3 8 0" stroke="#fff3b0" stroke-width="2" fill="none" stroke-linecap="round"/>';
       else if (d.art === 'orange') art = '<circle cx="56" cy="35" r="6" fill="#f6a23c" stroke="#ffd27a" stroke-width="1.4"/><path d="M56 30v10M51 35h10M52.5 31.5l7 7M59.5 31.5l-7 7" stroke="#ffd27a" stroke-width=".8"/><rect x="40" y="31" width="12" height="2.6" rx="1.3" fill="#8a5a2b" transform="rotate(-14 46 32)"/>';
+      else if (d.art === 'beans') art = '<g fill="#4a2412"><ellipse cx="44" cy="35" rx="3.4" ry="2.3" transform="rotate(-20 44 35)"/><ellipse cx="55" cy="34" rx="3.4" ry="2.3" transform="rotate(25 55 34)"/></g><path d="M42 35.6l4-1.2M53 33l4 1.8" stroke="#c58d5a" stroke-width=".9"/>';
+      else if (d.art === 'cream') art = '<path d="M30 35c0-9 8-13 20-13s20 4 20 13z" fill="#fbf5ea"/><path d="M36 26q14-8 28 0" stroke="#efe4d2" stroke-width="2" fill="none"/><g fill="#7a4a2a"><circle cx="44" cy="27" r=".9"/><circle cx="51" cy="24" r=".9"/><circle cx="57" cy="28" r=".9"/><circle cx="48" cy="30" r=".8"/></g>';
+      else if (d.art === 'cat') art = '<path d="M41 37c0-5 4-8 9-8s9 3 9 8-4 5-9 5-9 0-9-5z" fill="#fff6e6"/><path d="M42 32l1-5 4 3M58 32l-1-5-4 3" fill="#fff6e6"/><g fill="#8a6244"><circle cx="46.5" cy="35" r="1"/><circle cx="53.5" cy="35" r="1"/></g><path d="M50 37.4v1M41 37.5l-4-.6M41 39l-4 .8M59 37.5l4-.6M59 39l4 .8" stroke="#8a6244" stroke-width=".8" stroke-linecap="round"/>';
+      else if (d.art === 'gold') art = '<ellipse cx="50" cy="35" rx="14" ry="4" fill="#f3c95e" opacity=".8"/><g fill="#fff3c4"><path d="M44 33l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/><path d="M56 32l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/><circle cx="51" cy="37" r=".9"/></g>';
       else if (d.art === 'jujube') art = '<ellipse cx="45" cy="35" rx="3.6" ry="2.4" fill="#a8322a"/><ellipse cx="55" cy="33" rx="3.6" ry="2.4" fill="#a8322a"/><g fill="#f3e3b8"><ellipse cx="50" cy="37" rx="1.4" ry="1"/><ellipse cx="53" cy="38" rx="1.4" ry="1"/><ellipse cx="48" cy="32" rx="1.4" ry="1"/></g>';
     }
     const surf = '<ellipse cx="50" cy="35" rx="22" ry="7" fill="' + top + '"/>' + (foam ? '<ellipse cx="50" cy="35" rx="18" ry="5.4" fill="' + foam + '"/>' : '') + art;
@@ -401,13 +460,20 @@
   let pickDrink = null, pickBean = BEANS[0].id, ordering = false;
   function drawMenu() {
     const box = $('cbMenu'); box.textContent = '';
+    const have = stampsNow();
     MENU.forEach((d) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'cb-item' + (pickDrink === d.id ? ' on' : '');
+      const lock = d.lv && have < d.lv;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cb-item' + (pickDrink === d.id ? ' on' : '') + (d.lv ? ' reg' : '') + (lock ? ' locked' : '');
       b.innerHTML = cupSVG(d) + '<b></b><em></em>';
-      b.querySelector('b').textContent = d.name; b.querySelector('em').textContent = d.price + 'G';
-      b.addEventListener('click', () => { pickDrink = pickDrink === d.id ? null : d.id; $('cbOrderErr').textContent = ''; drawMenu(); });
+      b.querySelector('b').textContent = lock ? '???' : d.name; b.querySelector('em').textContent = lock ? '🔒 도장 ' + d.lv : d.price + 'G';
+      if (lock) b.setAttribute('aria-label', '잠긴 단골 메뉴 — ' + lvName(d.lv) + ' 등급에서 열려요');
+      b.addEventListener('click', () => {
+        if (lock) { say('그건 \'' + lvName(d.lv) + '\' 손님 전용 메뉴라네. 도장 ' + (d.lv - stampsNow()) + '개만 더 모아 오게.'); return; }
+        pickDrink = pickDrink === d.id ? null : d.id; $('cbOrderErr').textContent = ''; drawMenu();
+      });
       box.appendChild(b);
     });
+    if (pickDrink && MENU.some((x) => x.id === pickDrink && x.lv && have < x.lv)) pickDrink = null;
     const d = MENU.find((x) => x.id === pickDrink);
     $('cbOrder').hidden = !d;
     $('cbGold').textContent = (window.AppGold ? window.AppGold.gold : 0).toLocaleString('ko-KR');
@@ -450,7 +516,7 @@
   }
   $('cbBuy').addEventListener('click', async () => {
     const d = MENU.find((x) => x.id === pickDrink);
-    if (!d || ordering || !window.AppGold) return;
+    if (!d || ordering || !window.AppGold || (d.lv && stampsNow() < d.lv)) return;
     ordering = true; $('cbBuy').disabled = true; $('cbOrderErr').textContent = '';
     try {
       await window.AppGold.pay(d.price);
@@ -660,14 +726,6 @@
   // ───────── 단골 도장 카드: 하루 한 번 들르면 도장 1개, 방명록을 쓰거나 인사를 보내면 보너스 1개 (하루 최대 2개) ─────────
   // 도장 수는 gold.js 가 산 물건 목록에 'cf:…' 표시 하나로 남겨요(골드·판수 칭호와 같은 신뢰 수준이라 규칙은 안 바꿨어요).
   // 등급은 모은 도장 수로만 정해요. 등급 보상(숨은 LP·단골 메뉴 등)은 다음 단계에서 붙여요.
-  const LEVELS = [
-    { id: 'guest', name: '손님', at: 0, icon: '☕' },
-    { id: 'regular', name: '단골', at: 10, icon: '🥐' },
-    { id: 'vip', name: 'VIP', at: 30, icon: '🎩' },
-    { id: 'owner', name: '바 지분 보유자', at: 80, icon: '🗝️' },
-    { id: 'legend', name: '전설의 단골', at: 200, icon: '👑' }
-  ];
-  const levelOf = (n) => { let k = 0; LEVELS.forEach((l, i) => { if (n >= l.at) k = i; }); return k; };
   const CARD = 10;   // 도장 카드 한 장 칸 수
   const STAMP_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 1.4"/>'
     + '<path d="M12 17h14v5a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6z M26 18.5h2.2a2.8 2.8 0 0 1 0 5.6H25.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'
@@ -682,7 +740,7 @@
     owner: '허허, 이 정도면 이 가게 지분이 자네한테도 있는 셈이야.',
     legend: '전설의 단골이 나타났구먼! 이 커피바 역사에 자네 이름을 새겨 두지.'
   };
-  let stampBusy = false;
+  let stampBusy = false, upAt = 0;
   function drawReg(pop) {
     const box = $('cbReg'); if (!box || !G || !G.cafeStamps) return;
     const st = G.cafeStamps(), n = st.n, li = levelOf(n), L = LEVELS[li], nx = LEVELS[li + 1];
@@ -729,21 +787,47 @@
       if (window.AppSound) window.AppSound.play('stamp');
       const up = levelOf(r.n) > levelOf(before) ? LEVELS[levelOf(r.n)] : null;
       if (up) {
+        upAt = Date.now(); markShelf(); drawMenu();
+        const lp = TRACKS.find((t) => t.lv === up.at), dr = MENU.find((x) => x.lv === up.at);
         setTimeout(() => say(UP_TALK[up.id] || '축하하네!'), 600);
-        toastMsg(up.icon + ' 커피바 등급이 올랐어요: ' + up.name);
+        if (lp || dr) setTimeout(() => { if (onScreen()) say('선물이 있다네. ' + (lp ? '단골 선반에 \'' + lp.name + '\' 판을 꽂아 뒀고, ' : '') + (dr ? '메뉴판에 \'' + dr.name + '\'도 새로 올렸지.' : '')); }, 6500);
+        toastMsg(up.icon + ' 커피바 등급이 올랐어요: ' + up.name + (lp ? ' · 숨은 LP \'' + lp.name + '\' 열림' : ''));
       } else {
         if (onScreen() && (kind === 'visit' || Math.random() < 0.6)) setTimeout(() => say(any(STAMP_TALK[kind])), kind === 'visit' ? 0 : 300);
         toastMsg(kind === 'visit' ? '☕ 단골 도장 1개! (오늘 들르기)' : '☕ 보너스 도장 1개!');
       }
     } catch (e) { /* 인터넷이 없으면 다음에 들를 때 다시 찍어요 */ }
-    finally { stampBusy = false; }
+    finally { stampBusy = false; service(); }
+  }
+  // 카드 10칸을 다 채우면 고양이 모카가 '한 잔 서비스'로 조커 1장을 물어 와요 (전에 채운 카드 몫도 들를 때 챙겨 줘요)
+  const JK_NAME = { undo: '되돌리기', erase: '지우기', shuffle: '섞기', upgrade: '업그레이드' };
+  let serviceBusy = false;
+  async function service() {
+    if (!G || !G.cafeCardJoker || serviceBusy || !G.cafeCardsDue() || (C && C.enabled && !C.loaded)) return;
+    serviceBusy = true;
+    try {
+      const got = await G.cafeCardJoker();
+      if (!got.length) return;
+      setTimeout(() => {
+        if (!inCafe) return;
+        clearTimeout(catT); catPose('sit');
+        catEl.classList.remove('hop'); void catEl.offsetWidth; catEl.classList.add('hop');
+        meow('서비스냥!'); catEl.classList.add('meow'); setTimeout(() => catEl.classList.remove('meow'), 1200);
+        if (window.AppSound) window.AppSound.play('meow');
+        $('cbReg').classList.add('served'); setTimeout(() => $('cbReg').classList.remove('served'), 2400);
+        setTimeout(() => say('카드 한 장 다 채웠구먼! 모카가 한 잔 서비스래. 조커 ' + got.map((k) => '\'' + (JK_NAME[k] || k) + '\'').join(', ') + ' 받아 가게.'), 900);
+        toastMsg('🐈 모카의 한 잔 서비스: 조커 ' + got.map((k) => JK_NAME[k] || k).join(', ') + ' ' + got.length + '장!');
+        catNext(5000);
+      }, Date.now() - upAt < 9000 ? 11500 : 2200);   // 방금 등급이 올랐으면 할아버지 축하가 끝난 뒤에
+    } catch (e) { /* 다음에 들를 때 다시 */ }
+    finally { serviceBusy = false; }
   }
   function toastMsg(msg) {
     const t = $('toast'); if (!t) return;
     t.textContent = msg; t.classList.add('show');
     clearTimeout(toastMsg.t); toastMsg.t = setTimeout(() => t.classList.remove('show'), 2400);
   }
-  window.addEventListener('gold:change', () => { if (inCafe) drawReg(false); });
+  window.addEventListener('gold:change', () => { if (inCafe) { drawReg(false); markShelf(); } });
 
   window.addEventListener('bgmchange', draw);
   let greetT = 0, inCafe = false, visitT = 0;

@@ -16,6 +16,9 @@
   if (!(Number.isInteger(s.track) && s.track >= 0 && s.track < LIST.length)) s.track = 0;
   if (!MODES.includes(s.mode)) s.mode = 'one';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 무시 */ } };
+  // 숨은 LP(lv): 커피바 단골 도장이 모자라면 잠겨 있어요. 잠긴 판은 고를 수 없고 다음 곡·섞어서에서도 건너뛰어요
+  const locked = (i) => { const t = LIST[i]; if (!t || !t.lv) return false; try { return !(window.AppGold && window.AppGold.cafeStamps && window.AppGold.cafeStamps().n >= t.lv); } catch (e) { return true; } };
+  const fixTrack = () => { if (locked(s.track)) { s.track = 0; save(); return true; } return false; };
   const clamp01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
   const $ = (id) => document.getElementById(id);
 
@@ -107,8 +110,12 @@
 
   function pickNext(i, dir) {
     const n = LIST.length;
-    if (s.mode === 'shuffle' && n > 1) { let k; do { k = Math.floor(Math.random() * n); } while (k === i); return k; }
-    return (i + (dir < 0 ? -1 : 1) + n) % n;
+    const open = LIST.map((_, k) => k).filter((k) => !locked(k));
+    if (!open.length) return 0;
+    if (s.mode === 'shuffle' && open.length > 1) { let k; do { k = open[Math.floor(Math.random() * open.length)]; } while (k === i); return k; }
+    let k = i;
+    for (let c = 0; c < n; c++) { k = (k + (dir < 0 ? -1 : 1) + n) % n; if (!locked(k)) return k; }
+    return 0;
   }
 
   function changed() { refreshUI(); window.dispatchEvent(new CustomEvent('bgmchange', { detail: music.state() })); }
@@ -141,6 +148,7 @@
     const my = ++token;
     if (!ctx) return;
     if (!musicOn()) { stopCur(0.4); return; }
+    if (fixTrack()) { restart = true; changed(); }   // 다른 계정으로 바뀌어 잠긴 판이면 기본 곡으로
     if (cur && cur.idx === s.track && !restart) { cur.src.loop = (s.mode === 'one'); arm(); return; }
     let buf;
     try { buf = await load(s.track); } catch (e) { console.warn('배경음악을 불러오지 못했어요', e); return; }
@@ -360,9 +368,10 @@
   const playingNow = () => !s.muted && s.music;
   const music = {
     tracks: LIST,
+    locked,
     state() { return { track: s.track, mode: s.mode, on: playingNow(), vol: s.musicVol, ready: !!ctx && ctx.state === 'running' }; },
     select(i) {
-      if (!(i >= 0 && i < LIST.length)) return;
+      if (!(i >= 0 && i < LIST.length) || locked(i)) return;
       unlock();
       const same = i === s.track && cur && cur.idx === i && playingNow();
       s.track = i; s.music = true; s.muted = false; save(); applyVolumes(); syncMusic(!same); changed();
@@ -386,6 +395,7 @@
     $('optSfxVol').addEventListener('change', () => play('merge', [64]));   // 놓았을 때 크기를 들어볼 수 있게
   }
   refreshUI();
+  window.addEventListener('gold:change', () => { if (fixTrack()) { syncMusic(true); changed(); } });   // 로그아웃·계정 바꿈으로 잠기면 기본 곡으로
 
   // 확인용 (콘솔에서 AppSound.status() 로 볼 수 있어요)
   window.AppSound = {
