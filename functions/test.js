@@ -1,7 +1,7 @@
 // 알림 내용 시험: node test.js
 'use strict';
 const assert = require('assert');
-const { duelMessages, dailyMessage, dayKey, tourneyMessages, statsSnapshot, announceMessage } = require('./logic');
+const { weekGain, rivalPassMessage, RIVAL_DAY_MAX, duelMessages, dailyMessage, dayKey, tourneyMessages, statsSnapshot, announceMessage } = require('./logic');
 const nm = (u) => ({ a: '켄시', b: '대장' }[u] || '?');
 
 // 새 신청
@@ -109,4 +109,22 @@ assert.strictEqual(announceMessage({ title: '', to: ['*'] }, 'a3'), null);
 assert.strictEqual(announceMessage({ title: 'hi', to: [] }, 'a3'), null);
 assert.strictEqual(announceMessage({ title: 'hi', to: 'all' }, 'a3'), null);
 assert.strictEqual(Array.from(announceMessage({ title: '🎉'.repeat(50), to: ['*'] }, 'a4').title).length, 40);
+// 라이벌 추월 알림
+assert.strictEqual(weekGain({ week: { k: 'w1', s: 100 } }, { week: { k: 'w1', s: 100 } }), null);   // 점수 그대로 → 읽기 없이 끝
+assert.strictEqual(weekGain(null, { gold: 5 }), null);
+assert.deepStrictEqual(weekGain({ week: { k: 'w0', s: 900 } }, { week: { k: 'w1', s: 50 } }), { k: 'w1', was: 0, now: 50 });   // 주가 바뀜
+const g1 = Object.assign(weekGain({ week: { k: 'w1', s: 900 } }, { week: { k: 'w1', s: 1200 } }), { uid: 'r' });
+const pk = (s, k) => ({ week: { k: k || 'w1', s } });
+let rv = rivalPassMessage(g1, pk(1000), '대장', null, 1e9, 'd1');
+assert.ok(rv && rv.title.includes('대장') && rv.body.includes('1,200') && rv.body.includes('1,000') && rv.go === '#home');
+assert.deepStrictEqual(rv.log, { d: 'd1', n: 1, t: { r: 1e9 } });
+assert.strictEqual(rivalPassMessage(g1, pk(1300), '대장', null, 1e9, 'd1'), null);   // 아직 못 앞지름
+assert.strictEqual(rivalPassMessage(g1, pk(800), '대장', null, 1e9, 'd1'), null);    // 이미 앞서 있었음
+assert.strictEqual(rivalPassMessage(g1, pk(0), '대장', null, 1e9, 'd1'), null);      // 찍은 사람이 0점
+assert.strictEqual(rivalPassMessage(g1, pk(1000, 'w0'), '대장', null, 1e9, 'd1'), null);   // 찍은 사람 점수가 지난주 것
+assert.ok(rivalPassMessage(g1, pk(900), '대장', null, 1e9, 'd1'));                  // 동점에서 앞지름
+assert.strictEqual(rivalPassMessage(g1, pk(1000), '대장', rv.log, 1e9 + 3600e3, 'd1'), null);   // 같은 라이벌 3시간 안
+assert.ok(rivalPassMessage(g1, pk(1000), '대장', rv.log, 1e9 + 4 * 3600e3, 'd1'));
+assert.strictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd1', n: RIVAL_DAY_MAX, t: {} }, 1e9, 'd1'), null);   // 하루 한도
+assert.deepStrictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd0', n: RIVAL_DAY_MAX, t: { r: 1e9 } }, 1e9, 'd1').log, { d: 'd1', n: 1, t: { r: 1e9 } });   // 날이 바뀌면 다시
 console.log('모두 통과');

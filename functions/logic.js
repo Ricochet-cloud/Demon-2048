@@ -185,4 +185,31 @@ function announceMessage(d, id) {
   return { title, body, go, to, tag: 'an-' + String(id || '').slice(0, 30), test: d.test === true };
 }
 
-module.exports = { duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+// 라이벌 추월 알림: 친구(uid)의 이번 주 점수가 오를 때, 그 친구를 라이벌로 찍은 사람(picker)을 앞지르는 순간이면 picker 에게 알림
+// - weekScore(before|after): 같은 주(k)의 점수만 비교해요. 주가 바뀌면 이전 점수는 0으로 봐요
+// - 아직 0점인 사람은 '추월'로 치지 않아요 (먼저 한 판만 해도 알림이 가는 걸 막으려고요)
+// - 쿨다운: 같은 picker 에게 하루 RIVAL_DAY_MAX 번, 같은 라이벌로는 RIVAL_GAP_MS 안에 한 번 (log: { d: 날짜, n: 오늘 보낸 수, t: { 라이벌uid: 보낸 시각 } })
+const RIVAL_DAY_MAX = 3, RIVAL_GAP_MS = 3 * 3600e3;
+function weekGain(before, after) {
+  const aw = after && after.week, bw = before && before.week;
+  if (!aw || typeof aw.k !== 'string' || !Number.isFinite(aw.s)) return null;
+  const was = bw && bw.k === aw.k && Number.isFinite(bw.s) ? bw.s : 0;
+  return aw.s > was ? { k: aw.k, was, now: aw.s } : null;
+}
+function rivalPassMessage(gain, picker, rivalName, log, now, day) {
+  if (!gain || !picker) return null;
+  const pw = picker.week || {};
+  const ps = pw.k === gain.k && Number.isFinite(pw.s) ? pw.s : 0;
+  if (ps <= 0 || !(gain.was <= ps && gain.now > ps)) return null;
+  const L = log && log.d === day ? log : { d: day, n: 0, t: {} };
+  if ((L.n || 0) >= RIVAL_DAY_MAX) return null;
+  if (now - ((L.t || {})[gain.uid] || 0) < RIVAL_GAP_MS) return null;
+  return {
+    title: `🔥 라이벌 ${rivalName}님이 나를 앞질렀어요`,
+    body: `이번 주 점수 ${num(gain.now)} : ${num(ps)} · 다시 따라잡아 볼까요?`,
+    tag: 'rival-' + gain.uid, go: '#home',
+    log: { d: day, n: (L.n || 0) + 1, t: Object.assign({}, L.d === day ? L.t : {}, { [gain.uid]: now }) }
+  };
+}
+
+module.exports = { weekGain, rivalPassMessage, RIVAL_DAY_MAX, duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

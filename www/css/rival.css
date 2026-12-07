@@ -47,3 +47,12 @@
 /* 간략 모드·동작 줄이기: 불꽃 깜빡임 없이, 막대는 바로 그 자리 */
 html[data-motion='lite'] .rvface__vs, html[data-rm='1'] .rvface__vs { animation: none; }
 html[data-rm='1'] .rvbar__me { animation: none; }
+
+/* 2단계: 나를 라이벌로 찍은 친구 */
+.rivalcard p.rvfan { margin: 8px 0 0; padding: 6px 8px; font-size: 12px; text-align: center; color: #ffd2b0; background: rgba(0, 0, 0, .22); border: 1px dashed rgba(255, 150, 100, .5); }
+.rivalcard--empty p.rvfan { margin: 0 0 8px; }
+.rivalcard p.rvfan--mutual { color: #ffe0a0; border-style: solid; border-color: #ff8a5c; box-shadow: 0 0 8px rgba(255, 120, 60, .35); }
+.rivalcard p.rvfan--others { padding: 3px 6px; font-size: 11px; color: var(--muted); background: none; border: 0; }
+.rvpick__fan { padding: 0 4px; font-size: 9px; color: #2b1a10; background: #ff9a5c; }
+.rank__rv { margin-left: 4px; padding: 0 4px; font-size: 10px; color: #ffd2b0; border: 1px solid #e8794a; }
+.rank__rv--mutual { color: #2b1a10; background: #ff9a5c; }

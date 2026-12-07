@@ -4,15 +4,16 @@
 // - 매일 저녁 8시(한국)에 오늘 한 판도 안 한 사람에게 복귀 알림
 // - 알림 문서가 바뀌면 같은 기기 주소가 다른 계정에 남아 있는 것을 정리
 // - 관리자 화면 '알림 보내기'가 game2048_sends 문서를 만들면 알림 켠 친구(전원 또는 고른 사람)에게 보내고 결과를 그 문서에 적어요
+// - 친구의 이번 주 점수가 올라 그 친구를 라이벌로 찍은 사람을 앞지르면, 찍은 사람에게 추월 알림 (rv)
 // - 매일 아침 5시 55분(한국)에 하루 현황 한 장을 game2048_stats/{날짜} 에 저장 (관리자 화면 현황 보기)
-// 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily·tn·an (false 면 안 보내요)
+// 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily·tn·an·rv (false 면 안 보내요)
 'use strict';
 
 const admin = require('firebase-admin');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { duelMessages, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage } = require('./logic');
+const { weekGain, rivalPassMessage, duelMessages, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -28,7 +29,7 @@ async function nickOf(uid) {
   try { const s = await db.collection('game2048_users').doc(uid).get(); return (s.exists && s.data().nickname) || '친구'; } catch (e) { return '친구'; }
 }
 
-// 한 사람에게 보내요. kind: 'duel' | 'daily' | 'tn' | 'an' (그 사람이 끈 종류면 안 보내요, null 이면 스위치와 상관없이). 만료된 주소는 문서에서 지워요
+// 한 사람에게 보내요. kind: 'duel' | 'daily' | 'tn' | 'an' | 'rv' (그 사람이 끈 종류면 안 보내요, null 이면 스위치와 상관없이). 만료된 주소는 문서에서 지워요
 // 보냈으면 { ok, fail } (기기 수), 안 보냈으면 null
 async function sendTo(uid, kind, msg, known) {
   const ref = db.collection('game2048_push').doc(uid);
@@ -62,6 +63,30 @@ exports.g2048DuelPush = onDocumentWritten('game2048_duels/{id}', async (event) =
   const list = duelMessages(before, after, event.params.id, (u) => names[u] || '친구');
   for (const m of list) {
     try { await sendTo(m.to, 'duel', m); } catch (e) { logger.error('듀얼 푸시 실패', e); }
+  }
+});
+
+// 라이벌 추월: game2048_users 문서가 바뀔 때 이번 주 점수(week.s)가 올랐으면, 이 사람을 라이벌로 찍은 친구를 앞질렀는지 봐요
+// 점수가 안 오른 쓰기(골드·꾸미기 등 대부분)는 읽기 없이 바로 끝나요. 보낸 기록은 game2048_rival_push/{받는 uid} (앱은 못 읽고 못 써요)
+exports.g2048RivalPush = onDocumentWritten('game2048_users/{uid}', async (event) => {
+  const uid = event.params.uid;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  const gain = weekGain(event.data.before.exists ? event.data.before.data() : null, after);
+  if (!gain) return;
+  gain.uid = uid;
+  const qs = await db.collection('game2048_rivals').where('r', '==', uid).get();
+  const pickers = qs.docs.map((d) => d.id).filter((p) => p !== uid);
+  if (!pickers.length) return;
+  const name = (after && after.nickname) || '친구', now = Date.now(), day = dayKey(new Date(now));
+  for (const p of pickers) {
+    try {
+      const [ps, ls] = await Promise.all([db.collection('game2048_users').doc(p).get(), db.collection('game2048_rival_push').doc(p).get()]);
+      if (!ps.exists) continue;
+      const m = rivalPassMessage(gain, ps.data(), name, ls.exists ? ls.data() : null, now, day);
+      if (!m) continue;
+      await db.collection('game2048_rival_push').doc(p).set(m.log);   // 먼저 적어 둬요 (점수가 연달아 올라도 두 번 안 가게)
+      await sendTo(p, 'rv', m);
+    } catch (e) { logger.error('라이벌 푸시 실패', e); }
   }
 });
 

@@ -277,12 +277,13 @@
   // 친구 고르기 칩 (사진 + 이름). 지금 라이벌이면 ✓
   function rvPicker(list, done) {
     const box = el('div', 'rvpick');
-    const friends = list.filter((u) => u.uid !== C.uid && u.nickname);
+    const friends = list.filter((u) => u.uid !== C.uid && u.nickname).sort((a, b) => (RV.isFan(b.uid) ? 1 : 0) - (RV.isFan(a.uid) ? 1 : 0));
     if (!friends.length) { box.appendChild(el('p', 'foot', '아직 찍을 친구가 없어요.')); return box; }
     friends.forEach((u) => {
       const b = el('button', 'rvpick__btn' + (u.uid === RV.uid ? ' rvpick__btn--on' : '')); b.type = 'button';
       b.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
       b.appendChild(el('span', 'rvpick__nm ' + fxCls(u), (u.uid === RV.uid ? '✓ ' : '') + u.nickname));
+      if (RV.isFan(u.uid)) b.appendChild(el('small', 'rvpick__fan', '나를 찍음'));
       b.addEventListener('click', () => { rvPicking = false; if (u.uid !== RV.uid) rvSet(u.uid, u.nickname); else renderHomeRival(); if (done) done(); });
       box.appendChild(b);
     });
@@ -296,6 +297,8 @@
     bar.appendChild(fill); bar.appendChild(el('b', 'rvbar__mid'));
     return bar;
   }
+  // 나를 라이벌로 찍은 친구 이름들 (rvList 에 있는 사람만)
+  const rvFanNames = (except) => RV.fans.filter((id) => id !== except).map((id) => (rvList.find((u) => u.uid === id) || {}).nickname).filter(Boolean);
   function renderHomeRival(list) {
     const box = $('homeRival'); if (!box) return;
     if (list) rvList = list;
@@ -304,12 +307,14 @@
     box.textContent = '';
     box.className = 'card rivalcard' + (them ? '' : ' rivalcard--empty');
     if (!them || rvPicking) {   // 라이벌이 없거나 바꾸는 중: 친구 고르기
-      if (!them && !rvPicking && lsGet(RV_HIDE, 0)) { box.hidden = true; return; }
+      const fanNames = rvFanNames('');
+      if (!them && !rvPicking && lsGet(RV_HIDE, 0) && !fanNames.length) { box.hidden = true; return; }   // 닫아 둬도 나를 찍은 친구가 있으면 보여요
       const h = el('h2', 'rivalcard__h', rvPicking && them ? '🔥 라이벌 바꾸기' : '🔥 라이벌 정하기');
       const x = el('button', 'rivalcard__x', rvPicking && them ? '취소' : '✕'); x.type = 'button';
       x.setAttribute('aria-label', rvPicking && them ? '바꾸기 취소' : '라이벌 정하기 닫기');
       x.addEventListener('click', () => { if (rvPicking && them) { rvPicking = false; renderHomeRival(); } else { lsSet(RV_HIDE, 1); box.hidden = true; showMsg('랭킹에서 친구를 누르면 언제든 라이벌로 찍을 수 있어요.'); } });
       h.appendChild(x); box.appendChild(h);
+      if (!them && fanNames.length) box.appendChild(el('p', 'rvfan', `🔥 ${fanNames.join(', ')}님이 나를 라이벌로 찍었어요. 나도 찍어 볼까요?`));
       box.appendChild(el('p', 'rivalcard__lead', '친구 한 명을 찍으면 이번 주 점수와 듀얼 맞대결을 여기서 나란히 볼 수 있어요.'));
       box.appendChild(rvPicker(rvList));
       if (them) { const off = el('button', 'btn btn--sub rivalcard__off', '라이벌 풀기'); off.type = 'button'; off.addEventListener('click', () => { rvPicking = false; rvSet(''); }); box.appendChild(off); }
@@ -328,6 +333,10 @@
     const side = (u, cls) => { const s = el('div', 'rvface__side ' + cls); s.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); s.appendChild(nameLine(u, 'pname--row', true)); return s; };
     face.appendChild(side(mine, 'rvface__side--me')); face.appendChild(el('b', 'rvface__vs', 'VS')); face.appendChild(side(them, 'rvface__side--them'));
     box.appendChild(face);
+    // 나를 찍은 친구: 라이벌도 나를 찍었으면 '맞라이벌', 다른 친구가 찍었으면 이름만 작게
+    if (RV.isFan(them.uid)) box.appendChild(el('p', 'rvfan rvfan--mutual', `⚔ 맞라이벌! ${them.nickname || '라이벌'}님도 나를 라이벌로 찍었어요`));
+    const others = rvFanNames(them.uid);
+    if (others.length) box.appendChild(el('p', 'rvfan rvfan--others', `나를 찍은 친구: ${others.join(', ')}`));
     // 이번 주 점수
     const sec = el('div', 'rvsec');
     sec.appendChild(el('small', 'rvsec__t', '이번 주 점수'));
@@ -364,10 +373,20 @@
       if (RV.uid === u.uid) { if (!window.confirm(`${u.nickname || '이 친구'}님을 라이벌에서 풀까요?`)) return; await rvSet(''); }
       else { if (RV.uid && !window.confirm(`라이벌을 ${u.nickname || '이 친구'}님으로 바꿀까요?`)) return; lsSet(RV_HIDE, 0); await rvSet(u.uid, u.nickname); }
       draw();
+      if (effective() === 'board' || effective() === 'profile') refreshProfile();   // 줄의 '내 라이벌·맞라이벌' 표시도 바로 바꿔요
     });
     return b;
   }
   window.addEventListener('rival:change', () => { if (effective() === 'home') renderHomeRival(); });
+  window.addEventListener('rival:fans', () => { const n = effective(); if (n === 'profile' || n === 'board') refreshProfile(); });   // 랭킹의 '나를 찍음' 표시
+  // 누가 새로 나를 라이벌로 찍으면 한 번 알려줘요
+  window.addEventListener('rival:fan', async (e) => {
+    if (!rvOn()) return;
+    let list = rvList;
+    if (!e.detail.every((id) => list.some((u) => u.uid === id))) { try { list = await C.loadAll(); } catch (err) { /* 이름 없이 알려요 */ } }
+    const names = e.detail.map((id) => (list.find((u) => u.uid === id) || {}).nickname).filter(Boolean);
+    toastMsg(`🔥 ${names.length ? names.join(', ') + '님이' : '친구가'} 나를 라이벌로 찍었어요!`);
+  });
 
   let duelUsers = [], duelSeq = 0, duelSure = '';
   const tnBot = (uid) => (window.AppTourney && window.AppTourney.botOf ? window.AppTourney.botOf(uid) : null);   // 토너먼트봇 (사람 목록에는 없어요)
@@ -2261,6 +2280,10 @@ function drawEvent(ev, list) {
       if (rankOf(SE.bestOf(u))) nm.appendChild(rankBadge(SE.bestOf(u)));
       if (u.uid === C.uid) { const t = document.createElement('small'); t.textContent = '나'; nm.appendChild(t); }
       if (king) { const t = document.createElement('small'); t.className = 'rank__king'; t.textContent = '패왕'; nm.appendChild(t); }
+      if (u.uid !== C.uid && RV && flagOn('rival') && (RV.isFan(u.uid) || RV.uid === u.uid)) {   // 라이벌 표시: 내 라이벌 · 나를 찍음 · 둘 다면 맞라이벌
+        const t = document.createElement('small'); t.className = 'rank__rv' + (RV.isFan(u.uid) && RV.uid === u.uid ? ' rank__rv--mutual' : '');
+        t.textContent = RV.isFan(u.uid) ? (RV.uid === u.uid ? '맞라이벌' : '나를 찍음') : '내 라이벌'; nm.appendChild(t);
+      }
       if ((week || chal) && i === 0 && val(u) > 0) { const t = document.createElement('small'); t.className = 'rank__first'; t.textContent = '1등'; nm.appendChild(t); }
       const sub = document.createElement('span');
       sub.className = 'rank__sub';
@@ -2722,7 +2745,8 @@ function drawEvent(ev, list) {
     $('pushBtn').textContent = st === 'on' ? '알림 끄기' : '알림 켜기';
     $('pushBtn').classList.toggle('btn--sub', st === 'on');
     $('pushOpts').hidden = st !== 'on';
-    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; $('optPushTn').checked = p.tn; $('optPushAn').checked = p.an; });
+    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; $('optPushTn').checked = p.tn; $('optPushAn').checked = p.an; $('optPushRv').checked = p.rv; });
+    $('optPushRvRow').hidden = !flagOn('rival');
   }
   $('pushBtn').addEventListener('click', async () => {
     const P = window.AppPush; if (!P) return;
@@ -2734,7 +2758,7 @@ function drawEvent(ev, list) {
     } catch (e) { showMsg(e && e.message ? e.message : '알림을 바꾸지 못했어요.'); }
     drawPush();
   });
-  [['optPushDuel', 'duel'], ['optPushTn', 'tn'], ['optPushAn', 'an'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
+  [['optPushDuel', 'duel'], ['optPushTn', 'tn'], ['optPushRv', 'rv'], ['optPushAn', 'an'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
     $(id).addEventListener('change', () => { window.AppPush.setPref(k, $(id).checked).catch(() => { showMsg('저장하지 못했어요.'); drawPush(); }); });
   });
 
