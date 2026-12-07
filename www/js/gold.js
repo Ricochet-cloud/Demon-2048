@@ -559,6 +559,18 @@
         if ((cur.gold || 0) < price) throw userError('골드가 모자라요.');
         return Object.assign(cur, { gold: cur.gold - price, owned: [...cur.owned, itemId] });
       });
+    },
+    // 여러 개를 한 번에 사기 (꾸미기 세트에서 없는 것만): 골드가 모자라면 하나도 안 사요
+    async spendMany(list) {
+      if (!Array.isArray(list) || !list.length || list.length > 5) throw userError('살 수 없는 물건이에요.');
+      list.forEach((x) => { if (!Number.isInteger(x.price) || x.price < 0 || !/^[a-z0-9:_-]{1,40}$/.test(String(x.itemId))) throw userError('살 수 없는 물건이에요.'); });
+      await update((cur) => {
+        const need = list.filter((x) => !cur.owned.includes(x.itemId));
+        const total = need.reduce((a, x) => a + x.price, 0);
+        if (!need.length) throw userError('이미 가지고 있어요.');
+        if ((cur.gold || 0) < total) throw userError('골드가 모자라요.');
+        return Object.assign(cur, { gold: cur.gold - total, owned: [...cur.owned, ...need.map((x) => x.itemId)] });
+      });
     }
   };
 })();

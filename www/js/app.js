@@ -42,6 +42,7 @@
   const ownsBg = (b) => G.owns('bg:' + b.id) || b.id === C.bg;
   const ownsFx = (b) => G.owns('name:' + b.id) || b.id === C.nameFx;
   const frameOf = (id) => FRAMES.find((f) => f.id === id);
+  const SETS = window.AppSets;   // 꾸미기 세트 (js/sets.js) — 프레임·배경·이름을 한 벌로 입으면 세트 문양·효과
   const titleOf = (id) => TITLES.find((t) => t.id === id);
   const SE = window.AppSeason;   // 시즌 (season.js)
   // 랭크 — 최고 점수 기준 (기준 점수는 여기만 고치면 돼요). 한 번 오르면 최고 점수가 기준이라 내려가지 않아요
@@ -1663,7 +1664,7 @@ function drawEvent(ev, list) {
   let shopTab = 'mission';
   const TABS = [{ id: 'mission', name: '미션' }, { id: 'deco', name: '꾸미기' }, { id: 'joker', name: '조커카드' }, { id: 'theme', name: '타일 테마' }];
   let decoTab = 'avatar';
-  const DECO = [{ id: 'avatar', name: '사진' }, { id: 'frame', name: '프레임' }, { id: 'title', name: '칭호' }, { id: 'bg', name: '배경' }, { id: 'name', name: '이름' }];
+  const DECO = [{ id: 'avatar', name: '사진' }, { id: 'set', name: '세트' }, { id: 'frame', name: '프레임' }, { id: 'title', name: '칭호' }, { id: 'bg', name: '배경' }, { id: 'name', name: '이름' }];
 
   function showMsg(msg) {
     const t = $('toast');
@@ -1863,6 +1864,7 @@ function drawEvent(ev, list) {
   function closeTry() { $('tryModal').classList.remove('show'); tryCur = null; }
   function drawTry(msg) {
     if (!tryCur) return;
+    if (tryCur.kind === 'set') { drawTrySet(msg); return; }
     const { kind, x } = tryCur, k = TRY[kind];
     const pick = (mine, it) => (kind === it ? x.id : mine);
     $('tryTitle').textContent = `${x.name} ${k.label}`;
@@ -1875,6 +1877,7 @@ function drawEvent(ev, list) {
     $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
     $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio;
     $('tryCard').className = 'card trycard__me' + (bgOf(bg) ? ' bg-' + bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+    if (SETS) SETS.decoUser($('tryCard'), { frame: pick(C.frame, 'frame'), bg, nameFx: fx });
 
     const own = k.owns(x), on = k.on(x), online = A.enabled && !!A.user && C.loaded;
     const act = $('tryAct'); act.hidden = false; act.disabled = false;
@@ -1891,6 +1894,7 @@ function drawEvent(ev, list) {
   }
   async function tryAct() {
     if (!tryCur) return;
+    if (tryCur.kind === 'set') { trySetAct(); return; }
     const { kind, x } = tryCur, k = TRY[kind], act = $('tryAct');
     act.disabled = true;
     let msg = '';
@@ -1906,6 +1910,91 @@ function drawEvent(ev, list) {
   $('tryModal').addEventListener('click', (e) => { if (e.target === $('tryModal')) closeTry(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tryCur) closeTry(); });
   window.addEventListener('hashchange', () => { if (tryCur) closeTry(); });
+
+  // ---------- 꾸미기 세트: 프레임 · 카드 배경 · 이름 꾸미기 한 벌 ----------
+  // 세트 목록은 js/sets.js. 세트를 누르면 입혀 보기 창에서 셋을 한꺼번에 입혀 보고, 없는 것만 사거나 한 벌로 장착해요
+  const SET_TRY = { frame: TRY.frame, bg: TRY.bg, fx: TRY.fx };
+  const setParts = (s) => SETS.items(s).map((p) => Object.assign(p, { own: !!p.x && SET_TRY[p.kind].owns(p.x) }));
+  const setWorn = (s) => C.frame === s.frame && C.bg === s.bg && C.nameFx === s.fx;
+  // 세트 칸 미리보기: 내 사진 + 프레임, 배경 위에 이름 효과, 오른쪽 위 세트 문양
+  function setPreview(s) {
+    const d = document.createElement('div'); d.className = 'setpv bg-' + s.bg;
+    d.appendChild(avatarEl(C.avatar, C.nickname, s.frame, C.photo));
+    const n = document.createElement('span'); n.className = 'nm-' + s.fx; n.textContent = C.nickname || '닉네임'; d.appendChild(n);
+    SETS.deco(d, s);
+    return d;
+  }
+  function renderSets() {
+    const box = $('decoShop');
+    const card = document.createElement('div'); card.className = 'card';
+    const done = SETS.list.filter((s) => setParts(s).every((p) => p.own)).length;
+    const h = document.createElement('h2'); h.textContent = `꾸미기 세트 · 모음 ${done}/${SETS.list.length}`; card.appendChild(h);
+    const tip = document.createElement('p'); tip.className = 'dex__note shop__tip';
+    tip.textContent = '프레임 · 카드 배경 · 이름 꾸미기를 한 벌로 다 입으면 카드에 세트 문양이 붙고 세트 효과가 켜져요. 누르면 입혀 본 모습을 크게 볼 수 있어요.';
+    card.appendChild(tip);
+    const grid = document.createElement('div'); grid.className = 'buys buys--2 sets';
+    SETS.list.forEach((s) => {
+      const parts = setParts(s), own = parts.filter((p) => p.own).length, worn = setWorn(s);
+      const left = parts.filter((p) => !p.own).reduce((a, p) => a + (p.x.price || 0), 0);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'buy buy--cell setcell' + (own === 3 ? ' own' : '') + (worn ? ' on' : '');
+      b.dataset.try = 'set:' + s.id;
+      b.setAttribute('aria-label', `${s.name} 세트 미리보기`);
+      b.appendChild(setPreview(s));
+      const nm = document.createElement('b'); nm.textContent = s.name; b.appendChild(nm);
+      const cnt = document.createElement('small'); cnt.className = 'setcell__cnt';
+      cnt.textContent = parts.map((p) => (p.own ? '●' : '○')).join('') + ` ${own}/3`; b.appendChild(cnt);
+      if (own === 3) { const tag = document.createElement('em'); tag.className = 'tag' + (worn ? ' tag--on' : ''); tag.textContent = worn ? '입는 중' : '다 모음'; b.appendChild(tag); }
+      else { const pr = document.createElement('span'); pr.className = 'gold gold--sm' + (G.gold < left ? ' gold--short' : ''); pr.textContent = left; b.appendChild(pr); }
+      b.addEventListener('click', () => openTry('set', s));
+      grid.appendChild(b);
+    });
+    card.appendChild(grid);
+    box.appendChild(card);
+  }
+  function drawTrySet(msg) {
+    const s = tryCur.x, parts = setParts(s), missing = parts.filter((p) => !p.own);
+    const cost = missing.reduce((a, p) => a + (p.x.price || 0), 0), worn = setWorn(s);
+    $('tryTitle').textContent = `${s.name} 세트`;
+    const av = $('tryAv'); av.textContent = '';
+    av.appendChild(avatarEl(C.avatar, C.nickname, s.frame, C.photo));
+    $('tryName').textContent = C.nickname || '닉네임';
+    $('tryName').className = 'me__name nm-' + s.fx;
+    const t = titleOf(C.title); $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
+    $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio;
+    $('tryCard').className = 'card trycard__me bg-' + s.bg + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+    SETS.deco($('tryCard'), s);
+    const online = A.enabled && !!A.user && C.loaded;
+    const act = $('tryAct'); act.hidden = false; act.disabled = false;
+    let note = parts.map((p) => `${p.own ? '✔' : '·'} ${SET_TRY[p.kind].label} ${p.x.name}${p.own ? '' : ` ${p.x.price}골드`}`).join('\n') + `\n세트 효과 · ${s.fxName}`;
+    if (worn) { act.textContent = '입는 중'; act.disabled = true; }
+    else if (!missing.length) {
+      if (online) act.textContent = '한 벌 입기';
+      else { act.hidden = true; note += '\n로그인하면 프로필에 한 벌로 입을 수 있어요.'; }
+    } else if (missing.some((p) => p.x.off || !p.x.price)) { act.hidden = true; note += '\n지금은 살 수 없는 물건이 들어 있어요.'; }
+    else {
+      act.textContent = missing.length === 3 ? `세트 사기 ${cost}골드` : `남은 ${missing.length}개 사기 ${cost}골드`;
+      if (G.gold < cost) { act.disabled = true; note += `\n골드가 ${cost - G.gold} 모자라요. (지금 ${G.gold}골드)`; }
+    }
+    const n = $('tryNote'); n.textContent = msg || note; n.className = 'modal__note trycard__setnote' + (msg ? ' trycard__ok' : '');
+  }
+  async function trySetAct() {
+    const s = tryCur.x, act = $('tryAct');
+    act.disabled = true;
+    let msg = '';
+    try {
+      const missing = setParts(s).filter((p) => !p.own);
+      if (missing.length) {
+        await G.spendMany(missing.map((p) => ({ price: p.x.price, itemId: p.key + p.x.id })));
+        msg = A.enabled && A.user ? '세트를 샀어요! 한 벌 입기를 누르면 프로필에 바로 입혀져요.' : '세트를 샀어요!';
+      } else {
+        await C.saveSet(s.frame, s.bg, s.fx);
+        msg = `${s.name} 한 벌 완성! ${s.em}`;
+      }
+    } catch (err) { msg = err && err.user ? err.message : '잘 안 됐어요. 잠시 뒤에 다시 눌러 주세요.'; }
+    drawTry(msg);
+    if (effective() === 'shop') refreshShop();
+  }
 
   function renderTitles() {
     const box = $('decoShop');
@@ -2000,6 +2089,7 @@ function drawEvent(ev, list) {
     $('decoShop').textContent = '';
     if (decoTab === 'avatar') renderAvatars();
     else if (decoTab === 'frame') renderFrames();
+    else if (decoTab === 'set') renderSets();
     else if (decoTab === 'bg') renderPackGrid('bg', '카드 배경', BGS, (x) => bgPreview(x.id, ''), 3);
     else if (decoTab === 'name') renderPackGrid('fx', '이름 꾸미기', NAMEFX, (x) => bgPreview('', x.id), 2);   // 이름 효과는 글씨가 보여야 해서 2칸
     else renderTitles();
@@ -2268,6 +2358,7 @@ function drawEvent(ev, list) {
     $('meName').textContent = C.nickname || '이름 없음';
     $('meName').className = 'me__name' + (fxOf(C.nameFx) ? ' nm-' + C.nameFx : '');
     $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+    if (SETS) SETS.decoUser($('meCard'), { frame: C.frame, bg: C.bg, nameFx: C.nameFx });
     const t = titleOf(C.title); $('meTitle').textContent = t ? t.name : ''; $('meTitle').hidden = !t;
     $('meBio').textContent = C.bio; $('meBio').hidden = !C.bio;
     renderMeRank(); renderMeEv(); renderMeDuel();
@@ -2386,6 +2477,7 @@ function drawEvent(ev, list) {
       right.appendChild(b); right.appendChild(document.createTextNode(week ? '이번 주' : chal ? (val(u) > 0 ? '오늘' : '아직 안 했어요') : `최고 타일 ${u.bestTile || '-'}`));
       if (!week && !chal && u.bestJk && SE.bestOf(u)) { const jm = document.createElement('small'); jm.className = 'jkmark'; jm.textContent = '조커 사용'; right.appendChild(jm); }
       item.appendChild(left); item.appendChild(right);
+      if (SETS) SETS.decoUser(item, u);
       box.appendChild(item);
       if (!compact && u.uid !== C.uid) {   // 응원·듀얼 신청은 평소엔 접어 두고, 친구 줄을 누르면 펼쳐져요
         const panel = cheerRow(u); panel.hidden = true;
@@ -2693,6 +2785,7 @@ function drawEvent(ev, list) {
     if (u.bio) { const e = document.createElement('span'); e.className = 'rank__bio'; e.textContent = u.bio; txt.appendChild(e); }
     left.appendChild(txt); item.appendChild(left);
     if (votes != null) { const r = document.createElement('div'); r.className = 'rank__score'; const b = document.createElement('b'); b.textContent = votes; r.appendChild(b); r.appendChild(document.createTextNode('표')); item.appendChild(r); }
+    if (SETS) SETS.decoUser(item, u);
     return item;
   }
 

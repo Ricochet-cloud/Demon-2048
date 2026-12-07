@@ -88,6 +88,8 @@
     get nameFx() { return me.nameFx || ''; },
     async saveBg(id) { if (!idOk(id)) throw new Error('배경을 고를 수 없어요.'); await push({ bg: id }); },
     async saveNameFx(id) { if (!idOk(id)) throw new Error('이름 꾸미기를 고를 수 없어요.'); await push({ nameFx: id }); },
+    // 꾸미기 세트 한 벌 입기: 프레임·배경·이름을 한 번에 저장해요 (js/sets.js)
+    async saveSet(frame, bg, nameFx) { if (![frame, bg, nameFx].every(idOk)) throw new Error('세트를 입을 수 없어요.'); await push({ frame, bg, nameFx }); },
     // 응원: 하루에 한 사람에게 한 번 (이미 보냈으면 규칙이 막아서 오류가 나요)
     async sendCheer(toUid, msg, day) {
       await store().collection('game2048_cheers').doc(`${A.user.uid}_${toUid}_${day}`).set({
