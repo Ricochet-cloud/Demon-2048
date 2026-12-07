@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'admin', 'install', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -102,7 +102,7 @@
     if (!A.ready) return 'boot';
     if (!A.user) return 'login';
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
-    if ((name === 'cafe' || name === 'duel' || name === 'tourney') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
+    if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
     return name === 'login' ? 'home' : name;
   }
 
@@ -267,7 +267,7 @@
 
   // ---------- 라이벌 (rival.js): 친구 한 명을 찍어 두고 홈에서 이번 주 점수·듀얼 맞대결을 비교해요 ----------
   const RV = window.AppRival;
-  const RV_HIDE = 'game2048.rivalHide';   // 라이벌이 없을 때 뜨는 '정하기' 카드를 ✕ 로 닫았는지
+  const RV_SEEN = 'game2048.rivalSeen';   // 라이벌 화면에서 마지막으로 본 라이벌전 결과(주)와 나를 찍은 친구 — 홈 메뉴 '새 소식' 표시용
   let rvList = [], rvPicking = false;
   const rvOn = () => !!(RV && A.enabled && A.user && C.enabled && C.loaded && !C.failed && flagOn('rival'));
   async function rvSet(uid, name) {
@@ -303,20 +303,22 @@
   // 나를 라이벌로 찍은 친구 이름들 (rvList 에 있는 사람만)
   const rvFanNames = (except) => RV.fans.filter((id) => id !== except).map((id) => (rvList.find((u) => u.uid === id) || {}).nickname).filter(Boolean);
   function renderHomeRival(list) {
-    const box = $('homeRival'); if (!box) return;
     if (list) { rvList = list; rvJudge(); }
+    rvMenu();
+    const box = $('rivalCard'); if (!box || effective() !== 'rival') return;   // 카드는 라이벌 화면(#rival)에서만 그려요. 홈에는 메뉴 버튼 한 줄만
     if (!rvOn() || !rvList.length) { box.hidden = true; return; }
     const them = RV.uid ? rvList.find((u) => u.uid === RV.uid) : null;
     box.textContent = '';
     box.className = 'card rivalcard' + (them ? '' : ' rivalcard--empty');
     if (!them || rvPicking) {   // 라이벌이 없거나 바꾸는 중: 친구 고르기
       const fanNames = rvFanNames('');
-      if (!them && !rvPicking && lsGet(RV_HIDE, 0) && !fanNames.length) { box.hidden = true; return; }   // 닫아 둬도 나를 찍은 친구가 있으면 보여요
       const h = el('h2', 'rivalcard__h', rvPicking && them ? '🔥 라이벌 바꾸기' : '🔥 라이벌 정하기');
-      const x = el('button', 'rivalcard__x', rvPicking && them ? '취소' : '✕'); x.type = 'button';
-      x.setAttribute('aria-label', rvPicking && them ? '바꾸기 취소' : '라이벌 정하기 닫기');
-      x.addEventListener('click', () => { if (rvPicking && them) { rvPicking = false; renderHomeRival(); } else { lsSet(RV_HIDE, 1); box.hidden = true; showMsg('랭킹에서 친구를 누르면 언제든 라이벌로 찍을 수 있어요.'); } });
-      h.appendChild(x); box.appendChild(h);
+      if (rvPicking && them) {
+        const x = el('button', 'rivalcard__x', '취소'); x.type = 'button'; x.setAttribute('aria-label', '바꾸기 취소');
+        x.addEventListener('click', () => { rvPicking = false; renderHomeRival(); });
+        h.appendChild(x);
+      }
+      box.appendChild(h);
       if (!them && fanNames.length) box.appendChild(el('p', 'rvfan', `🔥 ${fanNames.join(', ')}님이 나를 라이벌로 찍었어요. 나도 찍어 볼까요?`));
       box.appendChild(el('p', 'rivalcard__lead', '친구 한 명을 찍으면 이번 주 점수와 듀얼 맞대결을 여기서 나란히 볼 수 있어요.'));
       box.appendChild(rvPicker(rvList));
@@ -395,7 +397,7 @@
       const jk = got.joker ? (JOKER_INFO.find((j) => j.id === got.joker) || {}).name : '';
       toastMsg(r.res === 'w' ? `👑 지난주 라이벌전 승리! ${nf(r.me)} : ${nf(r.them)}${jk ? ` · 조커 '${jk}' 1장을 받았어요` : ''}`
         : r.res === 'l' ? `지난주 라이벌전은 ${name}님 승리 (${nf(r.me)} : ${nf(r.them)}) · 이번 주는 복수전!` : `지난주 라이벌전은 무승부! (${nf(r.me)} : ${nf(r.them)})`);
-      if (effective() === 'home') { renderHomeRival(); $('homeShopTag').hidden = G.claimable() === 0 && !playReady().length; }
+      if (effective() === 'home' || effective() === 'rival') { renderHomeRival(); $('homeShopTag').hidden = G.claimable() === 0 && !playReady().length; }
     } catch (e) { if (!(e && e.user)) rvJudging = ''; }   // 인터넷 문제면 다음에 다시 해요
   }
   // 랭킹에서 친구 줄을 누르면 나오는 버튼: 라이벌로 찍기 / ✓ 내 라이벌
@@ -405,13 +407,46 @@
     draw();
     b.addEventListener('click', async () => {
       if (RV.uid === u.uid) { if (!window.confirm(`${u.nickname || '이 친구'}님을 라이벌에서 풀까요?`)) return; await rvSet(''); }
-      else { if (RV.uid && !window.confirm(`라이벌을 ${u.nickname || '이 친구'}님으로 바꿀까요?`)) return; lsSet(RV_HIDE, 0); await rvSet(u.uid, u.nickname); }
+      else { if (RV.uid && !window.confirm(`라이벌을 ${u.nickname || '이 친구'}님으로 바꿀까요?`)) return; await rvSet(u.uid, u.nickname); }
       draw();
       if (effective() === 'board' || effective() === 'profile') refreshProfile();   // 줄의 '내 라이벌·맞라이벌' 표시도 바로 바꿔요
     });
     return b;
   }
-  window.addEventListener('rival:change', () => { if (effective() === 'home') renderHomeRival(); });
+  // 홈 메뉴의 '라이벌' 버튼: 한 줄 요약 + 새 소식(아직 안 본 라이벌전 결과·나를 새로 찍은 친구)
+  const rvSeen = () => { const v = lsGet(RV_SEEN, {}); return v && v.owner === C.uid ? v : { owner: C.uid, k: '', fans: [] }; };
+  function rvNews() {
+    if (!rvOn()) return false;
+    const seen = rvSeen(), rec = G.rivalRecord(), pk = W.prevKey();
+    return !!(rec.last && rec.last.k === pk && seen.k !== pk) || RV.fans.some((id) => !(seen.fans || []).includes(id));
+  }
+  function rvMenu() {
+    const btn = $('homeRivalBtn'); if (!btn) return;
+    btn.hidden = !rvOn();
+    if (btn.hidden) return;
+    const them = RV.uid ? rvList.find((u) => u.uid === RV.uid) : null;
+    let sub = '친구 한 명 찍기';
+    if (them) {
+      const wk = RV.week(rvList, them.uid), gap = Math.abs(wk.me - wk.them);
+      sub = `vs ${them.nickname || '라이벌'} · ${wk.me > wk.them ? nf(gap) + '점 앞섬' : wk.me < wk.them ? nf(gap) + '점 뒤짐' : '동점'}`;
+    } else if (RV.uid) sub = '';
+    else if (RV.fans.length) sub = `나를 찍은 친구 ${RV.fans.length}명`;
+    $('homeRivalSub').textContent = sub;
+    $('homeRivalTag').hidden = !rvNews();
+  }
+  // 라이벌 화면을 열면: 기록을 받아 카드를 그리고, 지금 소식을 본 것으로 적어요
+  async function refreshRival() {
+    const box = $('rivalCard');
+    if (!rvOn()) { box.hidden = true; $('rivalOff').hidden = false; return; }
+    $('rivalOff').hidden = true;
+    const mark = () => lsSet(RV_SEEN, { owner: C.uid, k: (G.rivalRecord().last || {}).k || '', fans: RV.fans });
+    try {
+      renderHomeRival(await C.loadAll());
+      D.load().then(() => { if (effective() === 'rival') renderHomeRival(); }).catch(() => {});
+    } catch (e) { box.hidden = true; }
+    mark();
+  }
+  window.addEventListener('rival:change', () => { const n = effective(); if (n === 'home') rvMenu(); if (n === 'rival') { renderHomeRival(); lsSet(RV_SEEN, { owner: C.uid, k: (G.rivalRecord().last || {}).k || '', fans: RV.fans }); } });
   window.addEventListener('rival:fans', () => { const n = effective(); if (n === 'profile' || n === 'board') refreshProfile(); });   // 랭킹의 '나를 찍음' 표시
   // 누가 새로 나를 라이벌로 찍으면 한 번 알려줘요
   window.addEventListener('rival:fan', async (e) => {
@@ -2827,6 +2862,7 @@ function drawEvent(ev, list) {
     if (name === 'modes') { if (A.enabled && A.user && C.loaded) TN.listen(); refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
     if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) (isTn(lv.id) ? TN : D).finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
     if (name === 'duel') refreshDuel();
+    if (name === 'rival') refreshRival();
     if (name === 'tourney') refreshTourney();
     if (name === 'tips') showTip(0); else if (tipStop) { tipStop(); tipStop = null; }
     if (name === 'profile' || name === 'board') refreshProfile();
@@ -2890,7 +2926,7 @@ function drawEvent(ev, list) {
     setTimeout(() => toastMsg(`🎖 ${nf(n)}판 달성! 상점 > 칭호에서 '${t.name}' 칭호${playEdge(t) ? '와 진흙탕 테두리' : ''}를 받아 가세요`), 900);
   });
   window.addEventListener('tourney:champ', () => { toastMsg('🏆 토너먼트 우승! 우승 트로피 테두리를 받았어요'); if (effective() === 'duel') drawEdgeShop(); });
-  window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') { renderHomeDuel(); renderHomeRival(); } if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
+  window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') { renderHomeDuel(); rvMenu(); } if (n === 'rival') renderHomeRival(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });
   // 앱을 켜 둔 채로 받은 알림은 화면 아래 안내로 보여줘요
   window.addEventListener('push:message', (e) => {

@@ -73,3 +73,6 @@ html[data-motion='lite'] .rvcrown, html[data-rm='1'] .rvcrown { animation: none;
 .edge-nemesis::after { content: '⚔'; position: absolute; top: -11px; left: 50%; z-index: 3; font-size: 15px; line-height: 1; color: #fff; text-shadow: -2px 0 4px #f0b95a, 2px 0 4px #e8452a; transform: translateX(-50%); pointer-events: none; animation: rvspark 1.4s steps(2) infinite; }
 @keyframes rvtug { from { background-position: 0 0; } to { background-position: 100% 0; } }
 @keyframes rvspark { 50% { text-shadow: -3px 0 7px #ffcf80, 3px 0 7px #ff6a3c; } }
+
+/* 라이벌 화면(#rival): 홈에서 빼고 메뉴 버튼으로 들어와요 */
+.screen--rival .rivalcard { margin-top: 16px; }

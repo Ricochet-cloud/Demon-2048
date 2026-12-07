@@ -100,7 +100,6 @@
         <button class="btn btn--sub seasonreward__btn" id="seasonRewardBtn" type="button">보상 받기</button>
       </div>
       <button class="card homeduel" id="homeDuel" data-go="duel" hidden></button>
-      <div class="card rivalcard" id="homeRival" hidden></div>
       <button class="card homerank" id="homeRank" data-go="board" aria-label="우리 기록 전체 보기" hidden>
         <h2>TOP3 <small class="seasontag" id="homeSeason"></small><span class="homemore">전체 보기 ›</span></h2>
         <div class="rank" id="homeRankList"></div>
@@ -112,6 +111,7 @@
         <button class="menu__btn" data-go="profile"><span>프로필</span></button>
         <button class="menu__btn" data-go="dex"><span>도감<small class="menu__sub" id="homeDex"></small></span></button>
         <button class="menu__btn" data-go="shop"><span>상점</span><em class="tag tag--alert" id="homeShopTag" hidden>보상 받기</em></button>
+        <button class="menu__btn" data-go="rival" id="homeRivalBtn" hidden><span>라이벌<small class="menu__sub" id="homeRivalSub"></small></span><em class="tag tag--alert" id="homeRivalTag" hidden>새 소식</em></button>
         <button class="menu__btn" data-go="cafe"><span>커피바<small class="menu__sub" id="homeCafe"></small></span></button>
         <button class="menu__btn" data-go="settings"><span>설정</span></button>
         <button class="menu__btn" data-go="install"><span>앱 설치<small class="menu__sub" id="homeInstall">홈 화면에 추가하기</small></span></button>
@@ -704,6 +704,20 @@
   </section>
 
   <!-- 앱 설치 안내 — 아이폰·삼성 인터넷·크롬에서 홈 화면에 추가하는 법 (js/install.js, css/install.css). 그림은 직접 그린 SVG -->
+  <!-- 라이벌 — 찍어 둔 친구와 이번 주 점수·듀얼 맞대결·라이벌전 (js/rival.js + app.js '라이벌', css/rival.css). 홈에는 메뉴 버튼만 있어요 -->
+  <section class="screen screen--rival" data-screen="rival">
+    <div class="topbar">
+      <button class="topbar__back" data-back>홈</button>
+      <div class="topbar__title">라이벌</div>
+      <span class="topbar__space"></span>
+    </div>
+    <div class="wrap">
+      <div class="card rivalcard" id="rivalCard" hidden></div>
+      <p class="foot" id="rivalOff" hidden>로그인하면 친구를 라이벌로 찍을 수 있어요.</p>
+      <p class="foot">월요일마다 지난주 점수로 라이벌전 승부가 나요. 이기면 조커 1장, 승수를 모으면 상점에서 라이벌 칭호를 받아요.</p>
+    </div>
+  </section>
+
   <section class="screen screen--install" data-screen="install">
     <div class="topbar">
       <button class="topbar__back" data-back>홈</button>
