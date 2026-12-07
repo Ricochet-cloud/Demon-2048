@@ -206,7 +206,11 @@ window.SHOP = {
     { id: 'pl-50', name: '포기를 모르는 손가락', group: '노력 칭호', how: '50판 플레이', plays: 50 },
     { id: 'pl-150', name: '노력의 천재', group: '노력 칭호', how: '150판 플레이', plays: 150 },
     { id: 'pl-400', name: '근성 하나로 버팀', group: '노력 칭호', how: '400판 플레이', plays: 400 },
-    { id: 'pl-1000', name: '진흙탕에서 올라온 자', group: '노력 칭호', how: '1000판 플레이', plays: 1000 }
+    { id: 'pl-1000', name: '진흙탕에서 올라온 자', group: '노력 칭호', how: '1000판 플레이', plays: 1000 },
+    { id: 'rv-1', name: '첫 승리의 맛', group: '라이벌 칭호', how: '라이벌전 1승', rvw: 1 },
+    { id: 'rv-3', name: '라이벌 킬러', group: '라이벌 칭호', how: '라이벌전 3승', rvw: 3 },
+    { id: 'rv-10', name: '숙적 사냥꾼', group: '라이벌 칭호', how: '라이벌전 10승', rvw: 10 },
+    { id: 'rv-25', name: '영원한 맞수', group: '라이벌 칭호', how: '라이벌전 25승', rvw: 25 }
   ],
   bgs: [
     { id: 'check', name: '이치마쓰', price: 80 },
