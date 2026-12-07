@@ -1425,6 +1425,7 @@ function drawEvent(ev, list) {
     card.appendChild(el('p', 'ev__meta', `${B.period(ev)}${left ? ' · ' + left : ''}${ev.reward ? ' · 이긴 편 골드 ' + nf(ev.reward) : ''}`));
     card.appendChild(el('p', 'ev__rule', `사람이 적은 편 인원만큼${ev.top ? `(최대 ${ev.top}명)` : ''}, 편마다 점수가 높은 사람끼리 더해서 겨뤄요.${blind ? '' : ` 지금은 ${t.k}명 대 ${t.k}명이에요.`} 상대보다 ${B.MAX_GAP}명 이상 많은 편에는 새로 들어갈 수 없어요.`));
 
+    if (t.fixed) card.appendChild(el('p', 'ev__rule', '이 이벤트 결과는 관리자가 확정했어요.'));
     const vs = el('div', 'evvs');
     [t.a, t.b].forEach((x, i) => {
       const s = el('div', 'evside' + (i ? ' evside--r' : '') + (my.side === x.side.id ? ' evside--me' : '') + (ph === 'ended' && t.winners.includes(x.side.id) ? ' evside--win' : ''));

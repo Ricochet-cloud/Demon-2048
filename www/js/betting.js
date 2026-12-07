@@ -7,6 +7,11 @@
 //   '상위 N명 합' 대결(events.json 의 top: N, 예전 avg: true 도 3명으로 봐요)이면 K 는 N명을 넘지 않아요
 //   예) 1명 대 5명이면 1등끼리, 3명 대 4명이면 상위 3명끼리 겨뤄요. 사람이 많다고 무조건 이기지 않아요
 // - 편 고르기 제한: 상대 편보다 2명 이상 많은 편에는 새로 들어갈 수 없어요 (이미 들어간 사람은 그대로예요)
+// - 지난 이벤트 기록 evp (12/7~): 새 이벤트에 참가하면 앞 이벤트 기록 ev 를 evp 로 옮겨 둬요
+//   예전엔 먼저 다음 이벤트로 넘어간 사람이 앞 이벤트 집계에서 빠져서, 나중에 결과를 본 사람에게 승패가 뒤집혀 보였어요
+//   (키르아 vs 사스케: 키르아 혼자인 대장이 다음 이벤트에 참가하자 키르아 편이 0명이 되어 사스케가 이긴 걸로 기록됨)
+// - 결과 고정 win: events.json 에 win: 'a' | 'b' | 'draw' 가 있으면 계산 대신 그 결과를 써요 (관리 프로그램에서 정해요)
+//   결과를 고정한 이벤트는 이미 남은 승/패 기록이 다르면 앱을 열 때 고쳐요 (골드는 건드리지 않아요)
 // - 이긴 편(겨루는 점수가 높은 편)을 고른 사람이 이벤트가 끝난 뒤 골드를 한 번 받아요 (evClaim 에 받은 이벤트 id 를 적어 둬요)
 // - '골드 걸기' 이벤트(events.json 에 stake: {min, max} 가 있는 것): 편을 고를 때 골드를 걸어요 (ev.g = 건 골드)
 //   · 끝나면 이긴 편(점수 합이 높은 편)은 건 골드를 돌려받고, 진 편이 잃은 골드의 절반을 이긴 편이 건 금액 비율대로 나눠 가져요
@@ -46,7 +51,8 @@
     if (!sides[0].id || !sides[1].id || sides[0].id === sides[1].id) return null;
     const ev = { id: String(e.id), title: String(e.title || '이벤트').slice(0, 30), desc: String(e.desc || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 80), start: e.start, end: e.end, image: url(e.image), sides,
       reward: Math.max(0, Math.min(100000, Number.isInteger(e.reward) ? e.reward : 0)), stake: null,
-      top: Number.isInteger(e.top) && e.top >= 1 && e.top <= 20 ? e.top : e.avg === true ? 3 : 0 };   // top: 상위 몇 명의 합으로 겨룰지 (0 이면 모두의 합)
+      top: Number.isInteger(e.top) && e.top >= 1 && e.top <= 20 ? e.top : e.avg === true ? 3 : 0,   // top: 상위 몇 명의 합으로 겨룰지 (0 이면 모두의 합)
+      win: ['a', 'b', 'draw'].includes(e.win) ? e.win : '' };   // win: 관리자가 고정한 결과 (비어 있으면 점수로 계산)
     const st = e.stake;
     if (st && Number.isInteger(st.min) && Number.isInteger(st.max) && st.min >= 1 && st.max >= st.min && st.max <= 100000) { ev.stake = { min: st.min, max: st.max }; ev.reward = 0; }
     return endsAt(ev) > startsAt(ev) ? ev : null;
@@ -103,11 +109,13 @@
 
   // ---------- 집계 ----------
   // list: 모두의 문서. 편마다 { total, members(점수 높은 순) } 를 만들고, 이긴 편을 가려요 (같으면 둘 다 이겨요)
+  // 그 사람의 이 이벤트 기록: 지금 참가 중인 ev, 없으면 다음 이벤트로 넘어가며 남겨 둔 evp
+  const entryOf = (u, ev) => (u.ev && u.ev.id === ev.id ? u.ev : u.evp && u.evp.id === ev.id ? u.evp : null);
   function tally(ev, list) {
     const out = {}; ev.sides.forEach((s) => { out[s.id] = { side: s, total: 0, gold: 0, members: [] }; });
     (list || []).forEach((u) => {
-      const e = u.ev;
-      if (!e || e.id !== ev.id || !out[e.side]) return;
+      const e = entryOf(u, ev);
+      if (!e || !out[e.side]) return;
       const s = Math.max(0, Number.isInteger(e.s) ? e.s : 0);
       const g = ev.stake && Number.isInteger(e.g) ? Math.max(0, Math.min(ev.stake.max, e.g)) : 0;
       out[e.side].total += s; out[e.side].gold += g; out[e.side].members.push({ user: u, score: s, gold: g });
@@ -122,8 +130,13 @@
       x.members.forEach((m, i) => { m.counted = i < k; });
       x.val = x.members.slice(0, k).reduce((n, m) => n + m.score, 0);
     });
-    const winners = a.val + b.val === 0 ? [] : a.val === b.val ? [a.side.id, b.side.id] : [a.val > b.val ? a.side.id : b.side.id];
-    return { a, b, k, winners, lead: a.val === b.val ? null : a.val > b.val ? a : b };
+    let winners = a.val + b.val === 0 ? [] : a.val === b.val ? [a.side.id, b.side.id] : [a.val > b.val ? a.side.id : b.side.id];
+    let lead = a.val === b.val ? null : a.val > b.val ? a : b;
+    if (ev.win && phase(ev) === 'ended') {   // 관리자가 고정한 결과가 계산보다 먼저예요
+      winners = ev.win === 'draw' ? [a.side.id, b.side.id] : [ev.win === 'a' ? a.side.id : b.side.id];
+      lead = ev.win === 'draw' ? null : ev.win === 'a' ? a : b;
+    }
+    return { a, b, k, winners, lead, fixed: !!(ev.win && phase(ev) === 'ended') };
   }
   function kOf(ev, na, nb) {
     const k = Math.max(1, Math.min(na, nb));
@@ -138,7 +151,7 @@
   // 내 상태: { side: 내 편 id 또는 '', score, win: 이겼는지, claimed: 이미 받았는지 }
   function mine(ev, list, uid) {
     const u = (list || []).find((x) => x.uid === uid) || {};
-    const e = u.ev && u.ev.id === ev.id ? u.ev : null, t = tally(ev, list);
+    const e = entryOf(u, ev), t = tally(ev, list);
     const side = e && t.a.side.id === e.side ? t.a.side.id : e && t.b.side.id === e.side ? t.b.side.id : '';
     const win = !!side && phase(ev) === 'ended' && t.winners.includes(side);
     const final = phase(ev) === 'ended' && Date.now() > endsAt(ev).getTime() + GRACE_MS;   // 늦게 올라가는 점수까지 끝난 뒤에야 결과가 확정돼요
@@ -232,7 +245,7 @@
   async function claimOld(list, skipId) {
     if (claiming || !C.enabled || !C.loaded) return [];
     claiming = true;
-    const got = [];
+    const got = [], meDoc = (list || []).find((u) => u.uid === C.uid) || {};
     try {
       for (const e of events) {
         if (e.id === skipId || phase(e) !== 'ended') continue;
@@ -244,8 +257,12 @@
           try { await window.AppGold.claimEvent(e.id, amount); got.push(Object.assign({}, e, { reward: amount })); } catch (err) { if (!err.user) { console.warn('이벤트 보상 받기 실패', err); continue; } }
         }
         // 이긴 이벤트·진 이벤트 모두 전적에 남겨요 (이미 남겼으면 건너뛰어요)
-        if (!m.refunded && !window.AppGold.owns('ew:' + e.id) && !window.AppGold.owns('el:' + e.id)) {   // 전액 환불된 이벤트는 승패로 세지 않아요
+        const has = (k) => window.AppGold.owns(k) || (Array.isArray(meDoc.owned) && meDoc.owned.includes(k));   // 이 기기 골드 정보가 아직 안 왔어도 문서 기록으로 확인해요
+        const hasW = has('ew:' + e.id), hasL = has('el:' + e.id);
+        if (!m.refunded && !hasW && !hasL) {   // 전액 환불된 이벤트는 승패로 세지 않아요
           try { await window.AppGold.recordEvent(e.id, m.win); } catch (err) { if (!err.user) console.warn('이벤트 전적 기록 실패', err); }
+        } else if (e.win && !m.refunded && (hasW !== m.win || hasL === m.win)) {   // 결과를 고정한 이벤트: 잘못 남은 승/패를 바로잡아요
+          try { await window.AppGold.fixEvent(e.id, m.win); } catch (err) { if (!err.user) console.warn('이벤트 전적 고치기 실패', err); }
         }
       }
     } finally { claiming = false; }
@@ -276,7 +293,9 @@
       else await C.tx(async (t, ref) => {
         const snap = await t.get(ref), d = snap.exists ? snap.data() : {};
         if (d.ev && d.ev.id === ev.id) throw userError('이미 편을 골랐어요. 바꿀 수 없어요.');
-        t.set(ref, { ev: { id: ev.id, side: sideId, s: 0 } }, { merge: true });
+        const nx = { ev: { id: ev.id, side: sideId, s: 0 } };
+        if (d.ev && d.ev.id) nx.evp = d.ev;   // 앞 이벤트 기록은 evp 로 남겨서 다른 사람 집계에서 빠지지 않게 해요
+        t.set(ref, nx, { merge: true });
       });
     } catch (e) { if (e.user) throw e; console.warn('편 고르기 실패', e); throw needNet(); }
     mission();

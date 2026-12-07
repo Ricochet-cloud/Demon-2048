@@ -109,6 +109,22 @@
     });
     if (!n) { const p = document.createElement('p'); p.textContent = '선물하거나 산 꾸미기가 없어요.'; have.appendChild(p); }
 
+    // 배팅 이벤트 전적 (ew:이벤트 = 승, el:이벤트 = 패). 누르면 승↔패를 바꿔요 (집계가 잘못 남았을 때 고치기용, 골드는 그대로)
+    const evRec = owned.filter((x) => /^e[wl]:/.test(String(x)));
+    if (evRec.length) {
+      const h = document.createElement('p'); h.className = 'admlbl'; h.textContent = `이벤트 전적 ${evRec.length} (누르면 승↔패)`; have.appendChild(h);
+      const wrap = document.createElement('div'); wrap.className = 'admtags';
+      evRec.forEach((k) => {
+        const id = String(k).slice(3), w = String(k)[1] === 'w';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'admtag';
+        b.textContent = `${evName(id)} ${w ? '승' : '패'} ⇄`;
+        b.title = w ? '패로 바꾸기' : '승으로 바꾸기';
+        b.addEventListener('click', () => flipEvent(id, !w));
+        wrap.appendChild(b);
+      });
+      have.appendChild(wrap);
+    }
+
     drawGift();
     $('admUNick').value = u.nickname || '';
     // 이용 제한
@@ -207,6 +223,16 @@
       if (kind.field && d[kind.field] === id) patch[kind.field] = '';   // 쓰고 있던 거면 벗겨요
       return patch;
     }, `관리자가 ${kind.label} '${nm}'을(를) 회수했어요`, `${kind.label} '${nm}'을(를) 회수했어요.`);
+  }
+
+  const evName = (id) => { const e = window.AppBetting && window.AppBetting.list.find((x) => x.id === id); return e ? e.title : id; };
+  function flipEvent(id, win) {
+    const nm = evName(id);
+    if (!window.confirm(`${sel.nickname || '이 친구'}의 이벤트 '${nm}' 기록을 ${win ? '승' : '패'}(으)로 바꿀까요?\n골드는 그대로예요.`)) return;
+    change((d) => {
+      const owned = (Array.isArray(d.owned) ? d.owned : []).filter((x) => x !== 'ew:' + id && x !== 'el:' + id);
+      return { owned: [...owned, (win ? 'ew:' : 'el:') + id] };
+    }, `관리자가 이벤트 '${nm}' 기록을 ${win ? '승' : '패'}(으)로 고쳤어요`, `이벤트 '${nm}' 기록을 ${win ? '승' : '패'}(으)로 바꿨어요.`);
   }
 
   function rename() {

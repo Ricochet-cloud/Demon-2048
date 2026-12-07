@@ -256,6 +256,7 @@ const api = {
     const ev = { id, title, start: b.start, end: b.end, reward, sides };
     if (b.top === true || b.avg === true) ev.top = 3;   // 상위 3명 합 대결 (사람이 적은 편 인원에 맞춰 최대 3명끼리 겨뤄요)
     const desc = clean(b.desc, 80); if (desc) ev.desc = desc;   // 제목 아래에 보이는 대결 설명 (비우면 안 보여요)
+    if (['a', 'b', 'draw'].includes(b.win)) ev.win = b.win;   // 결과 고정 (끝난 뒤 계산 대신 이 결과를 써요, 비우면 자동)
     if (b.stake) {
       const mn = Number(b.stake.min), mx = Number(b.stake.max);
       if (!Number.isInteger(mn) || !Number.isInteger(mx) || mn < 1 || mx < mn || mx > 100000) throw fail('걸 수 있는 골드는 1 이상, 최소 ≤ 최대 (최대 100000)로 정해 주세요.');

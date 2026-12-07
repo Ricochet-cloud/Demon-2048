@@ -137,7 +137,10 @@
       if (cur.done.includes('play')) cur.streak = bump(cur.streak, day);   // 오늘 한 판을 끝냈으면 출석
       const nx = mutate(cur);
       const out = { gold: nx.gold, owned: nx.owned, jokers: normJk(nx.jokers), weekClaim: nx.weekClaim || '', chDone: nx.chDone || '', chClaim: nx.chClaim || '', evClaim: nx.evClaim || '', streak: nx.streak || newStreak(), daily: { day, done: nx.done, claimed: nx.claimed } };
-      if (nx.evNew) out.ev = nx.evNew;   // 골드를 걸고 편을 고를 때: 골드 빼기와 참가 기록을 한 번에 저장해요
+      if (nx.evNew) {   // 골드를 걸고 편을 고를 때: 골드 빼기와 참가 기록을 한 번에 저장해요
+        out.ev = nx.evNew;
+        if (cur.evDoc && cur.evDoc.id && cur.evDoc.id !== nx.evNew.id) out.evp = cur.evDoc;   // 앞 이벤트 기록은 evp 로 남겨요 (betting.js 집계용)
+      }
       t.set(ref, out, { merge: true });
       const keep = Object.assign({}, nx); delete keep.evNew; delete keep.evDoc;
       return keep;
@@ -531,6 +534,12 @@
         if (cur.owned.includes('ew:' + id) || cur.owned.includes('el:' + id)) throw userError('이미 기록했어요.');
         return Object.assign(cur, { owned: [...cur.owned, mark] });
       });
+    },
+    // 결과를 고정한 이벤트(events.json win)의 승/패 기록을 바로잡아요: ew/el 중 맞는 것 하나만 남겨요 (골드는 그대로)
+    async fixEvent(eventId, win) {
+      const id = String(eventId || '');
+      if (!/^[a-z0-9_-]{1,20}$/.test(id)) throw userError('기록할 수 없는 이벤트예요.');
+      await update((cur) => Object.assign(cur, { owned: [...cur.owned.filter((k) => k !== 'ew:' + id && k !== 'el:' + id), (win ? 'ew:' : 'el:') + id] }));
     },
     // 골드를 걸고 편 고르기: 골드를 빼는 것과 참가 기록(ev.g = 건 골드)을 한 번에 저장해요. 규칙은 betting.js 에서 확인해서 min/max 를 넘겨요
     async joinStake(eventId, sideId, stake, min, max) {
