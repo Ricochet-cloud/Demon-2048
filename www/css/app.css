@@ -415,36 +415,44 @@
 .nm-candy { background-image: linear-gradient(90deg, #ff9ecb, #ffd6a5, #fdffb6, #b9fbc0, #a0c4ff, #d7b8ff, #ff9ecb); animation: nmrainbow 5s linear infinite; }
 /* 동작 줄이기 */ html[data-rm='1'] .nm-ember, html[data-rm='1'] .nm-ocean, html[data-rm='1'] .nm-candy { animation: none; }
 
-/* 랭크 뱃지 (최고 점수 기준: 브론즈·실버·골드·플래티넘·다이아·옵시디언·프리즘) */
-.rk { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 0 7px 0 5px; border: 1px solid; border-radius: 10px; font-size: 10px; line-height: 16px; vertical-align: middle; white-space: nowrap; }
-.rk::before { content: ''; width: 7px; height: 7px; background: currentColor; transform: rotate(45deg); border-radius: 1px; }
-.rk-none { color: #8d8478; border-color: #4a443b; background: rgba(255, 255, 255, .04); }
-.rk-bronze { color: #e6a56e; border-color: #8a5526; background: rgba(205, 127, 50, .2); }
-.rk-silver { color: #e3e9f2; border-color: #5b6578; background: rgba(190, 200, 215, .16); }
-.rk-gold { color: #ffd75e; border-color: #94700f; background: rgba(240, 194, 74, .2); box-shadow: 0 0 6px rgba(255, 210, 90, .3); }
-.rk-platinum { color: #86f3e4; border-color: #2c8f86; background: rgba(90, 225, 210, .16); box-shadow: 0 0 7px rgba(110, 235, 220, .4); }
-.rk-diamond { color: #9cd2ff; border-color: #3f7fc4; background: rgba(110, 175, 255, .2); box-shadow: 0 0 9px rgba(120, 190, 255, .6); animation: rkshine 2s ease-in-out infinite alternate; }
-@keyframes rkshine { from { box-shadow: 0 0 5px rgba(120, 190, 255, .4); } to { box-shadow: 0 0 13px rgba(190, 225, 255, .95); } }
-/* 동작 줄이기 */ html[data-rm='1'] .rk-diamond { animation: none; }
-/* 옵시디언: 검은 유리 + 보랏빛. 유리 위로 보랏빛 반사가 천천히 지나가요 */
-.rk-obsidian { position: relative; overflow: hidden; color: #d9c2ff; border-color: #7a4fd6; background: linear-gradient(160deg, #2a2140 0%, #0d0a16 48%, #1b1230 100%); box-shadow: 0 0 8px rgba(150, 90, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(120, 70, 220, .5); text-shadow: 0 0 4px rgba(170, 110, 255, .8); }
-.rk-obsidian::before { background: linear-gradient(135deg, #f1e6ff, #9b6bff 55%, #3a1f78); box-shadow: 0 0 4px rgba(180, 130, 255, .9); }
-.rk-obsidian::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(200, 160, 255, .45), transparent); transform: skewX(-20deg); animation: rkglass 3.2s ease-in-out infinite; pointer-events: none; }
-@keyframes rkglass { 0%, 55% { left: -40%; } 100% { left: 120%; } }
-/* 프리즘: 무지개 빛이 흐르는 배지 (테두리·글자·마름모가 같이 흘러요) */
-.rk-prism { position: relative; color: #fff; border-color: transparent; background: linear-gradient(#1a1622, #1a1622) padding-box, linear-gradient(90deg, #ff5f8f, #ffb24a, #fff36a, #5ff0a0, #4fc8ff, #a77bff, #ff5f8f) border-box; background-size: 100% 100%, 200% 100%; box-shadow: 0 0 10px rgba(255, 180, 240, .5), 0 0 3px rgba(120, 220, 255, .6); animation: rkprism 3s linear infinite; }
-.rk-prism::before { background: linear-gradient(135deg, #ff7aa8, #ffe36a, #6ff0b0, #6fc8ff, #b48cff); box-shadow: 0 0 5px rgba(255, 255, 255, .8); }
-.rk-prism { font-weight: 700; }
-.rk-prism .rk__t { background: linear-gradient(90deg, #ffb3cc, #ffe7a0, #fffbb0, #b8ffd6, #b3e6ff, #dcc8ff, #ffb3cc); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: rkprism 3s linear infinite; }
-@keyframes rkprism { from { background-position: 0 0, 0 0; } to { background-position: 0 0, 200% 0; } }
-.rk-prism .rk__t { animation-name: rktext; }
+/* 랭크 뱃지 (최고 점수 기준: 브론즈·실버·골드·플래티넘·다이아·옵시디언·프리즘)
+   랭크마다 금속·보석 바탕(--rk1→--rk2) + 고유 문양(::before, clip-path) — 동전·육각·별·반짝·보석·조각·삼각 프리즘.
+   골드부터는 빛줄기(::after)가 지나가고, 높을수록 빛이 강해요 */
+.rk { --rk1: #3a352e; --rk2: #24201b; --rki: #8d8478; --rks: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --rkw: rgba(255, 255, 255, .35);
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 0 8px 0 5px; border: 1px solid; border-radius: 10px; font-size: 10px; font-weight: 700; letter-spacing: .2px; line-height: 16px; vertical-align: middle; white-space: nowrap; text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--rk1), var(--rk2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(0, 0, 0, .35); }
+.rk::before { content: ''; flex: none; width: 9px; height: 9px; background: var(--rki); clip-path: var(--rks); }
+.rk-none { color: #8d8478; border-color: #4a443b; font-weight: 400; }
+.rk-bronze { --rk1: #6e3c1b; --rk2: #3a1f10; --rki: radial-gradient(circle at 35% 30%, #ffe1c2, #d58a4c 45%, #7a3e16); --rks: circle(50%); color: #ffc999; border-color: #b06a34; }
+.rk-silver { --rk1: #5d6575; --rk2: #2b3039; --rki: linear-gradient(135deg, #ffffff, #b9c3d3 50%, #6b7486); --rks: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%); color: #f1f5fb; border-color: #aab4c4; }
+.rk-gold { --rk1: #7c5b0e; --rk2: #3c2b05; --rki: linear-gradient(135deg, #fff6c4, #ffd23f 45%, #b07c00); --rks: polygon(50% 0, 62% 35%, 99% 36%, 69% 58%, 80% 94%, 50% 72%, 20% 94%, 31% 58%, 1% 36%, 38% 35%); --rkw: rgba(255, 240, 170, .55); color: #ffe58a; border-color: #e0b23c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 0 6px rgba(255, 200, 70, .35); }
+.rk-platinum { --rk1: #1f6862; --rk2: #0e2e33; --rki: linear-gradient(135deg, #ffffff, #8ff5e6 50%, #2aa497); --rks: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); --rkw: rgba(200, 255, 248, .55); color: #b8fff5; border-color: #6fe3d4; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 0 7px rgba(110, 235, 220, .45); }
+.rk-diamond { --rk1: #1f4f8e; --rk2: #0d2142; --rki: linear-gradient(160deg, #ffffff, #a8dcff 40%, #3f8fe8 70%, #1c4f9c); --rks: polygon(20% 8%, 80% 8%, 100% 38%, 50% 100%, 0 38%); --rkw: rgba(215, 238, 255, .7); color: #e2f2ff; border-color: #8cc8ff; animation: rkshine 2s ease-in-out infinite alternate; }
+@keyframes rkshine { from { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 5px rgba(120, 190, 255, .45); } to { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 13px rgba(170, 215, 255, .95); } }
+/* 옵시디언: 검은 유리 + 보랏빛. 유리 위로 보랏빛 반사가 지나가요 */
+.rk-obsidian { --rk1: #2a2140; --rk2: #0b0812; --rki: linear-gradient(150deg, #f1e6ff, #9b6bff 50%, #2a1560); --rks: polygon(50% 0, 88% 40%, 62% 100%, 18% 72%, 12% 30%); --rkw: rgba(200, 160, 255, .5); color: #dcc6ff; border-color: #8a5cf0; text-shadow: 0 0 4px rgba(170, 110, 255, .85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(120, 70, 220, .55), 0 0 9px rgba(150, 90, 255, .6); }
+/* 프리즘: 무지개 테두리·글자가 흐르고, 문양은 빛을 가르는 삼각 프리즘 */
+.rk-prism { --rki: linear-gradient(135deg, #ff7aa8, #ffe36a 30%, #6ff0b0 55%, #6fc8ff 75%, #b48cff); --rks: polygon(50% 4%, 100% 92%, 0 92%); --rkw: rgba(255, 255, 255, .55); color: #fff; border-color: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 55%) padding-box, linear-gradient(135deg, #2a2236, #14111c) padding-box, linear-gradient(90deg, #ff5f8f, #ffb24a, #fff36a, #5ff0a0, #4fc8ff, #a77bff, #ff5f8f) border-box;
+  background-size: 100% 100%, 100% 100%, 200% 100%; box-shadow: 0 0 10px rgba(255, 180, 240, .55), 0 0 3px rgba(120, 220, 255, .7); animation: rkprism 3s linear infinite; }
+.rk-prism .rk__t { position: relative; background: linear-gradient(90deg, #ffb3cc, #ffe7a0, #fffbb0, #b8ffd6, #b3e6ff, #dcc8ff, #ffb3cc); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; animation: rktext 3s linear infinite; }
+@keyframes rkprism { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 0 0, 0 0, 200% 0; } }
 @keyframes rktext { from { background-position: 0 0; } to { background-position: 200% 0; } }
-/* 동작 줄이기: 움직임 없이 빛만 (옵시디언 반사는 가운데 고정, 프리즘 무지개는 멈춘 채) */
-html[data-rm='1'] .rk-obsidian::after { animation: none; left: 35%; opacity: .5; }
-html[data-rm='1'] .rk-prism, html[data-rm='1'] .rk-prism .rk__t { animation: none; }
+/* 빛줄기: 골드 이상. 높은 랭크일수록 자주 지나가요 */
+.rk-gold::after, .rk-platinum::after, .rk-diamond::after, .rk-obsidian::after, .rk-prism::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: -40%; width: 28%; background: linear-gradient(100deg, transparent, var(--rkw), transparent); transform: skewX(-20deg); animation: rkglass 5s ease-in-out infinite; pointer-events: none; }
+.rk-platinum::after { animation-duration: 4.4s; }
+.rk-diamond::after { animation-duration: 3.8s; }
+.rk-obsidian::after { animation-duration: 3.2s; }
+.rk-prism::after { animation-duration: 2.6s; }
+@keyframes rkglass { 0%, 60% { left: -40%; } 100% { left: 125%; } }
+/* 동작 줄이기: 움직임 없이 멈춘 빛 (빛줄기는 배지 가운데에 옅게 고정, 무지개는 멈춘 채) */
+html[data-rm='1'] .rk-diamond, html[data-rm='1'] .rk-prism, html[data-rm='1'] .rk-prism .rk__t { animation: none; }
+html[data-rm='1'] .rk::after { animation: none; left: 38%; opacity: .45; }
 .me__rank { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
 .me__rank .rk { margin-left: 0; font-size: 12px; line-height: 20px; padding: 0 10px 0 8px; }
-.me__rank .rk::before { width: 8px; height: 8px; }
+.me__rank .rk::before { width: 11px; height: 11px; }
 .rkinfo { font-size: 11px; color: var(--muted); }
 .rkprog { flex-basis: 100%; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
 .rkprog i { display: block; height: 100%; background: var(--lantern); border-radius: 3px; }
