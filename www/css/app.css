@@ -454,6 +454,18 @@ html[data-rm='1'] .rk::after { animation: none; left: 38%; opacity: .45; }
 .me__rank .rk { margin-left: 0; font-size: 12px; line-height: 20px; padding: 0 10px 0 8px; }
 .me__rank .rk::before { width: 11px; height: 11px; }
 .rkinfo { font-size: 11px; color: var(--muted); }
+/* 랭크 모아보기 (프로필 랭크 줄 아래 펼침) */
+.rkmore { flex-basis: 100%; margin-top: 2px; padding: 4px 0; background: none; border: 0; color: var(--lantern); font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
+.rkall { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; background: rgba(0, 0, 0, .22); }
+.rkall[hidden] { display: none; }
+.rkall__row { display: grid; grid-template-columns: 90px 1fr 30px; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 8px; font-size: 11px; color: var(--muted); }
+.rkall__row .rk { margin-left: 0; justify-self: start; font-size: 10px; line-height: 16px; padding: 0 8px 0 5px; }
+.rkall__txt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; line-height: 1.4; min-width: 0; white-space: nowrap; }
+.rkall__row.is-got { color: var(--paper); }
+.rkall__row.is-now { background: rgba(255, 210, 120, .12); box-shadow: inset 0 0 0 1px rgba(255, 210, 120, .35); }
+.rkall__gold { font-size: 10px; opacity: .8; }
+.rkall__mark { text-align: right; font-size: 10px; font-weight: 700; color: var(--lantern); }
+.rkall__note { margin: 4px 2px 0; font-size: 10px; line-height: 1.5; color: var(--muted); }
 .rkprog { flex-basis: 100%; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
 .rkprog i { display: block; height: 100%; background: var(--lantern); border-radius: 3px; }
 

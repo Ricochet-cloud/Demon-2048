@@ -2447,7 +2447,32 @@ function drawEvent(ev, list) {
     const lo = r ? r.min : 0;
     fill.style.width = (next ? Math.max(4, Math.min(100, Math.round((sc - lo) / (next.min - lo) * 100))) : 100) + '%';
     bar.appendChild(fill); box.appendChild(bar);
+    // 랭크 모아보기: 누르면 모든 랭크 배지·기준 점수·시즌 보상을 펼쳐 보여요
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'rkmore';
+    more.textContent = meRankOpen ? '랭크 모아보기 ▴' : '랭크 모아보기 ▾';
+    more.setAttribute('aria-expanded', meRankOpen ? 'true' : 'false');
+    more.addEventListener('click', () => { meRankOpen = !meRankOpen; renderMeRank(); });
+    box.appendChild(more);
+    const list = $('meRankAll'); if (!list) return;   // 모아보기는 카드 전체 폭으로 (프로필 사진 아래)
+    list.textContent = ''; list.hidden = !meRankOpen;
+    if (!meRankOpen) return;
+    RANKS.slice().reverse().forEach((x) => {
+      const row = document.createElement('div');
+      row.className = 'rkall__row' + (r && r.id === x.id ? ' is-now' : '') + (sc >= x.min ? ' is-got' : '');
+      const b = rankBadge(x.min); row.appendChild(b);
+      const t = document.createElement('span'); t.className = 'rkall__min'; t.textContent = `${x.min.toLocaleString('ko-KR')}점부터`;
+      const g = document.createElement('span'); g.className = 'rkall__gold'; g.textContent = `시즌 보상 ${x.reward.toLocaleString('ko-KR')}골드`;
+      const tx = document.createElement('span'); tx.className = 'rkall__txt'; tx.append(t, g); row.appendChild(tx);
+      const m = document.createElement('span'); m.className = 'rkall__mark';
+      m.textContent = r && r.id === x.id ? '지금' : sc >= x.min ? '✓' : '';
+      row.appendChild(m);
+      list.appendChild(row);
+    });
+    const note = document.createElement('p'); note.className = 'rkall__note';
+    note.textContent = '랭크는 이번 달 시즌 최고 점수로 정해지고, 시즌이 끝나면 마친 랭크의 골드를 받아요.';
+    list.appendChild(note);
   }
+  let meRankOpen = false;
 
   // ---------- 우리 기록 (닉네임·점수 목록) ----------
   function ago(ts) {
