@@ -102,6 +102,7 @@
         <button class="btn btn--sub seasonreward__btn" id="seasonRewardBtn" type="button">보상 받기</button>
       </div>
       <button class="card homeduel" id="homeDuel" data-go="duel" hidden></button>
+      <button class="homervnote" id="homeRivalNote" data-go="rival" type="button" hidden></button>
       <button class="card homerank" id="homeRank" data-go="board" aria-label="우리 기록 전체 보기" hidden>
         <h2>TOP3 <small class="seasontag" id="homeSeason"></small><span class="homemore">전체 보기 ›</span></h2>
         <div class="rank" id="homeRankList"></div>
@@ -113,7 +114,6 @@
         <button class="menu__btn" data-go="profile"><span>프로필</span></button>
         <button class="menu__btn" data-go="dex"><span>도감<small class="menu__sub" id="homeDex"></small></span></button>
         <button class="menu__btn" data-go="shop"><span>상점</span><em class="tag tag--alert" id="homeShopTag" hidden>보상 받기</em></button>
-        <button class="menu__btn" data-go="rival" id="homeRivalBtn" hidden><span>라이벌<small class="menu__sub" id="homeRivalSub"></small></span><em class="tag tag--alert" id="homeRivalTag" hidden>새 소식</em></button>
         <button class="menu__btn" data-go="cafe"><span>커피바<small class="menu__sub" id="homeCafe"></small></span></button>
         <button class="menu__btn" data-go="settings"><span>설정</span></button>
         <button class="menu__btn" data-go="install"><span>앱 설치<small class="menu__sub" id="homeInstall">홈 화면에 추가하기</small></span></button>
@@ -548,6 +548,7 @@
         <button type="button" class="chip" data-tab="edge">테두리</button>
         <button type="button" class="chip" data-tab="name">이름</button>
         <button type="button" class="chip" data-tab="info">정보</button>
+        <button type="button" class="chip pftabs__rv" data-tab="rival" id="pfTabRival">라이벌<i class="pftabs__dot" id="pfTabRivalDot" hidden></i></button>
       </div>
       <div class="card deco on" data-tab="avatar" id="avatarCard" hidden>
         <h2>프로필 사진</h2>
@@ -620,6 +621,13 @@
           <p class="form-err" id="bioMsg" role="status"></p>
           <button class="btn btn--wide" id="bioBtn" type="submit">저장</button>
         </form>
+      </div>
+      <!-- 라이벌 탭 — 친구와 신청·수락, 이번 주 점수·라이벌전·듀얼 맞대결 (js/rival.js + app.js '라이벌', css/rival.css).
+           예전 #rival 화면은 이 탭으로 이어져요. 홈에는 신청이 왔거나 계속/끝내기를 고를 때만 알림 줄(#homeRivalNote)이 떠요 -->
+      <div class="deco pfrival" data-tab="rival" id="rivalTab" hidden>
+        <div class="card rivalcard" id="rivalCard" hidden></div>
+        <p class="foot" id="rivalOff" hidden>로그인하면 친구에게 라이벌 신청을 할 수 있어요.</p>
+        <p class="foot">신청하고 상대가 수락하면 라이벌이 돼요. 월요일마다 지난주 점수로 라이벌전 승부가 나고, 이기면 조커 1장, 승수를 모으면 상점에서 라이벌 칭호를 받아요. 라이벌이 되면 다음 월요일 판정까지 바꿀 수 없어요.</p>
       </div>
       <div class="card" id="guestCard">
         <p>로그인하면 사진과 닉네임을 정하고 서로의 기록을 볼 수 있게 돼요. 지금 기록은 이 기기 안에만 저장돼요.</p>
@@ -708,20 +716,6 @@
   </section>
 
   <!-- 앱 설치 안내 — 아이폰·삼성 인터넷·크롬에서 홈 화면에 추가하는 법 (js/install.js, css/install.css). 그림은 직접 그린 SVG -->
-  <!-- 라이벌 — 찍어 둔 친구와 이번 주 점수·듀얼 맞대결·라이벌전 (js/rival.js + app.js '라이벌', css/rival.css). 홈에는 메뉴 버튼만 있어요 -->
-  <section class="screen screen--rival" data-screen="rival">
-    <div class="topbar">
-      <button class="topbar__back" data-back>홈</button>
-      <div class="topbar__title">라이벌</div>
-      <span class="topbar__space"></span>
-    </div>
-    <div class="wrap">
-      <div class="card rivalcard" id="rivalCard" hidden></div>
-      <p class="foot" id="rivalOff" hidden>로그인하면 친구를 라이벌로 찍을 수 있어요.</p>
-      <p class="foot">신청하고 상대가 수락하면 라이벌이 돼요. 월요일마다 지난주 점수로 라이벌전 승부가 나고, 이기면 조커 1장, 승수를 모으면 상점에서 라이벌 칭호를 받아요. 라이벌이 되면 다음 월요일 판정까지 바꿀 수 없어요.</p>
-    </div>
-  </section>
-
   <section class="screen screen--install" data-screen="install">
     <div class="topbar">
       <button class="topbar__back" data-back>홈</button>
