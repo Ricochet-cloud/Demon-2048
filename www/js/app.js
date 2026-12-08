@@ -51,13 +51,16 @@
     { id: 'silver', name: '실버', min: 5000, reward: 200 },
     { id: 'gold', name: '골드', min: 12000, reward: 400 },
     { id: 'platinum', name: '플래티넘', min: 25000, reward: 700 },
-    { id: 'diamond', name: '다이아', min: 50000, reward: 1200 }
+    { id: 'diamond', name: '다이아', min: 50000, reward: 1200 },
+    { id: 'obsidian', name: '옵시디언', min: 100000, reward: 1800 },   // 다이아 위: 검은 유리+보랏빛
+    { id: 'prism', name: '프리즘', min: 150000, reward: 2500 }          // 맨 위: 무지개 빛이 흐르는 배지
   ];
   const rankOf = (score) => { let r = null; RANKS.forEach((x) => { if ((score || 0) >= x.min) r = x; }); return r; };
   function rankBadge(score) {
     const r = rankOf(score), el = document.createElement('span');
     el.className = 'rk ' + (r ? 'rk-' + r.id : 'rk-none');
-    el.textContent = r ? r.name : '언랭크';
+    if (r && r.id === 'prism') { const t = document.createElement('span'); t.className = 'rk__t'; t.textContent = r.name; el.appendChild(t); }   // 프리즘은 글자에도 무지개가 흘러요
+    else el.textContent = r ? r.name : '언랭크';
     el.title = r ? `최고 점수 ${r.min.toLocaleString('ko-KR')}점 이상` : `최고 점수 ${RANKS[0].min.toLocaleString('ko-KR')}점부터 랭크가 생겨요`;
     return el;
   }
