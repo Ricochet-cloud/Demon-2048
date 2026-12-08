@@ -11,7 +11,7 @@
   const rec = $('cbRec');
   let vis = -1, busy = false;   // vis: 지금 턴테이블에 올라가 있는 판
   const onScreen = () => location.hash === '#cafe' && bar.offsetParent !== null;
-  // calm: 기기 '동작 줄이기'가 켜져 있고 설정에서 무시하지 않았을 때 (판 날아가기·타자 효과는 빼요. 고양이는 다리 움직임 없이 천천히 걸어요)
+  // calm: 기기 '동작 줄이기'가 켜져 있고 설정에서 무시하지 않았을 때 (판 갈아 끼우기는 페이드만, 타자 효과는 빼요. 고양이는 다리 움직임 없이 천천히 걸어요)
   const calm = () => (window.AppMotion ? window.AppMotion.reduce() : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
   // 단골 등급 (모은 도장 수로 정해요). 숨은 LP·단골 메뉴의 lv 도 이 도장 수예요
   const LEVELS = [
@@ -246,35 +246,66 @@
   }
   function setRecord(i) { vis = i; $('cbRecLbl').style.background = labelBg(TRACKS[i]); rec.classList.remove('out'); markShelf(); }
 
-  // 판 바꾸기: 톤암이 올라가고 → 지금 판이 빠지고 → 선반의 판이 턴테이블로 날아가 → 바늘이 내려가요
+  // 판 바꾸기 (판을 갈아 끼우는 느낌): 선반에서 고른 판이 재킷 위로 쓱 빠져나오고 나머지 선반은 흐려져요 →
+  // 톤암이 올라가고 턴테이블의 원래 판이 들려 사라지고 → 새 판이 위에서 천천히 내려앉고 → 바늘이 넘어가며 돌기 시작해요.
+  // 날아가는 구간은 없어요. 기기 '동작 줄이기'면 움직임 없이 살짝 페이드만 해요.
+  // 움직임은 element.animate(Web Animations)로 해요: cafe.css 의 동작 줄이기 규칙(transition·animation 끄기)과 안 겹치고,
+  // translate·scale 속성만 써서 판이 도는 CSS 애니메이션(transform: rotate)도 안 건드려요.
+  const anim = (el, frames, ms, ease) => {
+    if (!el || !el.animate) return Promise.resolve();
+    try {
+      const a = el.animate(frames, { duration: ms, easing: ease || 'ease', fill: 'forwards' });
+      (el._cbA || (el._cbA = [])).push(a);
+      return a.finished.then(() => a, () => a);
+    } catch (e) { return Promise.resolve(); }
+  };
+  const clearAnim = (el) => { if (el && el._cbA) { el._cbA.forEach((a) => a.cancel()); el._cbA = []; } };   // 내가 붙인 움직임만 지워요 (판 돌기 CSS 는 그대로)
+  function pullFromShelf(i, quiet) {   // 선반: 고른 판이 재킷에서 위로 빠져나와요
+    const slot = slots[i], peek = slot.querySelector('.cb-peek');
+    const shelf = slot.closest('.cb-shelf') || bar;
+    shelf.classList.add('cb-picking'); slot.classList.add('pulled');
+    if (quiet) return anim(peek, [{ opacity: 1, filter: 'brightness(1)' }, { opacity: 1, filter: 'brightness(1.6) drop-shadow(0 0 6px rgba(255,200,110,.8))' }], 300, 'ease-out');
+    return anim(peek, [{ translate: '0 0', filter: 'brightness(1)' }, { translate: '0 -42%', filter: 'brightness(1.25) drop-shadow(0 6px 6px rgba(0,0,0,.55))' }], 320, 'cubic-bezier(.25,.8,.3,1)');
+  }
+  function backToShelf(i) {
+    const slot = slots[i]; if (!slot) return;
+    (slot.closest('.cb-shelf') || bar).classList.remove('cb-picking'); slot.classList.remove('pulled');
+    clearAnim(slot.querySelector('.cb-peek'));
+  }
   async function swapTo(i, pick) {
     busy = true;
     if (pick && window.AppGold) window.AppGold.mission('lp');   // 오늘 미션: LP 골라 틀기
+    const quiet = calm();
     try {
-      if (calm() || !onScreen()) { setRecord(i); if (pick) M.select(i); return; }
-      const lite = motionLite();
-      const wasOn = M.state().on;
+      if (!onScreen()) { setRecord(i); if (pick) M.select(i); return; }
+      const wasOn = M.state().on, hadRec = vis >= 0 && !rec.classList.contains('out');
       bar.classList.add('lift');
-      await wait(wasOn ? (lite ? 200 : 420) : 120);
-      if (vis >= 0) { rec.classList.add('out'); await wait(lite ? 120 : 240); }
-      vis = i; markShelf();
-      if (!lite) {
-        const from = slots[i].querySelector('.cb-peek').getBoundingClientRect();
-        const pr = $('cbPlatter').getBoundingClientRect(), size = pr.width * 96 / 102;
-        const fly = document.createElement('div'); fly.className = 'cb-fly';
-        const fl = document.createElement('div'); fl.className = 'cb-lbl'; fl.style.background = labelBg(TRACKS[i]); fly.appendChild(fl);
-        Object.assign(fly.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
-        document.body.appendChild(fly);
-        fly.getBoundingClientRect();   // 시작 위치를 먼저 잡고 나서 움직여요
-        const tx = pr.left + pr.width / 2 - (from.left + from.width / 2), ty = pr.top + pr.height / 2 - (from.top + from.height / 2);
-        fly.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (size / from.width) + ') rotate(220deg)';
-        await wait(740);
-        fly.remove();
+      const steps = [wait(wasOn && !quiet ? 420 : 160)];
+      if (pick) steps.push(pullFromShelf(i, quiet));
+      await Promise.all(steps);
+      clearAnim(rec);
+      if (hadRec) {   // 원래 판을 살짝 들어 올리며 치워요
+        await anim(rec, quiet ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, translate: '0 0', scale: '1' }, { opacity: 0, translate: '0 -10px', scale: '1.04' }], quiet ? 260 : 300, 'ease-in');
       }
-      setRecord(i);
+      rec.classList.remove('out');
+      vis = i; $('cbRecLbl').style.background = labelBg(TRACKS[i]);
+      if (pick) backToShelf(i);
+      markShelf();   // 선반의 그 칸은 '빈 재킷'(on)이 돼요
+      // 새 판이 위에서 천천히 내려앉아요 (그림자가 판 아래로 좁아지며 '툭' 놓이는 느낌)
+      await anim(rec, quiet ? [{ opacity: 0 }, { opacity: 1 }] : [
+        { opacity: 0, translate: '0 -26px', scale: '1.1', boxShadow: '0 22px 18px rgba(0,0,0,.35), 0 0 0 1px #0c0c0c' },
+        { opacity: 1, offset: 0.35 },
+        { opacity: 1, translate: '0 1px', scale: '1', boxShadow: '0 2px 3px rgba(0,0,0,.5), 0 0 0 1px #0c0c0c', offset: 0.88 },
+        { opacity: 1, translate: '0 0', scale: '1', boxShadow: '0 0 0 1px #0c0c0c' }
+      ], quiet ? 420 : 700, quiet ? 'ease-out' : 'cubic-bezier(.3,.6,.35,1)');
+      clearAnim(rec);
+      if (!quiet) await wait(120);   // 판이 자리 잡고 한 박자 쉬었다가 바늘이 넘어가요
       if (pick) M.select(i);
     } finally {
-      bar.classList.remove('lift'); busy = false;
+      if (pick) backToShelf(i);
+      clearAnim(rec);
+      if (vis !== i) setRecord(i);
+      bar.classList.remove('lift'); busy = false;   // lift 가 빠지면 톤암이 판 위로 넘어가고 판이 돌기 시작해요
       draw();
     }
   }

@@ -41,7 +41,7 @@
   box-shadow: 0 8px 14px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 220, 170, .35), inset 0 -3px 0 rgba(0, 0, 0, .25); }
 .cb-platter { position: absolute; left: 12px; top: 9px; width: 102px; height: 102px; border-radius: 50%;
   background: radial-gradient(circle, #2a2622 0 62%, #9c9690 63%, #d8d2c8 66%, #6f6a64 70%, #1d1a17 72%); box-shadow: 0 3px 6px rgba(0, 0, 0, .5); }
-.cb-record, .cb-fly, .cb-peek { border-radius: 50%; background:
+.cb-record, .cb-peek { border-radius: 50%; background:
     radial-gradient(circle, transparent 0 34%, rgba(255, 255, 255, .05) 35% 36%, transparent 37%),
     repeating-radial-gradient(circle, #141414 0 1.2px, #232323 1.2px 2.6px); box-shadow: 0 0 0 1px #0c0c0c; }
 .cb-record { position: absolute; left: 3px; top: 3px; width: 96px; height: 96px; animation: cb-spin 1.8s linear infinite; animation-play-state: paused; transition: opacity .25s; }
@@ -67,8 +67,10 @@
 .cafebar.playing .cb-led { background: #ffb347; box-shadow: 0 0 8px 2px rgba(255, 170, 70, .7); }
 .cb-knob { position: absolute; right: 26px; bottom: 7px; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #eee8df, #8d877f); }
 
-/* 판이 날아가는 연출 */
-.cb-fly { position: fixed; z-index: 50; pointer-events: none; transition: transform .72s cubic-bezier(.3, .7, .2, 1); box-shadow: 0 10px 20px rgba(0, 0, 0, .5); }
+/* 판 갈아 끼우기: 고르는 동안 선반의 다른 판은 흐려지고, 고른 판(.pulled)은 재킷 위로 빠져나와요 (움직임은 cafe.js 의 element.animate) */
+.cb-slot { transition: opacity .3s, filter .3s; }
+.cb-picking .cb-slot:not(.pulled) { opacity: .4; filter: saturate(.5); }
+.cb-slot.pulled .cb-peek { z-index: 0; }
 
 .cb-steam path { animation: cb-steam 3s ease-in-out infinite; opacity: 0; }
 .cb-steam path:nth-child(2) { animation-delay: 1.4s; }
@@ -130,7 +132,7 @@
 .cafebar.lite .cb-steam path { opacity: .4; }
 /* 기기 '동작 줄이기'면 꾸밈 움직임을 멈춰요 (html[data-rm='1'] 은 game.js 가 붙여요. 설정의 '연출 다 보기'를 켜면 안 붙어요).
    고양이 모카는 cafe.js 가 자리 옮기기만 따로 보이게 해요 */
-:root[data-rm='1'] .cafebar *, :root[data-rm='1'] .cafebar *::before, :root[data-rm='1'] .cafebar *::after, :root[data-rm='1'] .cb-fly { animation: none !important; transition: none !important; }
+:root[data-rm='1'] .cafebar *, :root[data-rm='1'] .cafebar *::before, :root[data-rm='1'] .cafebar *::after { animation: none !important; transition: none !important; }
 @media (max-width: 360px) {
   .cb-names span { font-size: 9px; letter-spacing: -.5px; }
   .cb-plate span { display: none; }
