@@ -109,7 +109,47 @@
 @keyframes pyrHop { 0% { transform: translateY(0); } 35% { transform: translateY(-12px); } 60% { transform: translateY(0); } 80% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
 #pyrModal.pyr-modal--ok .modal__card { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .4), 0 0 40px rgba(255, 207, 128, .5); }
 
+/* 파라오의 보물 진열장: treasures.webp 한 줄 5칸 (--i 번째). 아직 못 찾은 보물은 검은 그림자 */
+.pyr-tre { margin-top: 12px; background: linear-gradient(180deg, rgba(60, 40, 22, .96), rgba(34, 22, 12, .96)); }
+.pyr-tre h2 small { font-size: 11px; color: var(--lantern); }
+.pyr-tre__row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pyr-tre__slot {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; cursor: pointer;
+  font: 700 10px 'Galmuri', sans-serif; color: var(--muted); background: rgba(0, 0, 0, .28); border: 2px solid rgba(232, 198, 130, .35);
+}
+.pyr-tre__img { display: block; width: 100%; aspect-ratio: 1; background: url("../images/pyramid/treasures.webp") calc(var(--i, 0) * 25%) 0 / 500% 100% no-repeat; }
+.pyr-tre__slot:not(.got) .pyr-tre__img { filter: brightness(0) opacity(.45); }
+.pyr-tre__slot.got { color: #ffe3a0; border-color: var(--gold); background: radial-gradient(circle at 50% 40%, rgba(255, 207, 128, .25), rgba(0, 0, 0, .25) 70%); }
+.pyr-tre__slot.got .pyr-tre__img { filter: drop-shadow(0 0 5px rgba(255, 207, 128, .75)); animation: pyrTreGlow 2.4s ease-in-out infinite; }
+@keyframes pyrTreGlow { 50% { filter: drop-shadow(0 0 1px rgba(255, 207, 128, .3)); } }
+.pyr-tre__slot.on { outline: 2px solid #fff3c4; outline-offset: 1px; }
+.pyr-tre__info { min-height: 34px; margin: 8px 0 0 !important; font-size: 11px; line-height: 1.6; color: var(--paper) !important; word-break: keep-all; }
+/* 친구들 층 순위 */
+.pyr-rank { margin-top: 12px; background: linear-gradient(180deg, rgba(60, 40, 22, .96), rgba(34, 22, 12, .96)); }
+.pyr-rank__list { margin: 0; padding: 0; list-style: none; }
+.pyr-rank__list li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px dashed rgba(232, 198, 130, .25); font-size: 12px; }
+.pyr-rank__list li:last-child { border-bottom: 0; }
+.pyr-rank__list li.me { background: rgba(255, 207, 128, .12); }
+.pyr-rank__no { width: 18px; text-align: center; font-weight: 700; color: var(--lantern); }
+.pyr-rank__list .avatar { flex: none; width: 30px; height: 30px; }
+.pyr-rank__nm { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--paper); }
+.pyr-rank__tre { display: flex; gap: 1px; }
+.pyr-rank__tre i { width: 16px; height: 16px; }
+.pyr-rank__fl { min-width: 42px; text-align: right; font-weight: 700; color: #ffe3a0; }
+.pyr-rank__note { margin: 6px 0 0 !important; font-size: 11px; color: var(--muted) !important; }
+/* 깨기 창 보상 칸 (보물이면 그림이 크게) */
+.pyr-mr { display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 4px 0 10px; padding: 8px; font-size: 12px; background: rgba(255, 207, 128, .1); border: 1px dashed rgba(232, 198, 130, .5); }
+.pyr-mr[hidden], .pyr-mr__img[hidden] { display: none; }
+.pyr-mr b { color: #ffe3a0; }
+.pyr-mr span { color: var(--paper); }
+.pyr-mr small { color: #ffb38a; }
+.pyr-mr__img { width: 96px; filter: drop-shadow(0 0 10px rgba(255, 207, 128, .9)); animation: pyrTreIn .9s ease-out both; }
+@keyframes pyrTreIn { 0% { transform: scale(.3) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: none; } }
+.pyr-card__rw { color: #ffe3a0; }
+
 /* 동작 줄이기: 움직임은 멈추고 모습은 그대로 */
-html[data-rm='1'] .pyr-pane--cur .pyr-door, html[data-rm='1'] .pyr-mm--ok { animation: none; }
+html[data-rm='1'] .pyr-pane--cur .pyr-door, html[data-rm='1'] .pyr-mm--ok, html[data-rm='1'] .pyr-tre__slot.got .pyr-tre__img { animation: none; }
+html[data-rm='1'] .pyr-mr__img { animation: pyrTreFade .6s ease-out both; }
+@keyframes pyrTreFade { from { opacity: 0; } to { opacity: 1; } }
 html[data-rm='1'] .pyr-bats i { display: none; }
 html[data-rm='1'] .pyr-unwrap { animation: none; opacity: 0; }

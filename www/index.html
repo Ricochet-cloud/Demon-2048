@@ -368,6 +368,16 @@
         <button class="btn" id="pyrEnter" type="button" data-go="pyrplay">입장</button>
         <button class="btn btn--sub" id="pyrStoryBtn" type="button" hidden>이야기 다시 보기</button>
       </div>
+      <div class="card pyr-tre">
+        <h2>파라오의 보물 <small id="pyrTreCount"></small></h2>
+        <div class="pyr-tre__row" id="pyrTre"></div>
+        <p class="pyr-tre__info" id="pyrTreInfo"></p>
+      </div>
+      <div class="card pyr-rank">
+        <h2>친구들은 몇 층?</h2>
+        <ol class="pyr-rank__list" id="pyrRankList"></ol>
+        <p class="pyr-rank__note" id="pyrRankNote"></p>
+      </div>
     </div>
     <div class="pyr-story" id="pyrStory" hidden>
       <div class="pyr-story__card">
@@ -407,6 +417,12 @@
         <div class="pyr-mm" id="pyrMMocha" aria-hidden="true"></div>
         <h2 id="pyrMTitle"></h2>
         <p class="modal__stats" id="pyrMStats"></p>
+        <div class="pyr-mr" id="pyrMReward" hidden>
+          <i class="pyr-tre__img pyr-mr__img" id="pyrMRewardImg" hidden></i>
+          <b id="pyrMRewardText"></b>
+          <span id="pyrMRewardList"></span>
+          <small id="pyrMRewardNote"></small>
+        </div>
         <p class="modal__note" id="pyrMNote"></p>
         <button class="btn" id="pyrMMain" type="button" style="margin-bottom:8px"></button>
         <button class="btn btn--sub" id="pyrMBack" type="button">피라미드로</button>

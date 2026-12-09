@@ -242,6 +242,10 @@
     return { n, day: d, today: d === day ? m : 0 };
   }
 
+  // 무한의 피라미드: 산 물건 목록에 'pt:<깬 가장 높은 층>' 표시 하나 + 받은 보물 'pyr:<보물>' 로 남겨요 (규칙을 안 바꿔도 돼요. 친구 층 순위도 이걸 읽어요)
+  const PT_RE = /^pt:(\d{1,4})$/;
+  const ptOf = (owned) => { let k = 0; (owned || []).forEach((x) => { const r = PT_RE.exec(String(x)); if (r) k = Math.max(k, +r[1]); }); return k; };
+
   // 끝까지 한 판 수 (게임 오버로 끝난 판). 서버 기록과 합친 값이라 기기를 바꿔도 이어져요
   const playsNow = () => { try { return (window.Game2048 && window.Game2048.records().plays) || 0; } catch (e) { return 0; } };
   const GIFT_ITEM_RE = /^title:[A-Za-z0-9_-]{1,40}$/;   // 선물로 줄 수 있는 물건 (지금은 칭호만)
@@ -293,6 +297,29 @@
           const p = can[Math.floor(Math.random() * can.length)]; jk[p]++; got.push(p);
         }
         return Object.assign(cur, { jokers: jk, owned: [...cur.owned.filter((x) => !CFK_RE.test(String(x))), 'cfk:' + full] });
+      });
+      return got;
+    },
+    // 피라미드: 깬 가장 높은 층 (owned 를 주면 그 친구 것)
+    pyramidTop(owned) { return ptOf(owned || S.owned); },
+    // 피라미드 n층까지 깼다고 남기고, 새로 깬 층마다 보상을 한 번씩 줘요 (기기에서 먼저 여러 층을 깼으면 한꺼번에).
+    // rewardOf(층) → { gold, jokers(true 면 종류마다 1장), item(owned 에 넣을 보물 표시) }. 돌려주는 값: { from, to, gold, jokers: [종류], items } 또는 이미 남겨 뒀으면 null
+    async pyramidClear(n, rewardOf) {
+      let got = null;
+      await update((cur) => {
+        got = null;
+        const from = ptOf(cur.owned);
+        if (!(n > from)) return cur;
+        const jk = normJk(cur.jokers), jks = [], items = [];
+        let gold = 0;
+        for (let k = from + 1; k <= n; k++) {
+          const r = rewardOf(k) || {};
+          gold += Math.max(0, r.gold | 0);
+          if (r.jokers) Object.keys(JOKER_PRICE).forEach((p) => { if (jk[p] < JOKER_HOLD) { jk[p]++; jks.push(p); } });
+          if (r.item && !cur.owned.includes(r.item) && !items.includes(r.item)) items.push(r.item);
+        }
+        got = { from, to: n, gold, jokers: jks, items };
+        return Object.assign(cur, { gold: (cur.gold || 0) + gold, jokers: jk, owned: [...cur.owned.filter((x) => !PT_RE.test(String(x))), ...items, 'pt:' + n] });
       });
       return got;
     },

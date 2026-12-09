@@ -8,6 +8,10 @@
 
   const KEY = 'game2048.sound.v1';
   const LIST = (window.CAFE_TRACKS && window.CAFE_TRACKS.length) ? window.CAFE_TRACKS : [{ file: './audio/bgm-cafe.mp3', name: '카페' }];
+  // 화면 전용 곡: 이 화면에 있는 동안은 커피바에서 고른 곡 대신 이 곡을 한 곡 반복해요 (나오면 고른 곡으로 돌아가요)
+  const SCENE_OF = { pyramid: 'pyramid', pyrplay: 'pyramid' };
+  const SCENES = { pyramid: { file: './audio/pyramid.mp3', name: '무한의 피라미드' } };
+  let scene = '';
   const MODES = ['one', 'all', 'shuffle'];          // 한 곡 반복 · 전체 반복 · 섞어서
   const XF = 3;                                      // 곡 사이 겹치는 시간(초)
   const DEFAULTS = { muted: false, music: true, sfx: true, vibrate: true, musicVol: 0.6, sfxVol: 0.8, track: 0, mode: 'one' };
@@ -76,7 +80,7 @@
   // ---------- 배경음악 ----------
   function load(i) {
     if (!loading[i]) {
-      loading[i] = fetch(LIST[i].file).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      loading[i] = fetch(typeof i === 'string' ? SCENES[i].file : LIST[i].file).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then((b) => ctx.decodeAudioData(b))
         .catch((e) => { delete loading[i]; throw e; });
     }
@@ -95,7 +99,7 @@
 
   function startTrack(i, buf, when, rise) {
     const src = ctx.createBufferSource();
-    src.buffer = buf; src.loop = (s.mode === 'one');   // 이음새를 맞춰 둔 곡이라 한 곡 반복은 끊김 없이 돌아요
+    src.buffer = buf; src.loop = (s.mode === 'one' || typeof i === 'string');   // 이음새를 맞춰 둔 곡이라 한 곡 반복은 끊김 없이 돌아요
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + rise);
     src.connect(g); g.connect(musicBus);
@@ -123,7 +127,7 @@
   // 곡이 끝나 가면 다음 곡을 미리 불러서 겹쳐 예약해요 (한 곡 반복이면 필요 없어요)
   function arm() {
     clearTimeout(armT);
-    if (!cur || s.mode === 'one' || !musicOn()) return;
+    if (!cur || s.mode === 'one' || typeof cur.idx === 'string' || !musicOn()) return;
     const node = cur;
     armT = setTimeout(async () => {
       if (cur !== node || s.mode === 'one' || !musicOn()) return;
@@ -149,17 +153,18 @@
     if (!ctx) return;
     if (!musicOn()) { stopCur(0.4); return; }
     if (fixTrack()) { restart = true; changed(); }   // 다른 계정으로 바뀌어 잠긴 판이면 기본 곡으로
-    if (cur && cur.idx === s.track && !restart) { cur.src.loop = (s.mode === 'one'); arm(); return; }
+    const want = scene || s.track;   // 화면 전용 곡이 있으면 그 곡
+    if (cur && cur.idx === want && !restart) { cur.src.loop = (s.mode === 'one' || typeof want === 'string'); arm(); return; }
     let buf;
-    try { buf = await load(s.track); } catch (e) { console.warn('배경음악을 불러오지 못했어요', e); return; }
+    try { buf = await load(want); } catch (e) { console.warn('배경음악을 불러오지 못했어요', e); return; }
     if (my !== token || !musicOn()) return;
     const had = !!cur;
     stopCur(had ? 1.0 : 0.3);                          // 이전 곡은 부드럽게 줄이고
-    cur = startTrack(s.track, buf, ctx.currentTime + 0.02, had ? 1.2 : 1.4);   // 새 곡은 서서히 키워요
+    cur = startTrack(want, buf, ctx.currentTime + 0.02, had ? 1.2 : 1.4);   // 새 곡은 서서히 키워요
     arm();
   }
 
-  window.addEventListener('screenchange', () => { syncMusic(); });   // 화면이 바뀌어도 곡은 끊기지 않고 이어져요
+  window.addEventListener('screenchange', (e) => { scene = SCENE_OF[e.detail] || ''; syncMusic(); });   // 화면이 바뀌어도 곡은 끊기지 않고 이어져요
 
   // ---------- 효과음 합성 ----------
   const SCALE = [0, 2, 4, 7, 9];                       // 도레미솔라(장조 펜타토닉) — 배경음악(다장조)과 어떤 음을 눌러도 어울려요
