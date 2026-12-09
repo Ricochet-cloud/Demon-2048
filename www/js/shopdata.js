@@ -70,7 +70,8 @@ window.SHOP = {
     { id: 'meliodasfinal', name: '마신왕', price: 500 },
     { id: 'astafinal', name: '악마동화', price: 500 },
     { id: 'rimurufinal', name: '궁극진화형태', price: 500 },
-    { id: 'denjifinal', name: '체인소맨', price: 500 }
+    { id: 'denjifinal', name: '체인소맨', price: 500 },
+    { id: 'pyr-mocha', name: '탐험가 모카', price: 1, off: true, pyr: 40 }
   ],
   frames: [
     { id: 'silver', name: '은색' },
