@@ -2932,7 +2932,7 @@ function drawEvent(ev, list) {
   // (start 에서 window.Game2048.setMode('모드 id') 를 부르고 go('game') 으로 게임 화면으로 가요. 모드 규칙은 game.js 의 setMode 쪽에 추가해요)
   const MODES = [
     {
-      id: 'normal', name: '일반',
+      id: 'normal', name: '일반', cls: 'menu__btn--nm',
       sub: () => { const g = readSaved().game; return g && g.score > 0 ? `진행 중인 판 이어하기 · ${g.score}점` : '끝없이 이어서 즐겨요'; },
       tag: () => '',
       start: () => { window.Game2048.setMode('normal'); go('game'); }

@@ -1280,6 +1280,43 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 html[data-rm='1'] .menu__btn.menu__btn--tn { animation: none; }
 html[data-rm='1'] .menu__btn.menu__btn--tn::after { animation: none; opacity: 0; }
 
+/* ---------- 게임 모드 목록의 일반 버튼 (app.js MODES cls 'menu__btn--nm'): 따뜻한 카페 창가 ----------
+   그림(images/nm-btn.webp: 캐러멜 나무 벽·저녁 창문·등불·카운터 위 화분·2 타일·커피잔) 위로 커피 김이 피어오르고,
+   등불처럼 테두리 빛이 살짝 일렁여요. 연말 꾸미기의 빨간 일반 버튼보다 앞서게 :root:root 를 붙여요 */
+:root:root .menu__btn.menu__btn--nm {
+  overflow: hidden; border-color: #f0c27a; color: #fff6e6; text-shadow: 1px 1px 0 #3a1a08, 0 0 6px rgba(60, 24, 6, .6);
+  background:
+    linear-gradient(90deg, rgba(60, 28, 10, .62), rgba(90, 44, 16, .25) 50%, rgba(0, 0, 0, 0)),
+    #8a4e26 url("../images/nm-btn.webp") right center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(40, 16, 4, .55), inset 0 3px 0 rgba(255, 210, 150, .25), 0 4px 0 rgba(0, 0, 0, .5), 0 0 16px rgba(255, 190, 110, .3);
+  animation: nmLamp 2.2s ease-in-out infinite;
+}
+.menu__btn.menu__btn--nm .menu__sub { color: #ffe2b0; }
+:root:root .menu__btn.menu__btn--nm::before {
+  left: 12px; width: 22px; height: 22px; margin-top: -11px; border: 0; transform: none;
+  background: url("../images/nm-icon.svg") center / contain no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 1px 0 #3a1a08) drop-shadow(0 0 4px rgba(255, 200, 120, .7));
+}
+.menu__btn.menu__btn--nm::after {   /* 커피잔 위로 피어오르는 김 (버튼 오른쪽 그림의 커피잔 자리) */
+  content: ''; position: absolute; right: 22px; top: 2px; width: 22px; height: 26px; pointer-events: none; opacity: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 26' fill='none' stroke='%23fff3e0' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 24c-3-4 3-6 0-10s3-6 0-10'/%3E%3Cpath d='M15 24c-3-4 3-6 0-10s3-6 0-10' opacity='.7'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: nmSteam 3.2s ease-out infinite;
+}
+.menu__btn.menu__btn--nm .tag { color: #fff6e6; border-color: #f0c27a; background: rgba(120, 60, 24, .6); }
+@keyframes nmSteam {
+  0% { opacity: 0; transform: translateY(8px) scaleY(.7); }
+  30% { opacity: .75; }
+  100% { opacity: 0; transform: translateY(-8px) scaleY(1.1); }
+}
+@keyframes nmLamp {
+  0%, 100% { border-color: #e8b468; box-shadow: inset 0 0 0 2px rgba(40, 16, 4, .55), inset 0 3px 0 rgba(255, 210, 150, .25), 0 4px 0 rgba(0, 0, 0, .5), 0 0 12px rgba(255, 190, 110, .25); }
+  40% { border-color: #ffd89a; box-shadow: inset 0 0 0 2px rgba(40, 16, 4, .55), inset 0 3px 0 rgba(255, 210, 150, .25), 0 4px 0 rgba(0, 0, 0, .5), 0 0 20px rgba(255, 190, 110, .5); }
+  60% { border-color: #f4c47e; }
+}
+:root:root .menu__btn.menu__btn--nm:active { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--nm { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--nm::after { animation: none; opacity: .5; }
+
 /* ---------- 게임 모드 목록의 오늘의 도전 버튼 (app.js MODES cls 'menu__btn--ch'): 하늘색 아침 햇살 + 무지개 ----------
    그림(images/ch-btn.webp: 파란 아침 하늘·구름·무지개·오른쪽 아래 떠오르는 해) 위로 햇살이 숨 쉬듯 밝아지고,
    가끔 무지개빛 반짝임이 훑고 지나가요 */
