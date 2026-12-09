@@ -313,6 +313,25 @@
       for (let i = 0; i < 9; i++) noise(t + i * 0.07 + Math.random() * 0.02, 0.05, 0.16 + (i % 3) * 0.04, 1400 + Math.random() * 900, 1.2, 'bandpass');
       osc('sine', 3400, 4200, t + 0.12, 0.05, 0.06, sfxBus, 0.003); osc('sine', 3800, 4600, t + 0.34, 0.05, 0.05, sfxBus, 0.003);
     },
+    seal(brk) {                                        // 잊혀진 파라오: 봉인이 흔들리는 낮은 울림 / 깨지는 '쩡!' + 반짝임
+      const t = ctx.currentTime;
+      if (!brk) { osc('sine', 48, 70, t, 1.5, 0.45, sfxBus, 0.5); osc('triangle', 96, 140, t + 0.2, 1.3, 0.12, sfxBus, 0.6); noise(t, 1.4, 0.08, 220, 0.7, 'lowpass'); return; }
+      noise(t, 0.35, 0.35, 3200, 0.6, 'bandpass'); noise(t, 0.6, 0.15, 8000, 0.7, 'highpass');
+      osc('sine', 1760, 1760, t + 0.02, 1.4, 0.14, sfxBus, 0.002); osc('sine', 2637, 2637, t + 0.06, 1.2, 0.09, sfxBus, 0.002); osc('sine', 3520, 3520, t + 0.1, 1.0, 0.06, sfxBus, 0.002);
+    },
+    pharaoh() {                                        // 파라오 등장: 성가대 같은 장엄한 화음(D 장조)이 천천히 부풀었다 사라져요
+      const t = ctx.currentTime, dur = 3.6;
+      [146.83, 220, 293.66, 369.99, 440, 587.33].forEach((f, i) => {
+        [-6, 6].forEach((ct) => {
+          const o = ctx.createOscillator(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+          o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = ct;
+          fl.type = 'lowpass'; fl.frequency.setValueAtTime(500, t); fl.frequency.linearRampToValueAtTime(1800, t + 1.4); fl.frequency.linearRampToValueAtTime(700, t + dur);
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035 - i * 0.003, t + 1.1 + i * 0.08); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+          o.connect(fl); fl.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.05);
+        });
+      });
+      osc('sine', 1174.66, 1174.66, t + 0.9, 2.2, 0.06, sfxBus, 0.01); osc('sine', 1760, 1760, t + 1.3, 1.8, 0.04, sfxBus, 0.01);
+    },
     sand(drop) {                                       // 피라미드 모래 함정: 예고 = 사르르 흘러내리는 작은 소리, 떨어질 때 = 쏴아 + 둔탁한 '퍽'
       const t = ctx.currentTime;
       if (!drop) { for (let i = 0; i < 6; i++) noise(t + i * 0.06, 0.09, 0.05, 4200 + Math.random() * 1500, 1.5, 'bandpass'); return; }

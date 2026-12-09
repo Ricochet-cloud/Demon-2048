@@ -244,6 +244,10 @@
 
   // 무한의 피라미드: 산 물건 목록에 'pt:<깬 가장 높은 층>' 표시 하나 + 받은 보물 'pyr:<보물>' 로 남겨요 (규칙을 안 바꿔도 돼요. 친구 층 순위도 이걸 읽어요)
   const PT_RE = /^pt:(\d{1,4})$/;
+  // 잊혀진 파라오가 열어 준(건너뛴) 층: 'pys:<층.층.층>' 표시 하나. 그 층은 첫 골드를 반만 받고, 나중에 직접 깨면 나머지를 받아요
+  const PYS_RE = /^pys:([\d.]{0,300})$/;
+  const pysOf = (owned) => { let out = []; (owned || []).forEach((x) => { const r = PYS_RE.exec(String(x)); if (r) out = r[1].split('.').filter(Boolean).map(Number); }); return out; };
+  const withPys = (owned, list) => [...owned.filter((x) => !PYS_RE.test(String(x))), ...(list.length ? ['pys:' + [...new Set(list)].sort((a, b) => a - b).join('.')] : [])];
   const ptOf = (owned) => { let k = 0; (owned || []).forEach((x) => { const r = PT_RE.exec(String(x)); if (r) k = Math.max(k, +r[1]); }); return k; };
 
   // 끝까지 한 판 수 (게임 오버로 끝난 판). 서버 기록과 합친 값이라 기기를 바꿔도 이어져요
@@ -304,22 +308,38 @@
     pyramidTop(owned) { return ptOf(owned || S.owned); },
     // 피라미드 n층까지 깼다고 남기고, 새로 깬 층마다 보상을 한 번씩 줘요 (기기에서 먼저 여러 층을 깼으면 한꺼번에).
     // rewardOf(층) → { gold, jokers(true 면 종류마다 1장), item·items(owned 에 넣을 보물·칭호 표시) }. 돌려주는 값: { from, to, gold, jokers: [종류], items } 또는 이미 남겨 뒀으면 null
-    async pyramidClear(n, rewardOf) {
+    pyramidSkips(owned) { return pysOf(owned || S.owned); },
+    // skipped: 파라오가 열어 준 층 번호들 (그 층은 골드 반만)
+    async pyramidClear(n, rewardOf, skipped) {
       let got = null;
       await update((cur) => {
         got = null;
         const from = ptOf(cur.owned);
         if (!(n > from)) return cur;
-        const jk = normJk(cur.jokers), jks = [], items = [];
+        const jk = normJk(cur.jokers), jks = [], items = [], sk = pysOf(cur.owned);
         let gold = 0;
         for (let k = from + 1; k <= n; k++) {
           const r = rewardOf(k) || {};
-          gold += Math.max(0, r.gold | 0);
+          const g = Math.max(0, r.gold | 0), skip = (skipped || []).includes(k);
+          gold += skip ? Math.floor(g / 2) : g;
+          if (skip) sk.push(k);
           if (r.jokers) Object.keys(JOKER_PRICE).forEach((p) => { if (jk[p] < JOKER_HOLD) { jk[p]++; jks.push(p); } });
           [].concat(r.item || [], r.items || []).forEach((it) => { if (it && !cur.owned.includes(it) && !items.includes(it)) items.push(it); });
         }
         got = { from, to: n, gold, jokers: jks, items };
-        return Object.assign(cur, { gold: (cur.gold || 0) + gold, jokers: jk, owned: [...cur.owned.filter((x) => !PT_RE.test(String(x))), ...items, 'pt:' + n] });
+        return Object.assign(cur, { gold: (cur.gold || 0) + gold, jokers: jk, owned: withPys([...cur.owned.filter((x) => !PT_RE.test(String(x))), ...items, 'pt:' + n], sk) });
+      });
+      return got;
+    },
+    // 파라오가 열어 준 층을 직접 깼을 때: 표시를 지우고 못 받은 골드를 줘요. 받은 골드(이미 지웠으면 0)를 돌려줘요
+    async pyramidRedeem(k, gold) {
+      let got = 0;
+      await update((cur) => {
+        got = 0;
+        const sk = pysOf(cur.owned);
+        if (!sk.includes(k)) return cur;
+        got = Math.max(0, gold | 0);
+        return Object.assign(cur, { gold: (cur.gold || 0) + got, owned: withPys(cur.owned, sk.filter((x) => x !== k)) });
       });
       return got;
     },

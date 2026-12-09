@@ -1,4 +1,5 @@
-// 무한의 피라미드 칭호를 shopdata.js 에 넣어요. 골드로는 살 수 없고, 그 층을 처음 깰 때 자동으로 들어와요 (pyramid.js REWARDS → gold.js pyramidClear)
+// 무한의 피라미드 칭호·프로필 사진을 shopdata.js 에 넣어요. 골드로는 살 수 없고, 그 층을 처음 깰 때 자동으로 들어와요 (pyramid.js REWARDS → gold.js pyramidClear)
+// - 프로필 사진은 images/avatars/<id>.webp (패치에 들어 있어요). 상점엔 안 보이고(off), 받은 사람만 프로필에서 골라요
 // - 상점 칭호 탭에는 "얻는 법 · 무한의 피라미드 N층" 으로 보여요. 피라미드가 공개되기 전(app.js PYR_PUBLIC=false)에는 관리자와 이미 받은 사람에게만 보여요
 // 사용: node tools/shop-admin/add-pyramid-titles.js
 // 이름을 바꾸고 싶으면 아래 LIST 를 고친 뒤 다시 실행하면 돼요 (id 가 같으면 이름만 바뀌고, 이미 받은 사람은 그대로 가지고 있어요)
@@ -8,6 +9,9 @@ const FILE = path.join(__dirname, '..', '..', 'www', 'js', 'shopdata.js');
 const GROUP = '피라미드 칭호';
 const LIST = [
   { id: 'pyr-30', name: '사막의 탐험가', pyr: 30 }
+];
+const AVATARS = [
+  { id: 'pyr-mocha', name: '탐험가 모카', pyr: 40 }
 ];
 
 const shop = lib.load(FILE);
@@ -20,7 +24,14 @@ for (const p of LIST) {
   if (i < 0) { shop.titles.push(row); added++; }
   else if (JSON.stringify(shop.titles[i]) !== JSON.stringify(row)) { shop.titles[i] = row; changed++; }
 }
+for (const a of AVATARS) {
+  const row = { id: a.id, name: a.name, price: 1, off: true, pyr: a.pyr };   // price 가 있어야 잠기고, off 라 상점엔 안 나와요
+  const i = shop.avatars.findIndex((x) => x.id === a.id);
+  if (i < 0) { shop.avatars.push(row); added++; }
+  else if (JSON.stringify(shop.avatars[i]) !== JSON.stringify(row)) { shop.avatars[i] = row; changed++; }
+}
 if (!added && !changed) { console.log('이미 들어 있어요. 바뀐 게 없어요.'); process.exit(0); }
 lib.save(FILE, shop);
-console.log(`피라미드 칭호: 새로 ${added}개, 바뀜 ${changed}개`);
-LIST.forEach((p) => console.log(`  ${String(p.pyr).padStart(3)}층  ${p.name}`));
+console.log(`피라미드 칭호·프로필 사진: 새로 ${added}개, 바뀜 ${changed}개`);
+LIST.forEach((p) => console.log(`  ${String(p.pyr).padStart(3)}층  칭호 ${p.name}`));
+AVATARS.forEach((p) => console.log(`  ${String(p.pyr).padStart(3)}층  프로필 사진 ${p.name}`));
