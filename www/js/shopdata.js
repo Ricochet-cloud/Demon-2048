@@ -215,7 +215,8 @@ window.SHOP = {
     { id: 'rv-1', name: '첫 승리의 맛', group: '라이벌 칭호', how: '라이벌전 1승', rvw: 1 },
     { id: 'rv-3', name: '라이벌 킬러', group: '라이벌 칭호', how: '라이벌전 3승', rvw: 3 },
     { id: 'rv-10', name: '숙적 사냥꾼', group: '라이벌 칭호', how: '라이벌전 10승', rvw: 10 },
-    { id: 'rv-25', name: '영원한 맞수', group: '라이벌 칭호', how: '라이벌전 25승', rvw: 25 }
+    { id: 'rv-25', name: '영원한 맞수', group: '라이벌 칭호', how: '라이벌전 25승', rvw: 25 },
+    { id: 'pyr-30', name: '사막의 탐험가', group: '피라미드 칭호', how: '무한의 피라미드 30층', pyr: 30 }
   ],
   bgs: [
     { id: 'check', name: '이치마쓰', price: 80 },
