@@ -40,6 +40,10 @@
 @keyframes rfxBlink { 0% { background-color: rgba(255, 233, 160, .85); } 100% { background-color: rgba(90, 64, 48, .9); } }
 :root[data-xmas='1'] .hud__box--flash { animation: rfxBlinkX .5s ease-out 2, rfxGlow 2.4s ease-in-out 1s infinite; }
 @keyframes rfxBlinkX { 0% { background-color: rgba(255, 233, 160, .85); } 100% { background-color: rgba(34, 73, 45, .92); } }
+/* 반짝이는 동안 바탕이 밝은 금색이라, 글자는 같이 진한 갈색에서 금색으로 돌아와요 (금색 위 금색 글자가 안 보이던 문제) */
+.hud__box--flash b, .hud__box--flash #bestLbl, .hud__box--flash #bestLbl::after { animation: rfxBlinkTx .5s ease-out 2; }
+@keyframes rfxBlinkTx { 0% { color: #4a2a10; text-shadow: none; } 100% { color: #ffd76a; } }
+html[data-rm='1'] .hud__box--flash b, html[data-rm='1'] .hud__box--flash #bestLbl, html[data-rm='1'] .hud__box--flash #bestLbl::after { animation-duration: .6s; }
 
 /* 간략·동작 줄이기: 빛이 일렁이지 않고 가만히, '신기록!' 은 제자리에서 나타났다 사라져요 (폭죽은 JS 가 안 만들어요) */
 html[data-rm='1'] .hud__box--rec { animation: none; }

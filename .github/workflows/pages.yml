@@ -22,6 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v6
+      # 아이폰 홈화면 앱이 예전 JS·CSS 를 계속 쓰지 않게, 배포할 때마다 index.html 의 파일 주소 뒤에 ?v=커밋번호 를 붙여요
+      # (저장소의 index.html 은 그대로라 손으로 숫자를 올릴 필요 없어요. 앱(APK) 빌드에는 영향 없음)
+      - name: JS·CSS 주소에 버전 붙이기
+        run: |
+          V="${GITHUB_SHA::7}"
+          sed -i -E "s#((src|href)=\"\./(js|css)/[^\"?]+\.(js|css))\"#\1?v=$V\"#g" www/index.html
+          grep -c "?v=$V" www/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: www

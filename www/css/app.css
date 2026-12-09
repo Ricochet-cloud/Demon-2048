@@ -202,6 +202,8 @@
 .framepick button.on { border-color: var(--lantern); color: var(--lantern); }
 .framepick .avatar { width: 56px; height: 56px; }
 .titlepick { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 칭호 칸은 글자 길이만큼 넓어지고, 좁은 폰에서는 칸째로 다음 줄로 내려가요 (한 글자씩 끊기지 않게) */
+.titlepick .chip { flex: 1 1 auto; min-width: 4.5em; padding: 6px 10px; line-height: 1.35; word-break: keep-all; }
 .me { display: flex; align-items: center; gap: 14px; }
 .me .avatar { width: 64px; height: 64px; font-size: 26px; }
 .me__txt { min-width: 0; }
@@ -329,6 +331,9 @@
 /* 상점 테마 탭: 분류 칩 + 두 줄 격자 */
 .themechips { margin-bottom: 0; }
 .themechips .chip { padding: 0 2px; }
+/* 타일 분류 칩이 많아져서(귀멸·일본·만화·게임·음악·기본) 좁으면 두 줄로 내려가요 */
+.themechips, #tileChips, #dexThemes .dexcats { flex-wrap: wrap; }
+.themechips .chip, #tileChips .chip, #dexThemes .dexcats .chip { flex: 1 0 auto; min-height: 34px; padding: 0 8px; }
 .themegrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
 .themegrid > p { grid-column: 1 / -1; }
 .themecell { margin: 0 !important; padding: 10px !important; display: flex; flex-direction: column; gap: 8px; }

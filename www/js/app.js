@@ -1681,7 +1681,7 @@ function drawEvent(ev, list) {
     const chips = $('dexThemes');
     chips.textContent = '';
     if (dexCat === null || themeCat(th.id) !== dexCat && dexCatAuto) dexCat = themeCat(th.id);
-    const cats = THEME_CATS.filter((c) => c !== '기본');   // 도감에는 그림 없는 기본 타일(기본 숫자·한자 숫자)이 없어요 (12귀월은 '귀멸')
+    const cats = THEME_CATS.filter((c) => c !== '기본' && (c === '전체' || c === '귀멸' || T.list.some((t) => !t.plain && themeCat(t.id) === c)));   // 도감에는 그림 없는 기본 타일(기본 숫자·한자 숫자)이 없어요 (12귀월은 '귀멸')
     const catOf = (id) => (themeCat(id) === '기본' ? '귀멸' : themeCat(id));
     const row1 = document.createElement('div'); row1.className = 'chips dexcats';
     cats.forEach((c) => {
@@ -2189,9 +2189,19 @@ function drawEvent(ev, list) {
     box.appendChild(card);
   }
 
-  // 테마 분류 (상점 테마 탭의 칩) — 각 테마의 cat (shopdata.js), 없으면 '일본'
-  const THEME_CATS = ['전체', '귀멸', '일본', '기본'];
-  const themeCat = (id) => T.byId(id).cat || '일본';
+  // 테마 분류 (상점 테마 탭·프로필 타일 탭·도감의 칩)
+  // shopdata.js 의 cat 은 거의 다 '일본'이라, 아래 목록으로 다시 나눠요. 순서: 테마의 group(관리 도구에서 적은 값) → 아래 목록 → cat → '일본'
+  // 새 타일 테마를 넣으면 맞는 줄에 id 를 하나 적어 주세요 (안 적으면 '일본'으로 보여요)
+  const THEME_CATS = ['전체', '귀멸', '일본', '만화', '게임', '음악', '기본'];
+  const THEME_GROUPS = {
+    '일본': 'hwatu yokai food wagashi japan ninja irezumi animals hanja ramen',
+    '만화': 'onpicee narutovivlan hunters jutchu ironsulsa baku jevri conan ikari attacktitan inuyasha digimonster powerranger kamenrider kamenrider2 zzangguvi zzanggufr blackgomu gyegueb marvel',
+    '게임': 'pokemin lolol kerby rythmheaven brawl',
+    '음악': 'aimyon yoasobi sultan stellive'
+  };
+  const THEME_GROUP_OF = {};
+  Object.keys(THEME_GROUPS).forEach((g) => THEME_GROUPS[g].split(' ').forEach((id) => { THEME_GROUP_OF[id] = g; }));
+  const themeCat = (id) => { const t = T.byId(id); return (t.group && THEME_CATS.includes(t.group) && t.group) || (t.cat !== '귀멸' && t.cat !== '기본' && THEME_GROUP_OF[t.id]) || t.cat || '일본'; };
   let themeFilter = '전체';
 
   function themePreview(t, vals) {
@@ -2225,7 +2235,7 @@ function drawEvent(ev, list) {
     box.appendChild(top);
     // 3) 분류 칩
     const chips = document.createElement('div'); chips.className = 'chips themechips';
-    THEME_CATS.forEach((c) => {
+    THEME_CATS.filter((c) => c === '전체' || T.list.some((t) => !t.off && themeCat(t.id) === c)).forEach((c) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (c === themeFilter ? ' on' : ''); b.textContent = c;
       b.addEventListener('click', () => { themeFilter = c; renderThemes(); });
       chips.appendChild(b);
