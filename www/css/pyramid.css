@@ -5,8 +5,15 @@
    - 동작 줄이기(html[data-rm='1'])면 층 바꾸기는 흐려지며, 모카는 걷지 않고 나타나요 (pyramid.js calm) */
 
 /* ---------- 배경 ---------- */
-.screen--pyramid { --bg-img: none; --veil: 0; }
-.screen--pyramid::before { background: linear-gradient(180deg, #2a1a10, #1a0f08); }
+/* 피라미드 화면 전체: 석실 벽 그림(chamber)을 어둡게 깔고, 가장자리는 횃불이 닿지 않는 어둠으로 (넓은 화면에서도 양옆이 비지 않게) */
+.screen--pyramid { --bg-img: url("../images/pyramid/chamber.webp"); --veil: 0; }
+.screen--pyramid::before {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 40%, transparent 30%, rgba(12, 6, 2, .75) 100%),
+    linear-gradient(rgba(30, 16, 6, .55), rgba(20, 10, 4, .7)),
+    url("../images/pyramid/chamber.webp") center 30% / cover no-repeat,
+    #1a0f08;
+}
 .screen--pyrplay { --bg-img: url("../images/pyramid/chamber.webp"); --veil: .12; }
 .screen--pyrplay.pyr-boss { --bg-img: url("../images/pyramid/chamber-boss.webp"); --veil: .12; }
 
