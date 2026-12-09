@@ -98,20 +98,37 @@
 .pyr-unwrap { position: absolute; inset: -6px; pointer-events: none; z-index: 3; background: url("../images/pyramid/wrap-1.webp") center / 100% 100% no-repeat; animation: pyrUnwrap .6s ease-out forwards; }
 @keyframes pyrUnwrap { from { opacity: 1; transform: scale(1) rotate(0); } to { opacity: 0; transform: scale(1.35) rotate(8deg) translateY(-8px); } }
 
-/* 박쥐 떼: 한 줄을 가로질러 날아가요. 그 줄 타일은 몇 수 동안 어둠에 가려져(.tile--dark) 숫자가 ? 로 보여요 */
-.tile--dark > span { color: transparent !important; filter: brightness(.25) saturate(.3); }
-.tile--dark > span > * { visibility: hidden; }
-.tile.tile--dark::after { content: '?'; position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; font: 700 clamp(18px, 6vw, 24px) 'Galmuri', sans-serif; color: rgba(200, 170, 255, .75); text-shadow: 0 0 6px rgba(120, 80, 200, .8); background: none; box-shadow: none; opacity: 1; }
+/* 박쥐 떼: 한 줄을 가로질러 날아가요. 박쥐가 지나간 칸부터 차례로 타일이 보라 보석(자수정) 속에 갇혀(.tile--dark) 몇 수 동안 안 보여요.
+   그림 images/pyramid/bat-gem.webp (정사각 256, 사용자 그림 — 없으면 아래 CSS 보석이 대신 보여요). --gd = 박쥐가 그 칸에 닿는 시각(ms, pyramid.js bats) */
+.tile--dark > span { visibility: hidden; }
+.tile.tile--dark::after { content: ''; position: absolute; inset: -1px; z-index: 3; border-radius: 4px; pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, .95) 0 1.5px, rgba(255, 255, 255, .5) 2.5px, transparent 5px),
+    linear-gradient(135deg, rgba(255, 255, 255, .5) 0 18%, transparent 18% 100%) 24% 24% / 52% 52% no-repeat,
+    linear-gradient(135deg, #c9a2ff, #8e54e9 45%, #5a25a8) 24% 24% / 52% 52% no-repeat,
+    conic-gradient(from 45deg at 50% 50%, #b98cff 0 25%, #4a1a90 25% 50%, #6a2fc4 50% 75%, #d7b8ff 75% 100%);
+  box-shadow: inset 0 0 0 2px #2a0d55, inset 0 0 0 3px rgba(215, 184, 255, .55), 0 0 10px rgba(150, 90, 255, .55);
+  animation: pyrGemIn .38s cubic-bezier(.2, .9, .3, 1.2) calc(var(--gd, 0) * 1ms) both, pyrGemGlow 2.4s ease-in-out calc(var(--gd, 0) * 1ms + .4s) infinite; }
+/* 보석 그림이 있으면(pyramid.js 가 불러 보고 html.pyr-gemimg) 그림으로 */
+html.pyr-gemimg .tile.tile--dark::after { background: url("../images/pyramid/bat-gem.webp") center / 100% 100% no-repeat; box-shadow: 0 0 10px rgba(150, 90, 255, .55); }
+@keyframes pyrGemIn { 0% { opacity: 0; transform: scale(.4) rotate(-8deg); filter: brightness(2.2); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); filter: none; } }
+@keyframes pyrGemGlow { 50% { filter: brightness(1.18); } }
+html[data-rm='1'] .tile.tile--dark::after { animation: pyrGemFade .3s ease-out calc(var(--gd, 0) * 1ms) both; }
+@keyframes pyrGemFade { from { opacity: 0; } to { opacity: 1; } }
 .pyr-bats { position: absolute; z-index: 5; pointer-events: none; --cell: calc((100% - 3 * var(--gap)) / 4); }
 .pyr-bats--row { left: 0; right: 0; top: calc(var(--i) * (var(--cell) + var(--gap))); height: var(--cell); }
 .pyr-bats--col { top: 0; bottom: 0; left: calc(var(--i) * (var(--cell) + var(--gap))); width: var(--cell); }
-.pyr-bats::before { content: ''; position: absolute; inset: -4px; background: radial-gradient(ellipse at center, rgba(30, 10, 50, .7), transparent 70%); animation: pyrBatShade 1.2s ease-out forwards; }
-@keyframes pyrBatShade { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
-.pyr-bats i { position: absolute; width: 40px; height: 36px; background: url("../images/pyramid/bats.webp") 0 0 / 400% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
-.pyr-bats--row i { left: -44px; top: calc(4% + var(--k) * 13%); animation: pyrBatRow 1.1s linear calc(var(--k) * 70ms) both; }
-.pyr-bats--col i { top: -40px; left: calc(2% + var(--k) * 12%); animation: pyrBatCol 1.1s linear calc(var(--k) * 70ms) both; }
-@keyframes pyrBatRow { 0% { transform: translate(0, 0); } 25% { transform: translate(28vw, -6px); } 50% { transform: translate(56vw, 4px); } 75% { transform: translate(84vw, -6px); } 100% { transform: translate(min(115vw, 470px), 0); } }
-@keyframes pyrBatCol { 0% { transform: translate(0, 0) rotate(90deg); } 25% { transform: translate(-6px, 28vw) rotate(90deg); } 50% { transform: translate(4px, 56vw) rotate(90deg); } 75% { transform: translate(-6px, 84vw) rotate(90deg); } 100% { transform: translate(0, min(115vw, 470px)) rotate(90deg); } }
+/* 지나가는 길을 따라 어둠이 번져요 */
+.pyr-bats::before { content: ''; position: absolute; inset: -4px; background: radial-gradient(ellipse at center, rgba(40, 12, 70, .65), transparent 70%); opacity: 0; animation: pyrBatShade 1.5s ease-in-out forwards; }
+@keyframes pyrBatShade { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
+.pyr-bats i { position: absolute; width: 40px; height: 36px; margin: -18px 0 0 -20px; background: url("../images/pyramid/bats.webp") 0 0 / 400% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); will-change: left, top, transform; }
+/* 가로줄은 왼쪽 밖 → 오른쪽 밖, 세로줄은 위 밖 → 아래 밖. 판 크기 기준(%)이라 폰·PC 어디서나 같은 속도로 끝까지 지나가요 */
+.pyr-bats--row i { top: calc(18% + var(--k) * 16%); animation: pyrBatRow 1.2s cubic-bezier(.45, .05, .55, .95) calc(var(--k) * 60ms) both, pyrBatBob .3s ease-in-out calc(var(--k) * 37ms) infinite alternate; }
+.pyr-bats--col i { left: calc(18% + var(--k) * 16%); transform: rotate(90deg); animation: pyrBatCol 1.2s cubic-bezier(.45, .05, .55, .95) calc(var(--k) * 60ms) both, pyrBatBobC .3s ease-in-out calc(var(--k) * 37ms) infinite alternate; }
+@keyframes pyrBatRow { from { left: -14%; } to { left: 114%; } }
+@keyframes pyrBatCol { from { top: -14%; } to { top: 114%; } }
+@keyframes pyrBatBob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+@keyframes pyrBatBobC { from { transform: translateX(-3px) rotate(90deg); } to { transform: translateX(3px) rotate(90deg); } }
 
 /* 모래 함정: 칸 위에 모래 더미(.pyr-sand--pile, 남은 수 data-l)·예고 반짝임(--warn)·쏟아지는 줄기(--fall). 위치는 타일과 같은 계산 */
 .pyr-sand {

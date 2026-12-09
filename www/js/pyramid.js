@@ -5,7 +5,7 @@
 // - 층마다 목표 타일이 있고, 만들면 그 층을 깨요. 더 못 움직이거나 수·시간을 다 쓰면 실패 → 그 층 처음부터
 // - 같은 층은 모두 같은 판이에요 (층 번호로 정한 시작 배치 + 같은 새 타일 순서)
 // - 장치: 돌 블록(안 움직이는 칸, 타일이 막혀요) · 붕대 타일(제자리에 묶여 안 움직이고 못 합쳐져요. 바로 옆 칸에서 합치면 붕대가 한 겹씩 풀려요)
-//         박쥐 떼(정해진 수마다 한 줄을 휩쓸고 지나가요. 그 줄 타일은 3수 동안 숫자가 어둠에 가려져요. 움직이고 합치는 건 그대로)
+//         박쥐 떼(정해진 수마다 한 줄을 휩쓸고 지나가요. 그 줄 타일은 3수 동안 보라 보석에 갇혀 안 보여요. 움직이고 합치는 건 그대로)
 // - 기록: 이 기기(localStorage game2048.pyramid: 층별 최고 수·하던 판) + 계정(gold.js pyramidClear → owned 'pt:<층>'·보물 'pyr:<id>')
 //   계정에 남긴 가장 높은 층으로 친구 층 순위를 그려요. 인터넷이 끊겨 계정에 못 남겼으면 다음에 피라미드에 들어올 때 다시 남겨요
 // - 보상(처음 깰 때 한 번): 층 × 5골드 · 10층마다 파라오의 보물(TREASURES) · 10층 +500골드 · 20층 조커 종류마다 1장 (REWARDS)
@@ -263,7 +263,7 @@
   // 층 시작 (resume: 저장된 하던 판이 이 층이면 이어서)
   function startFloor(n, resume) {
     const f = floorOf(n); if (!f) return;
-    fn = n; F = f;
+    fn = n; F = f; if (f.bats) gemProbe();
     stones = new Set((f.stones || []).map(([r, c]) => key(r, c)));
     clearBoard();
     drawCells();
@@ -327,7 +327,7 @@
     setTimeout(() => {
       dead.forEach((t) => t.el.remove());
       tiles = tiles.filter((t) => !dead.includes(t));
-      tiles.forEach((t) => { if (t.d > 0) { t.d--; if (!t.d) paint(t); } });   // 어둠은 한 수마다 걷혀요
+      tiles.forEach((t) => { if (t.d > 0) { t.d--; if (!t.d) paint(t); } });   // 보석은 한 수마다 옅어져요
       grown.forEach((t) => { t.d = 0; paint(t); if (t.v > maxTile) maxTile = t.v; pop(t); });   // 합친 타일은 다시 보여요
       if (grown.length) sfx('merge', grown.map((t) => t.v));
       // 붕대: 바로 옆(위·아래·왼·오른) 칸에서 합쳐지면 이번 수에 한 겹 풀려요
@@ -370,9 +370,16 @@
 
   // ============ 박쥐 떼 ============
   // 가로 한 줄이나 세로 한 줄을 골라(층마다 같은 순서) 박쥐가 휩쓸고 지나가요. 그 줄 타일은 BAT_DARK 수 동안 숫자가 안 보여요
+  // 보석 그림(images/pyramid/bat-gem.webp)이 있으면 그걸 써요. 박쥐 층에 처음 들어갈 때 한 번만 불러 봐요 (없으면 CSS 보석)
+  let gemTried = false;
+  function gemProbe() {
+    if (gemTried) return; gemTried = true;
+    const im = new Image(); im.onload = () => document.documentElement.classList.add('pyr-gemimg'); im.src = './images/pyramid/bat-gem.webp';
+  }
   function bats() {
     const row = rand() < 0.5, i = Math.floor(rand() * SIZE);
-    tiles.forEach((t) => { if ((row ? t.r : t.c) === i) { t.d = BAT_DARK; paint(t); } });
+    // 박쥐가 그 칸 위를 지날 즈음 보석이 덮여요 (CSS 날기 1.2초, 판 밖 -14% → 114%)
+    tiles.forEach((t) => { if ((row ? t.r : t.c) === i) { t.d = BAT_DARK; t.el.style.setProperty('--gd', Math.round(1200 * (0.14 + ((row ? t.c : t.r) + 0.5) / SIZE) / 1.28)); paint(t); } });
     sfx('bats');   // 파닥파닥 (sound.js)
     const layer = document.createElement('div');
     layer.className = 'pyr-bats ' + (row ? 'pyr-bats--row' : 'pyr-bats--col');
@@ -381,8 +388,8 @@
     for (let k = 0; k < 5; k++) { const b = document.createElement('i'); b.style.setProperty('--k', k); layer.appendChild(b); bs.push(b); }
     $('pyrBoard').querySelector('.board__inner').appendChild(layer);
     let f = 0; const flap = setInterval(() => { f = (f + 1) % 4; bs.forEach((b, k) => frame(b, (f + k) % 4, 4)); }, 90);   // 날갯짓 4칸 (아이폰에서도 넘어가게 직접 넘겨요)
-    setTimeout(() => { clearInterval(flap); layer.remove(); }, 1300);
-    toast(`박쥐 떼! ${row ? `${i + 1}번째 가로줄` : `${i + 1}번째 세로줄`}이 ${BAT_DARK}수 동안 어두워져요`);
+    setTimeout(() => { clearInterval(flap); layer.remove(); }, 1600);
+    toast(`박쥐 떼! ${row ? `${i + 1}번째 가로줄` : `${i + 1}번째 세로줄`}이 ${BAT_DARK}수 동안 보석에 갇혀요`);
   }
 
   // ============ 모래 함정 ============
@@ -521,17 +528,21 @@
     let k = 0;
     if (fresh) { S.fails = S.fails || {}; k = S.fails[fn] = (S.fails[fn] | 0) + 1; }
     save();
-    const top = S.top | 0;
+    const top = S.top | 0, phOk = phReady();
     const note = (top ? `모카가 오른 최고 ${top}층 기록은 그대로예요. 이 층만 처음부터 다시 해요.` : '같은 층을 처음부터 다시 도전해요.') + ' 시작 배치와 나오는 타일 순서는 늘 같아요.'
-      + (fresh && k === need - 1 ? ' …어디선가 오래된 기운이 느껴져요.' : '');
+      + (fresh && phOk && k === need - 1 ? ' …어디선가 오래된 기운이 느껴져요.' : '')
+      + (fresh && !phOk && k >= need ? ' 잊혀진 파라오는 오늘 이미 힘을 썼어요. 아침 6시가 지나면 다시 나타나요.' : '');
     showModal(false, why, `목표 <b>${F.goal}</b> · 만든 가장 큰 타일 <b>${maxTile}</b> · ${moves}수`, note, '다시 도전');
-    if (fresh && k >= need) setTimeout(() => { if (over && $('pyrModal').classList.contains('show')) pharaoh(); }, 900);
+    if (fresh && phOk && k >= need) setTimeout(() => { if (over && $('pyrModal').classList.contains('show')) pharaoh(); }, 900);
   }
 
   // ============ 잊혀진 파라오의 구원 ============
   // 봉인이 풀리며 나타나 그 층을 열어 줘요(건너뛰기). 그 층은 첫 골드 반, 보물은 그대로, 푸른 횃불(floor-blue). 나중에 직접 깨면 금빛 + 남은 골드
   // 그림 images/pyramid/pharaoh.webp (정사각 초상 한 장 — 바꾸려면 같은 이름으로 덮어쓰기)
   const RESCUE = { normal: 3, boss: 5 };
+  // 하루에 한 번만 층을 넘겨 줘요 (받은 날을 기기에 S.phDay 로, 하루는 아침 6시에 바뀌어요 = gold.js dayKey). '한 번 더 해 볼게요'는 안 셈
+  const today = () => { try { return G().dayKey(); } catch (e) { return new Date().toDateString(); } };
+  const phReady = () => S.phDay !== today();
   const PH = {
     hello: ['기다려라, 작은 여행자여. 이 피라미드에 잠든 왕… 이름조차 잊혀진 자가 바로 나다.', '또 만났군, 모카. 네 발걸음이 멈추는 걸 보고 잠에서 깨어났다.'],
     offer: '네 발걸음이 멈추는 걸 더는 볼 수 없군. 이 층의 문은 내가 열어 주마!',
@@ -594,7 +605,7 @@
   // 이 층을 넘겨요: 통과로 치고(푸른 횃불) 다음 층 계단으로
   function skipFloor() {
     if (!(fn > (S.top | 0))) return;
-    S.top = fn; skips()[fn] = 1;
+    S.top = fn; skips()[fn] = 1; S.phDay = today();
     if (S.fails) delete S.fails[fn];
     S.cur = null; save();
     try { window.dispatchEvent(new CustomEvent('pyramid:clear', { detail: { floor: fn, moves: 0, first: true, skip: true } })); } catch (e) { /* 무시 */ }
@@ -814,7 +825,7 @@
     if (/흩어진/.test(r)) return '흩어진 시작: 타일이 여기저기 놓인 채로 시작해요';
     if (/수 안에/.test(r)) return `수 제한: ${r} 목표를 만들어야 해요`;
     if (/^모래 함정/.test(r)) return `${r}: 빈 칸 하나에 모래가 쏟아져 ${SAND_LEFT}수 동안 막혀요. 한 수 전에 떨어질 칸이 반짝여요`;
-    if (/^박쥐/.test(r)) return `${r}: 한 줄을 휩쓸고 지나가요. 그 줄 숫자가 ${BAT_DARK}수 동안 어둠에 가려져요`;
+    if (/^박쥐/.test(r)) return `${r}: 한 줄을 휩쓸고 지나가요. 그 줄 타일이 ${BAT_DARK}수 동안 보라 보석에 갇혀 안 보여요`;
     return `${r}: 첫 수부터 시간이 흘러요`;
   }
 

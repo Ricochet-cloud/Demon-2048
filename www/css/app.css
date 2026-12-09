@@ -1700,20 +1700,57 @@ html[data-rm='1'] [class*='edge-']::before, html[data-rm='1'] [class*='edge-']::
 .tnt__p .avatar[class*="fr-"], .edgemini .avatar[class*="fr-"] { border-width: 1.5px !important; }
 
 /* ---------- 무한의 피라미드 50층 보상 세트 '파라오의 후계자' (sets.js pharaoh) — 상점엔 안 나오고 50층을 깨면 들어와요 ---------- */
-/* 프레임: 파라오 두건처럼 금·청금석 줄무늬 + 금빛 후광 */
-.fr-pharaoh { --frc: #f3c969; border: 7px solid transparent; background: linear-gradient(var(--depth), var(--depth)) padding-box, repeating-conic-gradient(from 0deg, #ffe08a 0 7.5deg, #c9932e 7.5deg 11deg, #1f3f9a 11deg 18deg, #12286a 18deg 22.5deg) border-box; box-shadow: 0 0 0 1px #2a1606, 0 0 0 3px rgba(243, 201, 105, .55), 0 0 16px rgba(255, 200, 90, .85); animation: frpharaoh 3.2s ease-in-out infinite; }
-@keyframes frpharaoh { 50% { box-shadow: 0 0 0 1px #2a1606, 0 0 0 3px rgba(243, 201, 105, .85), 0 0 26px rgba(255, 215, 120, 1); } }
-/* 카드 배경: 밤의 왕실 — 청금석 바탕, 오른쪽 위 태양 원반, 아래 두건 줄무늬 띠, 옅은 상형 무늬 */
+/* 프레임: 황금 왕관 테 — 두건 줄무늬(금·청금석) 위에 네 모서리 붉은 보석·위아래 청금석 보석, 겹겹 금테, 안쪽 금선(outline), 빛이 한 번씩 훑고 지나가요 */
+.fr-pharaoh { --frc: #f3c969; border: 8px solid transparent;
+  background:
+    linear-gradient(115deg, transparent 42%, rgba(255, 255, 240, .75) 50%, transparent 58%) border-box 0 0 / 300% 300% no-repeat,
+    radial-gradient(circle, #ffb3a0 0 .8px, #e0302a 1.4px 2.2px, #6e0d0d 2.6px, #ffe08a 3px 3.8px, #8a5a12 4.2px, transparent 4.6px) border-box 0 0 / 9px 9px no-repeat,
+    radial-gradient(circle, #ffb3a0 0 .8px, #e0302a 1.4px 2.2px, #6e0d0d 2.6px, #ffe08a 3px 3.8px, #8a5a12 4.2px, transparent 4.6px) border-box 100% 0 / 9px 9px no-repeat,
+    radial-gradient(circle, #ffb3a0 0 .8px, #e0302a 1.4px 2.2px, #6e0d0d 2.6px, #ffe08a 3px 3.8px, #8a5a12 4.2px, transparent 4.6px) border-box 0 100% / 9px 9px no-repeat,
+    radial-gradient(circle, #ffb3a0 0 .8px, #e0302a 1.4px 2.2px, #6e0d0d 2.6px, #ffe08a 3px 3.8px, #8a5a12 4.2px, transparent 4.6px) border-box 100% 100% / 9px 9px no-repeat,
+    radial-gradient(ellipse, #9fd0ff 0 .8px, #2a5ad8 1.4px 2.4px, #0d1f5c 2.8px, #ffe08a 3.2px 4px, #8a5a12 4.4px, transparent 4.8px) border-box 50% 0 / 13px 9px no-repeat,
+    radial-gradient(ellipse, #9fd0ff 0 .8px, #2a5ad8 1.4px 2.4px, #0d1f5c 2.8px, #ffe08a 3.2px 4px, #8a5a12 4.4px, transparent 4.8px) border-box 50% 100% / 13px 9px no-repeat,
+    linear-gradient(var(--depth), var(--depth)) padding-box,
+    repeating-conic-gradient(from 0deg, #fff0b0 0 2deg, #f3c969 2deg 6.5deg, #a8741c 6.5deg 8deg, #1f3f9a 8deg 13deg, #0f2366 13deg 15deg) border-box;
+  outline: 1.5px solid #ffe08a; outline-offset: -9.5px;
+  box-shadow: 0 0 0 1px #3a2205, 0 0 0 2.5px #ffe08a, 0 0 0 3.5px #8a5a12, 0 0 0 4.5px #2a1606, 0 0 18px rgba(255, 200, 90, .85);
+  animation: frpharaoh 3.2s ease-in-out infinite, frpharaohshine 4.8s ease-in-out infinite; }
+@keyframes frpharaoh { 50% { box-shadow: 0 0 0 1px #3a2205, 0 0 0 2.5px #fff0b0, 0 0 0 3.5px #a8741c, 0 0 0 4.5px #2a1606, 0 0 28px rgba(255, 215, 120, 1); } }
+@keyframes frpharaohshine { 0%, 55% { background-position: 120% 120%, 0 0, 100% 0, 0 100%, 100% 100%, 50% 0, 50% 100%, 0 0, 0 0; } 85%, 100% { background-position: -20% -20%, 0 0, 100% 0, 0 100%, 100% 100%, 50% 0, 50% 100%, 0 0, 0 0; } }
+/* 작은 자리(토너먼트·미니 카드)는 테가 얇아서 보석·안쪽 금선은 빼요 */
+.tnt__p .avatar.fr-pharaoh, .edgemini .avatar.fr-pharaoh { outline: none; }
+/* 카드 배경: 파라오의 왕실 — 밤의 청금석 벽, 네 모서리 황금 꺾쇠, 위 금테·아래 지그재그 금 띠와 두건 줄무늬, 오른쪽 위 날개 달린 태양 원반, 왼쪽 아래 금빛 피라미드, 옅은 상형 칸 */
 .bg-pharaohroom { background:
-  radial-gradient(circle at 84% 24%, #fff6c8 0 7px, #ffd24a 8px 13px, #c9932e 14px 15px, rgba(255, 200, 80, .35) 16px 30px, transparent 44px),
-  linear-gradient(0deg, transparent 0 4px, #c9932e 4px 6px, transparent 6px) 0 100% / 100% 30px no-repeat,
-  repeating-linear-gradient(90deg, rgba(243, 201, 105, .9) 0 8px, rgba(31, 63, 154, .95) 8px 16px) 0 100% / 100% 6px no-repeat,
+  /* 모서리 황금 꺾쇠 (가로·세로 한 쌍씩) */
+  linear-gradient(#ffe08a, #c9932e) 6px 6px / 22px 3px no-repeat, linear-gradient(90deg, #ffe08a, #c9932e) 6px 6px / 3px 22px no-repeat,
+  linear-gradient(#ffe08a, #c9932e) calc(100% - 6px) 6px / 22px 3px no-repeat, linear-gradient(90deg, #c9932e, #ffe08a) calc(100% - 6px) 6px / 3px 22px no-repeat,
+  linear-gradient(#c9932e, #ffe08a) 6px calc(100% - 14px) / 22px 3px no-repeat, linear-gradient(90deg, #ffe08a, #c9932e) 6px calc(100% - 14px) / 3px 22px no-repeat,
+  linear-gradient(#c9932e, #ffe08a) calc(100% - 6px) calc(100% - 14px) / 22px 3px no-repeat, linear-gradient(90deg, #c9932e, #ffe08a) calc(100% - 6px) calc(100% - 14px) / 3px 22px no-repeat,
+  /* 날개 달린 태양 원반: 원반 + 빛살 + 양쪽 날개 깃 */
+  radial-gradient(circle at calc(100% - 78px) 44px, #fff8d8 0 6px, #ffd24a 7px 12px, #b07a1c 13px 14px, transparent 15px),
+  radial-gradient(ellipse 34px 7px at calc(100% - 108px) 44px, transparent 0 1px, #f3c969 1.5px, #f3c969 60%, transparent 62%),
+  radial-gradient(ellipse 34px 7px at calc(100% - 48px) 44px, transparent 0 1px, #f3c969 1.5px, #f3c969 60%, transparent 62%),
+  radial-gradient(ellipse 26px 4px at calc(100% - 104px) 51px, #c9932e 55%, transparent 58%),
+  radial-gradient(ellipse 26px 4px at calc(100% - 52px) 51px, #c9932e 55%, transparent 58%),
+  radial-gradient(circle at calc(100% - 78px) 44px, rgba(255, 220, 120, .35) 16px, transparent 46px),
+  /* 왼쪽 아래 금빛 피라미드 */
+  linear-gradient(to top right, transparent calc(50% - .5px), rgba(255, 224, 138, .9) 50%, rgba(201, 147, 46, .55) calc(50% + 1px)) 14px calc(100% - 14px) / 26px 24px no-repeat,
+  linear-gradient(to top left, transparent calc(50% - .5px), rgba(255, 224, 138, .9) 50%, rgba(138, 90, 18, .6) calc(50% + 1px)) 40px calc(100% - 14px) / 26px 24px no-repeat,
+  /* 위 금테 두 줄 */
+  linear-gradient(#ffe08a, #ffe08a) 0 2px / 100% 2px no-repeat, linear-gradient(#8a5a12, #8a5a12) 0 5px / 100% 1px no-repeat,
+  /* 아래: 지그재그 금 띠 + 두건 줄무늬 */
+  linear-gradient(135deg, #f3c969 25%, transparent 25%) -5px calc(100% - 6px) / 10px 10px repeat-x,
+  linear-gradient(225deg, #f3c969 25%, transparent 25%) -5px calc(100% - 6px) / 10px 10px repeat-x,
+  repeating-linear-gradient(90deg, #ffe08a 0 7px, #1f3f9a 7px 13px, #c9932e 13px 15px, #12286a 15px 19px) 0 100% / 100% 6px no-repeat,
+  /* 옅은 상형 칸 + 청금석 밤 */
   repeating-linear-gradient(90deg, transparent 0 22px, rgba(243, 201, 105, .07) 22px 24px, transparent 24px 30px),
   repeating-linear-gradient(0deg, transparent 0 18px, rgba(243, 201, 105, .06) 18px 19px),
-  linear-gradient(135deg, #0c1638, #1d2f6e 50%, #0c1638); }
+  radial-gradient(120% 90% at calc(100% - 78px) 40px, rgba(70, 100, 200, .35), transparent 60%),
+  linear-gradient(135deg, #0a1230, #1a2a66 50%, #0a1230); }
 /* 이름: 황금 모래가 반짝이며 흘러요 */
 .nm-goldsand { background-image: linear-gradient(180deg, #fff6c8 0%, #ffd24a 45%, #c9932e 100%), radial-gradient(circle, rgba(255, 255, 255, .95) 0 1px, transparent 1.5px); background-size: 100% 100%, 9px 7px; background-blend-mode: screen; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none !important; filter: drop-shadow(0 0 1px #5a3200) drop-shadow(0 0 5px rgba(255, 200, 90, .75)); animation: nmgoldsand 3s linear infinite; }
 .nm-goldsand::before { content: '✦ '; }
 @keyframes nmgoldsand { from { background-position: 0 0, 0 0; } to { background-position: 0 0, 9px 21px; } }
 .rank__name .nm-goldsand { display: inline-block; }
 html[data-rm='1'] .fr-pharaoh, html[data-rm='1'] .nm-goldsand { animation: none; }
+html[data-rm='1'] .fr-pharaoh { background-position: -20% -20%, 0 0, 100% 0, 0 100%, 100% 100%, 50% 0, 50% 100%, 0 0, 0 0; }
