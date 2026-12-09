@@ -153,3 +153,27 @@ html[data-rm='1'] .pyr-mr__img { animation: pyrTreFade .6s ease-out both; }
 @keyframes pyrTreFade { from { opacity: 0; } to { opacity: 1; } }
 html[data-rm='1'] .pyr-bats i { display: none; }
 html[data-rm='1'] .pyr-unwrap { animation: none; opacity: 0; }
+
+/* ---------- 게임 모드 목록의 피라미드 버튼 (app.js MODES cls) ----------
+   석실 벽 그림 위에 사암색 막 + 금테 + 왼쪽 금빛 피라미드 + 가끔 모래 빛이 쓸고 지나가요 */
+.menu__btn.menu__btn--pyr {
+  overflow: hidden; border-color: #f0c96a; color: #fff3d6; text-shadow: 1px 1px 0 rgba(40, 20, 6, .8);
+  background:
+    linear-gradient(180deg, rgba(196, 140, 66, .72), rgba(92, 52, 18, .9)),
+    url("../images/pyramid/chamber.webp") center 38% / cover;
+  box-shadow: inset 0 0 0 2px rgba(40, 20, 6, .5), inset 0 3px 0 rgba(255, 230, 160, .35), 0 4px 0 rgba(0, 0, 0, .5), 0 0 18px rgba(255, 190, 90, .35);
+}
+.menu__btn.menu__btn--pyr .menu__sub { color: #ffe3a0; }
+.menu__btn.menu__btn--pyr::before {
+  left: 13px; width: 20px; height: 16px; margin-top: -9px; border: 0; transform: none;
+  background: linear-gradient(115deg, #fff1b8 0 46%, #d89a2c 47% 100%);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%); filter: drop-shadow(0 1px 0 #3a1e08);
+}
+.menu__btn.menu__btn--pyr::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 180, .38) 50%, transparent 65%);
+  transform: translateX(-110%); animation: pyrBtnSand 4.8s ease-in-out 1s infinite;
+}
+@keyframes pyrBtnSand { 0%, 55% { transform: translateX(-110%); } 85%, 100% { transform: translateX(110%); } }
+.menu__btn.menu__btn--pyr .tag { color: #ffe3a0; border-color: #ffe3a0; }
+html[data-rm='1'] .menu__btn.menu__btn--pyr::after { animation: none; opacity: 0; }

@@ -2830,7 +2830,7 @@ function drawEvent(ev, list) {
       start: () => { window.Game2048.setMode('challenge'); go('game'); }
     },
     {
-      id: 'pyramid', name: '무한의 피라미드', show: () => PYR_OPEN(),   // 층을 깨며 올라가는 혼자 하는 도전 (js/pyramid.js). 공개 전에는 관리자만 보여요
+      id: 'pyramid', name: '무한의 피라미드', cls: 'menu__btn--pyr', show: () => PYR_OPEN(),   // 층을 깨며 올라가는 혼자 하는 도전 (js/pyramid.js). 공개 전에는 관리자만 보여요
       sub: () => { const p = window.AppPyramid.state(); return p.cur ? `${p.cur}층 진행 중 · 최고 ${p.top}층` : p.top ? `최고 ${p.top}층 · 다음은 ${Math.min(p.top + 1, p.total)}층` : '층을 깨며 꼭대기까지 올라가요'; },
       tag: () => (window.AppPyramid.state().top ? '' : 'NEW'),
       start: () => go('pyramid')
