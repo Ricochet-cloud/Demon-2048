@@ -2938,7 +2938,7 @@ function drawEvent(ev, list) {
       start: () => { window.Game2048.setMode('normal'); go('game'); }
     },
     {
-      id: 'challenge', name: '오늘의 도전',
+      id: 'challenge', name: '오늘의 도전', cls: 'menu__btn--ch',
       sub: () => { const c = window.Game2048.challengeState(); return c.done ? `완료 · ${c.score}점` : c.started ? `진행 중 · ${c.score}점` : '하루 한 판 · 모두 같은 판'; },
       tag: () => (window.Game2048.challengeState().done ? '' : '도전 가능'),
       start: () => { window.Game2048.setMode('challenge'); go('game'); }
@@ -2975,7 +2975,7 @@ function drawEvent(ev, list) {
       start: () => go('tourney')
     },
     {
-      id: 'event', name: '배팅 이벤트', show: () => !!modeEvent(),
+      id: 'event', name: '배팅 이벤트', cls: 'menu__btn--ev', show: () => !!modeEvent(),
       sub: () => { const ev = modeEvent(); return ev ? `${ev.title} · ${B.period(ev)}` : ''; },
       tag: () => { const ev = modeEvent(); if (!ev) return ''; const ph = B.phase(ev); return ph === 'ended' ? (evClaimable ? '보상 받기' : '결과') : ph === 'live' ? '진행 중' : '곧 시작'; },
       start: () => go('event')

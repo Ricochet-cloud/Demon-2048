@@ -1280,6 +1280,80 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 html[data-rm='1'] .menu__btn.menu__btn--tn { animation: none; }
 html[data-rm='1'] .menu__btn.menu__btn--tn::after { animation: none; opacity: 0; }
 
+/* ---------- 게임 모드 목록의 오늘의 도전 버튼 (app.js MODES cls 'menu__btn--ch'): 하늘색 아침 햇살 + 무지개 ----------
+   그림(images/ch-btn.webp: 파란 아침 하늘·구름·무지개·오른쪽 아래 떠오르는 해) 위로 햇살이 숨 쉬듯 밝아지고,
+   가끔 무지개빛 반짝임이 훑고 지나가요 */
+.menu__btn.menu__btn--ch {
+  overflow: hidden; border-color: #e8f6ff; color: #fff; text-shadow: 1px 1px 0 #1d5a8e, 0 0 6px rgba(20, 70, 130, .55);
+  background:
+    linear-gradient(90deg, rgba(30, 100, 170, .55), rgba(60, 140, 210, .12) 55%, rgba(0, 0, 0, 0)),
+    #4a9ad8 url("../images/ch-btn.webp") right center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(20, 70, 130, .45), inset 0 3px 0 rgba(255, 255, 255, .35), 0 4px 0 rgba(0, 0, 0, .5), 0 0 16px rgba(160, 220, 255, .4);
+  animation: chSun 3.4s ease-in-out infinite;
+}
+.menu__btn.menu__btn--ch .menu__sub { color: #f2fbff; }
+.menu__btn.menu__btn--ch::before {
+  left: 12px; width: 22px; height: 22px; margin-top: -11px; border: 0; transform: none;
+  background: url("../images/ch-icon.svg") center / contain no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 1px 0 #1d5a8e) drop-shadow(0 0 4px rgba(255, 220, 120, .9));
+}
+.menu__btn.menu__btn--ch::after {   /* 무지개빛 반짝임이 왼쪽에서 오른쪽으로 */
+  content: ''; position: absolute; inset: -10px 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(110deg, transparent 40%, rgba(255, 120, 120, .35) 44%, rgba(255, 230, 120, .45) 47%, rgba(255, 255, 255, .7) 50%, rgba(120, 220, 140, .45) 53%, rgba(120, 170, 255, .35) 56%, transparent 60%);
+  transform: translateX(-120%); animation: chShine 6s ease-in-out 1s infinite;
+}
+.menu__btn.menu__btn--ch .tag { color: #fff; border-color: #fff; background: rgba(30, 110, 190, .55); box-shadow: 0 0 8px rgba(255, 240, 180, .6); }
+@keyframes chSun {
+  0%, 100% { border-color: #cfeaff; box-shadow: inset 0 0 0 2px rgba(20, 70, 130, .45), inset 0 3px 0 rgba(255, 255, 255, .35), 0 4px 0 rgba(0, 0, 0, .5), 0 0 12px rgba(160, 220, 255, .3); }
+  50% { border-color: #fff4cc; box-shadow: inset 0 0 0 2px rgba(20, 70, 130, .45), inset 0 3px 0 rgba(255, 255, 255, .35), 0 4px 0 rgba(0, 0, 0, .5), 0 0 22px rgba(255, 230, 150, .6); }
+}
+@keyframes chShine {
+  0%, 70% { opacity: 0; transform: translateX(-120%); }
+  72% { opacity: 1; }
+  92% { opacity: 1; transform: translateX(120%); }
+  93%, 100% { opacity: 0; transform: translateX(120%); }
+}
+.menu__btn.menu__btn--ch:active { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--ch { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--ch::after { animation: none; opacity: 0; }
+
+/* ---------- 게임 모드 목록의 배팅 이벤트 버튼 (app.js MODES cls 'menu__btn--ev'): 초록 펠트 + 응원 깃발 + 칩 ----------
+   그림(images/ev-btn.webp: 초록 펠트 탁자·위쪽 빨강/파랑 응원 깃발 줄·쌓인 칩과 금화) 위로 금빛 반짝이가 깜빡이고,
+   테두리는 금색으로 은은하게 빛나고, 왼쪽 칩 아이콘이 가끔 톡 튕겨 올라요 */
+.menu__btn.menu__btn--ev {
+  overflow: hidden; border-color: #e8c66a; color: #fffbe8; text-shadow: 1px 1px 0 #0a2a18, 0 0 6px rgba(0, 0, 0, .5);
+  background:
+    radial-gradient(1.5px 1.5px at 30% 40%, #ffe9a0 98%, transparent) 0 0 / 61px 37px,
+    radial-gradient(1px 1px at 70% 70%, #fff 98%, transparent) 0 0 / 43px 29px,
+    linear-gradient(90deg, rgba(6, 40, 22, .6), rgba(20, 90, 50, .1) 55%, rgba(0, 0, 0, 0)),
+    #145c36 url("../images/ev-btn.webp") right center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(4, 30, 16, .6), inset 0 3px 0 rgba(160, 230, 180, .2), 0 4px 0 rgba(0, 0, 0, .5), 0 0 14px rgba(232, 198, 106, .3);
+  animation: evGlint 2.6s steps(2, jump-none) infinite, evGold 3s ease-in-out infinite;
+}
+.menu__btn.menu__btn--ev .menu__sub { color: #ffe9a0; }
+.menu__btn.menu__btn--ev::before {
+  left: 12px; width: 22px; height: 22px; margin-top: -11px; border: 0; transform: none;
+  background: url("../images/ev-icon.svg") center / contain no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 1px 0 #0a2a18) drop-shadow(0 0 3px rgba(255, 220, 120, .6));
+  animation: evChip 4s ease-in-out infinite;
+}
+.menu__btn.menu__btn--ev .tag { color: #fffbe8; border-color: #e8c66a; background: rgba(180, 40, 36, .6); box-shadow: 0 0 8px rgba(232, 198, 106, .55); }
+@keyframes evGlint {
+  from { background-position: 0 0, 0 0, 0 0, right center; }
+  to { background-position: 17px 11px, -13px 7px, 0 0, right center; }
+}
+@keyframes evGold {
+  0%, 100% { border-color: #c9a24a; }
+  50% { border-color: #ffe08a; box-shadow: inset 0 0 0 2px rgba(4, 30, 16, .6), inset 0 3px 0 rgba(160, 230, 180, .2), 0 4px 0 rgba(0, 0, 0, .5), 0 0 20px rgba(232, 198, 106, .55); }
+}
+@keyframes evChip {   /* 칩을 톡 튕겨 올렸다 받는 느낌 */
+  0%, 80%, 100% { transform: none; }
+  86% { transform: translateY(-5px) rotateY(180deg); }
+  92% { transform: translateY(0) rotateY(360deg); }
+}
+.menu__btn.menu__btn--ev:active { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--ev, html[data-rm='1'] .menu__btn.menu__btn--ev::before { animation: none; }
+
 /* ---------- 게임 모드 목록의 듀얼 버튼 (app.js MODES cls 'menu__btn--duel') ----------
    붉은 철판(images/duel-btn.webp: 리벳 철판 + 빛나는 균열 + 교차한 두 검 + 아래 불길) 위에
    불티가 위로 날리고, 테두리가 심장 뛰듯 붉게 달아오르고, 가끔 칼자국 섬광이 긋고 지나가요 */
