@@ -464,6 +464,7 @@
     if (duelCtx) {   // 듀얼 판: 주간 기록·최고 타일에는 넣지 않고 듀얼로만 보내요
       runNote = '듀얼 점수를 올리는 중이에요. 결과는 듀얼 화면에서 봐요.';
       emit('game2048:duel', { id: duelCtx.id, score });
+      emit('game2048:run', { kind: RUN_KIND[mode], duel: true, tn: !!duelCtx.tn, score });   // 오늘 미션 '타임어택이나 수 제한 한 판'은 듀얼·토너먼트 판도 쳐요 (주간 기록에는 안 넣어요)
       updateHud();
       showModal(mode === 'timeattack' ? (Date.now() - runStart >= RUN_SECONDS * 1000 ? '시간 끝!' : '더 못 움직여요') : (runMoves >= RUN_MOVES ? '수를 다 썼어요!' : '더 못 움직여요'), false);
       return;

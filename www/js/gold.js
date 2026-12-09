@@ -23,7 +23,7 @@
     cheer:     { name: '친구에게 응원 보내기', reward: 20, go: 'board', hint: '우리 기록에서 친구 줄 밑 응원 보내기' },
     duel:      { name: '듀얼 신청·수락하거나 듀얼 한 판 끝내기', reward: 20, go: 'duel', need: 'duel' },
     challenge: { name: '오늘의 도전 한 판 하기', reward: 15, go: 'modes' },
-    run:       { name: '타임어택이나 수 제한 한 판 하기', reward: 15, go: 'modes' },
+    run:       { name: '타임어택이나 수 제한 한 판 하기', reward: 15, go: 'duel', need: 'duel', hint: '듀얼·토너먼트에서 그 규칙으로 끝까지 두면 돼요' },   // 두 규칙은 이제 듀얼에서만 있어요
     lp:        { name: '커피바에서 LP 골라 음악 틀기', reward: 15, go: 'cafe', need: 'cafe', hint: '선반의 판을 누르거나 ◀ ▶' },
     try:       { name: '상점에서 꾸미기 입혀 보기', reward: 15, go: 'shop:deco', hint: '꾸미기 탭에서 아무 칸이나 눌러 봐요' },
     joker:     { name: '조커카드 1장 쓰기', reward: 15, go: 'modes', hint: '없으면 조커카드 탭에서 살 수 있어요' },
@@ -32,7 +32,7 @@
   };
   const SOCIAL = ['board', 'cheer', 'board', 'duel'];          // 방명록은 이틀에 한 번
   const PLAY = ['challenge', 'run', 'lp', 'try', 'joker'];
-  const FALLBACK = { board: 'cheer', duel: 'cheer', lp: 'run' };   // 기능이 꺼진 날 대신할 미션
+  const FALLBACK = { board: 'cheer', duel: 'cheer', lp: 'run', run: 'challenge' };   // 기능이 꺼진 날 대신할 미션
   const REWARD_ALL = 20;
   const STREAK_REWARDS = { 3: 30, 7: 100, 14: 200, 30: 500 };   // 연속 출석 N일째에 받는 골드 (하루 한 판 이상 해야 출석)
   const JOKER_PRICE = { undo: 30, erase: 40, shuffle: 50, upgrade: 80 };   // 조커카드 가격
@@ -52,7 +52,7 @@
   const dayNo = (day) => { const [y, m, d] = day.split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 86400000); };
   const flagOn = (k) => { try { return !k || !window.AppAdmin || !window.AppAdmin.flag || window.AppAdmin.flag(k) !== false; } catch (e) { return true; } };
   const goalOf = (day) => GOALS[dayNo(day) % GOALS.length];
-  const pickOn = (id) => (flagOn(M[id].need) ? id : FALLBACK[id] || id);
+  const pickOn = (id) => (flagOn(M[id].need) || !FALLBACK[id] ? id : pickOn(FALLBACK[id]));   // 대신할 것도 꺼졌으면 한 번 더 (lp → run → challenge)
   // 보너스가 지금 열려 있는지 (이벤트 진행 중 / 토너먼트 모집 중이거나 내 경기가 있음)
   function bonusOpen(id) {
     try {
@@ -199,7 +199,7 @@
   });
   window.addEventListener('game2048:score', (e) => { const g = goalOf(ensureToday()); if (g.score && e.detail && e.detail.score >= g.score) mark('score'); });
   window.addEventListener('game2048:challenge', () => mark('challenge'));
-  window.addEventListener('game2048:run', () => mark('run'));
+  window.addEventListener('game2048:run', () => mark('run'));   // 타임어택·수 제한 규칙 듀얼·토너먼트를 끝까지 둔 판 (game.js endRun)
 
   // 로그인 직후 / 클라우드를 다 받은 뒤: 계정 기준으로 맞춰요
   window.addEventListener('cloud:ready', () => {
