@@ -154,7 +154,8 @@ window.SHOP = {
     { id: 'crispy', name: '바삭 튀김옷', price: 160, pack: 11 },
     { id: 'pepperoni', name: '페퍼로니', price: 150, pack: 11 },
     { id: 'gimbap', name: '김밥 한 줄', price: 130, pack: 11 },
-    { id: 'sushiplate', name: '회전초밥 접시', price: 160, pack: 11 }
+    { id: 'sushiplate', name: '회전초밥 접시', price: 160, pack: 11 },
+    { id: 'pharaoh', name: '파라오의 두건', price: 1, off: true, pyr: 50 }
   ],
   titles: [
     { id: 'beginner', name: '귀살대 신입', price: 50, group: '일반' },
@@ -217,7 +218,8 @@ window.SHOP = {
     { id: 'rv-3', name: '라이벌 킬러', group: '라이벌 칭호', how: '라이벌전 3승', rvw: 3 },
     { id: 'rv-10', name: '숙적 사냥꾼', group: '라이벌 칭호', how: '라이벌전 10승', rvw: 10 },
     { id: 'rv-25', name: '영원한 맞수', group: '라이벌 칭호', how: '라이벌전 25승', rvw: 25 },
-    { id: 'pyr-30', name: '사막의 탐험가', group: '피라미드 칭호', how: '무한의 피라미드 30층', pyr: 30 }
+    { id: 'pyr-30', name: '사막의 탐험가', group: '피라미드 칭호', how: '무한의 피라미드 30층', pyr: 30 },
+    { id: 'pyr-50', name: '피라미드의 주인', group: '피라미드 칭호', how: '무한의 피라미드 50층', pyr: 50 }
   ],
   bgs: [
     { id: 'check', name: '이치마쓰', price: 80 },
@@ -300,7 +302,8 @@ window.SHOP = {
     { id: 'chicken', name: '치킨 상자', price: 150, pack: 11 },
     { id: 'pizza', name: '치즈 피자', price: 160, pack: 11 },
     { id: 'dosirak', name: '소풍 도시락', price: 130, pack: 11 },
-    { id: 'conveyor', name: '회전초밥 레일', price: 170, pack: 11 }
+    { id: 'conveyor', name: '회전초밥 레일', price: 170, pack: 11 },
+    { id: 'pharaohroom', name: '파라오의 왕실', price: 1, off: true, pyr: 50 }
   ],
   nameFx: [
     { id: 'gold', name: '금빛', price: 80 },
@@ -374,7 +377,8 @@ window.SHOP = {
     { id: 'crunch', name: '바삭바삭', price: 140, pack: 11 },
     { id: 'cheesy', name: '쭉 치즈', price: 160, pack: 11 },
     { id: 'sesame', name: '참기름', price: 120, pack: 11 },
-    { id: 'wasabi', name: '와사비', price: 140, pack: 11 }
+    { id: 'wasabi', name: '와사비', price: 140, pack: 11 },
+    { id: 'goldsand', name: '황금 모래', price: 1, off: true, pyr: 50 }
   ],
   themes: [
     { id: 'default', name: '12귀월', desc: '십이귀월과 싸워 올라가요', cat: '기본', dir: './images/', full: false, max: 16384, bigName: '', ver: 1,
