@@ -2838,7 +2838,7 @@ function drawEvent(ev, list) {
       start: () => go('pyramid')
     },
     {
-      id: 'duel', name: '듀얼', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('duel'),
+      id: 'duel', name: '듀얼', cls: 'menu__btn--duel', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('duel'),
       sub: () => { const t = D.todo(), st = D.stat(C.uid); return t.total ? `받은 신청 ${t.incoming}건 · 도전할 대결 ${t.play}건` : st.played ? `레이팅 ${st.r} · ${st.w}승 ${st.l}패` : '친구와 같은 판으로 1:1 대결'; },
       tag: () => (D.todo().total || unseenDuels().length ? '할 일' : ''),
       start: () => go('duel')

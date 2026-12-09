@@ -60,8 +60,8 @@
 :root[data-xmas='1'] .btn:not(.btn--sub):not(.btn--link) { background: linear-gradient(180deg, var(--xm-red), var(--xm-red-d)); }
 :root[data-xmas='1'] .btn--sub { background: linear-gradient(180deg, var(--xm-green), var(--xm-green-d)); }
 :root[data-xmas='1'] .menu__btn--main { background: linear-gradient(180deg, var(--xm-red), var(--xm-red-d)); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3), 0 4px 0 rgba(0, 0, 0, .5), 0 0 20px rgba(255, 90, 78, .3); }
-:root[data-xmas='1'] .menu__btn:not(.menu__btn--main):not(.menu__btn--tn):not(.menu__btn--pyr)::before { background: var(--xm-green); }
-:root[data-xmas='1'] .menu__btn:not(.menu__btn--main):not(.menu__btn--tn):not(.menu__btn--pyr):nth-child(odd)::before { background: var(--xm-red); }
+:root[data-xmas='1'] .menu__btn:not(.menu__btn--main):not(.menu__btn--tn):not(.menu__btn--pyr):not(.menu__btn--duel)::before { background: var(--xm-green); }
+:root[data-xmas='1'] .menu__btn:not(.menu__btn--main):not(.menu__btn--tn):not(.menu__btn--pyr):not(.menu__btn--duel):nth-child(odd)::before { background: var(--xm-red); }
 /* 카드 위쪽에 사탕 지팡이 줄무늬 (상점 카드 배경 꾸미기를 쓴 카드는 그대로) */
 :root[data-xmas='1'] .card:not([class*='bg-']) {
   background-image: repeating-linear-gradient(-45deg, var(--xm-red) 0 5px, #f6ecd8 5px 10px);
