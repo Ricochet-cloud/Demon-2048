@@ -303,7 +303,7 @@
     // 피라미드: 깬 가장 높은 층 (owned 를 주면 그 친구 것)
     pyramidTop(owned) { return ptOf(owned || S.owned); },
     // 피라미드 n층까지 깼다고 남기고, 새로 깬 층마다 보상을 한 번씩 줘요 (기기에서 먼저 여러 층을 깼으면 한꺼번에).
-    // rewardOf(층) → { gold, jokers(true 면 종류마다 1장), item(owned 에 넣을 보물 표시) }. 돌려주는 값: { from, to, gold, jokers: [종류], items } 또는 이미 남겨 뒀으면 null
+    // rewardOf(층) → { gold, jokers(true 면 종류마다 1장), item·items(owned 에 넣을 보물·칭호 표시) }. 돌려주는 값: { from, to, gold, jokers: [종류], items } 또는 이미 남겨 뒀으면 null
     async pyramidClear(n, rewardOf) {
       let got = null;
       await update((cur) => {
@@ -316,7 +316,7 @@
           const r = rewardOf(k) || {};
           gold += Math.max(0, r.gold | 0);
           if (r.jokers) Object.keys(JOKER_PRICE).forEach((p) => { if (jk[p] < JOKER_HOLD) { jk[p]++; jks.push(p); } });
-          if (r.item && !cur.owned.includes(r.item) && !items.includes(r.item)) items.push(r.item);
+          [].concat(r.item || [], r.items || []).forEach((it) => { if (it && !cur.owned.includes(it) && !items.includes(it)) items.push(it); });
         }
         got = { from, to: n, gold, jokers: jks, items };
         return Object.assign(cur, { gold: (cur.gold || 0) + gold, jokers: jk, owned: [...cur.owned.filter((x) => !PT_RE.test(String(x))), ...items, 'pt:' + n] });

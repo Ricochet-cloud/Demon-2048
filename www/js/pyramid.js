@@ -15,10 +15,11 @@
 
   const SIZE = 4, FOUR_RATE = 0.1, SWIPE_MIN = 24, SETTLE_GAP = 24;
   const BAT_DARK = 3;   // 박쥐가 지나간 줄의 숫자가 가려지는 수
+  const SAND_LEFT = 3, SAND_MAX = 2;   // 모래 더미가 남아 있는 수 · 판에 한 번에 있을 수 있는 모래 더미 수
   const STORE_KEY = 'game2048.pyramid';
 
   // ============ 층 ============
-  // goal: 만들 타일 · moves: 수 제한(0이면 없음) · secs: 시간 제한(첫 수부터) · bats: 이 수마다 박쥐 떼 · stones: [[행, 열]] · wraps: [[값, 행, 열, 붕대 겹수]] · start: [[값, 행, 열]] (없으면 무작위 두 칸)
+  // goal: 만들 타일 · moves: 수 제한(0이면 없음) · secs: 시간 제한(첫 수부터) · bats: 이 수마다 박쥐 떼 · sand: 이 수마다 모래 함정(빈 칸 하나가 3수 동안 막혀요) · stones: [[행, 열]] · wraps: [[값, 행, 열, 붕대 겹수]] · start: [[값, 행, 열]] (없으면 무작위 두 칸)
   const FLOORS = [
     { name: '입구 계단', goal: 128 },
     { name: '모래 통로', goal: 256 },
@@ -39,7 +40,17 @@
     { name: '무너지는 통로', goal: 1024, stones: [[0, 2], [3, 1]], start: [[256, 3, 0], [256, 2, 1], [64, 1, 0], [32, 0, 0]] },
     { name: '미라의 행렬', goal: 1024, wraps: [[32, 0, 1, 2], [32, 0, 2, 2], [128, 1, 3, 2]], start: [[256, 3, 0], [64, 3, 1], [16, 2, 0]] },
     { name: '마지막 계단', goal: 1024, moves: 330, bats: 10, start: [[256, 3, 0], [128, 3, 1], [64, 3, 2], [32, 2, 0], [16, 2, 1]] },
-    { name: '아누비스의 저울', goal: 2048, boss: true, bats: 12, wraps: [[64, 1, 2, 2], [32, 0, 1, 2]], start: [[512, 3, 0], [256, 3, 1], [128, 2, 0], [64, 3, 2], [32, 2, 1], [8, 3, 3]] }
+    { name: '아누비스의 저울', goal: 2048, boss: true, bats: 12, wraps: [[64, 1, 2, 2], [32, 0, 1, 2]], start: [[512, 3, 0], [256, 3, 1], [128, 2, 0], [64, 3, 2], [32, 2, 1], [8, 3, 3]] },
+    { name: '모래 함정', goal: 512, sand: 9 },
+    { name: '모래 언덕', goal: 512, sand: 7, stones: [[0, 0]] },
+    { name: '모래와 박쥐', goal: 512, sand: 8, bats: 10, start: [[64, 3, 0], [32, 3, 1], [16, 2, 0], [8, 3, 2]] },
+    { name: '묻힌 붕대', goal: 1024, sand: 9, wraps: [[64, 1, 2, 2]], start: [[256, 3, 0], [128, 3, 1], [32, 2, 0], [16, 3, 2]] },
+    { name: '사막 폭풍', goal: 1024, sand: 8, start: [[256, 3, 0], [128, 3, 1], [64, 3, 2], [32, 2, 0], [8, 2, 1]] },
+    { name: '세 번째 모래시계', goal: 1024, secs: 240, sand: 9, start: [[512, 3, 0], [256, 3, 1], [64, 2, 0], [16, 2, 1]] },
+    { name: '무너진 신전', goal: 1024, sand: 8, stones: [[0, 3]], start: [[512, 3, 0], [128, 2, 0], [64, 3, 1], [16, 2, 1]] },
+    { name: '모래 강', goal: 1024, sand: 7, moves: 380, start: [[256, 3, 0], [128, 3, 1], [64, 3, 2], [32, 3, 3], [16, 2, 3]] },
+    { name: '미라의 무덤', goal: 1024, sand: 8, bats: 12, wraps: [[32, 0, 1, 2], [64, 1, 3, 2]], start: [[256, 3, 0], [128, 3, 1], [64, 2, 0]] },
+    { name: '모래 왕의 시험', goal: 2048, boss: true, sand: 10, bats: 12, start: [[512, 3, 0], [256, 3, 1], [128, 2, 0], [64, 3, 2], [32, 2, 1], [16, 3, 3]] }
   ];
   const floorOf = (n) => FLOORS[n - 1] || null;
 
@@ -52,15 +63,17 @@
     { id: 'catmask', floor: 40, name: '고양이 여신의 가면', desc: '고양이 여신을 모시던 황금 가면. 모카를 닮았어요.' },
     { id: 'sun', floor: 50, name: '태양 원반 왕관', desc: '피라미드 꼭대기의 주인만 쓸 수 있는 왕관.' }
   ];
-  const REWARDS = { 10: { gold: 500 }, 20: { jokers: true } };   // 층 × 5골드 위에 더 주는 것
+  // 층 × 5골드 위에 더 주는 것. title 은 shopdata 칭호 id (tools/shop-admin/add-pyramid-titles.js 로 넣어요)
+  const REWARDS = { 10: { gold: 500 }, 20: { jokers: true }, 30: { title: 'pyr-30', titleName: '사막의 탐험가' } };
   function rewardOf(n) {
     const x = REWARDS[n] || {}, t = TREASURES.find((k) => k.floor === n);
-    return { gold: n * 5 + (x.gold | 0), jokers: !!x.jokers, item: t ? 'pyr:' + t.id : '' };
+    return { gold: n * 5 + (x.gold | 0), jokers: !!x.jokers, item: t ? 'pyr:' + t.id : '', items: x.title ? ['title:' + x.title] : [] };
   }
   // 보상 한 줄 (깨기 창·층 카드)
   function rewardText(n) {
     const r = rewardOf(n), t = TREASURES.find((k) => k.floor === n), a = [`${r.gold}골드`];
     if (r.jokers) a.push('조커 4종 1장씩');
+    if (REWARDS[n] && REWARDS[n].titleName) a.push(`칭호 '${REWARDS[n].titleName}'`);
     if (t) a.unshift(`보물 '${t.name}'`);
     return a.join(' · ');
   }
@@ -73,6 +86,7 @@
     if (f.moves) r.push(`${f.moves}수 안에`);
     if (f.secs) r.push(`모래시계 ${Math.floor(f.secs / 60)}분`);
     if (f.bats) r.push(`박쥐 떼 ${f.bats}수마다`);
+    if (f.sand) r.push(`모래 함정 ${f.sand}수마다`);
     return r;
   }
 
@@ -108,7 +122,7 @@
     const a = [];
     if (got.gold) a.push(`${got.gold}골드`);
     if (got.jokers.length) a.push(`조커 ${got.jokers.length}장`);
-    got.items.forEach((it) => { const t = TREASURES.find((k) => 'pyr:' + k.id === it); if (t) a.push(t.name); });
+    got.items.forEach((it) => { const t = TREASURES.find((k) => 'pyr:' + k.id === it); if (t) a.push(t.name); else if (/^title:/.test(it)) a.push('새 칭호'); });
     if (a.length) toast(`피라미드 보상: ${a.join(' · ')}`);
     try { if (window.AppSound && got.items.length) window.AppSound.play('win'); } catch (e) { /* 무시 */ }
     rankAt = 0;   // 순위는 다음에 그릴 때 새로 불러요
@@ -123,11 +137,12 @@
   const DIRS = { left: [0, -1], up: [-1, 0], right: [0, 1], down: [1, 0] };
   let fn = 0, F = null;              // 지금 층 번호·정보
   let tiles = [], stones = new Set();
+  let sands = new Map(), sandNext = -1, sandNew = -1;   // 모래 더미 칸 → 남은 수, 다음에 모래가 떨어질 칸
   let moves = 0, maxTile = 0, over = false, locked = false, pend = '', rng = 0;
   let t0 = 0, timer = null;
 
   const key = (r, c) => r * SIZE + c;
-  const isStone = (r, c) => stones.has(key(r, c));
+  const isStone = (r, c) => stones.has(key(r, c)) || sands.has(key(r, c));   // 모래 더미도 돌처럼 막아요
   function hashSeed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function rand() {
     rng = (rng + 0x6D2B79F5) >>> 0;
@@ -197,14 +212,14 @@
     const box = $('pyrCells'); box.textContent = '';
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
       const d = document.createElement('div');
-      d.className = 'cell' + (isStone(r, c) ? ' cell--stone' : '');
+      d.className = 'cell' + (stones.has(key(r, c)) ? ' cell--stone' : '');
       box.appendChild(d);
     }
   }
 
   function clearBoard() {
     stopClock();
-    $('pyrTiles').textContent = ''; tiles = []; maxTile = 0; moves = 0; over = false; locked = false; pend = ''; t0 = 0;
+    $('pyrTiles').textContent = ''; tiles = []; sands = new Map(); sandNext = -1; maxTile = 0; moves = 0; over = false; locked = false; pend = ''; t0 = 0;
     $('pyrModal').classList.remove('show');
   }
 
@@ -219,6 +234,7 @@
     if (resume && cur && cur.f === n && Array.isArray(cur.tiles) && cur.tiles.length) {
       cur.tiles.forEach((t) => makeTile(t.v, t.r, t.c, t.w, '', t.d));
       moves = cur.moves | 0; rng = cur.rs >>> 0;
+      (cur.sands || []).forEach(([k, l]) => sands.set(k, l)); sandNext = Number.isInteger(cur.sn) ? cur.sn : -1;
     } else {
       rng = hashSeed('pyramid-v1-' + n);
       (f.wraps || []).forEach(([v, r, c, w]) => makeTile(v, r, c, w));
@@ -227,12 +243,13 @@
       if (S.cur) { S.cur = null; save(); }
     }
     applyUI();
+    drawSand();
     updateHud();
     if (!canMove()) fail('더 못 움직여요');
   }
   function saveCur() {
     if (!F || F.secs || over) { if (S.cur && (over || (F && F.secs))) { S.cur = null; save(); } return; }
-    S.cur = { f: fn, tiles: tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })), moves, rs: rng };
+    S.cur = { f: fn, tiles: tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })), moves, rs: rng, sands: [...sands], sn: sandNext };
     save();
   }
 
@@ -287,7 +304,9 @@
       });
       if (freed) toast('붕대가 풀렸어요! 이제 움직여요');
       if (maxTile >= F.goal) { locked = false; win(); return; }
+      sandTick();   // 쌓인 모래는 한 수씩 흘러내려요
       addRandomTile();
+      if (F.sand) sandStep();
       if (F.bats && moves % F.bats === 0) bats();
       else if (F.bats && moves % F.bats === F.bats - 2) toast('어디선가 박쥐 날갯짓 소리가…');
       locked = false;
@@ -327,6 +346,53 @@
     let f = 0; const flap = setInterval(() => { f = (f + 1) % 4; bs.forEach((b, k) => frame(b, (f + k) % 4, 4)); }, 90);   // 날갯짓 4칸 (아이폰에서도 넘어가게 직접 넘겨요)
     setTimeout(() => { clearInterval(flap); layer.remove(); }, 1300);
     toast(`박쥐 떼! ${row ? `${i + 1}번째 가로줄` : `${i + 1}번째 세로줄`}이 ${BAT_DARK}수 동안 어두워져요`);
+  }
+
+  // ============ 모래 함정 ============
+  // F.sand 수마다 빈 칸 하나에 모래 더미 (SAND_LEFT 수 동안 돌처럼 막혀요). 한 수 전에 떨어질 칸을 골라 반짝여 알려 줘요
+  const emptyCells = () => { const m = cellMap(), out = []; for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!m[r][c] && !isStone(r, c)) out.push(key(r, c)); return out; };
+  function sandTick() {
+    let ch = false;
+    sands.forEach((l, k) => { if (l <= 1) sands.delete(k); else sands.set(k, l - 1); ch = true; });
+    if (ch) drawSand();
+  }
+  function sandStep() {
+    const ph = moves % F.sand;
+    if (ph === F.sand - 1 && sands.size < SAND_MAX) {   // 다음 수에 떨어질 칸 미리 고르기
+      const em = emptyCells();
+      sandNext = em.length ? em[Math.floor(rand() * em.length)] : -1;
+      if (sandNext >= 0) { toast('모래가 흘러내리는 소리… 반짝이는 칸을 조심해요'); sfx('sand', 0); }
+      drawSand();
+    } else if (ph === 0 && sandNext >= 0) {
+      const em = emptyCells();
+      let k = sandNext; sandNext = -1;
+      if (!em.includes(k)) k = em.length ? em[Math.floor(rand() * em.length)] : -1;   // 그 칸에 타일이 들어왔으면 다른 빈 칸
+      if (k >= 0) { sands.set(k, SAND_LEFT); sandNew = k; sandFx(k); sfx('sand', 1); }
+      drawSand();
+    }
+  }
+  // 모래 더미·예고 칸 그리기 (칸 위 층 .pyr-sand)
+  function drawSand() {
+    const inner = $('pyrBoard').querySelector('.board__inner');
+    inner.querySelectorAll('.pyr-sand').forEach((e) => { if (!e.classList.contains('pyr-sand--fall')) e.remove(); });
+    const put = (k, cls, l) => {
+      const e = document.createElement('i'); e.className = 'pyr-sand ' + cls;
+      e.style.setProperty('--r', Math.floor(k / SIZE)); e.style.setProperty('--c', k % SIZE);
+      if (l) e.dataset.l = l;
+      inner.appendChild(e);
+    };
+    sands.forEach((l, k) => put(k, 'pyr-sand--pile' + (k === sandNew ? ' pyr-sand--new' : ''), l));
+    sandNew = -1;
+    if (sandNext >= 0) put(sandNext, 'pyr-sand--warn');
+  }
+  function sandFx(k) {
+    const inner = $('pyrBoard').querySelector('.board__inner');
+    const e = document.createElement('i'); e.className = 'pyr-sand pyr-sand--fall';
+    e.style.setProperty('--r', Math.floor(k / SIZE)); e.style.setProperty('--c', k % SIZE);
+    const im = document.createElement('i'); e.appendChild(im);   // 쏟아지는 모래 4칸 (sand-fall.webp, 아이폰에서도 넘어가게 직접 넘겨요)
+    inner.appendChild(e);
+    let f = 0; const t = setInterval(() => { f = Math.min(3, f + 1); frame(im, f, 4); }, 140);
+    setTimeout(() => { clearInterval(t); e.remove(); }, 700);
   }
 
   // ============ 모래시계 ============
@@ -611,6 +677,7 @@
     if (/^붕대/.test(r)) return `${r}: 묶여서 못 움직이고 못 합쳐져요. 바로 옆 칸에서 두 번 합치면 풀려요`;
     if (/흩어진/.test(r)) return '흩어진 시작: 타일이 여기저기 놓인 채로 시작해요';
     if (/수 안에/.test(r)) return `수 제한: ${r} 목표를 만들어야 해요`;
+    if (/^모래 함정/.test(r)) return `${r}: 빈 칸 하나에 모래가 쏟아져 ${SAND_LEFT}수 동안 막혀요. 한 수 전에 떨어질 칸이 반짝여요`;
     if (/^박쥐/.test(r)) return `${r}: 한 줄을 휩쓸고 지나가요. 그 줄 숫자가 ${BAT_DARK}수 동안 어둠에 가려져요`;
     return `${r}: 첫 수부터 시간이 흘러요`;
   }

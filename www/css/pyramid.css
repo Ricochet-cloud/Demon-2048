@@ -103,6 +103,34 @@
 @keyframes pyrBatRow { 0% { transform: translate(0, 0); } 25% { transform: translate(28vw, -6px); } 50% { transform: translate(56vw, 4px); } 75% { transform: translate(84vw, -6px); } 100% { transform: translate(min(115vw, 470px), 0); } }
 @keyframes pyrBatCol { 0% { transform: translate(0, 0) rotate(90deg); } 25% { transform: translate(-6px, 28vw) rotate(90deg); } 50% { transform: translate(4px, 56vw) rotate(90deg); } 75% { transform: translate(-6px, 84vw) rotate(90deg); } 100% { transform: translate(0, min(115vw, 470px)) rotate(90deg); } }
 
+/* 모래 함정: 칸 위에 모래 더미(.pyr-sand--pile, 남은 수 data-l)·예고 반짝임(--warn)·쏟아지는 줄기(--fall). 위치는 타일과 같은 계산 */
+.pyr-sand {
+  position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none;
+  width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4);
+  transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
+}
+.pyr-sand--pile { background: url("../images/pyramid/sand-pile.webp") center / 100% 100% no-repeat; }
+.pyr-sand--new { animation: pyrSandIn .4s ease-out .25s both; }
+.pyr-sand--pile::after {
+  content: attr(data-l); position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; line-height: 16px; border-radius: 50%;
+  font: 700 10px 'Galmuri', sans-serif; text-align: center; color: #3a230f; background: #f6ecd2; box-shadow: 0 0 0 2px #a8782e;
+}
+@keyframes pyrSandIn { from { opacity: 0; clip-path: inset(70% 0 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+.pyr-sand--warn {
+  border: 2px dashed #ffd27a; background: url("../images/pyramid/sand-pile.webp") center / 100% 100% no-repeat; opacity: .5;
+  box-shadow: 0 0 12px rgba(255, 200, 90, .8); animation: pyrSandWarn .6s ease-in-out infinite alternate;
+}
+@keyframes pyrSandWarn { from { opacity: .2; } to { opacity: .65; } }
+.pyr-sand--fall { z-index: 4; }
+.pyr-sand--fall i {
+  position: absolute; left: 15%; bottom: 20%; width: 70%; aspect-ratio: 96 / 183;
+  background: url("../images/pyramid/sand-fall.webp") 0 0 / 400% 100% no-repeat; animation: pyrSandDrop .6s ease-out both;
+}
+@keyframes pyrSandDrop { 0% { clip-path: inset(0 0 100% 0); } 35% { clip-path: inset(0 0 0 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+html[data-rm='1'] .pyr-sand--warn { animation: none; }
+html[data-rm='1'] .pyr-sand--fall i { animation: pyrTreFade .4s ease-out reverse both; }
+html[data-rm='1'] .pyr-sand--new { animation: pyrTreFade .4s ease-out both; }
+
 /* 끝났을 때 창: 모카 (깨면 뿌듯 · 실패하면 지침) */
 .pyr-mm { width: 92px; aspect-ratio: 200 / 243; margin: -6px auto 6px; }
 .pyr-mm--ok { animation: pyrHop .7s ease-out .1s both; }

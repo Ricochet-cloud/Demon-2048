@@ -313,6 +313,12 @@
       for (let i = 0; i < 9; i++) noise(t + i * 0.07 + Math.random() * 0.02, 0.05, 0.16 + (i % 3) * 0.04, 1400 + Math.random() * 900, 1.2, 'bandpass');
       osc('sine', 3400, 4200, t + 0.12, 0.05, 0.06, sfxBus, 0.003); osc('sine', 3800, 4600, t + 0.34, 0.05, 0.05, sfxBus, 0.003);
     },
+    sand(drop) {                                       // 피라미드 모래 함정: 예고 = 사르르 흘러내리는 작은 소리, 떨어질 때 = 쏴아 + 둔탁한 '퍽'
+      const t = ctx.currentTime;
+      if (!drop) { for (let i = 0; i < 6; i++) noise(t + i * 0.06, 0.09, 0.05, 4200 + Math.random() * 1500, 1.5, 'bandpass'); return; }
+      noise(t, 0.45, 0.2, 2600, 0.6, 'bandpass'); noise(t + 0.05, 0.4, 0.12, 6000, 0.8, 'highpass');
+      osc('sine', 120, 55, t + 0.28, 0.16, 0.35, sfxBus, 0.004); noise(t + 0.28, 0.08, 0.2, 500, 0.9, 'lowpass');
+    },
     meow() {                                           // 고양이 "야옹": 톱니파를 목소리처럼 걸러서 높이를 올렸다 내려요
       const t = ctx.currentTime, k = 0.9 + Math.random() * 0.25, dur = 0.5;
       const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();

@@ -2084,7 +2084,7 @@ function drawEvent(ev, list) {
     const card = document.createElement('div'); card.className = 'card';
     const h = document.createElement('h2'); h.textContent = '칭호'; card.appendChild(h);
     let grp = null;
-    const on = TITLES.filter((t) => !t.off);   // 순서: 골드로 사는 칭호 → 업적 칭호 → 노력(판수) 칭호 → 후원자 칭호
+    const on = TITLES.filter((t) => !t.off && (!t.pyr || PYR_OPEN() || ownsTitle(t)));   // 피라미드 칭호는 공개 전엔 관리자·받은 사람만. 순서: 골드로 사는 칭호 → 업적 칭호 → 노력(판수) 칭호 → 후원자 칭호
     on.filter((t) => t.price).concat(on.filter((t) => !t.price && !t.sponsor && !t.plays && !t.rvw), on.filter((t) => t.plays).sort((a, b) => a.plays - b.plays), on.filter((t) => t.rvw).sort((a, b) => a.rvw - b.rvw), on.filter((t) => t.sponsor)).forEach((t) => {
       const goal = titleGoal(t), n = goal ? goal.n : 0;
       const g = t.group || '업적';
@@ -2115,7 +2115,7 @@ function drawEvent(ev, list) {
         });
         row.appendChild(b);
       } else if (t.price) row.appendChild(buyTag(own, t.price, () => buy(`${t.name} 칭호`, t.price, 'title:' + t.id)));
-      else { const tag = document.createElement('em'); tag.className = 'tag' + (t.sponsor && !own ? ' tag--sponsor' : ''); tag.textContent = own ? '보유' : t.sponsor ? '후원하기' : goal ? `${nf(goal.need)}${goal.unit}` : '잠김'; row.appendChild(tag); }   // 후원자 칭호는 골드로 못 사요 (관리자가 선물로 보내요)
+      else { const tag = document.createElement('em'); tag.className = 'tag' + (t.sponsor && !own ? ' tag--sponsor' : ''); tag.textContent = own ? '보유' : t.sponsor ? '후원하기' : t.pyr ? `피라미드 ${t.pyr}층` : goal ? `${nf(goal.need)}${goal.unit}` : '잠김'; row.appendChild(tag); }   // 후원자 칭호는 골드로 못 사요 (관리자가 선물로 보내요)
       card.appendChild(row);
     });
     box.appendChild(card);
