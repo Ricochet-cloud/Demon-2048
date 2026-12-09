@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -2519,8 +2519,15 @@ function drawEvent(ev, list) {
   }
 
   // 다른 사람 줄 밑의 응원 버튼 (누르면 한마디를 골라요, 하루에 한 사람에게 한 번)
-  function cheerRow(u) {
-    const row = document.createElement('div'); row.className = 'cheerrow';
+  // inRoom: 친구 방 대문에서 쓸 때는 '방 구경' 버튼을 빼요
+  function cheerRow(u, inRoom) {
+    const row = document.createElement('div'); row.className = 'cheerrow' + (inRoom ? ' cheerrow--room' : '');
+    if (!inRoom) {   // 친구 방(홈페이지) 구경
+      const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn cheerrow__btn cheerrow__room';
+      rb.textContent = `🏠 ${u.nickname || '친구'}님 방 구경`;
+      rb.addEventListener('click', () => openRoom(u.uid));
+      row.appendChild(rb);
+    }
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn--sub cheerrow__btn';
     const opts = document.createElement('div'); opts.className = 'cheerrow__opts'; opts.hidden = true;
     const sent = () => { btn.textContent = '오늘 응원했어요'; btn.disabled = true; opts.hidden = true; };
@@ -2543,6 +2550,111 @@ function drawEvent(ev, list) {
     if (window.AppRival && flagOn('rival')) row.appendChild(rivalAsk(u));
     return row;
   }
+
+  // ---------- 친구 방(홈페이지) 1단계: 대문 + 기록 진열장(자동) + 꾸미기 옷장 ----------
+  // - 모두 친구 문서(game2048_users)와 듀얼 기록에서 읽어요. 규칙 변경 없음
+  // - 진열장 큰 칸 4개 = 최고 점수·최고 타일(고정) + 나머지 후보 중 자랑 점수(ROOM_PICKS 의 v)가 높은 2개, 남은 건 아래 작은 배지
+  // - 누구 방인지는 sessionStorage 에 기억해서 새로고침해도 같은 방이 열려요 (없으면 내 방)
+  const ROOM_KEY = 'game2048.roomUid';
+  const roomUid = () => { try { return sessionStorage.getItem(ROOM_KEY) || C.uid; } catch (e) { return C.uid; } };
+  function openRoom(uid) {
+    try { sessionStorage.setItem(ROOM_KEY, uid || C.uid); } catch (e) { /* 저장 공간 없음 */ }
+    if (current() === 'room') refreshRoom(); else go('room');
+  }
+  const nfmt = (n) => Number(n || 0).toLocaleString('ko-KR');
+  const ownedOf = (u) => (Array.isArray(u.owned) ? u.owned : []);
+  // 진열 후보: 없으면 null. v = 자랑 점수(클수록 큰 칸에), em = 아이콘, t = 제목, b = 큰 글씨, s = 작은 글씨, chip = 작은 배지 글
+  const ROOM_PICKS = [
+    (u) => { if (!PYR_OPEN()) return null; const n = G.pyramidTop(ownedOf(u)); if (!n) return null;
+      const tre = ownedOf(u).filter((x) => /^pyr:/.test(String(x))).length;
+      return { id: 'pyr', v: n * 2, em: '🔺', t: '무한의 피라미드', b: `${n}층`, s: `보물 ${tre}/5`, chip: `🔺 피라미드 ${n}층` }; },
+    (u) => { if (!flagOn('duel') || !(D.ready && !D.failed)) return null; const st = D.stat(u.uid); if (!st.played) return null;
+      return { id: 'duel', v: st.rank === 1 ? 90 : 40 + st.w * 2, em: '⚔', t: '듀얼', b: nfmt(st.r), s: `${st.w}승 ${st.l}패${st.d ? ' ' + st.d + '무' : ''} · ${st.rank}위`, chip: `⚔ 듀얼 ${st.w}승 ${st.l}패` }; },
+    (u) => { if (!flagOn('rival')) return null; const r = G.rivalRecord(ownedOf(u)); if (!(r.w + r.l + r.d)) return null;
+      return { id: 'rival', v: r.w ? 30 + r.w * 5 : 10, em: '🔥', t: '라이벌전', b: `${r.w}승`, s: `${r.l}패${r.d ? ' ' + r.d + '무' : ''}`, chip: `🔥 라이벌전 ${r.w}승 ${r.l}패` }; },
+    (u) => { if (!flagOn('cafe') || !window.AppCafe || !G.cafeStampsOf) return null; const n = G.cafeStampsOf(ownedOf(u)), lv = window.AppCafe.level(n);
+      const i = window.AppCafe.LEVELS.indexOf(lv); if (i < 1) return null;
+      return { id: 'cafe', v: [0, 25, 45, 70, 95][i] || 25, em: lv.icon, t: '커피바', b: lv.name, s: `도장 ${n}개`, chip: `${lv.icon} 커피바 ${lv.name}` }; },
+    (u) => { const es = B && B.stats ? B.stats(ownedOf(u)) : null; if (!es || !es.w) return null;
+      return { id: 'ev', v: 30 + es.w * 4, em: '🎲', t: '배팅 이벤트', b: `${es.w}승`, s: `${es.l}패${es.best >= 2 ? ' · 최고 ' + es.best + '연승' : ''}`, chip: `🎲 이벤트 ${es.w}승 ${es.l}패` }; }
+  ];
+  function roomPlaque(p) {
+    const box = el('div', 'roomplq roomplq--' + p.id);
+    box.appendChild(el('small', '', p.t));
+    if (p.node) box.appendChild(p.node); else if (p.em) box.appendChild(el('div', 'roomplq__em', p.em));
+    if (p.b) box.appendChild(el('b', '', p.b));
+    if (p.badge) box.appendChild(p.badge);
+    if (p.s) box.appendChild(el('em', '', p.s));
+    return box;
+  }
+  function renderRoomGate(u, mine) {
+    const gate = $('roomGate'); gate.textContent = '';
+    gate.className = 'card roomgate' + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned, u.uid) : '');
+    const av = el('div', 'roomgate__av'); av.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); gate.appendChild(av);
+    gate.appendChild(nameLine(u, 'pname--room'));
+    const t = titleOf(u.title); if (t) gate.appendChild(el('div', 'roomgate__title', t.name));
+    if (u.bio) gate.appendChild(el('div', 'roomgate__bio', u.bio));
+    const seen = u.updatedAt && !mine ? ago(u.updatedAt) : '';
+    gate.appendChild(el('div', 'roomgate__meta', `플레이 ${nfmt(u.plays)}회${seen ? ' · 마지막 접속 ' + seen : ''}`));
+    const set = SETS ? SETS.match(u.frame, u.bg, u.nameFx) : null;
+    if (set) gate.appendChild(el('div', 'roomgate__set', `세트 ${set.em} ${set.name}`));
+    if (mine) {
+      const b = el('button', 'btn btn--sub btn--wide roomgate__edit', '✏ 프로필에서 꾸미기 바꾸기'); b.type = 'button';
+      b.addEventListener('click', () => back());
+      gate.appendChild(b);
+      gate.appendChild(el('p', 'roomgate__hint', '친구들은 랭킹에서 내 줄을 눌러 이 방을 구경해요'));
+    } else gate.appendChild(cheerRow(u, true));
+    if (SETS) SETS.decoUser(gate, u);
+    gate.hidden = false;
+  }
+  function renderRoomShelf(u) {
+    const shelf = $('roomShelf'), tro = $('roomTro'); shelf.textContent = ''; tro.textContent = '';
+    const best = SE.bestOf(u), big = [];
+    big.push({ id: 'best', t: '시즌 최고 점수', b: best ? nfmt(best) : '-', badge: rankBadge(best), s: best && u.bestJk ? '조커 사용' : '' });
+    big.push({ id: 'tile', t: '최고 타일', node: u.bestTile ? themePreview(T.get(), [u.bestTile]) : el('div', 'roomplq__em', '🧩'), s: !u.bestTile ? '아직 없어요' : T.get().plain ? '' : String(u.bestTile) });   // 그림은 보는 사람의 타일 테마로 (친구 테마는 기기에만 있어요)
+    const more = ROOM_PICKS.map((f) => { try { return f(u); } catch (e) { return null; } }).filter(Boolean).sort((a, b) => b.v - a.v);
+    more.slice(0, 2).forEach((p) => big.push(p));
+    big.forEach((p) => shelf.appendChild(roomPlaque(p)));
+    const chips = more.slice(2).map((p) => p.chip);
+    const past = SE.pastOf(u); if (past && past.s) chips.push(`📅 ${SE.monthNo(past.k)}월 시즌 ${nfmt(past.s)}`);
+    chips.forEach((c) => tro.appendChild(el('span', '', c)));
+    tro.hidden = !chips.length;
+    $('roomShelfCard').hidden = false;
+  }
+  function renderRoomCloset(u) {
+    const own = ownedOf(u), cnt = (pre, cur) => new Set(own.filter((x) => String(x).startsWith(pre)).map((x) => String(x).slice(pre.length)).concat(cur ? [cur] : [])).size;
+    const rows = [['프레임', cnt('frame:', frameOf(u.frame) ? u.frame : '')], ['배경', cnt('bg:', bgOf(u.bg) ? u.bg : '')], ['이름 효과', cnt('name:', fxOf(u.nameFx) ? u.nameFx : '')],
+      ['테두리', cnt('ed:', '')], ['칭호', cnt('title:', titleOf(u.title) ? u.title : '')],
+      ['세트', SETS ? SETS.list.filter((s) => own.includes('frame:' + s.frame) && own.includes('bg:' + s.bg) && own.includes('name:' + s.fx)).length : 0]];
+    const box = $('roomCloset'); box.textContent = '';
+    rows.forEach(([k, n]) => { const d = el('div'); d.appendChild(el('b', '', String(n))); d.appendChild(document.createTextNode(k)); box.appendChild(d); });
+    const tb = $('roomTtl'); tb.textContent = '';
+    const ids = [...new Set((titleOf(u.title) ? [u.title] : []).concat(own.filter((x) => /^title:/.test(String(x))).map((x) => String(x).slice(6))))];
+    const names = ids.map((id) => titleOf(id)).filter(Boolean).map((t) => t.name);
+    names.slice(0, 8).forEach((n, i) => tb.appendChild(el('span', i === 0 && titleOf(u.title) ? 'on' : '', n)));
+    if (names.length > 8) tb.appendChild(el('span', 'more', `외 ${names.length - 8}개`));
+    tb.hidden = !names.length;
+    $('roomClosetCard').hidden = false;
+  }
+  let roomSeq = 0;
+  async function refreshRoom() {
+    const seq = ++roomSeq, msg = $('roomMsg');
+    ['roomGate', 'roomShelfCard', 'roomClosetCard'].forEach((id) => { $(id).hidden = true; });
+    if (C.failed) { msg.textContent = '기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
+    if (!C.loaded) { msg.textContent = '불러오는 중이에요...'; return; }
+    msg.textContent = '';
+    try {
+      const list = await C.loadAll();
+      try { await D.load(); } catch (e) { /* 듀얼을 못 읽어도 방은 보여요 */ }
+      if (seq !== roomSeq || effective() !== 'room') return;
+      const uid = roomUid(), u = list.find((x) => x.uid === uid) || list.find((x) => x.uid === C.uid);
+      if (!u) { msg.textContent = '이 친구의 방을 찾지 못했어요.'; return; }
+      const mine = u.uid === C.uid;
+      $('roomTitle').textContent = mine ? '내 방' : `${u.nickname || '친구'}님의 방`;
+      renderRoomGate(u, mine); renderRoomShelf(u); renderRoomCloset(u);
+    } catch (e) { if (seq === roomSeq) msg.textContent = '방을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'; }
+  }
+  $('meRoomBtn').addEventListener('click', () => openRoom(C.uid));
 
   // mode: 'best'(최고 점수) | 'week'(이번 주 누적 점수)
   function renderRank(list, box, compact, mode) {
@@ -3089,6 +3201,7 @@ function drawEvent(ev, list) {
     if (name === 'tips') showTip(0); else if (tipStop) { tipStop(); tipStop = null; }
     if (name === 'profile' || name === 'board') refreshProfile();
     if (name === 'profile' && pfTab === 'rival') refreshRival();
+    if (name === 'room') refreshRoom();
     if (name === 'settings') refreshSettings();
     if (name === 'admin') window.AppAdmin.open();
     if (name === 'dex') { dexThemeId = null; dexCat = null; dexCatAuto = true; refreshDex(); }

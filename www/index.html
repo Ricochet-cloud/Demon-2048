@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="./css/record-fx.css">
   <link rel="stylesheet" href="./css/sets.css">
   <link rel="stylesheet" href="./css/pyramid.css">
+  <link rel="stylesheet" href="./css/room.css">
 </head>
 <body>
 
@@ -653,6 +654,7 @@
           </div>
         </div>
         <div class="rkall" id="meRankAll" hidden></div>
+        <button type="button" class="btn btn--sub btn--wide roomgo" id="meRoomBtn">🏠 내 방 보기</button>
       </div>
       <div class="chips pftabs" id="pfTabs" hidden>
         <button type="button" class="chip on" data-tab="avatar">사진</button>
@@ -748,6 +750,30 @@
         <p>로그인하면 사진과 닉네임을 정하고 서로의 기록을 볼 수 있게 돼요. 지금 기록은 이 기기 안에만 저장돼요.</p>
         <button class="btn btn--sub btn--wide" data-go="board" type="button">내 기록 보기</button>
       </div>
+    </div>
+  </section>
+
+  <!-- 친구 방(홈페이지) — 대문 + 기록 진열장 + 꾸미기 옷장 (app.js '친구 방', css/room.css).
+       랭킹 친구 줄을 눌러 '방 구경', 프로필 내 카드의 '내 방 보기'로 열어요. 누구 방인지는 sessionStorage game2048.roomUid -->
+  <section class="screen screen--room" data-screen="room">
+    <div class="topbar">
+      <button class="topbar__back" data-back>뒤로</button>
+      <div class="topbar__title" id="roomTitle">방</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap">
+      <div class="card roomgate" id="roomGate" hidden></div>
+      <div class="card" id="roomShelfCard" hidden>
+        <h2>기록 진열장</h2>
+        <div class="roomshelf" id="roomShelf"></div>
+        <div class="roomtro" id="roomTro"></div>
+      </div>
+      <div class="card" id="roomClosetCard" hidden>
+        <h2>꾸미기 옷장</h2>
+        <div class="roomcloset" id="roomCloset"></div>
+        <div class="roomttl" id="roomTtl"></div>
+      </div>
+      <p class="form-err" id="roomMsg" role="status"></p>
     </div>
   </section>
 
