@@ -1248,7 +1248,7 @@
     duelSure = '';
     const other = my.side === 'a' ? my.r.pb : my.r.pa;
     await playVs({ m: 'nm' }, other);
-    window.Game2048.setMode('normal', { duel: { id: TN.matchId(k), seed: TN.seedOf(k), label: `토너먼트 · vs ${duName(other)}` } });
+    window.Game2048.setMode('normal', { duel: { id: TN.matchId(k), seed: TN.seedOf(k), label: `토너먼트 · vs ${duName(other)}`, tn: true } });
     go('game');
   }
 

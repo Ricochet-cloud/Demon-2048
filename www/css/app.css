@@ -1421,6 +1421,42 @@ html[data-rm='1'] .screen--tourney::after { animation: none; }
 .screen--tourney .tnt__m--mine { animation: none; box-shadow: 0 0 12px rgba(200, 180, 255, .7); }
 @keyframes tnMatch { 0%, 100% { box-shadow: 0 0 4px rgba(170, 140, 255, .25); } 50% { box-shadow: 0 0 12px rgba(170, 140, 255, .6); } }
 html[data-rm='1'] .screen--tourney .tntree__lines path, html[data-rm='1'] .screen--tourney .tnt__m--active { animation: none; }
+
+/* ---------- 판 두는 화면(#screen-game)을 듀얼·토너먼트 경기 때 그 모드 색으로 ----------
+   game.js applyModeUI 가 data-play='duel'|'tn' 을 붙여요. 집중해야 하니 움직임 없이 배경·점수판·제목 줄만 바꾸고,
+   보드·타일(친구들이 고른 타일 테마)은 그대로 둬요. 그래서 색 변수(--gold 등)는 화면 전체가 아니라 점수판·제목 줄에만 줘요 */
+#screen-game[data-play='duel']::before {
+  background:
+    linear-gradient(rgba(20, 2, 2, .25), rgba(20, 2, 2, .25)),
+    radial-gradient(ellipse 90% 40% at 50% -6%, rgba(255, 70, 40, .24), transparent 70%),
+    radial-gradient(ellipse 120% 35% at 50% 108%, rgba(255, 70, 20, .38), transparent 70%),
+    radial-gradient(circle at 7px 7px, #b4553f 1.5px, #3a0a08 2.5px, transparent 3px) 0 0 / 88px 56px,
+    radial-gradient(circle at 81px 49px, #b4553f 1.5px, #3a0a08 2.5px, transparent 3px) 0 0 / 88px 56px,
+    linear-gradient(rgba(255, 120, 90, .12) 1px, transparent 1px, transparent 54px, rgba(0, 0, 0, .55) 54px) 0 0 / 88px 56px,
+    linear-gradient(90deg, rgba(255, 120, 90, .08) 1px, transparent 1px, transparent 86px, rgba(0, 0, 0, .5) 86px) 0 0 / 88px 56px,
+    linear-gradient(180deg, #2a0807, #3e0d0a 60%, #4a120c);
+}
+#screen-game[data-play='tn']::before {
+  background:
+    radial-gradient(ellipse 90% 40% at 50% -6%, rgba(170, 130, 255, .28), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 85% 30%, rgba(120, 70, 220, .2), transparent 70%),
+    radial-gradient(ellipse 80% 40% at 10% 75%, rgba(80, 60, 200, .18), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23c8b6ff' stroke-opacity='.22'%3E%3Ccircle cx='100' cy='100' r='96' stroke-width='2'/%3E%3Ccircle cx='100' cy='100' r='86' stroke-width='1' stroke-dasharray='3 5'/%3E%3Ccircle cx='100' cy='100' r='60' stroke-width='1.5'/%3E%3Cpath d='M100 40 160 100 100 160 40 100Z M57.6 57.6H142.4V142.4H57.6Z' stroke-width='1.2'/%3E%3C/svg%3E") 50% calc(100% + 10vmin) / 110vmin 110vmin no-repeat,
+    radial-gradient(1.5px 1.5px at 30% 40%, #fff 98%, transparent) 0 0 / 113px 97px,
+    radial-gradient(1px 1px at 70% 20%, #d8ccff 98%, transparent) 0 0 / 71px 83px,
+    radial-gradient(1px 1px at 50% 80%, #9f86f0 98%, transparent) 0 0 / 47px 59px,
+    linear-gradient(180deg, #120a30, #1c0f48 55%, #2a1660);
+}
+#screen-game[data-play='duel'] .topbar { background: rgba(48, 8, 6, .72); border-bottom-color: rgba(255, 106, 72, .45); }
+#screen-game[data-play='duel'] .topbar__title { display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff1ea; text-shadow: 0 0 8px rgba(255, 70, 30, .6); }
+#screen-game[data-play='duel'] .topbar__title::before { content: ''; width: 18px; height: 18px; flex: none; background: url("../images/duel-icon.svg") center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 3px rgba(255, 80, 30, .7)); }
+#screen-game[data-play='duel'] .hint { color: #ffc2a6; }
+#screen-game[data-play='duel'] .hud__box:not(.hud__box--rec) { --gold: #ff6a48; --lantern: #ffd0b8; --muted: #d99a86; background: rgba(70, 14, 10, .92); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .4), 2px 2px 0 rgba(0, 0, 0, .4), 0 0 10px rgba(255, 60, 20, .25); }
+#screen-game[data-play='tn'] .topbar { background: rgba(20, 10, 52, .75); border-bottom-color: rgba(185, 164, 255, .45); }
+#screen-game[data-play='tn'] .topbar__title { display: flex; align-items: center; justify-content: center; gap: 8px; color: #f4efff; text-shadow: 0 0 8px rgba(170, 140, 255, .7); }
+#screen-game[data-play='tn'] .topbar__title::before { content: ''; width: 18px; height: 18px; flex: none; background: url("../images/tn-icon.svg") center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 3px rgba(190, 160, 255, .8)); }
+#screen-game[data-play='tn'] .hint { color: #d8ccff; }
+#screen-game[data-play='tn'] .hud__box:not(.hud__box--rec) { --gold: #b9a4ff; --lantern: #f0eaff; --muted: #b8aedb; background: rgba(40, 26, 92, .92); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), 2px 2px 0 rgba(0, 0, 0, .4), 0 0 10px rgba(150, 120, 255, .25); }
 .screen--tourney .tnchamp { background: rgba(185, 164, 255, .14); }
 
 /* 꾸미기 7차 묶음: 프레임 10 · 카드 배경 10 (shopdata.js 에는 tools/shop-admin/add-style-pack-7.js 로 넣어요) */

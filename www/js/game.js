@@ -495,7 +495,9 @@
   function applyModeUI() {
     const ch = mode === 'challenge', run = isRun();
     const title = document.querySelector('#screen-game .topbar__title'), hint = document.querySelector('#screen-game .hint');
-    if (title) title.textContent = duelCtx ? '듀얼' : ch ? '오늘의 도전' : mode === 'timeattack' ? '타임어택' : mode === 'limit' ? '수 제한' : '2048';
+    const sg = $('screen-game');   // 듀얼·토너먼트 판이면 화면 배경을 그 모드 색으로 (app.css '판 두는 화면') — 보드·타일은 그대로
+    if (sg) sg.dataset.play = duelCtx ? (duelCtx.tn ? 'tn' : 'duel') : '';
+    if (title) title.textContent = duelCtx ? (duelCtx.tn ? '토너먼트' : '듀얼') : ch ? '오늘의 도전' : mode === 'timeattack' ? '타임어택' : mode === 'limit' ? '수 제한' : '2048';
     if (hint) hint.textContent = duelCtx ? `${duelCtx.label} · ${mode === 'timeattack' ? `${RUN_SECONDS / 60}분, 첫 수부터 시간이 가요` : mode === 'limit' ? `딱 ${RUN_MOVES}수` : '더 못 움직일 때까지'} · 단 한 번이에요!` : ch ? '오늘 하루 한 판만! 모두 같은 시작 배치로 겨뤄요.' : mode === 'timeattack' ? `${RUN_SECONDS / 60}분 안에 최고 점수! 첫 수를 움직이면 시간이 시작돼요.` : mode === 'limit' ? `딱 ${RUN_MOVES}수! 수가 다 떨어지기 전에 최고 점수를 만들어요.` : '밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!';
     $('restartBtn').style.display = ch || duelCtx ? 'none' : '';
     $('jokers').style.display = ch || run || duelCtx ? 'none' : ''; $('jkNote').style.display = ch || run || duelCtx ? 'none' : '';
@@ -513,7 +515,7 @@
     saveGame(); updateHud();
   }
   function setMode(m, ctx) {
-    const nd = ctx && ctx.duel && ['timeattack', 'limit', 'normal'].includes(m) ? ctx.duel : null;   // 듀얼 판이면 { id, seed, label }
+    const nd = ctx && ctx.duel && ['timeattack', 'limit', 'normal'].includes(m) ? ctx.duel : null;   // 듀얼 판이면 { id, seed, label, tn(토너먼트 경기면 true) }
     if (m !== 'challenge' && !nd) m = 'normal';   // 타임어택·수 제한은 듀얼에서만 해요
     if (!nd && m === mode && m === 'normal' && !duelCtx) return;
     if (m === 'challenge' && m === mode && saved.challenge && saved.challenge.day === today()) { if (saved.challenge.done) { updateHud(); showModal('오늘의 도전 완료', false); } return; }
