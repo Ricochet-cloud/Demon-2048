@@ -1237,9 +1237,48 @@ a.btn--link { display: flex; align-items: center; justify-content: center; margi
 .tnt__note { display: flex; justify-content: space-between; gap: 4px; margin-top: 1px; }
 .tnt__note small { font-size: 9px; color: var(--muted); white-space: nowrap; }
 
-/* 토너먼트는 듀얼(꿀빛)과 구분되게 보라색 */
-.menu__btn--tn { background: linear-gradient(180deg, #6a55b0, #392c72); border-color: #b9a4ff; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3), 0 4px 0 rgba(0, 0, 0, .5), 0 0 16px rgba(185, 164, 255, .3); }
-.menu__btn--tn::before { background: #e3d9ff; border-color: #b9a4ff; }
+/* ---------- 게임 모드 목록의 토너먼트 버튼 (app.js MODES cls 'menu__btn--tn'): 별빛 마법 결투장 ----------
+   밤하늘(images/tn-btn.webp: 보라 성운 + 별 + 오른쪽 마법진과 수정 구슬) 위로 별가루가 천천히 흐르고,
+   테두리가 보랏빛으로 숨 쉬듯 밝아지고, 마법진에서 빛 고리가 퍼져요 */
+.menu__btn.menu__btn--tn {
+  overflow: hidden; border-color: #b9a4ff; color: #f4efff; text-shadow: 1px 1px 0 #140a36, 0 0 8px rgba(170, 140, 255, .6);
+  background:
+    radial-gradient(1.5px 1.5px at 20% 30%, #fff 98%, transparent) 0 0 / 53px 31px,
+    radial-gradient(1px 1px at 60% 70%, #d8ccff 98%, transparent) 0 0 / 37px 41px,
+    linear-gradient(90deg, rgba(16, 8, 44, .6), rgba(60, 30, 120, .15) 55%, rgba(0, 0, 0, 0)),
+    #1e1048 url("../images/tn-btn.webp") right center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(10, 4, 30, .6), inset 0 3px 0 rgba(200, 180, 255, .25), 0 4px 0 rgba(0, 0, 0, .5), 0 0 16px rgba(160, 120, 255, .4);
+  animation: tnDust 14s linear infinite, tnGlow 2.8s ease-in-out infinite;
+}
+.menu__btn.menu__btn--tn .menu__sub { color: #d8ccff; }
+.menu__btn.menu__btn--tn::before {
+  left: 12px; width: 22px; height: 22px; margin-top: -11px; border: 0; transform: none;
+  background: url("../images/tn-icon.svg") center / contain no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 1px 0 #140a36) drop-shadow(0 0 4px rgba(190, 160, 255, .8));
+}
+.menu__btn.menu__btn--tn::after {   /* 마법진에서 퍼지는 빛 고리 (버튼 오른쪽 그림의 마법진 자리) */
+  content: ''; position: absolute; right: 26px; top: 50%; width: 62px; height: 62px; margin-top: -31px; pointer-events: none; border-radius: 50%;
+  border: 2px solid rgba(220, 205, 255, .9); box-shadow: 0 0 10px rgba(180, 150, 255, .8), inset 0 0 10px rgba(180, 150, 255, .6);
+  opacity: 0; transform: scale(.3); animation: tnRing 3.6s ease-out .6s infinite;
+}
+.menu__btn.menu__btn--tn .tag { color: #f4efff; border-color: #b9a4ff; background: rgba(90, 50, 190, .55); box-shadow: 0 0 8px rgba(170, 140, 255, .6); }
+@keyframes tnDust {
+  from { background-position: 0 0, 0 0, 0 0, right center; }
+  to { background-position: -53px 0, -74px 0, 0 0, right center; }
+}
+@keyframes tnGlow {
+  0%, 100% { border-color: #9f86f0; box-shadow: inset 0 0 0 2px rgba(10, 4, 30, .6), inset 0 3px 0 rgba(200, 180, 255, .25), 0 4px 0 rgba(0, 0, 0, .5), 0 0 12px rgba(160, 120, 255, .3); }
+  50% { border-color: #d8ccff; box-shadow: inset 0 0 0 2px rgba(10, 4, 30, .6), inset 0 3px 0 rgba(200, 180, 255, .25), 0 4px 0 rgba(0, 0, 0, .5), 0 0 22px rgba(170, 130, 255, .65); }
+}
+@keyframes tnRing {
+  0% { opacity: 0; transform: scale(.3); }
+  12% { opacity: .9; }
+  60%, 100% { opacity: 0; transform: scale(1.35); }
+}
+.menu__btn.menu__btn--tn:active { animation: none; }
+/* 동작 줄이기: 별가루·빛 고리는 멈추고, 보랏빛만 그대로 */
+html[data-rm='1'] .menu__btn.menu__btn--tn { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--tn::after { animation: none; opacity: 0; }
 
 /* ---------- 게임 모드 목록의 듀얼 버튼 (app.js MODES cls 'menu__btn--duel') ----------
    붉은 철판(images/duel-btn.webp: 리벳 철판 + 빛나는 균열 + 교차한 두 검 + 아래 불길) 위에
@@ -1332,14 +1371,56 @@ html[data-rm='1'] .screen--duel::after { animation: none; }
 /* 보조 버튼(듀얼 신청 등)은 연말 꾸미기의 초록 대신 달군 쇠 빛으로 (:root 를 붙여 xmas.css 보다 앞서게) */
 :root .screen--duel .btn.btn--sub { background: linear-gradient(180deg, #8a2216, #4a0d08); }
 .screen--duel .btn:not(.btn--sub):not(:disabled) { text-shadow: 0 1px 0 #3a0505; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3), 2px 2px 0 rgba(0, 0, 0, .4), 0 0 10px rgba(255, 60, 20, .35); }
-.screen--tourney { --gold: #b9a4ff; --lantern: #e3d9ff; --muted: #b8aedb; }
-.screen--tourney .card { background: rgba(48, 38, 92, .9); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), 3px 3px 0 rgba(0, 0, 0, .4), 0 0 18px rgba(150, 120, 255, .18); }
-.screen--tourney .btn:not(.btn--sub) { background: linear-gradient(180deg, #7b64d6, #4b3a9a); }
-.screen--tourney .tntree__lines path { stroke: rgba(185, 164, 255, .75); }
-.screen--tourney .tnt__m { border-color: rgba(185, 164, 255, .4); background: rgba(14, 8, 40, .4); }
-.screen--tourney .tnt__m--active { border-color: rgba(205, 190, 255, .85); }
-.screen--tourney .tnt__m--mine { border-color: var(--lantern); box-shadow: 0 0 12px rgba(190, 165, 255, .65); }
-.screen--tourney .tnchat__in { border-color: rgba(185, 164, 255, .5); background: rgba(14, 8, 40, .45); }
+/* ---------- 토너먼트 화면 안쪽: 별빛 마법 결투장 (게임 모드의 토너먼트 버튼과 같은 분위기) ----------
+   색 변수는 보라, 배경은 밤하늘 성운 + 별, 화면 아래에 큰 마법진이 아주 천천히 돌아요(글자 뒤).
+   대진표 줄은 룬처럼 빛이 흐르고, 진행 중인 경기 칸은 은은하게 숨 쉬어요 */
+.screen--tourney {
+  --gold: #b9a4ff; --lantern: #e3d9ff; --muted: #b8aedb;
+  --lacquer: #7b5cd6; --lacquer-d: #3e2a8a; --wood-m: #3a2780; --wood-d: #1e1248;
+}
+.screen--tourney::before {
+  background:
+    radial-gradient(ellipse 90% 40% at 50% -6%, rgba(170, 130, 255, .3), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 85% 30%, rgba(120, 70, 220, .22), transparent 70%),
+    radial-gradient(ellipse 80% 40% at 10% 70%, rgba(80, 60, 200, .2), transparent 70%),
+    radial-gradient(1.5px 1.5px at 30% 40%, #fff 98%, transparent) 0 0 / 113px 97px,
+    radial-gradient(1px 1px at 70% 20%, #d8ccff 98%, transparent) 0 0 / 71px 83px,
+    radial-gradient(1px 1px at 50% 80%, #9f86f0 98%, transparent) 0 0 / 47px 59px,
+    linear-gradient(180deg, #120a30, #1c0f48 55%, #2a1660);
+}
+.screen--tourney::after {   /* 바닥의 큰 마법진 */
+  content: ''; position: fixed; left: 50%; bottom: -46vmin; width: 120vmin; height: 120vmin; margin-left: -60vmin; z-index: -1; pointer-events: none; opacity: .3;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23c8b6ff'%3E%3Ccircle cx='100' cy='100' r='96' stroke-width='2'/%3E%3Ccircle cx='100' cy='100' r='86' stroke-width='1' stroke-dasharray='3 5'/%3E%3Ccircle cx='100' cy='100' r='60' stroke-width='1.5'/%3E%3Ccircle cx='100' cy='100' r='22' stroke-width='1.5'/%3E%3Cpath d='M100 40 160 100 100 160 40 100Z M57.6 57.6H142.4V142.4H57.6Z' stroke-width='1.2'/%3E%3Cpath d='M100 4v20M100 176v20M4 100h20M176 100h20M32 32l14 14M154 154l14 14M168 32l-14 14M46 154l-14 14' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(170, 140, 255, .8));
+  animation: tnCircle 90s linear infinite;
+}
+@keyframes tnCircle { to { transform: rotate(360deg); } }
+html[data-rm='1'] .screen--tourney::after { animation: none; }
+.screen--tourney .topbar { background: rgba(20, 10, 52, .75); border-bottom-color: rgba(185, 164, 255, .45); box-shadow: 0 1px 0 rgba(0, 0, 0, .5), 0 4px 14px rgba(150, 110, 255, .18); }
+.screen--tourney .topbar__title { display: flex; align-items: center; justify-content: center; gap: 8px; color: #f4efff; text-shadow: 0 0 8px rgba(170, 140, 255, .7); }
+.screen--tourney .topbar__title::before { content: ''; width: 18px; height: 18px; flex: none; background: url("../images/tn-icon.svg") center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 3px rgba(190, 160, 255, .8)); }
+.screen--tourney .card {
+  background: linear-gradient(180deg, rgba(46, 30, 104, .92), rgba(26, 16, 64, .92));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), inset 0 2px 0 rgba(200, 180, 255, .18), 3px 3px 0 rgba(0, 0, 0, .4), 0 0 18px rgba(150, 120, 255, .2);
+}
+.screen--tourney .card h2 { text-shadow: 0 0 6px rgba(170, 140, 255, .55); }
+.screen--tourney .seasontag { border-color: #5a46a8; background: rgba(150, 120, 255, .12); }
+.screen--tourney .tag { color: var(--lantern); border-color: var(--lantern); }
+/* 주 버튼도 연말 빨강 대신 보라로 (xmas.css 의 :root[data-xmas] .btn 보다 앞서게 :root:root) */
+:root:root .screen--tourney .btn:not(.btn--sub):not(.btn--link) { background: linear-gradient(180deg, #7b64d6, #4b3a9a); border-color: #d8ccff; }
+.screen--tourney .btn:not(.btn--sub):not(:disabled) { text-shadow: 0 1px 0 #1a0e44; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3), 2px 2px 0 rgba(0, 0, 0, .4), 0 0 10px rgba(160, 120, 255, .4); }
+/* 보조 버튼(응원 등록 등)은 연말 꾸미기의 초록 대신 짙은 보랏빛으로 (:root 를 붙여 xmas.css 보다 앞서게) */
+:root .screen--tourney .btn.btn--sub { background: linear-gradient(180deg, #4a3596, #241654); }
+.screen--tourney .tnhost__img, .screen--tourney .tnhost__bub { background: rgb(22, 12, 58); box-shadow: 0 0 10px rgba(160, 120, 255, .35); }
+.screen--tourney .tnchat__in { background: rgba(10, 4, 30, .45); border-color: rgba(185, 164, 255, .45); }
+/* 대진표: 줄을 따라 룬 빛이 흘러요 */
+.screen--tourney .tntree__lines path { stroke: rgba(200, 182, 255, .85); stroke-dasharray: 5 3; filter: drop-shadow(0 0 2px rgba(170, 140, 255, .9)); animation: tnRune 1.6s linear infinite; }
+@keyframes tnRune { to { stroke-dashoffset: -16; } }
+.screen--tourney .tnt__m { border-color: rgba(185, 164, 255, .4); background: rgba(14, 8, 40, .55); }
+.screen--tourney .tnt__m--active { border-color: rgba(205, 190, 255, .85); animation: tnMatch 2.4s ease-in-out infinite; }
+.screen--tourney .tnt__m--mine { animation: none; box-shadow: 0 0 12px rgba(200, 180, 255, .7); }
+@keyframes tnMatch { 0%, 100% { box-shadow: 0 0 4px rgba(170, 140, 255, .25); } 50% { box-shadow: 0 0 12px rgba(170, 140, 255, .6); } }
+html[data-rm='1'] .screen--tourney .tntree__lines path, html[data-rm='1'] .screen--tourney .tnt__m--active { animation: none; }
 .screen--tourney .tnchamp { background: rgba(185, 164, 255, .14); }
 
 /* 꾸미기 7차 묶음: 프레임 10 · 카드 배경 10 (shopdata.js 에는 tools/shop-admin/add-style-pack-7.js 로 넣어요) */
