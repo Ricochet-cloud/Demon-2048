@@ -300,7 +300,7 @@ const api = {
   async 'POST /api/alerts/save'(req) {
     const b = await readJson(req);
     if (!Array.isArray(b.alerts) || b.alerts.length > 10) throw fail('알림은 10개까지예요.');
-    const types = ['theme', 'event', 'vote', 'update', 'info'], gos = ['home', 'modes', 'dex', 'shop', 'profile', 'settings', 'event', 'vote'];
+    const types = ['theme', 'event', 'vote', 'update', 'info'], gos = ['home', 'modes', 'dex', 'shop', 'profile', 'settings', 'event', 'vote', 'cafe'];
     const seenId = new Set();
     const list = b.alerts.map((a, i) => {
       const title = clean(a && a.title, 24);

@@ -1,6 +1,15 @@
 {
   "alerts": [
     {
+      "id": "mocha-gone",
+      "type": "info",
+      "title": "모카가 사라졌어요!",
+      "on": true,
+      "text": "커피바 고양이 모카가 어디에도 안 보여요. 카운터엔 편지 한 장만 남아 있대요.",
+      "go": "cafe",
+      "btn": "커피바 가 보기"
+    },
+    {
       "id": "amx6ttt6qu",
       "type": "theme",
       "title": "새타일 추가!",

@@ -224,6 +224,7 @@
         <span class="cb-zz" aria-hidden="true">z<small>z</small></span>
       </button>
       <div class="cb-meow" id="cbMeow" aria-live="polite"></div>
+      <button class="cb-letter" id="cbLetter" type="button" aria-label="모카가 남긴 편지 읽기" hidden><i></i></button>
       <div class="cb-sip" id="cbSip" aria-hidden="true"><div class="cb-sipcup" id="cbSipCup"></div><span class="cb-siptx" id="cbSipTx"></span></div>
 
       <div class="cb-tt" title="턴테이블">
@@ -246,7 +247,16 @@
           <button class="cb-mode" id="cbMode" type="button" aria-label="반복 방식 바꾸기"></button>
           <label class="cb-vol" aria-label="음악 크기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#c2924a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><input id="cbVol" type="range" min="0" max="100" step="5"><span id="cbVolN"></span></label>
         </div>
-      </section>
+        <div class="cb-letterbox" id="cbLetterBox" hidden>
+      <div class="cb-paper">
+        <p class="cb-paper__to">할아버지께</p>
+        <p>저 잠깐 여행 다녀올게요.<br>사막 끝에 아주아주 높은 피라미드가 있대요.<br>꼭대기에서 뭐가 보이는지 꼭 보고 올게요.</p>
+        <p>제 자리는 비워 두세요. 츄르도요.</p>
+        <p class="cb-paper__from">모카 🐾</p>
+        <small>눌러서 접기</small>
+      </div>
+    </div>
+  </section>
       <!-- 단골 도장 카드 (js/cafe.js 단골 도장 카드 · 도장 수는 gold.js cafeStamp) -->
       <section class="cb-reg" id="cbReg">
         <h2><button class="cb-regfold" id="cbRegFold" type="button" aria-expanded="true" aria-controls="cbRegBody">

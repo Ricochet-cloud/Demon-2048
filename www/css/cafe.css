@@ -468,3 +468,20 @@
 .cb-tool.quiet .cb-bang, :root[data-rm='1'] .cafebar .cb-bang { animation: cb-bang-calm 1.25s ease-out both !important; }
 @keyframes cb-tool-calm { 0% { opacity: 0; } 15%, 60% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cb-bang-calm { 0%, 10% { opacity: 0; } 20%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ───────── 모카 여행 중: 카운터 위 편지 + 펼친 편지 (cafe.js MOCHA_AWAY) ───────── */
+.cb-letter { position: absolute; left: 74px; top: 190px; z-index: 6; width: 34px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; transform: rotate(-8deg); }
+.cb-letter[hidden] { display: none; }
+.cb-letter i { position: absolute; inset: 0; background: #fbf3e2; border: 2px solid #6b4a2a; box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); }
+.cb-letter i::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 60%; background: linear-gradient(to bottom right, transparent 49%, #b89a74 50%, transparent 54%) left / 50% 100% no-repeat, linear-gradient(to bottom left, transparent 49%, #b89a74 50%, transparent 54%) right / 50% 100% no-repeat; }
+.cb-letter i::after { content: ''; position: absolute; left: 50%; top: 42%; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-radius: 50%; background: #c0392b; box-shadow: inset -1px -1px 0 rgba(0, 0, 0, .3); }
+.cb-letter.new { animation: cbLetterGlow 1.6s ease-in-out infinite; }
+@keyframes cbLetterGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 220, 140, 0)); } 50% { filter: drop-shadow(0 0 7px rgba(255, 220, 140, .95)); } }
+html[data-rm='1'] .cb-letter.new { animation: none; filter: drop-shadow(0 0 5px rgba(255, 220, 140, .9)); }
+.cb-letterbox { position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(8, 5, 4, .78); cursor: pointer; }
+.cb-letterbox[hidden] { display: none; }
+.cb-paper { width: 100%; max-width: 320px; padding: 22px 20px 14px; text-align: left; color: #4a2c19; background: repeating-linear-gradient(#fbf3e2 0 25px, #e9dcc0 25px 26px); border: 2px solid #8a6244; box-shadow: 4px 4px 0 rgba(0, 0, 0, .4); transform: rotate(-1.5deg); }
+.cb-paper p { margin: 0 0 12px; font-size: 13px; line-height: 26px; word-break: keep-all; }
+.cb-paper__to { font-weight: 700; }
+.cb-paper__from { text-align: right; font-weight: 700; }
+.cb-paper small { display: block; text-align: center; font-size: 10px; color: #8a6244; }

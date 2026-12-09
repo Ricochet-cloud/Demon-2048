@@ -643,7 +643,7 @@
   // ----- 홈 알림 카드 -----
   let al = [];
   const AL_TYPES = [['theme', '새 타일 테마'], ['event', '이벤트'], ['vote', '투표'], ['update', '업데이트'], ['info', '안내']];
-  const AL_GO = [['', '버튼 없음'], ['shop', '상점 (타일 테마)'], ['dex', '타일 도감'], ['event', '이벤트'], ['vote', '테마 투표'], ['profile', '프로필·순위'], ['modes', '게임 모드'], ['home', '홈']];
+  const AL_GO = [['', '버튼 없음'], ['shop', '상점 (타일 테마)'], ['dex', '타일 도감'], ['event', '이벤트'], ['vote', '테마 투표'], ['profile', '프로필·순위'], ['modes', '게임 모드'], ['cafe', '커피바'], ['home', '홈']];
   const newAlId = () => 'a' + Date.now().toString(36) + Math.floor(Math.random() * 36).toString(36);
   const opts = (arr, cur) => arr.map(([v, t]) => `<option value="${v}" ${v === (cur || '') ? 'selected' : ''}>${esc(t)}</option>`).join('');
   async function loadAlerts() { const r = await call('GET', '/api/alerts'); al = r.alerts; renderAlerts(); }
