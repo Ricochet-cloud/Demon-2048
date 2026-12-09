@@ -61,7 +61,18 @@
     { name: '90초 모래시계', goal: 1024, secs: 90, start: [[512, 3, 0], [256, 3, 1], [128, 3, 2], [64, 3, 3], [32, 2, 3]] },
     { name: '거꾸로 쌓인 탑', goal: 1024, sand: 8, start: [[512, 0, 3], [256, 1, 3], [128, 2, 3], [64, 3, 3], [4, 0, 0], [2, 3, 0]] },
     { name: '여신의 시험', goal: 1024, sand: 7, bats: 9, wraps: [[64, 0, 1, 2]], start: [[512, 3, 0], [256, 3, 1], [64, 2, 0], [32, 3, 2]] },
-    { name: '고양이 여신의 방', goal: 2048, boss: true, sand: 9, bats: 10, start: [[1024, 3, 0], [512, 3, 1], [128, 2, 0], [64, 3, 2], [32, 2, 1]] }
+    { name: '고양이 여신의 방', goal: 2048, boss: true, sand: 9, bats: 10, start: [[1024, 3, 0], [512, 3, 1], [128, 2, 0], [64, 3, 2], [32, 2, 1]] },
+    // 41~50층: 퍼즐형 + 장치 겹치기. 50층은 마지막 보스(4096)
+    { name: '왕의 길', goal: 1024, sand: 5, start: [[512, 3, 0], [256, 3, 1], [128, 2, 0], [64, 2, 1], [32, 3, 2]] },
+    { name: '박쥐의 둥지', goal: 1024, bats: 5, sand: 8, start: [[512, 3, 0], [256, 3, 1], [128, 3, 2], [32, 2, 0]] },
+    { name: '두 겹 자물쇠', goal: 1024, wraps: [[256, 3, 1, 2], [128, 2, 0, 2]], start: [[512, 3, 0], [64, 2, 1], [32, 3, 2], [16, 1, 0]] },
+    { name: '무너진 다리', goal: 1024, stones: [[0, 1], [0, 2]], start: [[512, 3, 0], [256, 3, 1], [128, 3, 2], [64, 3, 3]] },
+    { name: '80수의 문', goal: 1024, moves: 80, sand: 7, start: [[512, 3, 0], [256, 3, 1], [128, 3, 2], [64, 2, 2], [32, 2, 1]] },
+    { name: '60초 모래시계', goal: 1024, secs: 60, start: [[512, 3, 0], [256, 3, 1], [128, 3, 2], [64, 3, 3], [32, 2, 3]] },
+    { name: '왕관의 그림자', goal: 2048, sand: 10, start: [[1024, 3, 0], [512, 3, 1], [256, 3, 2], [128, 3, 3], [32, 2, 3]] },
+    { name: '영혼의 회랑', goal: 2048, bats: 7, wraps: [[128, 0, 2, 2]], start: [[1024, 3, 0], [512, 3, 1], [256, 2, 0], [128, 3, 2]] },
+    { name: '마지막 봉인', goal: 2048, sand: 7, bats: 9, stones: [[0, 0]], start: [[1024, 3, 0], [512, 3, 1], [256, 3, 2], [128, 3, 3], [32, 2, 3]] },
+    { name: '태양의 왕좌', goal: 4096, boss: true, sand: 9, bats: 10, wraps: [[64, 0, 3, 2]], start: [[2048, 3, 0], [1024, 3, 1], [512, 3, 2], [256, 3, 3], [128, 2, 3], [32, 2, 2]] }
   ];
   const floorOf = (n) => FLOORS[n - 1] || null;
   // 열어 둔 층: 공개는 OPEN_UPTO 층까지 (관리자는 미리 해 볼 수 있게 끝까지). 40·50층은 나중에 숫자만 올려서 '새 층 열림'으로
@@ -80,10 +91,12 @@
   ];
   // 층 × 5골드 위에 더 주는 것. title 은 shopdata 칭호 id (tools/shop-admin/add-pyramid-titles.js 로 넣어요)
   const REWARDS = { 10: { gold: 500 }, 20: { jokers: true }, 30: { title: 'pyr-30', titleName: '사막의 탐험가' },
-    40: { avatar: 'pyr-mocha', avatarName: '탐험가 모카' } };   // avatar 는 shopdata 프로필 사진 id (같은 스크립트로 넣어요)
+    40: { avatar: 'pyr-mocha', avatarName: '탐험가 모카' },
+    // 50층: 마지막 보물(태양 원반 왕관)로 다섯 개가 모이면 특별 꾸미기 세트 '파라오의 후계자' (sets.js pharaoh · 프레임 pharaoh · 배경 pharaohroom · 이름 goldsand)
+    50: { title: 'pyr-50', titleName: '피라미드의 주인', set: ['frame:pharaoh', 'bg:pharaohroom', 'name:goldsand'], setName: '파라오의 후계자' } };   // avatar 는 shopdata 프로필 사진 id (같은 스크립트로 넣어요)
   function rewardOf(n) {
     const x = REWARDS[n] || {}, t = TREASURES.find((k) => k.floor === n);
-    return { gold: n * 5 + (x.gold | 0), jokers: !!x.jokers, item: t ? 'pyr:' + t.id : '', items: [].concat(x.title ? ['title:' + x.title] : [], x.avatar ? ['avatar:' + x.avatar] : []) };
+    return { gold: n * 5 + (x.gold | 0), jokers: !!x.jokers, item: t ? 'pyr:' + t.id : '', items: [].concat(x.title ? ['title:' + x.title] : [], x.avatar ? ['avatar:' + x.avatar] : [], x.set || []) };
   }
   // 보상 한 줄 (깨기 창·층 카드)
   function rewardText(n) {
@@ -91,6 +104,7 @@
     if (r.jokers) a.push('조커 4종 1장씩');
     if (REWARDS[n] && REWARDS[n].titleName) a.push(`칭호 '${REWARDS[n].titleName}'`);
     if (REWARDS[n] && REWARDS[n].avatarName) a.push(`프로필 사진 '${REWARDS[n].avatarName}'`);
+    if (REWARDS[n] && REWARDS[n].setName) a.push(`꾸미기 세트 '${REWARDS[n].setName}'`);
     if (t) a.unshift(`보물 '${t.name}'`);
     return a.join(' · ');
   }
@@ -145,7 +159,7 @@
     const a = [];
     if (got.gold) a.push(`${got.gold}골드`);
     if (got.jokers.length) a.push(`조커 ${got.jokers.length}장`);
-    got.items.forEach((it) => { const t = TREASURES.find((k) => 'pyr:' + k.id === it); if (t) a.push(t.name); else if (/^title:/.test(it)) a.push('새 칭호'); else if (/^avatar:/.test(it)) a.push('새 프로필 사진'); });
+    got.items.forEach((it) => { const t = TREASURES.find((k) => 'pyr:' + k.id === it); if (t) a.push(t.name); else if (/^title:/.test(it)) a.push('새 칭호'); else if (/^avatar:/.test(it)) a.push('새 프로필 사진'); else if (/^frame:/.test(it)) a.push('파라오의 후계자 세트'); });
     if (a.length) toast(`피라미드 보상: ${a.join(' · ')}`);
     try { if (window.AppSound && got.items.length) window.AppSound.play('win'); } catch (e) { /* 무시 */ }
     rankAt = 0;   // 순위는 다음에 그릴 때 새로 불러요
@@ -494,7 +508,9 @@
       next ? (first ? `모카가 ${fn + 1}층으로 가는 계단을 찾았어요!` : '') : '지금 만든 층은 여기까지예요. 더 높은 층은 곧 열려요!',
       next ? '계단 오르기' : '');
     if (next) climbTo = fn + 1;
+    if (!next && fn === FLOORS.length && !S.ending) { endPending = true; $('pyrMMain').textContent = '엔딩 보기'; $('pyrMMain').hidden = false; $('pyrMNote').textContent = '모카가 드디어 꼭대기에 닿았어요!'; }
   }
+  let endPending = false;
   function fail(why) {
     if (over) return;
     over = true; stopClock();
@@ -705,10 +721,11 @@
   function drawTower() {
     checkOwner();
     const top = S.top | 0;
-    $('pyrTopRec').textContent = top >= MAXF() ? `${top}층까지 모두 올랐어요! 더 높은 층은 곧 열려요` : top ? `최고 ${top}층 · 모카는 지금 ${curFloor()}층에 있어요` : '모카와 함께 1층부터 올라가요';
+    $('pyrTopRec').textContent = top >= FLOORS.length ? `꼭대기 ${top}층까지 올랐어요! 모카는 커피바로 돌아갔어요` : top >= MAXF() ? `${top}층까지 모두 올랐어요! 더 높은 층은 곧 열려요` : top ? `최고 ${top}층 · 모카는 지금 ${curFloor()}층에 있어요` : '모카와 함께 1층부터 올라가요';
     if (climbTo && climbTo === curFloor()) { const n = climbTo; climbTo = 0; climb(n); }
     else { climbTo = 0; showFloor(curFloor(), 0); }
-    if (!S.story) showStory(0);
+    if (endPending) { endPending = false; showStory(0, ENDING); }
+    else if (!S.story) showStory(0, STORY);
     drawTreasure(); drawRank(false);
     syncAccount();
   }
@@ -777,10 +794,10 @@
       $('pyrCardTitle').textContent = '피라미드 입구';
       const li = document.createElement('li'); li.textContent = '모카가 사막을 건너 도착한 곳이에요. 계단을 따라 한 층씩 올라가요.'; ul.appendChild(li);
       $('pyrCardRec').textContent = '';
-      btn.hidden = true; sb.hidden = false;
+      btn.hidden = true; sb.hidden = false; $('pyrEndBtn').hidden = !S.ending;
       return;
     }
-    btn.hidden = false; sb.hidden = true;
+    btn.hidden = false; sb.hidden = true; $('pyrEndBtn').hidden = !(S.ending && n === FLOORS.length);   // 꼭대기 층에서도 엔딩 다시 보기
     const open = unlocked(n), done = isDone(n), rec = S.clr[n];
     $('pyrCardTitle').textContent = `${n}층 · ${f.name}${f.boss ? ' (보스)' : ''}`;
     [`목표: ${f.goal} 만들기`].concat(rulesOf(f).map(explain)).forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
@@ -806,14 +823,31 @@
     { img: 'story-1', text: '어느 밤, 커피바의 고양이 모카가 편지 한 장을 문 앞에 두고 길을 떠났어요.' },
     { img: 'story-2', text: '사막 끝에서 모카가 찾은 건 끝이 보이지 않는 피라미드. 한 층씩, 꼭대기까지 올라가 볼까요?' }
   ];
-  let storyAt = -1;
-  function showStory(i) {
+  // 50층 엔딩: 왕관을 들어 올리자 봉인이 풀리고 잊혀진 파라오가 이름(아템)을 되찾아요 → 모카가 커피바로 돌아가요
+  const PH_NAME = '아템';
+  const ENDING = [
+    { img: 'ending-1', text: '꼭대기의 제단에서 모카가 태양 원반 왕관을 들어 올리자, 피라미드를 묶고 있던 봉인이 산산이 부서졌어요.' },
+    { img: 'ending-1', text: `"기억났다… 나의 이름을! 나는 ${PH_NAME}. 고맙다, 모카. 네가 오른 계단 하나하나가 나를 여기까지 데려왔다."` },
+    { img: 'ending-2', text: '모카는 사막을 건너 커피바로 돌아왔어요. 할아버지가 눈물을 글썽이며 두 팔을 벌렸어요.' },
+    { img: 'ending-2', text: `노을 진 하늘 위에서 ${PH_NAME}이 손을 흔들었어요. — 무한의 피라미드, 끝. 모카의 커피바에 들러 보세요!` }
+  ];
+  let storyAt = -1, storyList = STORY;
+  function showStory(i, list) {
     const box = $('pyrStory');
-    if (i >= STORY.length) { box.hidden = true; storyAt = -1; if (!S.story) { S.story = 1; save(); } return; }
+    if (list) storyList = list;
+    const L = storyList;
+    if (i >= L.length) {
+      box.hidden = true; storyAt = -1;
+      if (L === STORY && !S.story) { S.story = 1; save(); }
+      if (L === ENDING && !S.ending) { S.ending = 1; save(); drawCard(); try { window.dispatchEvent(new CustomEvent('pyramid:ending')); } catch (e) { /* 무시 */ } }
+      storyList = STORY;
+      return;
+    }
     storyAt = i;
-    $('pyrStoryImg').src = `./images/pyramid/${STORY[i].img}.webp`;
-    $('pyrStoryText').textContent = STORY[i].text;
-    $('pyrStoryHint').textContent = i < STORY.length - 1 ? '눌러서 넘기기' : '눌러서 시작하기';
+    $('pyrStoryImg').src = `./images/pyramid/${L[i].img}.webp`;
+    $('pyrStoryText').textContent = L[i].text;
+    $('pyrStoryHint').textContent = i < L.length - 1 ? '눌러서 넘기기' : L === ENDING ? '눌러서 닫기' : '눌러서 시작하기';
+    box.classList.toggle('pyr-story--end', L === ENDING);
     box.hidden = false;
     if (box.animate) box.querySelector('.pyr-story__card').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
   }
@@ -832,7 +866,8 @@
       else if (dy < 0 && view > 0) showFloor(view - 1, -1);
     });
     $('pyrStory').addEventListener('click', () => showStory(storyAt + 1));
-    $('pyrStoryBtn').addEventListener('click', () => showStory(0));
+    $('pyrStoryBtn').addEventListener('click', () => showStory(0, STORY));
+    $('pyrEndBtn').addEventListener('click', () => showStory(0, ENDING));
     $('pyrPhYes').addEventListener('click', phYes);
     $('pyrPhNo').addEventListener('click', phNo);
     // 입장 버튼은 data-go="pyrplay" 라서 app.js 가 화면을 바꿔요. 그 전에 어느 층인지 정해 둬요

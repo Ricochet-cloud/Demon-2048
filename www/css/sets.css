@@ -219,3 +219,13 @@ html[data-rm='1'] .setfx--neon i { --rmd: 0s; }
 html[data-rm='1'] .setfx--chicken i { --rmd: -.4s; }
 html[data-rm='1'] .setfx--pizza i { --rmd: -2.4s; }
 html[data-rm='1'] .setfx--sushi i { --rmd: -2.8s; }
+
+/* 24 파라오의 후계자 (무한의 피라미드 50층): 금빛 모래알이 비스듬히 흩날리고, 태양 원반이 천천히 빛나요 */
+.setfx--pharaoh i:nth-child(-n+3) { top: -8px; width: 4px; height: 4px; border-radius: 1px; background: #ffd24a; box-shadow: 0 0 5px #ffb020, 14px 22px 0 -1px #ffe08a, -18px 40px 0 -1px #f3c969, 26px 58px 0 -1px #ffd24a; animation: setsand 6s linear infinite; }
+.setfx--pharaoh i:nth-child(1) { left: 30%; }
+.setfx--pharaoh i:nth-child(2) { left: 58%; animation-delay: 2s; }
+.setfx--pharaoh i:nth-child(3) { left: 82%; animation-delay: 4s; }
+@keyframes setsand { 0% { opacity: 0; transform: translate(0, 0); } 10% { opacity: 1; } 80% { opacity: .9; } 100% { opacity: 0; transform: translate(-40px, 120px); } }
+.setfx--pharaoh i:nth-child(4) { inset: 0; opacity: 1; background: radial-gradient(circle at 84% 24%, rgba(255, 230, 150, .5), transparent 32%); mix-blend-mode: screen; animation: setsundisc 4s ease-in-out infinite; }
+@keyframes setsundisc { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+html[data-rm='1'] .setfx--pharaoh i { --rmd: -2.6s; }

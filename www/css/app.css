@@ -1654,3 +1654,22 @@ html[data-rm='1'] [class*='edge-']::before, html[data-rm='1'] [class*='edge-']::
 :is(.tnt__p, .tnchat__row, .evmem, .edgemini) .avatar[class*="fr-"] { animation: none !important; transform: none !important; }
 :is(.tnt__p, .seat, .tnchat__row, .evmem, .edgemini) .avatar[class*="fr-"] img { filter: none !important; transform: none !important; }
 .tnt__p .avatar[class*="fr-"], .edgemini .avatar[class*="fr-"] { border-width: 1.5px !important; }
+
+/* ---------- 무한의 피라미드 50층 보상 세트 '파라오의 후계자' (sets.js pharaoh) — 상점엔 안 나오고 50층을 깨면 들어와요 ---------- */
+/* 프레임: 파라오 두건처럼 금·청금석 줄무늬 + 금빛 후광 */
+.fr-pharaoh { --frc: #f3c969; border: 7px solid transparent; background: linear-gradient(var(--depth), var(--depth)) padding-box, repeating-conic-gradient(from 0deg, #ffe08a 0 7.5deg, #c9932e 7.5deg 11deg, #1f3f9a 11deg 18deg, #12286a 18deg 22.5deg) border-box; box-shadow: 0 0 0 1px #2a1606, 0 0 0 3px rgba(243, 201, 105, .55), 0 0 16px rgba(255, 200, 90, .85); animation: frpharaoh 3.2s ease-in-out infinite; }
+@keyframes frpharaoh { 50% { box-shadow: 0 0 0 1px #2a1606, 0 0 0 3px rgba(243, 201, 105, .85), 0 0 26px rgba(255, 215, 120, 1); } }
+/* 카드 배경: 밤의 왕실 — 청금석 바탕, 오른쪽 위 태양 원반, 아래 두건 줄무늬 띠, 옅은 상형 무늬 */
+.bg-pharaohroom { background:
+  radial-gradient(circle at 84% 24%, #fff6c8 0 7px, #ffd24a 8px 13px, #c9932e 14px 15px, rgba(255, 200, 80, .35) 16px 30px, transparent 44px),
+  linear-gradient(0deg, transparent 0 4px, #c9932e 4px 6px, transparent 6px) 0 100% / 100% 30px no-repeat,
+  repeating-linear-gradient(90deg, rgba(243, 201, 105, .9) 0 8px, rgba(31, 63, 154, .95) 8px 16px) 0 100% / 100% 6px no-repeat,
+  repeating-linear-gradient(90deg, transparent 0 22px, rgba(243, 201, 105, .07) 22px 24px, transparent 24px 30px),
+  repeating-linear-gradient(0deg, transparent 0 18px, rgba(243, 201, 105, .06) 18px 19px),
+  linear-gradient(135deg, #0c1638, #1d2f6e 50%, #0c1638); }
+/* 이름: 황금 모래가 반짝이며 흘러요 */
+.nm-goldsand { background-image: linear-gradient(180deg, #fff6c8 0%, #ffd24a 45%, #c9932e 100%), radial-gradient(circle, rgba(255, 255, 255, .95) 0 1px, transparent 1.5px); background-size: 100% 100%, 9px 7px; background-blend-mode: screen; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none !important; filter: drop-shadow(0 0 1px #5a3200) drop-shadow(0 0 5px rgba(255, 200, 90, .75)); animation: nmgoldsand 3s linear infinite; }
+.nm-goldsand::before { content: '✦ '; }
+@keyframes nmgoldsand { from { background-position: 0 0, 0 0; } to { background-position: 0 0, 9px 21px; } }
+.rank__name .nm-goldsand { display: inline-block; }
+html[data-rm='1'] .fr-pharaoh, html[data-rm='1'] .nm-goldsand { animation: none; }

@@ -72,6 +72,9 @@
 .pyr-story__card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 2px solid var(--gold); box-shadow: 0 0 26px rgba(255, 207, 128, .25); }
 .pyr-story__card p { margin: 14px 4px 8px; font-size: 13px; line-height: 1.7; color: var(--paper); word-break: keep-all; }
 .pyr-story__card small { font-size: 10px; color: var(--muted); }
+.pyr-story--end { background: radial-gradient(ellipse at 50% 35%, rgba(90, 60, 20, .9), rgba(8, 5, 4, .95) 70%); }
+.pyr-story--end .pyr-story__card img { border-color: #ffe3a0; box-shadow: 0 0 40px rgba(255, 220, 140, .55); }
+.pyr-story--end .pyr-story__card p { color: #fff3d6; }
 
 /* ---------- 층 판 ---------- */
 .pyr-board { background: rgba(70, 44, 20, .92); border-color: #e8c682; }

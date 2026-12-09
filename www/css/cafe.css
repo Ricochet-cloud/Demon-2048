@@ -485,3 +485,9 @@ html[data-rm='1'] .cb-letter.new { animation: none; filter: drop-shadow(0 0 5px 
 .cb-paper__to { font-weight: 700; }
 .cb-paper__from { text-align: right; font-weight: 700; }
 .cb-paper small { display: block; text-align: center; font-size: 10px; color: #8a6244; }
+/* 모카 귀환 (무한의 피라미드 50층): 칠판 맨 위 노란 분필 글씨 + 발자국 */
+.cb-mochaback { margin: 8px 0 0; padding: 4px 6px 4px 30px; color: #ffe08a; font-size: 14px; line-height: 1.35; text-align: left; transform: rotate(-1deg);
+  text-shadow: 0 0 1px #ffe08a, 0 0 6px rgba(255, 224, 138, .35), .5px .5px 0 rgba(0, 0, 0, .25); }
+.cb-mochaback[hidden] { display: none; }
+.cb-mochaback b { color: #fff3c4; font-weight: 700; border-bottom: 1.5px dashed rgba(255, 224, 138, .6); }
+.cb-mochaback::before { content: '🐾'; position: absolute; left: 4px; top: 2px; font-size: 18px; filter: sepia(1) saturate(3) hue-rotate(5deg) brightness(1.3); opacity: .85; transform: rotate(-14deg); }

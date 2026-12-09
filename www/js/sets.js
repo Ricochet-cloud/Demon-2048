@@ -28,7 +28,9 @@
     // 11차 음식 (12/7): 처음부터 세트로 만든 묶음 — 물건은 add-style-pack-11.js 로 shopdata 에 들어가요
     { id: 'chicken', name: '치킨', em: '🍗', frame: 'crispy', bg: 'chicken', fx: 'crunch', n: 3, fxName: "'바삭!' 소리가 톡톡 튀어요" },
     { id: 'pizza', name: '피자 한 판', em: '🍕', frame: 'pepperoni', bg: 'pizza', fx: 'cheesy', n: 3, fxName: '치즈가 주욱 늘어나요' },
-    { id: 'sushi', name: '회전초밥', em: '🍣', frame: 'sushiplate', bg: 'conveyor', fx: 'wasabi', n: 4, fxName: '와사비가 코를 찡~' }
+    { id: 'sushi', name: '회전초밥', em: '🍣', frame: 'sushiplate', bg: 'conveyor', fx: 'wasabi', n: 4, fxName: '와사비가 코를 찡~' },
+    // 무한의 피라미드 50층 보상 (12/9): 상점에서 팔지 않아요(shopdata off). 물건은 tools/shop-admin/add-pyramid-titles.js 로 들어가요
+    { id: 'pharaoh', name: '파라오의 후계자', em: '👑', frame: 'pharaoh', bg: 'pharaohroom', fx: 'goldsand', n: 4, fxName: '황금 모래가 흩날리고 태양이 빛나요', pyr: 50 }
   ];
   const S = window.SHOP || {};
   const has = (arr, id) => (arr || []).some((x) => x.id === id);

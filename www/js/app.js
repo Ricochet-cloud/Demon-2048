@@ -95,6 +95,7 @@
   const flagOn = (k) => !window.AppAdmin || window.AppAdmin.flag(k);
   // 무한의 피라미드 공개 여부: 공개할 때 PYR_PUBLIC 을 true 로 (그 전에는 관리자 계정에서만 보여서 미리 해 볼 수 있어요)
   const PYR_PUBLIC = false;
+  window.PYR_PUBLIC = PYR_PUBLIC;   // 커피바(cafe.js)가 모카 귀환을 공개 뒤에만 하려고 봐요
   const PYR_OPEN = () => PYR_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin());   // 기능 스위치 (관리자 화면, admin.js)
 
   function readSaved() {
@@ -2010,13 +2011,14 @@ function drawEvent(ev, list) {
   function renderSets() {
     const box = $('decoShop');
     const card = document.createElement('div'); card.className = 'card';
-    const done = SETS.list.filter((s) => setParts(s).every((p) => p.own)).length;
-    const h = document.createElement('h2'); h.textContent = `꾸미기 세트 · 모음 ${done}/${SETS.list.length}`; card.appendChild(h);
+    const list = SETS.list.filter((s) => !s.pyr || PYR_OPEN() || setParts(s).some((p) => p.own));   // 피라미드 세트는 공개 전엔 관리자·받은 사람만
+    const done = list.filter((s) => setParts(s).every((p) => p.own)).length;
+    const h = document.createElement('h2'); h.textContent = `꾸미기 세트 · 모음 ${done}/${list.length}`; card.appendChild(h);
     const tip = document.createElement('p'); tip.className = 'dex__note shop__tip';
     tip.textContent = '프레임 · 카드 배경 · 이름 꾸미기를 한 벌로 다 입으면 카드에 세트 문양이 붙고 세트 효과가 켜져요. 누르면 입혀 본 모습을 크게 볼 수 있어요.';
     card.appendChild(tip);
     const grid = document.createElement('div'); grid.className = 'buys buys--2 sets';
-    SETS.list.forEach((s) => {
+    list.forEach((s) => {
       const parts = setParts(s), own = parts.filter((p) => p.own).length, worn = setWorn(s);
       const left = parts.filter((p) => !p.own).reduce((a, p) => a + (p.x.price || 0), 0);
       const b = document.createElement('button');
@@ -2028,6 +2030,7 @@ function drawEvent(ev, list) {
       const cnt = document.createElement('small'); cnt.className = 'setcell__cnt';
       cnt.textContent = parts.map((p) => (p.own ? '●' : '○')).join('') + ` ${own}/3`; b.appendChild(cnt);
       if (own === 3) { const tag = document.createElement('em'); tag.className = 'tag' + (worn ? ' tag--on' : ''); tag.textContent = worn ? '입는 중' : '다 모음'; b.appendChild(tag); }
+      else if (s.pyr) { const tag = document.createElement('em'); tag.className = 'tag'; tag.textContent = `피라미드 ${s.pyr}층`; b.appendChild(tag); }
       else { const pr = document.createElement('span'); pr.className = 'gold gold--sm' + (G.gold < left ? ' gold--short' : ''); pr.textContent = left; b.appendChild(pr); }
       b.addEventListener('click', () => openTry('set', s));
       grid.appendChild(b);
@@ -2049,12 +2052,13 @@ function drawEvent(ev, list) {
     SETS.deco($('tryCard'), s);
     const online = A.enabled && !!A.user && C.loaded;
     const act = $('tryAct'); act.hidden = false; act.disabled = false;
-    let note = parts.map((p) => `${p.own ? '✔' : '·'} ${SET_TRY[p.kind].label} ${p.x.name}${p.own ? '' : ` ${p.x.price}골드`}`).join('\n') + `\n세트 효과 · ${s.fxName}`;
+    let note = parts.map((p) => `${p.own ? '✔' : '·'} ${SET_TRY[p.kind].label} ${p.x.name}${p.own || s.pyr ? '' : ` ${p.x.price}골드`}`).join('\n') + `\n세트 효과 · ${s.fxName}`;
     if (worn) { act.textContent = '입는 중'; act.disabled = true; }
     else if (!missing.length) {
       if (online) act.textContent = '한 벌 입기';
       else { act.hidden = true; note += '\n로그인하면 프로필에 한 벌로 입을 수 있어요.'; }
-    } else if (missing.some((p) => p.x.off || !p.x.price)) { act.hidden = true; note += '\n지금은 살 수 없는 물건이 들어 있어요.'; }
+    } else if (s.pyr) { act.hidden = true; note += `\n무한의 피라미드 ${s.pyr}층을 깨면 한 벌을 받아요.`; }
+    else if (missing.some((p) => p.x.off || !p.x.price)) { act.hidden = true; note += '\n지금은 살 수 없는 물건이 들어 있어요.'; }
     else {
       act.textContent = missing.length === 3 ? `세트 사기 ${cost}골드` : `남은 ${missing.length}개 사기 ${cost}골드`;
       if (G.gold < cost) { act.disabled = true; note += `\n골드가 ${cost - G.gold} 모자라요. (지금 ${G.gold}골드)`; }
@@ -2067,6 +2071,7 @@ function drawEvent(ev, list) {
     let msg = '';
     try {
       const missing = setParts(s).filter((p) => !p.own);
+      if (missing.length && s.pyr) throw Object.assign(new Error(`무한의 피라미드 ${s.pyr}층을 깨면 받아요.`), { user: true });
       if (missing.length) {
         await G.spendMany(missing.map((p) => ({ price: p.x.price, itemId: p.key + p.x.id })));
         msg = A.enabled && A.user ? '세트를 샀어요! 한 벌 입기를 누르면 프로필에 바로 입혀져요.' : '세트를 샀어요!';

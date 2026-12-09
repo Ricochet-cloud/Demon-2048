@@ -4,8 +4,12 @@
   'use strict';
 
   // 모카 여행 중(12/9~): 고양이 모카가 편지 한 장만 두고 사라졌어요. 카운터엔 모카 대신 편지(#cbLetter)가 놓여 있고, 할아버지가 모카 얘기를 해요.
-  // 단골 카드 서비스(조커)는 할아버지가 대신 줘요. 모카가 돌아오면(무한의 피라미드 공개 때) false 로 바꾸면 예전 그대로예요
-  const MOCHA_AWAY = true;
+  // 단골 카드 서비스(조커)는 할아버지가 대신 줘요.
+  // 모카 귀환: 무한의 피라미드가 공개된 뒤(app.js PYR_PUBLIC) 누군가(나 포함) 50층을 처음 깨면 모두의 커피바에 모카가 돌아와요.
+  // 친구 문서의 owned 'pt:50' 으로 알아내고(규칙 변경 없음), 한 번 알면 이 기기에 game2048.mochaBack {by,at} 로 기억해요
+  const BACK_KEY = 'game2048.mochaBack', BACK_SEEN = 'game2048.mochaBackSeen';
+  let mochaBack = null; try { mochaBack = JSON.parse(localStorage.getItem(BACK_KEY) || 'null'); } catch (e) { mochaBack = null; }
+  const away = () => !mochaBack;
   const M = window.AppSound && window.AppSound.music;
   const bar = document.getElementById('cafeBar');
   if (!M || !bar) return;
@@ -140,11 +144,11 @@
     clear: ['날이 맑구먼. 한 판 하고 바람 좀 쐬고 와도 좋아.'],
     night: ['별이 잘 보이는 밤이구먼. 조명은 조금 낮춰 두지.']
   };
-  const XMAS_TALK = [MOCHA_AWAY ? '창가에 트리 놓아 봤다네. 별 건드리던 녀석이 없으니 영 허전하구먼.' : '창가에 트리 놓아 봤다네. 꼭대기 별은 모카가 자꾸 건드려서 큰일이야.', '연말이구먼. 올해도 여기 자주 와 줘서 고맙네.', '눈 오는 12월엔 캐럴 판이 제격인데… 오늘은 자네가 골라 보게.', '한 해 마무리는 따뜻한 코코아 한 잔으로 하는 거라네.']
-  const wxTalk = () => (window.AppXmas && window.AppXmas.on() ? XMAS_TALK.concat(WX_TALK.snow) : sky.wx === 'clear' && sky.phase === 'night' ? WX_TALK.night : WX_TALK[sky.wx] || []);
+  const XMAS_TALK = () => [away() ? '창가에 트리 놓아 봤다네. 별 건드리던 녀석이 없으니 영 허전하구먼.' : '창가에 트리 놓아 봤다네. 꼭대기 별은 모카가 자꾸 건드려서 큰일이야.', '연말이구먼. 올해도 여기 자주 와 줘서 고맙네.', '눈 오는 12월엔 캐럴 판이 제격인데… 오늘은 자네가 골라 보게.', '한 해 마무리는 따뜻한 코코아 한 잔으로 하는 거라네.']
+  const wxTalk = () => (window.AppXmas && window.AppXmas.on() ? XMAS_TALK().concat(WX_TALK.snow) : sky.wx === 'clear' && sky.phase === 'night' ? WX_TALK.night : WX_TALK[sky.wx] || []);
 
   // ───────── 할아버지 말 ─────────
-  const LINES = [
+  const LINES_ALL = [
     '천천히 해도 괜찮아. 커피는 식으면 또 내려 주면 되거든.',
     '잘 안 풀리는 날도 있는 법이지. 한 곡 듣고 다시 해 보게.',
     '물 한 잔 마시고 하게. 어깨도 한 번 쭉 펴 보고.',
@@ -159,15 +163,25 @@
     '이 컵은 벌써 서른 번째 닦는 중이야. 반짝여야 기분이 좋거든.',
     '듀얼에서 졌다고? 허허, 다음 판은 이 판 틀어 놓고 해 보게.',
     '여긴 점수 안 매기는 곳이라네. 편하게 쉬다 가게.',
-  ].concat(MOCHA_AWAY ? [
+  ];
+  const LINES_AWAY = [
     '모카 녀석, 밥은 잘 챙겨 먹고 다니는지 모르겠구먼.',
     '카운터가 이렇게 넓었나… 모카가 없으니 휑하네.',
     '편지 읽어 봤나? 피라미드라니, 고양이가 무슨 배짱인지. 허허.',
     '모카 자리는 그대로 비워 뒀다네. 돌아오면 바로 눕게.'
-  ] : [
+  ];
+  const LINES_HOME = [
     '모카 봤나? 저 녀석이 이 가게 진짜 사장이라네.',
     '고양이는 카운터에 올라오면 안 되는데… 모카는 말을 안 들어. 허허.'
-  ]);
+  ];
+  const LINES_BACK = [   // 모카가 돌아온 뒤에만. {b} 자리에 데려온 사람 이름
+    '모카가 피라미드 얘기를 밤새 하더구먼. 냥냥거려서 하나도 못 알아들었지만. 허허.',
+    '{b} 덕분에 카운터가 다시 따뜻해졌다네.',
+    '모카 목에 금빛 모래가 아직 묻어 있더라고. 꼭대기까지 갔다 온 게 맞나 봐.'
+  ];
+  const backBy = () => (mochaBack && mochaBack.by) || '누군가';
+  const iga = (w) => { const c = (w || '').charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };   // 받침 있으면 '이', 없으면 '가'
+  const LINES = () => (away() ? LINES_ALL.concat(LINES_AWAY) : LINES_ALL.concat(LINES_HOME, LINES_BACK.map((x) => x.split('{b}').join(backBy()))));
   const NICK = [   // {n} 자리에 닉네임이 들어가요
     '{n}, 오늘은 몇 점까지 갔나? 어제보다 한 칸이면 충분하다네.',
     '어이 {n}, 커피 한 잔 더 할 텐가?',
@@ -213,7 +227,7 @@
   function talk() {
     $('cbHint').style.opacity = '0';
     const st = M.state(), n = nick();
-    let pool = LINES;
+    let pool = LINES();
     const r = Math.random();
     if (!st.on && r < 0.5) pool = IDLE;
     else if (st.on && TRACKS[st.track].talk && r < 0.4) pool = TRACKS[st.track].talk;
@@ -372,7 +386,7 @@
   function catPose(st) { catState = st; catEl.classList.remove('walk', 'sit', 'sleep'); catEl.classList.add(st); }
   function catPlace(x, sec) { catEl.style.setProperty('transition', 'left ' + (sec || 0) + 's linear', 'important');   // 동작 줄이기여도 자리 옮기기는 보이게 (CSS 의 transition: none 보다 앞서요)
      catEl.style.left = x + 'px'; catX = x; }
-  function catNext(ms) { clearTimeout(catT); if (onScreen() && !MOCHA_AWAY) catT = setTimeout(catStep, ms); }   // 동작 줄이기여도 돌아다녀요 (CSS 에서 다리·꼬리 움직임만 멈춰요)
+  function catNext(ms) { clearTimeout(catT); if (onScreen() && !away()) catT = setTimeout(catStep, ms); }   // 동작 줄이기여도 돌아다녀요 (CSS 에서 다리·꼬리 움직임만 멈춰요)
   function catStep() {
     if (!onScreen() || document.hidden) return;
     const r = Math.random(), lite = motionLite();
@@ -441,12 +455,14 @@
     setTimeout(() => { if (onScreen()) say(any(['끝까지 고양이답구먼… 돌아오면 츄르나 잔뜩 줘야지.', '꼭대기에서 뭘 보려는 건지. 무사히만 돌아오너라, 모카야.'])); }, 300);
   });
   function catEnter() {
-    if (MOCHA_AWAY) {
+    drawBack();
+    if (away()) {
       catEl.hidden = true; $('cbLetter').hidden = false;
       let seen = false; try { seen = localStorage.getItem(LETTER_SEEN) === '1'; } catch (e) { /* 무시 */ }
       $('cbLetter').classList.toggle('new', !seen);
       return;
     }
+    catEl.hidden = false; $('cbLetter').hidden = true; $('cbLetterBox').hidden = true;
     catPose(Math.random() < 0.3 ? 'sleep' : 'sit'); catPlace(Math.round(CAT_MIN + Math.random() * (CAT_MAX - CAT_MIN)), 0); catNext(2500); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && onScreen()) catNext(1500); });
 
@@ -475,7 +491,7 @@
     { id: 'einspanner', name: '아인슈페너', desc: '차가운 크림을 높이 올린 비엔나 커피', price: 22, cup: 'glass', liq: '#2a140a', foam: '#fbf5ea', art: 'cream', band: '#7a2142', lv: 30,
       talk: ['크림부터 마시지 말고, 크림 사이로 커피를 마시는 거라네.', 'VIP 잔엔 크림을 한 숟갈 더 올렸지.'] },
     { id: 'catlatte', name: '모카 라떼', desc: '고양이 모카 얼굴을 그린 라떼', price: 25, cup: 'mug', liq: '#c79a6c', foam: '#f1dfc4', art: 'cat', band: '#c9a2d8', lv: 80,
-      talk: MOCHA_AWAY ? ['모카 생각이 나서 그려 봤다네. 어디서 뭘 하고 있을는지.', '얼굴이라도 보니 좀 낫구먼. 허허.'] : ['모카 얼굴 닮았나? 본인은 영 마음에 안 드는 눈치야.', '수염 그리는 게 제일 어렵다네. 허허.'] },
+      talk: ['모카 얼굴 닮았나? 본인은 영 마음에 안 드는 눈치야.', '수염 그리는 게 제일 어렵다네. 허허.'], talkAway: ['모카 생각이 나서 그려 봤다네. 어디서 뭘 하고 있을는지.', '얼굴이라도 보니 좀 낫구먼. 허허.'] },
     { id: 'legend', name: '전설의 한 잔', desc: '금빛 크레마, 전설의 단골 명예의 잔', price: 40, cup: 'bowl', liq: '#6b3a14', foam: '#d9a441', art: 'gold', band: '#e7b24a', lv: 200,
       talk: ['이 잔은 이 가게 생기고 처음 내는 걸세. 천천히 음미하게.', '금빛 크레마 보이나? 자네 같은 손님을 위해 아껴 둔 원두야.'] }
   ];
@@ -563,7 +579,7 @@
     sipT.forEach(clearTimeout); sipT = [];
     const sip = $('cbSip'), cup = $('cbSipCup'), tx = $('cbSipTx');
     const still = calm(), later = (ms, f) => sipT.push(setTimeout(f, still ? Math.min(ms, 400) : ms));
-    say(bean ? bean.talk : any(d.talk));
+    say(bean ? bean.talk : any(away() && d.talkAway ? d.talkAway : d.talk));
     setCounterCup(d, false);
     later(1400, () => {
       cup.innerHTML = cupSVG(d); tx.textContent = '';
@@ -595,7 +611,39 @@
   const HERE_MS = 150e3, BEAT_MS = 60e3, BOARD_N = 8;
   let stopHere = null, stopBoard = null, beatT = 0, tickT = 0, hereList = [], boardList = [], users = {};
   const online = () => !!(C && C.enabled && C.loaded);
-  async function refreshUsers() { try { (await C.loadAll()).forEach((u) => { users[u.uid] = u; }); } catch (e) { /* 다음에 다시 */ } }
+  async function refreshUsers() { try { (await C.loadAll()).forEach((u) => { users[u.uid] = u; }); checkBack(); } catch (e) { /* 다음에 다시 */ } }
+
+  // ───────── 모카 귀환 (무한의 피라미드 50층) ─────────
+  const pyrPublic = () => window.PYR_PUBLIC === true;   // app.js 가 알려줘요. 공개 전엔 관리자가 50층을 깨도 모카는 안 돌아와요
+  function setBack(by) {
+    if (mochaBack || !pyrPublic()) return;
+    mochaBack = { by: by || '누군가', at: Date.now() };
+    try { localStorage.setItem(BACK_KEY, JSON.stringify(mochaBack)); } catch (e) { /* 무시 */ }
+    if (inCafe) {
+      clearTimeout(catT); catEnter(); const w = backWelcome();
+      if (w) { clearTimeout(greetT); say(w); if (visitT) { clearTimeout(visitT); visitT = setTimeout(() => { visitT = 0; if (onScreen()) stamp('visit'); }, 7000); } }   // 반기는 말을 다 듣고 도장
+    }
+  }
+  // 친구 문서 중 50층을 깬 사람을 찾아요 (내 기기 기록이 먼저 50층이면 나)
+  function checkBack() {
+    if (mochaBack || !pyrPublic() || !G || !G.pyramidTop) return;
+    if (G.pyramidTop() >= 50) return setBack(nick() || '내가');
+    const u = Object.values(users).find((x) => Array.isArray(x.owned) && G.pyramidTop(x.owned) >= 50);
+    if (u) setBack(u.uid === C.uid ? (nick() || u.nickname) : u.nickname);
+  }
+  window.addEventListener('pyramid:ending', () => setBack(nick() || '내가'));   // 내가 50층 엔딩을 보면 바로
+  // 칠판 맨 위 분필 글씨: "○○가 모카를 데려왔어요!"
+  function drawBack() {
+    const el = $('cbMochaBack'); if (!el) return;
+    el.hidden = away();
+    if (mochaBack) { $('cbMochaBackBy').textContent = backBy(); $('cbMochaBackGa').textContent = iga(backBy()); }
+  }
+  // 모카가 돌아온 걸 이 기기에서 처음 보면 할아버지가 반겨요 (한 번만)
+  function backWelcome() {
+    if (away()) return '';
+    try { if (localStorage.getItem(BACK_SEEN) === '1') return ''; localStorage.setItem(BACK_SEEN, '1'); } catch (e) { return ''; }
+    return '왔구먼! 모카가 돌아왔다네! ' + backBy() + iga(backBy()) + ' 피라미드 꼭대기까지 가서 데려왔다지 뭔가. 허허, 오늘은 내가 기분이 좋구먼.';
+  }
   // 친구의 단골 도장 수: 친구 문서의 owned 에서 세요 (나는 내 기기 값)
   const stampsOf = (uid) => (uid === C.uid ? stampsNow() : users[uid] && G && G.cafeStampsOf ? G.cafeStampsOf(users[uid].owned) : 0);
   const userOf = (uid) => users[uid] || (uid === C.uid ? { uid, nickname: C.nickname, avatar: C.avatar, frame: C.frame, photo: C.photo, nameFx: C.nameFx } : null);
@@ -938,7 +986,7 @@
       if (!got.length) return;
       setTimeout(() => {
         if (!inCafe) return;
-        if (MOCHA_AWAY) {   // 모카가 없으니 할아버지가 대신 챙겨 줘요
+        if (away()) {   // 모카가 없으니 할아버지가 대신 챙겨 줘요
           $('cbReg').classList.add('served'); setTimeout(() => $('cbReg').classList.remove('served'), 2400);
           say('카드 한 장 다 채웠구먼! 모카 대신 내가 서비스하지. 조커 ' + got.map((k) => '\'' + (JK_NAME[k] || k) + '\'').join(', ') + ' 받아 가게.');
           toastMsg('☕ 할아버지의 한 잔 서비스: 조커 ' + got.map((k) => JK_NAME[k] || k).join(', ') + ' ' + got.length + '장!');
@@ -965,7 +1013,7 @@
 
   window.addEventListener('bgmchange', draw);
   let greetT = 0, inCafe = false, visitT = 0;
-  window.addEventListener('cloud:ready', () => { if (inCafe) { enterSocial(); drawReg(false); legendEdge(false); clearTimeout(visitT); visitT = setTimeout(() => { if (onScreen()) stamp('visit'); }, 1500); } });
+  window.addEventListener('cloud:ready', () => { if (inCafe) { enterSocial(); drawReg(false); legendEdge(false); clearTimeout(visitT); visitT = setTimeout(() => { visitT = 0; if (onScreen()) stamp('visit'); }, 1500); } });
   window.addEventListener('screenchange', (e) => {
     clearTimeout(greetT); clearTimeout(visitT);
     if (e.detail !== 'cafe') {
@@ -978,9 +1026,10 @@
       inCafe = true; enterSocial(); catEnter(); spriteRun(true);
       if (window.AppSound) window.AppSound.play('bell');   // 문 열고 들어오면 딸랑딸랑
     }
-    let letterNew = false; try { letterNew = MOCHA_AWAY && localStorage.getItem(LETTER_SEEN) !== '1'; } catch (e) { /* 무시 */ }
-    greetT = setTimeout(() => { if (onScreen()) say(letterNew ? '왔구먼… 모카가 안 보이네. 카운터에 편지 한 장만 두고 사라졌다네. 자네가 좀 읽어 보겠나?' : greeting()); }, 500);   // 들어오면 먼저 인사해요
-    visitT = setTimeout(() => { if (onScreen()) stamp('visit'); }, letterNew ? 6500 : 2600);   // 모카 편지 얘기는 끝까지 듣게   // 인사를 들은 뒤 오늘 도장을 찍어요
+    let letterNew = false; try { letterNew = away() && localStorage.getItem(LETTER_SEEN) !== '1'; } catch (e) { /* 무시 */ }
+    const welcome = backWelcome();
+    greetT = setTimeout(() => { if (onScreen()) say(welcome || (letterNew ? '왔구먼… 모카가 안 보이네. 카운터에 편지 한 장만 두고 사라졌다네. 자네가 좀 읽어 보겠나?' : greeting())); }, 500);   // 들어오면 먼저 인사해요
+    visitT = setTimeout(() => { visitT = 0; if (onScreen()) stamp('visit'); }, letterNew || welcome ? 6500 : 2600);   // 모카 편지 얘기는 끝까지 듣게   // 인사를 들은 뒤 오늘 도장을 찍어요
   });
   window.addEventListener('xmaschange', () => paintSky(true));   // 연말 꾸미기를 켜고 끄면 창밖 날씨를 다시 정해요
   draw(); paintSky(true);
