@@ -1,0 +1,566 @@
+// 무한의 피라미드 — 층을 하나씩 깨며 올라가는 혼자 하는 도전 모드
+// - 이야기: 커피바 고양이 모카가 여행을 떠나 사막의 피라미드에 와요. 처음 들어오면 이야기 그림 두 장(story-1·2)을 넘겨 봐요
+// - 화면 두 개: #pyramid (피라미드 안 계단을 옆에서 본 한 층씩 보기. ▲▼ 나 위아래로 밀어 다른 층) / #pyrplay (층 판, 석실 배경)
+// - 그림은 images/pyramid/ (floor·floor-lit 층 칸, door-* 문, mocha 8칸, bats 4칸, stone·wrap-* 장치, chamber* 판 배경)
+// - 층마다 목표 타일이 있고, 만들면 그 층을 깨요. 더 못 움직이거나 수·시간을 다 쓰면 실패 → 그 층 처음부터
+// - 같은 층은 모두 같은 판이에요 (층 번호로 정한 시작 배치 + 같은 새 타일 순서)
+// - 장치: 돌 블록(안 움직이는 칸, 타일이 막혀요) · 붕대 타일(제자리에 묶여 안 움직이고 못 합쳐져요. 바로 옆 칸에서 합치면 붕대가 한 겹씩 풀려요)
+//         박쥐 떼(정해진 수마다 한 줄을 휩쓸고 지나가요. 그 줄 타일은 3수 동안 숫자가 어둠에 가려져요. 움직이고 합치는 건 그대로)
+// - 기록은 이 기기에만 저장해요 (localStorage game2048.pyramid). 친구 순위·골드 보상은 다음 단계
+// - 층 목록은 아래 FLOORS 한 곳에서 고쳐요. 보스는 10층마다(boss: true)
+(() => {
+  'use strict';
+
+  const SIZE = 4, FOUR_RATE = 0.1, SWIPE_MIN = 24, SETTLE_GAP = 24;
+  const BAT_DARK = 3;   // 박쥐가 지나간 줄의 숫자가 가려지는 수
+  const STORE_KEY = 'game2048.pyramid';
+
+  // ============ 층 ============
+  // goal: 만들 타일 · moves: 수 제한(0이면 없음) · secs: 시간 제한(첫 수부터) · bats: 이 수마다 박쥐 떼 · stones: [[행, 열]] · wraps: [[값, 행, 열, 붕대 겹수]] · start: [[값, 행, 열]] (없으면 무작위 두 칸)
+  const FLOORS = [
+    { name: '입구 계단', goal: 128 },
+    { name: '모래 통로', goal: 256 },
+    { name: '무너진 돌', goal: 256, stones: [[1, 2]] },
+    { name: '흩어진 보물', goal: 256, moves: 180, start: [[2, 0, 1], [8, 0, 3], [4, 1, 0], [16, 1, 2], [2, 2, 3], [32, 2, 1], [4, 3, 0], [8, 3, 2]] },
+    { name: '미라의 방', goal: 512, stones: [[0, 3]], wraps: [[16, 2, 1, 2]] },
+    { name: '박쥐 계단', goal: 512, bats: 12 },
+    { name: '갈림길', goal: 512, stones: [[1, 1], [2, 2]] },
+    { name: '붕대 회랑', goal: 512, wraps: [[8, 1, 0, 2], [32, 2, 3, 2]], start: [[4, 0, 0], [2, 0, 2], [16, 1, 2], [8, 2, 0], [2, 3, 1], [64, 3, 3]] },
+    { name: '모래시계', goal: 512, secs: 180, start: [[128, 3, 0], [64, 3, 1], [32, 2, 0], [16, 3, 2], [8, 2, 1], [4, 1, 0]] },
+    { name: '파라오의 석실', goal: 1024, boss: true, stones: [[1, 0], [2, 3]], wraps: [[32, 0, 2, 2], [16, 3, 1, 2]], start: [[256, 3, 0], [128, 2, 0], [64, 3, 2], [8, 0, 0], [4, 1, 2]] }
+  ];
+  const floorOf = (n) => FLOORS[n - 1] || null;
+  // 층 설명 (카드·게임 화면에 같은 말)
+  function rulesOf(f) {
+    const r = [];
+    if (f.stones && f.stones.length) r.push(`돌 블록 ${f.stones.length}개`);
+    if (f.wraps && f.wraps.length) r.push(`붕대 타일 ${f.wraps.length}개`);
+    if (f.start && f.start.length) r.push('흩어진 시작');
+    if (f.moves) r.push(`${f.moves}수 안에`);
+    if (f.secs) r.push(`모래시계 ${Math.floor(f.secs / 60)}분`);
+    if (f.bats) r.push(`박쥐 떼 ${f.bats}수마다`);
+    return r;
+  }
+
+  // ============ 저장 ============
+  // { owner, top: 깬 가장 높은 층, clr: { 층: { m: 가장 적은 수, at } }, cur: 하던 판 (시간 제한 층은 저장 안 해요) }
+  let S = { top: 0, clr: {}, cur: null };
+  try { S = Object.assign(S, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); } catch (e) { /* 저장소를 못 써도 돼요 */ }
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* 무시 */ } };
+  // 다른 계정이 쓰던 기기면 그 기록은 버려요 (game.js claim 과 같은 생각)
+  function checkOwner() {
+    const u = window.AppAuth && window.AppAuth.user ? window.AppAuth.user.uid : '';
+    if (!u) return;
+    if (S.owner && S.owner !== u) S = { top: 0, clr: {}, cur: null };
+    if (S.owner !== u) { S.owner = u; save(); }
+  }
+  const unlocked = (n) => n >= 1 && n <= FLOORS.length && n <= (S.top | 0) + 1;
+
+  // ============ 판 ============
+  const $ = (id) => document.getElementById(id);
+  const DIRS = { left: [0, -1], up: [-1, 0], right: [0, 1], down: [1, 0] };
+  let fn = 0, F = null;              // 지금 층 번호·정보
+  let tiles = [], stones = new Set();
+  let moves = 0, maxTile = 0, over = false, locked = false, pend = '', rng = 0;
+  let t0 = 0, timer = null;
+
+  const key = (r, c) => r * SIZE + c;
+  const isStone = (r, c) => stones.has(key(r, c));
+  function hashSeed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rand() {
+    rng = (rng + 0x6D2B79F5) >>> 0;
+    let t = rng; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const animMs = () => (window.AppMotion && window.AppMotion.lite() ? 70 : 150);
+  const sfx = (n, a) => { try { if (window.AppSound) window.AppSound.play(n, a); } catch (e) { /* 소리는 없어도 돼요 */ } };
+  const calm = () => !!(window.AppMotion && window.AppMotion.reduce());
+
+  function paint(t) {
+    t.el.dataset.v = t.v > 2048 ? 'big' : String(t.v);
+    window.AppThemes.face(t.el.firstChild, t.v);
+    t.el.classList.toggle('long', String(t.v).length >= 4);
+    const img = window.AppThemes.imgOf(t.v);
+    t.el.classList.toggle('has-img', !!img);
+    if (img) t.el.style.setProperty('--img', `url("${new URL(img, document.baseURI).href}")`);
+    else t.el.style.removeProperty('--img');
+    t.el.classList.toggle('tile--dark', t.d > 0);
+    t.el.classList.toggle('tile--wrap', t.w > 0);
+    if (t.w > 0) t.el.dataset.w = t.w; else delete t.el.dataset.w;
+    // 붕대 위로도 숫자가 보이게 작은 숫자표를 얹어요
+    let wv = t.el.querySelector('.pyr-wv');
+    if (t.w > 0 && !(t.d > 0)) { if (!wv) { wv = document.createElement('b'); wv.className = 'pyr-wv'; t.el.appendChild(wv); } wv.textContent = t.v; }
+    else if (wv) wv.remove();
+  }
+  const setPos = (t) => { t.el.style.setProperty('--r', t.r); t.el.style.setProperty('--c', t.c); };
+  function makeTile(v, r, c, w, cls, d) {
+    const el = document.createElement('div');
+    el.className = 'tile' + (cls ? ' ' + cls : '');
+    el.appendChild(document.createElement('span'));
+    const t = { v, r, c, w: w | 0, d: d | 0, el };
+    paint(t); setPos(t);
+    $('pyrTiles').appendChild(el);
+    tiles.push(t);
+    if (v > maxTile) maxTile = v;
+    return t;
+  }
+  function cellMap() {
+    const m = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+    tiles.forEach((t) => { m[t.r][t.c] = t; });
+    return m;
+  }
+  function addRandomTile() {
+    const m = cellMap(), empty = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!m[r][c] && !isStone(r, c)) empty.push([r, c]);
+    if (!empty.length) return;
+    const [r, c] = empty[Math.floor(rand() * empty.length)];
+    makeTile(rand() < FOUR_RATE ? 4 : 2, r, c, 0, 'is-new');
+  }
+  // 움직일 수 있는지: 빈 칸이 있거나, 붕대 없는 같은 숫자가 붙어 있으면
+  function canMove() {
+    const m = cellMap();
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      if (isStone(r, c)) continue;
+      const t = m[r][c];
+      if (!t) return true;
+      if (t.w > 0) continue;
+      const rt = c + 1 < SIZE ? m[r][c + 1] : null, dn = r + 1 < SIZE ? m[r + 1][c] : null;
+      if (rt && !rt.w && rt.v === t.v) return true;
+      if (dn && !dn.w && dn.v === t.v) return true;
+    }
+    return false;
+  }
+
+  function drawCells() {
+    const box = $('pyrCells'); box.textContent = '';
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      const d = document.createElement('div');
+      d.className = 'cell' + (isStone(r, c) ? ' cell--stone' : '');
+      box.appendChild(d);
+    }
+  }
+
+  function clearBoard() {
+    stopClock();
+    $('pyrTiles').textContent = ''; tiles = []; maxTile = 0; moves = 0; over = false; locked = false; pend = ''; t0 = 0;
+    $('pyrModal').classList.remove('show');
+  }
+
+  // 층 시작 (resume: 저장된 하던 판이 이 층이면 이어서)
+  function startFloor(n, resume) {
+    const f = floorOf(n); if (!f) return;
+    fn = n; F = f;
+    stones = new Set((f.stones || []).map(([r, c]) => key(r, c)));
+    clearBoard();
+    drawCells();
+    const cur = S.cur;
+    if (resume && cur && cur.f === n && Array.isArray(cur.tiles) && cur.tiles.length) {
+      cur.tiles.forEach((t) => makeTile(t.v, t.r, t.c, t.w, '', t.d));
+      moves = cur.moves | 0; rng = cur.rs >>> 0;
+    } else {
+      rng = hashSeed('pyramid-v1-' + n);
+      (f.wraps || []).forEach(([v, r, c, w]) => makeTile(v, r, c, w));
+      (f.start || []).forEach(([v, r, c]) => makeTile(v, r, c, 0));
+      if (!(f.start && f.start.length)) { addRandomTile(); addRandomTile(); }
+      if (S.cur) { S.cur = null; save(); }
+    }
+    applyUI();
+    updateHud();
+    if (!canMove()) fail('더 못 움직여요');
+  }
+  function saveCur() {
+    if (!F || F.secs || over) { if (S.cur && (over || (F && F.secs))) { S.cur = null; save(); } return; }
+    S.cur = { f: fn, tiles: tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })), moves, rs: rng };
+    save();
+  }
+
+  function move(dir) {
+    if (locked) { if (!over) pend = dir; return; }
+    if (over || !F) return;
+    const [dr, dc] = DIRS[dir];
+    const m = cellMap(), dead = [], grown = [];
+    let moved = false;
+    for (let i = 0; i < SIZE; i++) {
+      const line = [];
+      for (let k = 0; k < SIZE; k++) {
+        const idx = (dr + dc > 0) ? SIZE - 1 - k : k;   // 움직이는 쪽 가장자리 칸부터
+        line.push(dr === 0 ? [i, idx] : [idx, i]);
+      }
+      // 돌 블록·붕대 타일에서 줄이 끊겨요: 그 너머 칸부터 새로 쌓아요
+      let slot = 0, last = null, merged = null;
+      line.forEach(([r, c], k) => {
+        const t = m[r][c];
+        if (isStone(r, c) || (t && t.w > 0)) { slot = k + 1; last = null; return; }
+        if (!t) return;
+        if (last && last.v === t.v && merged !== last) {
+          t.r = last.r; t.c = last.c; dead.push(t);
+          last.v *= 2; grown.push(last); merged = last; moved = true;
+        } else {
+          const [tr, tc] = line[slot];
+          if (t.r !== tr || t.c !== tc) moved = true;
+          t.r = tr; t.c = tc; slot++; last = t;
+        }
+      });
+    }
+    if (!moved) return;
+    locked = true; moves++;
+    if (F.secs && !t0) startClock();
+    sfx('move');
+    tiles.forEach(setPos);
+    updateHud();
+    setTimeout(() => {
+      dead.forEach((t) => t.el.remove());
+      tiles = tiles.filter((t) => !dead.includes(t));
+      tiles.forEach((t) => { if (t.d > 0) { t.d--; if (!t.d) paint(t); } });   // 어둠은 한 수마다 걷혀요
+      grown.forEach((t) => { t.d = 0; paint(t); if (t.v > maxTile) maxTile = t.v; pop(t); });   // 합친 타일은 다시 보여요
+      if (grown.length) sfx('merge', grown.map((t) => t.v));
+      // 붕대: 바로 옆(위·아래·왼·오른) 칸에서 합쳐지면 이번 수에 한 겹 풀려요
+      let freed = false;
+      tiles.forEach((w) => {
+        if (!(w.w > 0)) return;
+        if (grown.some((g) => Math.abs(g.r - w.r) + Math.abs(g.c - w.c) === 1)) {
+          w.w--; paint(w); unwrapFx(w);
+          if (!w.w) freed = true;
+        }
+      });
+      if (freed) toast('붕대가 풀렸어요! 이제 움직여요');
+      if (maxTile >= F.goal) { locked = false; win(); return; }
+      addRandomTile();
+      if (F.bats && moves % F.bats === 0) bats();
+      else if (F.bats && moves % F.bats === F.bats - 2) toast('어디선가 박쥐 날갯짓 소리가…');
+      locked = false;
+      updateHud();
+      if (F.moves && moves >= F.moves) { fail('수를 다 썼어요'); return; }
+      if (!canMove()) { fail('더 못 움직여요'); return; }
+      saveCur();
+      if (pend) { const d = pend; pend = ''; move(d); }
+    }, animMs() + SETTLE_GAP);
+  }
+
+  function pop(t) {
+    if (window.AppMotion && window.AppMotion.lite()) return;
+    t.el.classList.add('is-pop'); clearTimeout(t.el._pt); t.el._pt = setTimeout(() => t.el.classList.remove('is-pop'), 260);
+    if (calm()) return;
+    const sp = t.el.firstChild;
+    if (sp && sp.animate) sp.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)', offset: 0.42 }, { transform: 'scale(1)' }], { duration: 200, easing: 'ease-out' });
+  }
+  // 붕대 한 겹이 풀릴 때: 천 조각이 살짝 흩날려요 (동작 줄이기면 반짝임만)
+  function unwrapFx(t) {
+    const i = document.createElement('i'); i.className = 'pyr-unwrap'; t.el.appendChild(i);
+    setTimeout(() => i.remove(), 700);
+  }
+
+  // ============ 박쥐 떼 ============
+  // 가로 한 줄이나 세로 한 줄을 골라(층마다 같은 순서) 박쥐가 휩쓸고 지나가요. 그 줄 타일은 BAT_DARK 수 동안 숫자가 안 보여요
+  function bats() {
+    const row = rand() < 0.5, i = Math.floor(rand() * SIZE);
+    tiles.forEach((t) => { if ((row ? t.r : t.c) === i) { t.d = BAT_DARK; paint(t); } });
+    sfx('bats');   // 파닥파닥 (sound.js)
+    const layer = document.createElement('div');
+    layer.className = 'pyr-bats ' + (row ? 'pyr-bats--row' : 'pyr-bats--col');
+    layer.style.setProperty('--i', i);
+    const bs = [];
+    for (let k = 0; k < 5; k++) { const b = document.createElement('i'); b.style.setProperty('--k', k); layer.appendChild(b); bs.push(b); }
+    $('pyrBoard').querySelector('.board__inner').appendChild(layer);
+    let f = 0; const flap = setInterval(() => { f = (f + 1) % 4; bs.forEach((b, k) => frame(b, (f + k) % 4, 4)); }, 90);   // 날갯짓 4칸 (아이폰에서도 넘어가게 직접 넘겨요)
+    setTimeout(() => { clearInterval(flap); layer.remove(); }, 1300);
+    toast(`박쥐 떼! ${row ? `${i + 1}번째 가로줄` : `${i + 1}번째 세로줄`}이 ${BAT_DARK}수 동안 어두워져요`);
+  }
+
+  // ============ 모래시계 ============
+  function stopClock() { clearInterval(timer); timer = null; }
+  function startClock() {
+    t0 = Date.now(); stopClock();
+    timer = setInterval(() => {
+      if (!$('screen-pyrplay').classList.contains('active')) { stopClock(); if (!over) startFloor(fn); return; }   // 화면을 나가면 그 판은 처음부터
+      updateHud();
+      if (leftSecs() <= 0 && !locked) fail('시간 끝!');
+    }, 250);
+  }
+  const leftSecs = () => Math.max(0, F.secs - (t0 ? Math.floor((Date.now() - t0) / 1000) : 0));
+
+  // ============ 화면 ============
+  function applyUI() {
+    $('pyrTitle').textContent = `피라미드 ${fn}층`;
+    const rs = rulesOf(F);
+    $('pyrHint').textContent = `${F.boss ? '보스 · ' : ''}${F.name} · ${F.goal} 만들기${rs.length ? ' · ' + rs.join(' · ') : ''}`;
+    const sc = $('screen-pyrplay'); sc.classList.toggle('pyr-boss', !!F.boss);
+  }
+  function updateHud() {
+    if (!F) return;
+    $('pyrFloor').textContent = `${fn}층`;
+    $('pyrGoal').textContent = F.goal;
+    const box = $('pyrLeft').parentNode;
+    if (F.secs) {
+      const l = leftSecs();
+      $('pyrLeftLbl').textContent = '남은 시간';
+      $('pyrLeft').textContent = `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`;
+      box.classList.toggle('hud__box--low', l <= 15);
+    } else if (F.moves) {
+      const l = Math.max(0, F.moves - moves);
+      $('pyrLeftLbl').textContent = '남은 수';
+      $('pyrLeft').textContent = l;
+      box.classList.toggle('hud__box--low', l <= 15);
+    } else {
+      $('pyrLeftLbl').textContent = '움직인 수';
+      $('pyrLeft').textContent = moves;
+      box.classList.remove('hud__box--low');
+    }
+    $('pyrGoal').parentNode.classList.toggle('pyr-goal--near', maxTile * 2 >= F.goal);
+  }
+  let toastT = null;
+  function toast(msg) { const t = $('toast'); if (!t) return; t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
+
+  function win() {
+    over = true; stopClock();
+    const first = fn > (S.top | 0);
+    const prev = S.clr[fn];
+    S.top = Math.max(S.top | 0, fn);
+    S.clr[fn] = { m: prev && prev.m ? Math.min(prev.m, moves) : moves, at: Date.now() };
+    S.cur = null; save();
+    try { window.dispatchEvent(new CustomEvent('pyramid:clear', { detail: { floor: fn, moves, first } })); } catch (e) { /* 무시 */ }
+    sfx('win'); try { if (window.AppSound) window.AppSound.buzz([40, 40, 120]); } catch (e) { /* 무시 */ }
+    const next = floorOf(fn + 1);
+    showModal(true, `${fn}층 돌파!`,
+      `${moves}수 만에 ${F.goal}을 만들었어요${prev && prev.m ? `<br>이 층 최고 기록 <b>${Math.min(prev.m, moves)}수</b>` : ''}`,
+      next ? (first ? `모카가 ${fn + 1}층으로 가는 계단을 찾았어요!` : '') : '지금 만든 층은 여기까지예요. 더 높은 층은 곧 열려요!',
+      next ? '계단 오르기' : '');
+    if (next) climbTo = fn + 1;
+  }
+  function fail(why) {
+    if (over) return;
+    over = true; stopClock();
+    S.cur = null; save();
+    sfx('over');
+    showModal(false, why, `목표 <b>${F.goal}</b> · 만든 가장 큰 타일 <b>${maxTile}</b> · ${moves}수`, '같은 층을 처음부터 다시 도전해요. 시작 배치와 나오는 타일 순서는 늘 같아요.', '다시 도전');
+  }
+  function showModal(ok, title, stats, note, mainBtn) {
+    const md = $('pyrModal');
+    md.classList.toggle('pyr-modal--ok', ok);
+    $('pyrMTitle').textContent = title;
+    $('pyrMStats').innerHTML = stats;
+    $('pyrMNote').textContent = note;
+    frame($('pyrMMocha'), ok ? 6 : 7, 8);   // 모카: 뿌듯 / 지침
+    $('pyrMMocha').classList.toggle('pyr-mm--ok', ok);
+    $('pyrMMain').textContent = mainBtn; $('pyrMMain').hidden = !mainBtn;
+    md.classList.add('show');
+  }
+
+  // ============ 피라미드 (층 보기) ============
+  // 스프라이트 칸 넘기기: 한 줄로 이어 붙인 그림에서 i 번째 칸 (n 칸)
+  function frame(el, i, n) { if (el) el.style.backgroundPosition = `${(i * 100) / (n - 1)}% 0`; }
+  // 층 칸 그림 안 자리 (그림 크기 기준 %): 계단은 왼쪽 아래(발 x 0%, 아래에서 12%)에서 오른쪽 계단참(x 57%, 48%)까지, 계단참 바닥은 아래에서 50%
+  const STAIR = { x0: 0, b0: 12, x1: 57, b1: 48, land: 49.5, stand: 60, mw: 12 };   // mw: 모카 너비(%)
+  let view = 0, climbTo = 0, walkT = null, anim = null;
+  const curFloor = () => Math.min(FLOORS.length, (S.top | 0) + 1);
+  const isDone = (n) => n >= 1 && n <= (S.top | 0);
+
+  function paneFor(n) {
+    const f = floorOf(n), el = document.createElement('div');
+    el.className = 'pyr-pane';
+    const bg = document.createElement('img'); bg.className = 'pyr-pane__bg'; bg.alt = ''; bg.draggable = false;
+    if (n === 0) {   // 입구
+      bg.src = './images/pyramid/entrance.webp'; el.appendChild(bg);
+      el.classList.add('pyr-pane--entrance');
+      plate(el, '입구', '');
+      return el;
+    }
+    bg.src = `./images/pyramid/${isDone(n) ? 'floor-lit' : 'floor'}.webp`; el.appendChild(bg);
+    const st = isDone(n) ? 'done' : unlocked(n) ? 'cur' : 'lock';
+    el.classList.add('pyr-pane--' + st); if (f.boss) el.classList.add('pyr-pane--boss');
+    const door = document.createElement('img'); door.className = 'pyr-door' + (f.boss ? ' pyr-door--boss' : ''); door.alt = ''; door.draggable = false;
+    door.src = `./images/pyramid/${f.boss ? 'door-boss' : st === 'lock' ? 'door-closed' : 'door-open'}.webp`;
+    el.appendChild(door);
+    plate(el, `${n}층${f.boss ? ' · 보스' : ''}`, st === 'lock' ? '🔒' : st === 'done' ? '✓' : String(f.goal));
+    return el;
+  }
+  function plate(el, a, b) {
+    const p = document.createElement('div'); p.className = 'pyr-plate';
+    const x = document.createElement('b'); x.textContent = a; p.appendChild(x);
+    if (b) { const y = document.createElement('small'); y.textContent = b; p.appendChild(y); }
+    el.appendChild(p);
+  }
+
+  // 층 바꾸기: dir 1 = 위층(새 칸이 위에서 내려와요), -1 = 아래층. 동작 줄이기면 살짝 흐려지며 바뀌어요
+  function showFloor(n, dir) {
+    view = Math.max(0, Math.min(FLOORS.length, n));
+    const box = $('pyrPanes'), old = box.firstElementChild, nw = paneFor(view);
+    box.appendChild(nw);
+    if (old && dir) {
+      const k = calm() ? 0 : 100, ms = calm() ? 260 : 420;
+      if (nw.animate) {
+        nw.animate([{ transform: `translateY(${-dir * k}%)`, opacity: calm() ? 0 : 1 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'ease-out' });
+        old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${dir * k}%)`, opacity: calm() ? 0 : 1 }], { duration: ms, easing: 'ease-out' }).onfinish = () => old.remove();
+      } else old.remove();
+    } else if (old) old.remove();
+    placeMocha();
+    $('pyrUp').disabled = view >= FLOORS.length;
+    $('pyrDn').disabled = view <= 0;
+    drawCard();
+  }
+
+  // 모카: 지금 도전할 층(다 깼으면 맨 위 층)의 계단참에 서 있어요. 다른 층을 볼 때는 안 보여요
+  function placeMocha() {
+    const m = $('pyrMocha');
+    stopWalk();
+    const here = view === curFloor();
+    m.hidden = !here;
+    if (!here) return;
+    m.style.left = STAIR.stand + '%'; m.style.bottom = STAIR.land + '%';
+    frame(m, 6, 8);
+  }
+  function stopWalk() { clearInterval(walkT); walkT = null; if (anim) { anim.cancel(); anim = null; } }
+  // 층을 깨고 돌아오면: 다음 층 칸으로 넘어가서 모카가 계단 아래에서 계단참까지 걸어 올라가요
+  function climb(n) {
+    showFloor(n, 1);
+    const m = $('pyrMocha'); if (m.hidden) return;
+    if (calm() || !m.animate) {   // 조용한 버전: 계단참에 살며시 나타나요
+      if (m.animate) m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
+      return;
+    }
+    const xb = (x) => STAIR.b0 + ((x + STAIR.mw / 2 - STAIR.x0) / (STAIR.x1 - STAIR.x0)) * (STAIR.b1 - STAIR.b0);   // 발 위치의 계단 높이
+    const x1 = STAIR.x1 - STAIR.mw / 2;
+    const kf = [
+      { left: '-4%', bottom: xb(-4) + '%', offset: 0 },
+      { left: x1 + '%', bottom: STAIR.b1 + '%', offset: 0.75 },
+      { left: STAIR.stand + '%', bottom: STAIR.land + '%', offset: 1 }
+    ];
+    anim = m.animate(kf, { duration: 2600, delay: 350, easing: 'linear', fill: 'backwards' });
+    let i = 0; const t0 = performance.now();
+    walkT = setInterval(() => {
+      const t = (performance.now() - t0 - 350) / 2600;
+      if (t < 0) return;
+      if (t >= 1) { stopWalk(); frame(m, 6, 8); return; }
+      i++;
+      frame(m, t < 0.75 ? 4 + (i % 2) : i % 4, 8);   // 계단은 오르기 2칸, 계단참은 걷기 4칸
+    }, 140);
+    anim.onfinish = () => { anim = null; };
+  }
+
+  function drawTower() {
+    checkOwner();
+    const top = S.top | 0;
+    $('pyrTopRec').textContent = top ? `최고 ${top}층 · 모카는 지금 ${curFloor()}층에 있어요` : '모카와 함께 1층부터 올라가요';
+    if (climbTo && climbTo === curFloor()) { const n = climbTo; climbTo = 0; climb(n); }
+    else { climbTo = 0; showFloor(curFloor(), 0); }
+    if (!S.story) showStory(0);
+  }
+
+  function drawCard() {
+    const card = $('pyrCard'), n = view, f = floorOf(n);
+    const ul = $('pyrCardRules'); ul.textContent = '';
+    const btn = $('pyrEnter'), sb = $('pyrStoryBtn');
+    card.classList.toggle('pyr-card--boss', !!(f && f.boss));
+    if (!f) {   // 입구
+      $('pyrCardTitle').textContent = '피라미드 입구';
+      const li = document.createElement('li'); li.textContent = '모카가 사막을 건너 도착한 곳이에요. 계단을 따라 한 층씩 올라가요.'; ul.appendChild(li);
+      $('pyrCardRec').textContent = '';
+      btn.hidden = true; sb.hidden = false;
+      return;
+    }
+    btn.hidden = false; sb.hidden = true;
+    const open = unlocked(n), done = isDone(n), rec = S.clr[n];
+    $('pyrCardTitle').textContent = `${n}층 · ${f.name}${f.boss ? ' (보스)' : ''}`;
+    [`목표: ${f.goal} 만들기`].concat(rulesOf(f).map(explain)).forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    $('pyrCardRec').textContent = !open ? `${n - 1}층을 깨면 문이 열려요` : done ? `깬 층이에요${rec && rec.m ? ` · 최고 ${rec.m}수` : ''}` : '모카가 문 앞에서 기다려요';
+    const resume = S.cur && S.cur.f === n;
+    btn.disabled = !open;
+    btn.textContent = !open ? '잠겨 있어요' : resume ? `이어하기 · ${S.cur.moves}수째` : done ? '다시 도전' : '입장';
+  }
+  function explain(r) {
+    if (/^돌/.test(r)) return `${r}: 움직이지 않는 칸이에요. 타일이 거기서 막혀요`;
+    if (/^붕대/.test(r)) return `${r}: 묶여서 못 움직이고 못 합쳐져요. 바로 옆 칸에서 두 번 합치면 풀려요`;
+    if (/흩어진/.test(r)) return '흩어진 시작: 타일이 여기저기 놓인 채로 시작해요';
+    if (/수 안에/.test(r)) return `수 제한: ${r} 목표를 만들어야 해요`;
+    if (/^박쥐/.test(r)) return `${r}: 한 줄을 휩쓸고 지나가요. 그 줄 숫자가 ${BAT_DARK}수 동안 어둠에 가려져요`;
+    return `${r}: 첫 수부터 시간이 흘러요`;
+  }
+
+  // ============ 이야기 (처음 한 번, 입구에서 다시 보기) ============
+  const STORY = [
+    { img: 'story-1', text: '어느 밤, 커피바의 고양이 모카가 편지 한 장을 문 앞에 두고 길을 떠났어요.' },
+    { img: 'story-2', text: '사막 끝에서 모카가 찾은 건 끝이 보이지 않는 피라미드. 한 층씩, 꼭대기까지 올라가 볼까요?' }
+  ];
+  let storyAt = -1;
+  function showStory(i) {
+    const box = $('pyrStory');
+    if (i >= STORY.length) { box.hidden = true; storyAt = -1; if (!S.story) { S.story = 1; save(); } return; }
+    storyAt = i;
+    $('pyrStoryImg').src = `./images/pyramid/${STORY[i].img}.webp`;
+    $('pyrStoryText').textContent = STORY[i].text;
+    $('pyrStoryHint').textContent = i < STORY.length - 1 ? '눌러서 넘기기' : '눌러서 시작하기';
+    box.hidden = false;
+    if (box.animate) box.querySelector('.pyr-story__card').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+  }
+
+  // ============ 연결 ============
+  function bind() {
+    $('pyrUp').addEventListener('click', () => { if (view < FLOORS.length) showFloor(view + 1, 1); });
+    $('pyrDn').addEventListener('click', () => { if (view > 0) showFloor(view - 1, -1); });
+    // 층 칸을 위아래로 밀어도 층이 바뀌어요 (위로 밀면 위층)
+    let vy = null;
+    $('pyrView').addEventListener('pointerdown', (e) => { vy = e.clientY; });
+    $('pyrView').addEventListener('pointerup', (e) => {
+      if (vy == null) return; const dy = e.clientY - vy; vy = null;
+      if (Math.abs(dy) < 40) return;
+      if (dy > 0 && view < FLOORS.length) showFloor(view + 1, 1);
+      else if (dy < 0 && view > 0) showFloor(view - 1, -1);
+    });
+    $('pyrStory').addEventListener('click', () => showStory(storyAt + 1));
+    $('pyrStoryBtn').addEventListener('click', () => showStory(0));
+    // 입장 버튼은 data-go="pyrplay" 라서 app.js 가 화면을 바꿔요. 그 전에 어느 층인지 정해 둬요
+    $('pyrEnter').addEventListener('click', () => { pendingFloor = view; });
+    $('pyrRestart').addEventListener('click', () => { if (fn) { if (S.cur && S.cur.f === fn) { S.cur = null; save(); } startFloor(fn); } });
+    $('pyrMMain').addEventListener('click', () => {
+      $('pyrModal').classList.remove('show');
+      if ($('pyrModal').classList.contains('pyr-modal--ok')) { const b = document.querySelector('#screen-pyrplay [data-back]'); if (b) b.click(); }   // 계단 오르기: 피라미드로 돌아가 모카가 다음 층으로 올라가요
+      else startFloor(fn);
+    });
+    $('pyrMBack').addEventListener('click', () => {
+      $('pyrModal').classList.remove('show');
+      if (!$('pyrModal').classList.contains('pyr-modal--ok')) climbTo = 0;
+      const b = document.querySelector('#screen-pyrplay [data-back]'); if (b) b.click();   // app.js 뒤로가기와 같게
+    });
+
+    const board = $('pyrBoard');
+    let sx = 0, sy = 0, tracking = false;
+    board.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; tracking = true; });
+    board.addEventListener('pointercancel', () => { tracking = false; });
+    board.addEventListener('pointerup', (e) => {
+      if (!tracking) return; tracking = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_MIN) return;
+      move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    });
+    window.addEventListener('keydown', (e) => {
+      if (!$('screen-pyrplay').classList.contains('active') || $('pyrModal').classList.contains('show')) return;
+      const map = { ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', a: 'left', w: 'up', d: 'right', s: 'down' };
+      const d = map[e.key]; if (!d) return;
+      e.preventDefault(); move(d);
+    });
+    // 게임 화면처럼 판 도중에는 페이지가 스크롤되지 않게 (game.js 와 같은 방법)
+    document.addEventListener('touchmove', (e) => { if ($('screen-pyrplay').classList.contains('active') && e.cancelable) e.preventDefault(); }, { passive: false });
+    window.addEventListener('themechange', () => tiles.forEach(paint));
+
+    window.addEventListener('screenchange', (e) => {
+      if (e.detail === 'pyramid') { stopClock(); drawTower(); } else stopWalk();
+      if (e.detail === 'pyrplay') {
+        checkOwner();
+        let n = pendingFloor || (S.cur && S.cur.f) || Math.min(FLOORS.length, (S.top | 0) + 1);
+        pendingFloor = 0;
+        if (!unlocked(n)) n = Math.min(FLOORS.length, (S.top | 0) + 1);
+        if (n === fn && !over && tiles.length && !F.secs) { updateHud(); return; }   // 잠깐 나갔다 온 같은 판
+        startFloor(n, true);
+      }
+    });
+  }
+  let pendingFloor = 0;
+
+  window.AppPyramid = {
+    FLOORS,
+    state: () => ({ top: S.top | 0, cur: S.cur ? S.cur.f : 0, total: FLOORS.length }),
+    // (시험용) 판을 직접 놓아 보기
+    _debug: { get tiles() { return tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })); }, move, startFloor, showFloor, climb, win: () => win(), get moves() { return moves; }, setTop(n) { S.top = n; save(); } }
+  };
+  bind();
+})();

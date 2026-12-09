@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -92,7 +92,10 @@
   const D = window.AppDuel;      // 듀얼 — 친구와 1:1 대결 (duel.js)
   const TN = window.AppTourney;   // 토너먼트 — 6명이 올라가는 단판 승부 (tourney.js)
 
-  const flagOn = (k) => !window.AppAdmin || window.AppAdmin.flag(k);   // 기능 스위치 (관리자 화면, admin.js)
+  const flagOn = (k) => !window.AppAdmin || window.AppAdmin.flag(k);
+  // 무한의 피라미드 공개 여부: 공개할 때 PYR_PUBLIC 을 true 로 (그 전에는 관리자 계정에서만 보여서 미리 해 볼 수 있어요)
+  const PYR_PUBLIC = false;
+  const PYR_OPEN = () => PYR_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin());   // 기능 스위치 (관리자 화면, admin.js)
 
   function readSaved() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -107,6 +110,7 @@
     if (!A.user) return 'login';
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
     if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
+    if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
     if (name === 'rival') return 'profile';   // 라이벌은 프로필의 탭이 됐어요. 예전 #rival 링크·알림은 프로필 라이벌 탭으로 (render 에서 탭을 골라요)
     return name === 'login' ? 'home' : name;
   }
@@ -2826,6 +2830,12 @@ function drawEvent(ev, list) {
       start: () => { window.Game2048.setMode('challenge'); go('game'); }
     },
     {
+      id: 'pyramid', name: '무한의 피라미드', show: () => PYR_OPEN(),   // 층을 깨며 올라가는 혼자 하는 도전 (js/pyramid.js). 공개 전에는 관리자만 보여요
+      sub: () => { const p = window.AppPyramid.state(); return p.cur ? `${p.cur}층 진행 중 · 최고 ${p.top}층` : p.top ? `최고 ${p.top}층 · 다음은 ${Math.min(p.top + 1, p.total)}층` : '층을 깨며 꼭대기까지 올라가요'; },
+      tag: () => (window.AppPyramid.state().top ? '' : 'NEW'),
+      start: () => go('pyramid')
+    },
+    {
       id: 'duel', name: '듀얼', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('duel'),
       sub: () => { const t = D.todo(), st = D.stat(C.uid); return t.total ? `받은 신청 ${t.incoming}건 · 도전할 대결 ${t.play}건` : st.played ? `레이팅 ${st.r} · ${st.w}승 ${st.l}패` : '친구와 같은 판으로 1:1 대결'; },
       tag: () => (D.todo().total || unseenDuels().length ? '할 일' : ''),
@@ -3068,7 +3078,7 @@ function drawEvent(ev, list) {
     if (name !== 'boot' && name !== current()) history.replaceState({}, '', '#' + name);
     document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('active', el.dataset.screen === name));
     window.scrollTo(0, 0);
-    document.documentElement.classList.toggle('lock-scroll', name === 'game');   // 게임 중에는 페이지가 스크롤되지 않게 잠가요 (game.css)
+    document.documentElement.classList.toggle('lock-scroll', name === 'game' || name === 'pyrplay');   // 피라미드 층 판도 게임 화면과 같아요   // 게임 중에는 페이지가 스크롤되지 않게 잠가요 (game.css)
     if (name === 'home') refreshHome();
     if (name === 'modes') { if (A.enabled && A.user && C.loaded) TN.listen(); refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
     if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) (isTn(lv.id) ? TN : D).finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요

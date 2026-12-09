@@ -550,8 +550,8 @@
     // 그래도 페이지가 내려가 버리면(빈 곳 두 번 누르기 등) 바로 맨 위로 돌려놔요. 스크롤이 막혀 있어서 스스로는 못 올라오거든요
     let scrollFix = 0;
     window.addEventListener('scroll', () => {
-      if (scrollFix || !$('screen-game').classList.contains('active') || (window.scrollY || 0) <= 0) return;
-      scrollFix = requestAnimationFrame(() => { scrollFix = 0; if ($('screen-game').classList.contains('active')) window.scrollTo(0, 0); });
+      if (scrollFix || !document.documentElement.classList.contains('lock-scroll') || (window.scrollY || 0) <= 0) return;   // 게임 화면·피라미드 층 판 (app.js 가 lock-scroll 을 붙여요)
+      scrollFix = requestAnimationFrame(() => { scrollFix = 0; if (document.documentElement.classList.contains('lock-scroll')) window.scrollTo(0, 0); });
     }, { passive: true });
 
     const board = $('board');

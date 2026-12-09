@@ -42,6 +42,7 @@
   <link rel="stylesheet" href="./css/rival.css">
   <link rel="stylesheet" href="./css/record-fx.css">
   <link rel="stylesheet" href="./css/sets.css">
+  <link rel="stylesheet" href="./css/pyramid.css">
 </head>
 <body>
 
@@ -331,6 +332,74 @@
         <button type="button" class="btn btn--sub" id="tipPrev">이전</button>
         <div class="tipdots" id="tipDots"></div>
         <button type="button" class="btn" id="tipNext">다음</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 무한의 피라미드 — 층 고르기 (js/pyramid.js, css/pyramid.css). 층 목록은 pyramid.js 의 FLOORS -->
+  <section class="screen screen--pyramid" data-screen="pyramid">
+    <div class="topbar">
+      <button class="topbar__back" data-back>게임 모드</button>
+      <div class="topbar__title">무한의 피라미드</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap pyr">
+      <p class="pyr-rec" id="pyrTopRec"></p>
+      <div class="pyr-view" id="pyrView">
+        <div class="pyr-panes" id="pyrPanes"></div>
+        <div class="pyr-mocha" id="pyrMocha" hidden></div>
+        <button class="pyr-nav pyr-nav--up" id="pyrUp" type="button" aria-label="위층 보기">▲</button>
+        <button class="pyr-nav pyr-nav--dn" id="pyrDn" type="button" aria-label="아래층 보기">▼</button>
+      </div>
+      <div class="card pyr-card" id="pyrCard">
+        <h2 id="pyrCardTitle"></h2>
+        <ul class="pyr-card__rules" id="pyrCardRules"></ul>
+        <p class="pyr-card__rec" id="pyrCardRec"></p>
+        <button class="btn" id="pyrEnter" type="button" data-go="pyrplay">입장</button>
+        <button class="btn btn--sub" id="pyrStoryBtn" type="button" hidden>이야기 다시 보기</button>
+      </div>
+    </div>
+    <div class="pyr-story" id="pyrStory" hidden>
+      <div class="pyr-story__card">
+        <img id="pyrStoryImg" alt="" draggable="false">
+        <p id="pyrStoryText"></p>
+        <small id="pyrStoryHint"></small>
+      </div>
+    </div>
+  </section>
+
+  <!-- 무한의 피라미드 — 층 판 -->
+  <section class="screen screen--game screen--pyrplay" data-screen="pyrplay" id="screen-pyrplay">
+    <div class="topbar">
+      <button class="topbar__back" data-back>피라미드</button>
+      <div class="topbar__title" id="pyrTitle">피라미드</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <main class="app">
+      <p class="hint" id="pyrHint"></p>
+      <div class="hud">
+        <div class="hud__box">층<b id="pyrFloor">-</b></div>
+        <div class="hud__box pyr-goal">목표<b id="pyrGoal">-</b></div>
+        <div class="hud__box"><span id="pyrLeftLbl">움직인 수</span><b id="pyrLeft">0</b></div>
+      </div>
+      <div class="board pyr-board" id="pyrBoard">
+        <div class="board__inner">
+          <div class="board__cells" id="pyrCells"></div>
+          <div class="board__tiles" id="pyrTiles"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn btn--sub" id="pyrRestart" type="button">↻ 처음부터</button>
+      </div>
+    </main>
+    <div class="modal" id="pyrModal">
+      <div class="modal__card">
+        <div class="pyr-mm" id="pyrMMocha" aria-hidden="true"></div>
+        <h2 id="pyrMTitle"></h2>
+        <p class="modal__stats" id="pyrMStats"></p>
+        <p class="modal__note" id="pyrMNote"></p>
+        <button class="btn" id="pyrMMain" type="button" style="margin-bottom:8px"></button>
+        <button class="btn btn--sub" id="pyrMBack" type="button">피라미드로</button>
       </div>
     </div>
   </section>
@@ -1144,6 +1213,7 @@
   <script src="./js/tnhost.js"></script>
   <script src="./js/tips.js"></script>
   <script src="./js/challenge.js"></script>
+  <script src="./js/pyramid.js"></script>
   <script src="./js/xmas.js"></script>
   <script src="./js/record-fx.js"></script>
   <script src="./js/admin.js"></script>

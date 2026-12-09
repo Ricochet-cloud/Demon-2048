@@ -1,0 +1,115 @@
+/* 무한의 피라미드 (js/pyramid.js) — 그림은 images/pyramid/
+   - #pyramid: 피라미드 안 계단을 옆에서 본 층 칸 하나(.pyr-pane, 3:2). 깬 층 = floor-lit(횃불 켜짐), 나머지 = floor
+     문: 열림(지금·깬 층) / 닫힘(잠긴 층) / 보스(10층마다). 모카(.pyr-mocha, 8칸 그림)는 지금 층 계단참에 서 있어요
+   - #pyrplay: 석실 그림(chamber / 보스 chamber-boss) 위에 평소 판. 돌 블록·붕대·박쥐도 그림
+   - 동작 줄이기(html[data-rm='1'])면 층 바꾸기는 흐려지며, 모카는 걷지 않고 나타나요 (pyramid.js calm) */
+
+/* ---------- 배경 ---------- */
+.screen--pyramid { --bg-img: none; --veil: 0; }
+.screen--pyramid::before { background: linear-gradient(180deg, #2a1a10, #1a0f08); }
+.screen--pyrplay { --bg-img: url("../images/pyramid/chamber.webp"); --veil: .12; }
+.screen--pyrplay.pyr-boss { --bg-img: url("../images/pyramid/chamber-boss.webp"); --veil: .12; }
+
+/* ---------- 층 보기 ---------- */
+.pyr { padding-bottom: 24px; }
+.pyr-rec { margin: 12px 0 8px; text-align: center; font-size: 12px; color: var(--lantern); }
+.pyr-view {
+  position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; touch-action: none;
+  border: 2px solid var(--gold); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .4), 3px 3px 0 rgba(0, 0, 0, .5); background: #2a1a10;
+}
+.pyr-panes { position: absolute; inset: 0; }
+.pyr-pane { position: absolute; inset: 0; }
+.pyr-pane__bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pyr-pane--lock .pyr-pane__bg, .pyr-pane--lock .pyr-door { filter: brightness(.55) saturate(.7); }
+/* 문: 계단참 오른쪽 문틀 자리에 얹어요 (아래 끝 = 계단참 바닥) */
+.pyr-door { position: absolute; left: 80%; bottom: 49.6%; height: 35%; transform: translateX(-50%); pointer-events: none; }
+.pyr-door--boss { height: 37%; }
+.pyr-pane--cur .pyr-door { filter: drop-shadow(0 0 6px rgba(255, 200, 110, .8)); animation: pyrDoor 1.8s ease-in-out infinite; }
+@keyframes pyrDoor { 50% { filter: drop-shadow(0 0 1px rgba(255, 200, 110, .3)); } }
+.pyr-pane--boss.pyr-pane--cur .pyr-door { filter: drop-shadow(0 0 8px rgba(255, 80, 50, .85)); animation-name: pyrDoorBoss; }
+@keyframes pyrDoorBoss { 50% { filter: drop-shadow(0 0 2px rgba(255, 80, 50, .3)); } }
+/* 층 이름판 */
+.pyr-plate {
+  position: absolute; left: 3%; top: 15%; display: flex; flex-direction: column; align-items: center; min-width: 22%; padding: 5px 8px 6px;
+  background: linear-gradient(180deg, #f3dca2, #d9b26a); border: 2px solid #4a2c12; box-shadow: 2px 2px 0 rgba(0, 0, 0, .45); color: #3a220e;
+}
+.pyr-plate b { font-size: 13px; letter-spacing: 1px; }
+.pyr-plate small { margin-top: 2px; font-size: 11px; font-weight: 700; color: #8a3a16; }
+.pyr-pane--boss .pyr-plate { background: linear-gradient(180deg, #c9583c, #8a2a1c); border-color: #2a0806; color: #ffe8c8; }
+.pyr-pane--boss .pyr-plate small { color: #ffd27a; }
+.pyr-pane--entrance .pyr-plate { left: 50%; top: 13%; min-width: 0; transform: translateX(-50%); }
+/* 모카: 8칸 (걷기 0~3 · 계단 오르기 4·5 · 뿌듯 6 · 지침 7). 칸은 pyramid.js frame() 이 넘겨요 */
+.pyr-mocha, .pyr-mm { background: url("../images/pyramid/mocha.webp") 0 0 / 800% 100% no-repeat; }
+.pyr-mocha { position: absolute; z-index: 2; width: 12%; aspect-ratio: 200 / 243; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)); }
+.pyr-mocha[hidden] { display: none; }
+.pyr-nav {
+  position: absolute; right: 2%; z-index: 3; width: 38px; height: 34px; padding: 0; font: 700 14px 'Galmuri', sans-serif; color: #3a220e; cursor: pointer;
+  background: linear-gradient(180deg, #f3dca2, #d9b26a); border: 2px solid #4a2c12; box-shadow: 2px 2px 0 rgba(0, 0, 0, .45);
+}
+.pyr-nav--up { top: 3%; }
+.pyr-nav--dn { bottom: 3%; }
+.pyr-nav:disabled { opacity: .35; cursor: default; }
+
+.pyr-card { margin-top: 12px; background: linear-gradient(180deg, rgba(122, 86, 44, .95), rgba(84, 56, 30, .95)); }
+.pyr-card--boss { background: linear-gradient(180deg, rgba(120, 36, 24, .95), rgba(70, 18, 12, .95)); border-color: #e48a6a; }
+.pyr-card__rules { margin: 0 0 10px; padding-left: 18px; font-size: 12px; line-height: 1.7; color: var(--paper); word-break: keep-all; }
+.pyr-card__rec { margin: 0 0 12px !important; color: var(--lantern) !important; }
+.pyr-card .btn { width: 100%; }
+.pyr-card .btn[hidden] { display: none; }
+.pyr-card .btn:disabled { opacity: .5; cursor: default; }
+
+/* 이야기 */
+.pyr-story { position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(8, 5, 4, .88); cursor: pointer; }
+.pyr-story[hidden] { display: none; }
+.pyr-story__card { width: 100%; max-width: 360px; text-align: center; }
+.pyr-story__card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 2px solid var(--gold); box-shadow: 0 0 26px rgba(255, 207, 128, .25); }
+.pyr-story__card p { margin: 14px 4px 8px; font-size: 13px; line-height: 1.7; color: var(--paper); word-break: keep-all; }
+.pyr-story__card small { font-size: 10px; color: var(--muted); }
+
+/* ---------- 층 판 ---------- */
+.pyr-board { background: rgba(70, 44, 20, .92); border-color: #e8c682; }
+.screen--pyrplay .hud__box { background: rgba(92, 60, 28, .94); border-color: #e8c682; }
+.screen--pyrplay.pyr-boss .hud__box, .screen--pyrplay.pyr-boss .pyr-board { background: rgba(80, 20, 14, .94); border-color: #e48a6a; }
+.pyr-goal--near b { color: #fff3c4; text-shadow: 0 0 8px rgba(255, 207, 128, .9); }
+/* 돌 블록 */
+.cell.cell--stone { border: 0; background: url("../images/pyramid/stone.webp") center / 100% 100% no-repeat; }
+/* 붕대 타일: 겹수만큼 천이 감겨 있어요 (그림 wrap-2 / wrap-1) + 남은 겹수 */
+.tile--wrap::after {
+  content: ''; position: absolute; inset: -2px; pointer-events: none; z-index: 3;
+  background: url("../images/pyramid/wrap-2.webp") center / 100% 100% no-repeat; opacity: .62;
+}
+.tile--wrap[data-w="1"]::after { background-image: url("../images/pyramid/wrap-1.webp"); opacity: .8; }
+.tile--wrap > span { filter: brightness(.9); }
+.pyr-wv { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); padding: 1px 6px; font: 700 clamp(14px, 4.6vw, 19px) 'Galmuri', sans-serif; color: #3a230f; background: rgba(246, 236, 210, .92); border: 2px solid #7a5a30; border-radius: 4px; pointer-events: none; }
+.tile--wrap::before {
+  content: attr(data-w); position: absolute; right: -5px; top: -5px; z-index: 4; width: 18px; height: 18px; line-height: 18px; border-radius: 50%;
+  font: 700 10px 'Galmuri', sans-serif; text-align: center; color: #3a230f; background: #f6ecd2; box-shadow: 0 0 0 2px #7a5a30;
+}
+.pyr-unwrap { position: absolute; inset: -6px; pointer-events: none; z-index: 3; background: url("../images/pyramid/wrap-1.webp") center / 100% 100% no-repeat; animation: pyrUnwrap .6s ease-out forwards; }
+@keyframes pyrUnwrap { from { opacity: 1; transform: scale(1) rotate(0); } to { opacity: 0; transform: scale(1.35) rotate(8deg) translateY(-8px); } }
+
+/* 박쥐 떼: 한 줄을 가로질러 날아가요. 그 줄 타일은 몇 수 동안 어둠에 가려져(.tile--dark) 숫자가 ? 로 보여요 */
+.tile--dark > span { color: transparent !important; filter: brightness(.25) saturate(.3); }
+.tile--dark > span > * { visibility: hidden; }
+.tile.tile--dark::after { content: '?'; position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; font: 700 clamp(18px, 6vw, 24px) 'Galmuri', sans-serif; color: rgba(200, 170, 255, .75); text-shadow: 0 0 6px rgba(120, 80, 200, .8); background: none; box-shadow: none; opacity: 1; }
+.pyr-bats { position: absolute; z-index: 5; pointer-events: none; --cell: calc((100% - 3 * var(--gap)) / 4); }
+.pyr-bats--row { left: 0; right: 0; top: calc(var(--i) * (var(--cell) + var(--gap))); height: var(--cell); }
+.pyr-bats--col { top: 0; bottom: 0; left: calc(var(--i) * (var(--cell) + var(--gap))); width: var(--cell); }
+.pyr-bats::before { content: ''; position: absolute; inset: -4px; background: radial-gradient(ellipse at center, rgba(30, 10, 50, .7), transparent 70%); animation: pyrBatShade 1.2s ease-out forwards; }
+@keyframes pyrBatShade { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+.pyr-bats i { position: absolute; width: 40px; height: 36px; background: url("../images/pyramid/bats.webp") 0 0 / 400% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
+.pyr-bats--row i { left: -44px; top: calc(4% + var(--k) * 13%); animation: pyrBatRow 1.1s linear calc(var(--k) * 70ms) both; }
+.pyr-bats--col i { top: -40px; left: calc(2% + var(--k) * 12%); animation: pyrBatCol 1.1s linear calc(var(--k) * 70ms) both; }
+@keyframes pyrBatRow { 0% { transform: translate(0, 0); } 25% { transform: translate(28vw, -6px); } 50% { transform: translate(56vw, 4px); } 75% { transform: translate(84vw, -6px); } 100% { transform: translate(min(115vw, 470px), 0); } }
+@keyframes pyrBatCol { 0% { transform: translate(0, 0) rotate(90deg); } 25% { transform: translate(-6px, 28vw) rotate(90deg); } 50% { transform: translate(4px, 56vw) rotate(90deg); } 75% { transform: translate(-6px, 84vw) rotate(90deg); } 100% { transform: translate(0, min(115vw, 470px)) rotate(90deg); } }
+
+/* 끝났을 때 창: 모카 (깨면 뿌듯 · 실패하면 지침) */
+.pyr-mm { width: 92px; aspect-ratio: 200 / 243; margin: -6px auto 6px; }
+.pyr-mm--ok { animation: pyrHop .7s ease-out .1s both; }
+@keyframes pyrHop { 0% { transform: translateY(0); } 35% { transform: translateY(-12px); } 60% { transform: translateY(0); } 80% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
+#pyrModal.pyr-modal--ok .modal__card { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .4), 0 0 40px rgba(255, 207, 128, .5); }
+
+/* 동작 줄이기: 움직임은 멈추고 모습은 그대로 */
+html[data-rm='1'] .pyr-pane--cur .pyr-door, html[data-rm='1'] .pyr-mm--ok { animation: none; }
+html[data-rm='1'] .pyr-bats i { display: none; }
+html[data-rm='1'] .pyr-unwrap { animation: none; opacity: 0; }

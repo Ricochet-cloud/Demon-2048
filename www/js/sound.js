@@ -303,6 +303,11 @@
       const t = ctx.currentTime;
       pluck(noteFreq(9), t, 0.16); pluck(noteFreq(7), t + 0.14, 0.15);
     },
+    bats() {                                           // 피라미드 박쥐 떼: 파닥파닥 날갯짓(짧은 바람 소리 여러 번) + 높은 찍찍
+      const t = ctx.currentTime;
+      for (let i = 0; i < 9; i++) noise(t + i * 0.07 + Math.random() * 0.02, 0.05, 0.16 + (i % 3) * 0.04, 1400 + Math.random() * 900, 1.2, 'bandpass');
+      osc('sine', 3400, 4200, t + 0.12, 0.05, 0.06, sfxBus, 0.003); osc('sine', 3800, 4600, t + 0.34, 0.05, 0.05, sfxBus, 0.003);
+    },
     meow() {                                           // 고양이 "야옹": 톱니파를 목소리처럼 걸러서 높이를 올렸다 내려요
       const t = ctx.currentTime, k = 0.9 + Math.random() * 0.25, dur = 0.5;
       const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
