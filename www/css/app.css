@@ -1531,6 +1531,65 @@ html[data-rm='1'] .screen--tourney .tntree__lines path, html[data-rm='1'] .scree
 #screen-game[data-play='tn'] .topbar__title::before { content: ''; width: 18px; height: 18px; flex: none; background: url("../images/tn-icon.svg") center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 3px rgba(190, 160, 255, .8)); }
 #screen-game[data-play='tn'] .hint { color: #d8ccff; }
 #screen-game[data-play='tn'] .hud__box:not(.hud__box--rec) { --gold: #b9a4ff; --lantern: #f0eaff; --muted: #b8aedb; background: rgba(40, 26, 92, .92); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), 2px 2px 0 rgba(0, 0, 0, .4), 0 0 10px rgba(150, 120, 255, .25); }
+
+/* ---------- 오늘의 도전 판 화면: 하늘색 아침 햇살 + 무지개 (game.js data-play='ch') ----------
+   보드·타일은 그대로. 하늘·구름·무지개·오른쪽 아래 해는 멈춘 그림이고, 햇살만 아주 느리게 숨 쉬어요(동작 줄이기면 멈춤) */
+#screen-game[data-play='ch']::before {   /* 이 층은 화면 아래로 120px 더 길어서(theme.css) 해·무지개 위치를 그만큼 올려요 */
+  background:
+    radial-gradient(circle at 86% calc(100% - 110px), rgba(255, 250, 220, .95) 0 9vmin, rgba(255, 214, 110, .9) 11vmin, transparent 12vmin),
+    radial-gradient(ellipse 80% 45% at 86% calc(100% - 110px), rgba(255, 236, 186, .75), transparent 70%),
+    radial-gradient(circle at 22% calc(100% - 60px), transparent 0 58vmin,
+      rgba(140, 110, 220, .38) 58vmin 61vmin, rgba(90, 160, 232, .38) 61vmin 64vmin, rgba(110, 200, 110, .38) 64vmin 67vmin,
+      rgba(246, 220, 92, .4) 67vmin 70vmin, rgba(246, 160, 74, .38) 70vmin 73vmin, rgba(236, 92, 92, .36) 73vmin 76vmin, transparent 76vmin),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120' shape-rendering='crispEdges'%3E%3Cg fill='%23fff' fill-opacity='.85'%3E%3Cpath d='M10 22h34v4H6v-2h4zM16 18h12v4H16zM30 16h8v6h-8z'/%3E%3Cpath d='M96 78h40v4H92v-2h4zM102 74h14v4h-14zM120 72h10v6h-10zM108 70h8v4h-8z'/%3E%3C/g%3E%3Cpath d='M6 26h38v2H6zM92 82h44v2H92z' fill='%23d6e8f8' fill-opacity='.8'/%3E%3C/svg%3E") 0 0 / 400px 300px,
+    linear-gradient(180deg, #3a8ed0, #6cb8ec 55%, #a8dcf6);
+}
+#screen-game[data-play='ch']::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-conic-gradient(from 200deg at 86% calc(100% + 10px), rgba(255, 246, 214, .16) 0 5deg, transparent 5deg 13deg);
+  -webkit-mask-image: radial-gradient(circle at 86% 100%, #000, transparent 75%); mask-image: radial-gradient(circle at 86% 100%, #000, transparent 75%);
+  animation: chRays 5s ease-in-out infinite;
+}
+@keyframes chRays { 50% { opacity: .45; } }
+html[data-rm='1'] #screen-game[data-play='ch']::after { animation: none; }
+#screen-game[data-play='ch'] .topbar { background: rgba(30, 100, 170, .72); border-bottom-color: rgba(230, 246, 255, .55); }
+#screen-game[data-play='ch'] .topbar__title { display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; text-shadow: 0 1px 0 #1d5a8e, 0 0 8px rgba(255, 230, 150, .6); }
+#screen-game[data-play='ch'] .topbar__title::before { content: ''; width: 18px; height: 18px; flex: none; background: url("../images/ch-icon.svg") center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 3px rgba(255, 220, 120, .9)); }
+#screen-game[data-play='ch'] .topbar__back, #screen-game[data-play='ch'] .sound-btn { color: #fff; }
+#screen-game[data-play='ch'] .hint { color: #fff; text-shadow: 0 1px 0 #1d5a8e; }
+#screen-game[data-play='ch'] .hud__box:not(.hud__box--rec) { --gold: #e8f6ff; --lantern: #fff; --muted: #d4ecff; background: rgba(36, 110, 180, .92); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25), 2px 2px 0 rgba(20, 60, 110, .45), 0 0 10px rgba(255, 240, 180, .3); }
+
+/* ---------- 배팅 이벤트 화면 안쪽: 초록 펠트 탁자 + 응원 깃발 (게임 모드의 배팅 이벤트 버튼과 같은 분위기) ----------
+   양 편 색(--c)은 이벤트마다 정해진 색 그대로 두고, 바탕·카드·제목 줄만 바꿔요. 위쪽 깃발 줄이 살랑여요(동작 줄이기면 멈춤) */
+.screen--event { --gold: #e8c66a; --lantern: #ffe9a0; --muted: #b8d8bf; --wood-m: #1d6a40; --wood-d: #0e3a22; }
+.screen--event::before {
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 40%, rgba(60, 160, 90, .35), transparent 75%),
+    radial-gradient(ellipse 140% 60% at 50% 120%, rgba(0, 0, 0, .55), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px 6px),
+    radial-gradient(circle at 20% 30%, rgba(232, 198, 106, .35) 0 1px, transparent 1.6px) 0 0 / 83px 71px,
+    linear-gradient(180deg, #0f4a2a, #145c36 50%, #0c3a21);
+}
+.screen--event::after {   /* 응원 깃발 줄 (빨강·파랑 번갈아, 화면 위쪽에 고정) */
+  content: ''; position: fixed; left: -20px; right: -20px; top: calc(var(--sat, 0px) + 52px); height: 26px; z-index: -1; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 26' shape-rendering='crispEdges'%3E%3Cpath d='M0 3 Q22 9 44 3 T88 3' stroke='%23e6dcb4' stroke-width='1.5' fill='none'/%3E%3Cpath d='M8 5h14l-7 12z' fill='%23dc4640'/%3E%3Cpath d='M30 6h14l-7 12z' fill='%23e8c66a'/%3E%3Cpath d='M52 5h14l-7 12z' fill='%234682dc'/%3E%3Cpath d='M72 4h12l-6 11z' fill='%23f4f0e6'/%3E%3C/svg%3E") 0 0 / 132px 39px repeat-x;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)); transform-origin: 50% 0;
+  animation: evBunting 3.6s ease-in-out infinite;
+}
+@keyframes evBunting { 0%, 100% { transform: skewX(0) translateY(0); } 50% { transform: skewX(-3deg) translateY(1px); } }
+html[data-rm='1'] .screen--event::after { animation: none; }
+.screen--event .topbar { background: rgba(8, 40, 22, .8); border-bottom-color: rgba(232, 198, 106, .5); }
+.screen--event .topbar__title { display: flex; align-items: center; justify-content: center; gap: 8px; color: #fffbe8; text-shadow: 0 0 8px rgba(232, 198, 106, .5); }
+.screen--event .topbar__title::before { content: ''; width: 18px; height: 18px; flex: none; background: url("../images/ev-icon.svg") center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 3px rgba(255, 220, 120, .6)); }
+.screen--event .wrap { padding-top: 22px; }   /* 깃발 줄 아래로 */
+.screen--event .card { background-color: rgba(12, 58, 33, .9); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .4), inset 0 2px 0 rgba(160, 230, 180, .15), 3px 3px 0 rgba(0, 0, 0, .45), 0 0 16px rgba(232, 198, 106, .15); }
+.screen--event .card:not([class*='bg-']) { background-image: linear-gradient(180deg, rgba(30, 100, 58, .35), rgba(0, 0, 0, 0)); }
+:root[data-xmas='1'] .screen--event .card:not([class*='bg-']) { background-image: repeating-linear-gradient(-45deg, var(--xm-red) 0 5px, #f6ecd8 5px 10px); }
+.screen--event .evbar, .screen--event .evface { background-color: rgba(6, 30, 16, .8); }
+.screen--event .evside--me { background: rgba(0, 0, 0, .3); }
+.screen--event .evvs__vs { text-shadow: 0 0 8px rgba(232, 198, 106, .7); }
+:root .screen--event .btn.btn--sub { background: linear-gradient(180deg, #1f7a48, #0e4428); }
 .screen--tourney .tnchamp { background: rgba(185, 164, 255, .14); }
 
 /* 꾸미기 7차 묶음: 프레임 10 · 카드 배경 10 (shopdata.js 에는 tools/shop-admin/add-style-pack-7.js 로 넣어요) */
