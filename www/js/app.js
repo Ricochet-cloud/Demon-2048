@@ -2199,18 +2199,15 @@ function drawEvent(ev, list) {
   }
 
   // 테마 분류 (상점 테마 탭·프로필 타일 탭·도감의 칩)
-  // shopdata.js 의 cat 은 거의 다 '일본'이라, 아래 목록으로 다시 나눠요. 순서: 테마의 group(관리 도구에서 적은 값) → 아래 목록 → cat → '일본'
-  // 새 타일 테마를 넣으면 맞는 줄에 id 를 하나 적어 주세요 (안 적으면 '일본'으로 보여요)
-  const THEME_CATS = ['전체', '귀멸', '일본', '만화', '게임', '음악', '기본'];
-  const THEME_GROUPS = {
-    '일본': 'hwatu yokai food wagashi japan ninja irezumi animals hanja ramen',
-    '만화': 'onpicee narutovivlan hunters jutchu ironsulsa baku jevri conan ikari attacktitan inuyasha digimonster powerranger kamenrider kamenrider2 zzangguvi zzanggufr blackgomu gyegueb marvel',
-    '게임': 'pokemin lolol kerby rythmheaven brawl',
-    '음악': 'aimyon yoasobi sultan stellive'
-  };
-  const THEME_GROUP_OF = {};
-  Object.keys(THEME_GROUPS).forEach((g) => THEME_GROUPS[g].split(' ').forEach((id) => { THEME_GROUP_OF[id] = g; }));
-  const themeCat = (id) => { const t = T.byId(id); return (t.group && THEME_CATS.includes(t.group) && t.group) || (t.cat !== '귀멸' && t.cat !== '기본' && THEME_GROUP_OF[t.id]) || t.cat || '일본'; };
+  // 분류는 shopdata.js 한 곳에서 정해요: 테마마다 cat, 칩 순서는 SHOP.themeCats (관리 프로그램에서 고르거나 새로 적으면 바로 여기 반영).
+  // themeCats 에 없는 분류가 테마에 적혀 있으면 뒤에 붙이고, '기본'(그림 없는 숫자 타일)은 늘 맨 끝이에요. 테마가 없는 칩은 안 보여요.
+  const themeCat = (id) => T.byId(id).cat || '기타';
+  const THEME_CATS = (() => {
+    const out = [];
+    ((window.SHOP && window.SHOP.themeCats) || []).concat(T.list.map((t) => t.cat || '기타')).forEach((c) => { if (c && !out.includes(c)) out.push(c); });
+    const i = out.indexOf('기본'); if (i >= 0) { out.splice(i, 1); out.push('기본'); }
+    return ['전체'].concat(out);
+  })();
   let themeFilter = '전체';
 
   function themePreview(t, vals) {

@@ -77,13 +77,13 @@
       <div class="row" id="tNewFields">
         <div><label>id (영문 소문자/숫자)</label><input type="text" id="tId" placeholder="animals" maxlength="20"></div>
         <div><label>이름</label><input type="text" id="tName" placeholder="일본의 귀여운 동물" maxlength="12"></div>
-        <div><label>분류</label><select id="tCat"><option>일본</option><option>귀멸</option><option>기본</option></select></div>
+        <div><label>분류</label><select id="tCat" class="catsel"></select></div>
         <div><label>가격 (골드, 비우면 무료)</label><input type="number" id="tPrice" min="0" placeholder="무료"></div>
       </div>
       <div class="row hidden" id="tOldFields">
         <div><label>덮어쓸 테마</label><select id="tPick"></select></div>
         <div><label>이름</label><input type="text" id="tName2" maxlength="12"></div>
-        <div><label>분류</label><select id="tCat2"><option>일본</option><option>귀멸</option><option>기본</option></select></div>
+        <div><label>분류</label><select id="tCat2" class="catsel"></select></div>
         <div><label>가격 (골드, 비우면 무료)</label><input type="number" id="tPrice2" min="0" placeholder="무료"></div>
       </div>
       <div class="row"><div style="grid-column:1/-1"><label>한 줄 설명</label><input type="text" id="tDesc" maxlength="40" placeholder="귀엽고 색이 또렷한 일본의 동물들이에요"></div></div>
@@ -235,8 +235,15 @@
       <div style="margin-top:12px"><button class="primary" id="nSave">칭호 추가</button></div>
       <div id="nMsg"></div>
     </div>
+    <div class="card hidden" id="mCats">
+      <h2>타일 분류 순서·이름</h2>
+      <p class="muted" style="margin:0 0 8px">앱의 분류 칩이 이 순서로 보여요. 이름을 바꾸면 그 분류의 테마가 모두 바뀌고, 다른 분류와 같은 이름으로 바꾸면 하나로 합쳐져요. 새 분류는 아래 표의 '분류' 칸이나 테마 올리기에서 '+ 새 분류 직접 쓰기'로 만들어요. ('기본'은 그림 없는 숫자 타일이라 늘 맨 끝)</p>
+      <table><thead><tr><th>순서</th><th>분류 이름</th><th>테마 수</th></tr></thead><tbody id="cRows"></tbody></table>
+      <div style="margin-top:12px"><button class="primary" id="cSave" disabled>분류 저장</button> <span class="muted" id="cDirty"></span></div>
+      <div id="cMsg"></div>
+    </div>
     <div class="card">
-      <table><thead><tr><th>그림</th><th>id</th><th>이름</th><th>가격 (골드)</th><th>판매 중</th><th></th></tr></thead><tbody id="mRows"></tbody></table>
+      <table><thead id="mHead"></thead><tbody id="mRows"></tbody></table>
       <div style="margin-top:14px"><button class="primary" id="mSave" disabled>바뀐 내용 저장</button> <span class="muted" id="mDirty"></span></div>
       <div id="mMsg"></div>
     </div>
@@ -257,6 +264,33 @@
     if (!r.ok) throw new Error(j.error || '문제가 생겼어요.');
     return j;
   }
+  // ----- 타일 분류 (shopdata 의 themeCats 순서 + 테마에 적힌 분류, '기본'은 맨 끝) -----
+  function catList() {
+    if (!shop) return [];
+    const used = shop.themes.map((t) => t.cat).filter(Boolean), out = [];
+    (shop.themeCats || []).concat(used).forEach((c) => { if (!out.includes(c)) out.push(c); });
+    const i = out.indexOf('기본'); if (i >= 0) { out.splice(i, 1); out.push('기본'); }
+    return out;
+  }
+  const NEWCAT = '__new';
+  function catSelect(sel, value) {
+    const list = catList();
+    if (value && !list.includes(value)) list.push(value);
+    sel.innerHTML = (value ? '' : '<option value="" disabled selected>분류 고르기</option>') + list.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + `<option value="${NEWCAT}">+ 새 분류 직접 쓰기…</option>`;
+    sel.value = value || ''; sel.dataset.prev = value || '';
+  }
+  // '+ 새 분류 직접 쓰기…' 를 고르면 이름을 받아서 그 자리에서 목록에 넣어요 (저장하면 shopdata 의 themeCats 에도 붙어요)
+  document.addEventListener('change', (e) => {
+    const sel = e.target;
+    if (!sel.classList || !sel.classList.contains('catsel')) return;
+    if (sel.value !== NEWCAT) { sel.dataset.prev = sel.value; return; }
+    const v = String(prompt('새 분류 이름 (10자까지)\n예) 스포츠, 아이돌, 동물') || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
+    if (!v) { sel.value = sel.dataset.prev || ''; return; }
+    if (![...sel.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = o.textContent = v; sel.insertBefore(o, sel.querySelector(`option[value="${NEWCAT}"]`)); }
+    sel.value = v; sel.dataset.prev = v;
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
+
   const gitBox = (what) => `<div style="margin-top:8px">이제 아래를 PowerShell에 붙여 넣어 올리세요.</div><pre>git add -A\ngit commit -m "${esc(what)}"\ngit push</pre>`;
 
   // ----- 탭 -----
@@ -316,6 +350,7 @@
   async function buildThemeForm() {
     shop = await call('GET', '/api/shop');
     const olds = shop.themes.filter((t) => !t.plain);
+    catSelect($('tCat'), $('tCat').value && $('tCat').value !== NEWCAT ? $('tCat').value : '');
     $('tPick').innerHTML = olds.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.id)})</option>`).join('');
     renderSlots();
   }
@@ -323,7 +358,7 @@
     const ow = mode() === 'overwrite', t = ow ? curTheme() : null;
     $('tNewFields').classList.toggle('hidden', ow); $('tOldFields').classList.toggle('hidden', !ow);
     document.querySelectorAll('.old').forEach((e) => e.classList.toggle('hidden', !ow));
-    if (ow && t) { $('tName2').value = t.name; $('tCat2').value = t.cat || '일본'; $('tDesc').value = t.desc || ''; $('tPrice2').value = t.price || ''; $('tPrice2').disabled = t.id === 'default'; }
+    if (ow && t) { $('tName2').value = t.name; catSelect($('tCat2'), t.cat || ''); $('tDesc').value = t.desc || ''; $('tPrice2').value = t.price || ''; $('tPrice2').disabled = t.id === 'default'; }
     const rows = VALUES.map((s, i) => {
       const old = ow && t ? (s === 'big' || Number(s) <= (t.max || 0) ? `<img src="${tImg(t, s)}" alt="">` : '<div class="none">없음</div>') : '';
       const nm = s === 'big' ? (ow && t ? t.bigName : '') : (ow && t ? (t.names || {})[s] : '');
@@ -525,7 +560,7 @@
     { k: 'titles', n: '칭호', max: 14, req: true, help: '골드로 파는 칭호만 가격을 바꿀 수 있어요. 업적·미션 칭호(가격 없음)는 이름만 바꿀 수 있어요.' },
     { k: 'bgs', n: '카드 배경', max: 12, req: true, help: '가격은 꼭 있어야 해요. 새 배경은 클로드에게 만들어 달라고 하세요.' },
     { k: 'nameFx', n: '이름 꾸미기', max: 12, req: true, help: '가격은 꼭 있어야 해요. 새 효과는 클로드에게 만들어 달라고 하세요.' },
-    { k: 'themes', n: '타일 테마', max: 12, req: false, help: '가격을 비우면 무료예요. 가격이 있으면 상점에서 골드로 사야 써요. 기본 테마(12귀월, 기본 숫자)는 바꿀 수 없어요.' }
+    { k: 'themes', n: '타일 테마', max: 12, req: false, help: '가격을 비우면 무료예요. 가격이 있으면 상점에서 골드로 사야 써요. 기본 테마(12귀월, 기본 숫자)는 가격·판매를 바꿀 수 없어요. 분류는 목록에서 고르거나 \'+ 새 분류 직접 쓰기\'로 새로 만들 수 있어요 (앱 칩에 바로 생겨요).' }
   ];
   let msec = 'avatars';
   const lockOf = (k, it) => {
@@ -545,24 +580,31 @@
     $('mSecs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { msec = b.dataset.sec; msg($('mMsg'), '', ''); renderManage(); }));
     $('mHelp').textContent = cur.help + ' · "판매 중"을 끄면 상점에서 사라지지만 이미 가진 사람은 계속 써요. 완전히 지우면 가진 사람도 못 써요.';
     $('mAdd').classList.toggle('hidden', msec !== 'titles');
+    const th = msec === 'themes';
+    $('mCats').classList.toggle('hidden', !th);
+    if (th) renderCats();
+    $('mHead').innerHTML = `<tr><th>그림</th><th>id</th><th>이름</th>${th ? '<th>분류</th>' : ''}<th>가격 (골드)</th><th>판매 중</th><th></th></tr>`;
     $('groups').innerHTML = [...new Set(shop.titles.filter((t) => t.price).map((t) => t.group || '업적'))].map((g) => `<option value="${esc(g)}">`).join('');
     $('mRows').innerHTML = shop[msec].map((it) => {
       const lk = lockOf(msec, it);
       return `<tr data-id="${esc(it.id)}"><td>${mThumb(msec, it)}</td><td class="muted">${esc(it.id)}${it.cond ? ' <span title="업적 조건">★</span>' : ''}</td>
         <td><input type="text" class="mn" maxlength="${cur.max}" value="${esc(it.name)}"></td>
+        ${th ? `<td><select class="mc catsel" ${it.plain ? 'disabled title="그림 없는 숫자 타일은 늘 기본이에요"' : ''}></select></td>` : ''}
         <td><input type="number" class="mp" min="${cur.req ? 1 : 0}" value="${it.price || ''}" placeholder="${cur.req ? '' : '무료'}" style="width:100px" ${lk.price ? 'disabled' : ''}></td>
         <td><input type="checkbox" class="mo" ${it.off ? '' : 'checked'} ${lk.off ? 'disabled' : ''}></td>
         <td><button class="md" ${lk.del ? 'disabled' : ''}>완전 삭제</button></td></tr>`;
     }).join('');
-    $('mRows').querySelectorAll('input').forEach((i) => i.addEventListener('input', markDirty));
+    if (th) $('mRows').querySelectorAll('tr').forEach((tr) => catSelect(tr.querySelector('.mc'), (shop.themes.find((x) => x.id === tr.dataset.id) || {}).cat || ''));
+    $('mRows').querySelectorAll('input, .mc').forEach((i) => i.addEventListener('input', markDirty));
+    $('mRows').querySelectorAll('.mc').forEach((i) => i.addEventListener('change', markDirty));
     $('mRows').querySelectorAll('.mo').forEach((i) => i.addEventListener('change', markDirty));
     $('mRows').querySelectorAll('.md').forEach((b) => b.addEventListener('click', () => delItem(b.closest('tr').dataset.id)));
     markDirty();
   }
-  const rowEdit = (tr) => ({ id: tr.dataset.id, name: tr.querySelector('.mn').value, price: tr.querySelector('.mp').value, off: !tr.querySelector('.mo').checked });
+  const rowEdit = (tr) => { const c = tr.querySelector('.mc'); return { id: tr.dataset.id, name: tr.querySelector('.mn').value, price: tr.querySelector('.mp').value, off: !tr.querySelector('.mo').checked, cat: c && c.value !== NEWCAT ? c.value : undefined }; };
   const changed = (tr) => {
     const it = shop[msec].find((x) => x.id === tr.dataset.id), e = rowEdit(tr);
-    return !it || e.name.trim() !== it.name || Number(e.price || 0) !== (it.price || 0) || e.off !== !!it.off;
+    return !it || e.name.trim() !== it.name || Number(e.price || 0) !== (it.price || 0) || e.off !== !!it.off || (e.cat !== undefined && e.cat !== (it.cat || ''));
   };
   function markDirty() {
     let n = 0;
@@ -580,6 +622,35 @@
       shop = r.shop; renderManage();
       msg($('mMsg'), 'ok', '<b>저장했어요!</b><br>' + r.log.map(esc).join('<br>') + gitBox('상점 물건 수정'));
     } catch (e) { msg($('mMsg'), 'bad', esc(e.message)); markDirty(); }
+  });
+  // 분류 순서·이름 카드
+  let cats = [];
+  function renderCats(keep) {
+    if (!keep) cats = catList().map((c) => ({ from: c, to: c }));
+    $('cRows').innerHTML = cats.map((c, i) => {
+      const n = shop.themes.filter((t) => t.cat === c.from).length, base = c.from === '기본';
+      return `<tr data-i="${i}"><td style="white-space:nowrap;width:1%"><button class="cu" ${i === 0 || base ? 'disabled' : ''}>▲</button> <button class="cd" ${i >= cats.length - 1 || base || cats[i + 1].from === '기본' ? 'disabled' : ''}>▼</button></td>
+        <td><input type="text" class="cn" maxlength="10" style="max-width:240px" value="${esc(c.to)}" ${base ? 'disabled' : ''}></td><td class="muted">${n}개</td></tr>`;
+    }).join('');
+    const move = (i, d) => { const [x] = cats.splice(i, 1); cats.splice(i + d, 0, x); renderCats(true); };
+    $('cRows').querySelectorAll('.cu').forEach((b) => b.addEventListener('click', () => move(Number(b.closest('tr').dataset.i), -1)));
+    $('cRows').querySelectorAll('.cd').forEach((b) => b.addEventListener('click', () => move(Number(b.closest('tr').dataset.i), 1)));
+    $('cRows').querySelectorAll('.cn').forEach((inp) => inp.addEventListener('input', () => { cats[Number(inp.closest('tr').dataset.i)].to = inp.value; catDirty(); }));
+    catDirty();
+  }
+  function catDirty() {
+    const now = catList(), d = cats.some((c, i) => c.from !== now[i] || c.to.trim() !== c.from);
+    $('cSave').disabled = !d; $('cDirty').textContent = d ? '바뀜' : '';
+  }
+  $('cSave').addEventListener('click', async () => {
+    const merge = cats.filter((c, i) => cats.some((d, j) => j !== i && d.to.trim() === c.to.trim()));
+    if (merge.length && !confirm(`${merge.map((c) => c.from).join(', ')} 분류가 '${merge[0].to.trim()}' 하나로 합쳐져요. 계속할까요?`)) return;
+    $('cSave').disabled = true; msg($('cMsg'), 'warn', '저장하는 중…');
+    try {
+      const r = await call('POST', '/api/themecats', { list: cats });
+      shop = r.shop; renderManage();
+      msg($('cMsg'), 'ok', '<b>저장했어요!</b><br>' + r.log.map(esc).join('<br>') + gitBox('타일 분류 정리'));
+    } catch (e) { msg($('cMsg'), 'bad', esc(e.message)); catDirty(); }
   });
   async function delItem(id) {
     const it = shop[msec].find((x) => x.id === id);

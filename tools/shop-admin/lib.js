@@ -76,7 +76,8 @@ const HEADER = `// 상점 물건 목록 (프로필 사진 · 프레임 · 칭호
 // - titles 의 cond 는 업적 조건 이름이에요 (win2048 / dexHalf / dexFull) — app.js 의 CONDS 에서 정해요.
 // - titles 의 plays 는 끝까지 한 판 수 조건이에요 — 채우면 상점 칭호 탭에서 받아요 (add-play-titles.js 가 넣어요).
 // - frames / bgs / nameFx 의 모양(CSS)은 css/app.css 의 .fr-<id> / .bg-<id> / .nm-<id> 에 있어요.
-// - themes: max 는 이 테마에 그림이 있는 가장 큰 타일 숫자, cat 은 상점 분류(귀멸/일본/기본), dir 은 이미지 폴더예요.
+// - themes: max 는 이 테마에 그림이 있는 가장 큰 타일 숫자, cat 은 분류(자유롭게 적어요), dir 은 이미지 폴더예요.
+// - themeCats 는 타일 분류 칩의 순서예요. 관리 프로그램에서 새 분류를 쓰면 여기에 자동으로 붙어요. ('기본'은 항상 맨 끝)
 `;
 const SECTIONS = ['avatars', 'frames', 'titles', 'bgs', 'nameFx'];
 
@@ -94,7 +95,8 @@ function fmtTheme(t) {
 }
 function serialize(shop) {
   const sec = (k) => `  ${k}: [\n` + shop[k].map((o) => '    ' + val(o)).join(',\n') + '\n  ]';
-  return HEADER + 'window.SHOP = {\n' + SECTIONS.map(sec).join(',\n') + ',\n  themes: [\n' + shop.themes.map((t) => '    ' + fmtTheme(t)).join(',\n') + '\n  ]\n};\n';
+  const cats = Array.isArray(shop.themeCats) && shop.themeCats.length ? ',\n  themeCats: [' + shop.themeCats.map(val).join(', ') + ']' : '';
+  return HEADER + 'window.SHOP = {\n' + SECTIONS.map(sec).join(',\n') + cats + ',\n  themes: [\n' + shop.themes.map((t) => '    ' + fmtTheme(t)).join(',\n') + '\n  ]\n};\n';
 }
 function load(file) {
   const win = {};
@@ -103,6 +105,7 @@ function load(file) {
   return win.SHOP;
 }
 function save(file, shop) {
+  if (shop.themes) tidyCats(shop);
   const text = serialize(shop);
   new Function('window', text)({});            // 문법 검사 (망가진 파일을 쓰지 않게)
   fs.writeFileSync(file + '.tmp', text);
@@ -116,4 +119,17 @@ async function writeImage(buf, out, w, h) {
   await (h ? img.resize(w, h, { fit: 'cover', kernel: 'lanczos3' }) : img.resize({ width: w, withoutEnlargement: true, kernel: 'lanczos3' })).webp({ quality: 86, effort: 6 }).toFile(out);
 }
 
-module.exports = { findCells, writeCell, writeImage, thumb, load, save, serialize };
+// ---- 타일 분류 ----
+// 분류 이름 다듬기 (앞뒤 공백·두 칸 공백 정리, 10자까지)
+const catName = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 10);
+// 칩 순서 목록: themeCats + 테마에 적혀 있는데 목록에 없는 분류(뒤에 붙여요). 쓰는 테마가 없는 분류는 빼고, '기본'은 맨 끝.
+function tidyCats(shop) {
+  const used = shop.themes.map((t) => t.cat).filter(Boolean);
+  const order = [];
+  (shop.themeCats || []).concat(used).forEach((c) => { if (!order.includes(c) && used.includes(c)) order.push(c); });
+  const i = order.indexOf('기본'); if (i >= 0) { order.splice(i, 1); order.push('기본'); }
+  shop.themeCats = order;
+  return order;
+}
+
+module.exports = { findCells, writeCell, writeImage, thumb, load, save, serialize, catName, tidyCats };

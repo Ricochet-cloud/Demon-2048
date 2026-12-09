@@ -15,7 +15,6 @@ const DATA = path.join(WWW, 'js', 'shopdata.js');
 const PORT = Number(process.env.PORT || 5050);
 const VALUES = Array.from({ length: 13 }, (_, i) => 2 ** (i + 1));   // 2 … 8192
 const SLOTS = VALUES.map(String).concat('big');
-const CATS = ['귀멸', '일본', '기본'];
 const sheets = new Map();   // 올린 시트를 잠깐 들고 있어요 (저장할 때 다시 안 올려도 되게)
 
 const send = (res, code, body, type) => { res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
@@ -81,9 +80,10 @@ const api = {
       if (shop.themes.some((t) => t.id === id)) throw fail(`'${id}' 테마가 이미 있어요. 덮어쓰려면 "기존 테마 덮어쓰기"를 고르세요.`);
       const name = clean(b.name, 12);
       if (!name) throw fail('테마 이름을 적어 주세요.');
-      if (!CATS.includes(b.cat)) throw fail('분류를 골라 주세요.');
+      const cat = lib.catName(b.cat);
+      if (!cat) throw fail('분류를 고르거나 새로 적어 주세요.');
       if (SLOTS.some((k) => !slots.some((s) => String(s.slot) === k && s.on))) throw fail('새 테마는 14칸(2~8192 + 큰 이미지)이 모두 필요해요.');
-      theme = { id, name, desc: clean(b.desc, 40), cat: b.cat, dir: `./images/themes/${id}/`, full: true, max: 8192, bigName: clean(b.bigName, 24), names };
+      theme = { id, name, desc: clean(b.desc, 40), cat, dir: `./images/themes/${id}/`, full: true, max: 8192, bigName: clean(b.bigName, 24), names };
       const pr = priceOf(b.price, false, name); if (pr) theme.price = pr;   // 비우면 무료
       const plainAt = shop.themes.findIndex((t) => t.plain);   // '기본 숫자'(plain)는 항상 맨 끝에 둬요
       shop.themes.splice(plainAt < 0 ? shop.themes.length : plainAt, 0, theme);
@@ -93,7 +93,7 @@ const api = {
       if (!theme || theme.plain) throw fail('덮어쓸 테마를 찾지 못했어요.');
       if (b.name != null && clean(b.name, 12)) theme.name = clean(b.name, 12);
       if (b.desc != null) theme.desc = clean(b.desc, 40);
-      if (CATS.includes(b.cat)) theme.cat = b.cat;
+      if (lib.catName(b.cat)) theme.cat = lib.catName(b.cat);
       if (b.bigName != null) theme.bigName = clean(b.bigName, 24);
       if ('price' in b && !isLocked('themes', theme).price) { const pr = priceOf(b.price, false, theme.name); if (pr) theme.price = pr; else delete theme.price; }
       theme.names = Object.assign({}, theme.names, names);
@@ -160,15 +160,40 @@ const api = {
       const locked = isLocked(b.section, it);
       const name = clean(e.name, sec.nameMax);
       if (!name) throw fail(`'${it.id}' 의 이름을 적어 주세요.`);
-      const was = [it.name, it.price || 0, !!it.off];
+      const was = [it.name, it.price || 0, !!it.off, it.cat];
       it.name = name;
+      if (b.section === 'themes' && !it.plain && lib.catName(e.cat)) it.cat = lib.catName(e.cat);   // 기본 숫자는 늘 '기본'
       if (!locked.price) {
         const pr = priceOf(e.price, sec.priceRequired, it.name);
         if (pr) it.price = pr; else delete it.price;
       }
       if (!locked.off) { if (e.off) it.off = true; else delete it.off; }
-      if (was[0] !== it.name || was[1] !== (it.price || 0) || was[2] !== !!it.off) log.push(`'${it.name}' 수정${it.off ? ' (판매 중지)' : ''}${it.price ? ` · ${it.price}골드` : sec.priceRequired ? '' : ' · 무료'}`);
+      if (was[0] !== it.name || was[1] !== (it.price || 0) || was[2] !== !!it.off || was[3] !== it.cat) log.push(`'${it.name}' 수정${it.off ? ' (판매 중지)' : ''}${it.price ? ` · ${it.price}골드` : sec.priceRequired ? '' : ' · 무료'}${b.section === 'themes' && it.cat ? ` · 분류 ${it.cat}` : ''}`);
     }
+    lib.save(DATA, shop);
+    log.push('shopdata.js 저장');
+    return { ok: true, log, shop };
+  },
+
+  // 타일 분류 순서·이름 바꾸기: list = [{ from: '지금 이름', to: '새 이름' }, …] 을 칩 순서대로
+  async 'POST /api/themecats'(req) {
+    const b = await readJson(req);
+    const shop = lib.load(DATA);
+    const list = Array.isArray(b.list) ? b.list : [];
+    const now = lib.tidyCats(shop);
+    if (list.length !== now.length || !now.every((c) => list.some((x) => x.from === c))) throw fail('분류 목록이 그새 바뀌었어요. 새로고침 후 다시 해 주세요.');
+    const map = {}, order = [], log = [];
+    for (const x of list) {
+      const to = lib.catName(x.to);
+      if (!to) throw fail(`'${x.from}' 의 새 이름을 적어 주세요.`);
+      if (x.from === '기본' && to !== '기본') throw fail("'기본'(그림 없는 숫자 타일)은 이름을 바꿀 수 없어요.");
+      map[x.from] = to;
+      if (!order.includes(to)) order.push(to);
+    }
+    list.forEach((x) => { const to = map[x.from]; if (to !== x.from) log.push(`분류 '${x.from}' → '${to}'${list.some((y) => y !== x && map[y.from] === to) ? ' (합침)' : ''}`); });
+    shop.themes.forEach((t) => { if (t.cat && map[t.cat]) t.cat = map[t.cat]; });
+    if (order.join() !== now.join() && !log.length) log.push('분류 순서 바꿈');
+    shop.themeCats = order;
     lib.save(DATA, shop);
     log.push('shopdata.js 저장');
     return { ok: true, log, shop };
