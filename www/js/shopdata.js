@@ -6,7 +6,8 @@
 // - titles 의 cond 는 업적 조건 이름이에요 (win2048 / dexHalf / dexFull) — app.js 의 CONDS 에서 정해요.
 // - titles 의 plays 는 끝까지 한 판 수 조건이에요 — 채우면 상점 칭호 탭에서 받아요 (add-play-titles.js 가 넣어요).
 // - frames / bgs / nameFx 의 모양(CSS)은 css/app.css 의 .fr-<id> / .bg-<id> / .nm-<id> 에 있어요.
-// - themes: max 는 이 테마에 그림이 있는 가장 큰 타일 숫자, cat 은 상점 분류(귀멸/일본/기본), dir 은 이미지 폴더예요.
+// - themes: max 는 이 테마에 그림이 있는 가장 큰 타일 숫자, cat 은 분류(자유롭게 적어요), dir 은 이미지 폴더예요.
+// - themeCats 는 타일 분류 칩의 순서예요. 관리 프로그램에서 새 분류를 쓰면 여기에 자동으로 붙어요. ('기본'은 항상 맨 끝)
 window.SHOP = {
   avatars: [
     { id: 'tanjiro', name: '탄지로' },
@@ -380,8 +381,9 @@ window.SHOP = {
     { id: 'wasabi', name: '와사비', price: 140, pack: 11 },
     { id: 'goldsand', name: '황금 모래', price: 1, off: true, pyr: 50 }
   ],
+  themeCats: ['귀멸', '소년 만화', '애니', '코믹·추억', '히어로', '게임', '음악', '일본 문화', '일본 음식', '일본', '기본'],
   themes: [
-    { id: 'default', name: '12귀월', desc: '십이귀월과 싸워 올라가요', cat: '기본', dir: './images/', full: false, max: 16384, bigName: '', ver: 1,
+    { id: 'default', name: '12귀월', desc: '십이귀월과 싸워 올라가요', cat: '귀멸', dir: './images/', full: false, max: 16384, bigName: '', ver: 1,
       names: {
         2: '엔무', 4: '루이', 8: '나키메', 16: '카이가쿠', 32: '아카자', 64: '한텐구', 128: '교코',
         256: '다키규타로', 512: '도우마', 1024: '코쿠시보', 2048: '무잔'
@@ -401,197 +403,197 @@ window.SHOP = {
         2: '숯', 4: '대나무 입마개', 8: '하나후다 귀걸이', 16: '참새 츄타로', 32: '카스가가라스', 64: '멧돼지 가면', 128: '여우 가면',
         256: '등꽃', 512: '무한열차', 1024: '비파', 2048: '일륜도', 4096: '쓰즈미 북', 8192: '태양'
       } },
-    { id: 'hwatu', name: '화투', desc: '1월부터 12월까지, 화투 그림이에요', cat: '일본', dir: './images/themes/hwatu/', full: true, max: 8192, bigName: '화투판',
+    { id: 'hwatu', name: '화투', desc: '1월부터 12월까지, 화투 그림이에요', cat: '일본 문화', dir: './images/themes/hwatu/', full: true, max: 8192, bigName: '화투판',
       names: {
         2: '1월 송학', 4: '2월 매조', 8: '3월 벚꽃', 16: '4월 흑싸리', 32: '5월 난초', 64: '6월 모란', 128: '7월 홍싸리',
         256: '8월 공산', 512: '9월 국화', 1024: '10월 단풍', 2048: '11월 오동', 4096: '12월 비', 8192: '광'
       } },
-    { id: 'yokai', name: '요괴', desc: '일본 전설 속 요괴들이 숫자가 커질수록 강해져요', cat: '일본', dir: './images/themes/yokai/', full: true, max: 8192, bigName: '백귀야행',
+    { id: 'yokai', name: '요괴', desc: '일본 전설 속 요괴들이 숫자가 커질수록 강해져요', cat: '일본 문화', dir: './images/themes/yokai/', full: true, max: 8192, bigName: '백귀야행',
       names: {
         2: '카라카사 오바케', 4: '츠쿠모가미 등롱', 8: '카파', 16: '타누키', 32: '로쿠로쿠비', 64: '유키온나', 128: '텐구',
         256: '구미호', 512: '츠치구모', 1024: '오니', 2048: '야마타노오로치', 4096: '가샤도쿠로', 8192: '용신'
       } },
-    { id: 'food', name: '일본 음식', desc: '주먹밥에서 가이세키 정식까지, 점점 호화로워져요', cat: '일본', dir: './images/themes/food/', full: true, max: 8192, bigName: '일본 음식 한 상',
+    { id: 'food', name: '일본 음식', desc: '주먹밥에서 가이세키 정식까지, 점점 호화로워져요', cat: '일본 음식', dir: './images/themes/food/', full: true, max: 8192, bigName: '일본 음식 한 상',
       names: {
         2: '오니기리', 4: '타코야키', 8: '미소시루', 16: '타마고야키', 32: '라멘', 64: '카레라이스', 128: '돈카츠',
         256: '우나기 덮밥', 512: '덴푸라 모둠', 1024: '스시 모둠', 2048: '사시미 모둠', 4096: '스키야키', 8192: '가이세키 정식'
       } },
-    { id: 'wagashi', name: '일본 전통 과자', desc: '단고에서 다과 정식까지, 달콤한 와가시예요', cat: '일본', dir: './images/themes/wagashi/', full: true, max: 8192, bigName: '와가시 가게',
+    { id: 'wagashi', name: '일본 전통 과자', desc: '단고에서 다과 정식까지, 달콤한 와가시예요', cat: '일본 음식', dir: './images/themes/wagashi/', full: true, max: 8192, bigName: '와가시 가게',
       names: {
         2: '미타라시 단고', 4: '타이야키', 8: '도라야키', 16: '센베이', 32: '딸기 다이후쿠', 64: '사쿠라 모찌', 128: '양갱',
         256: '호지차와 와가시', 512: '네리키리', 1024: '하나미 단고', 2048: '와가시 모듬', 4096: '금박 와가시', 8192: '다과 정식'
       } },
-    { id: 'japan', name: '일본 명물 여행', desc: '홋카이도에서 후지산까지, 일본 곳곳의 명물이에요', cat: '일본', dir: './images/themes/japan/', full: true, max: 8192, bigName: '일본 지도',
+    { id: 'japan', name: '일본 명물 여행', desc: '홋카이도에서 후지산까지, 일본 곳곳의 명물이에요', cat: '일본 문화', dir: './images/themes/japan/', full: true, max: 8192, bigName: '일본 지도',
       names: {
         2: '홋카이도 털게', 4: '아오모리 사과', 8: '센다이 칠석', 16: '도쿄 타워', 32: '닛코 도쇼구', 64: '가나자와 겐로쿠엔', 128: '후시미 이나리',
         256: '나라 사슴', 512: '오사카 성', 1024: '이쓰쿠시마 신사', 2048: '오키나와 슈리성', 4096: '하코네 온천', 8192: '후지산'
       } },
-    { id: 'ninja', name: '닌자', desc: '쿠나이에서 인술까지, 색이 또렷한 닌자 세계예요', cat: '일본', dir: './images/themes/ninja/', full: true, max: 8192, bigName: '닌자 마을',
+    { id: 'ninja', name: '닌자', desc: '쿠나이에서 인술까지, 색이 또렷한 닌자 세계예요', cat: '일본 문화', dir: './images/themes/ninja/', full: true, max: 8192, bigName: '닌자 마을',
       names: {
         2: '쿠나이', 4: '수리검', 8: '닌자 두루마리', 16: '폭죽 부적', 32: '닌자 라멘', 64: '이마 보호대', 128: '복면 닌자',
         256: '차크라 구슬', 512: '화둔 인술', 1024: '수둔 인술', 2048: '뇌둔 인술', 4096: '닌자 성', 8192: '지붕 위의 대장'
       } },
-    { id: 'irezumi', name: '이레즈미', desc: '일본 전통 문신 도안, 색마다 그림이 달라요', cat: '일본', dir: './images/themes/irezumi/', full: true, max: 8192, bigName: '등판 도안',
+    { id: 'irezumi', name: '이레즈미', desc: '일본 전통 문신 도안, 색마다 그림이 달라요', cat: '일본 문화', dir: './images/themes/irezumi/', full: true, max: 8192, bigName: '등판 도안',
       names: {
         2: '벚꽃', 4: '파도', 8: '단풍', 16: '잉어', 32: '모란', 64: '뱀', 128: '하니야 가면',
         256: '호랑이', 512: '봉황', 1024: '오니', 2048: '용', 4096: '등용문', 8192: '용호상박'
       } },
-    { id: 'animals', name: '일본의 귀여운 동물', desc: '귀여운 일본의 동물들이에요', cat: '일본', dir: './images/themes/animals/', full: true, max: 8192, bigName: '귀여운 일본 동물들', ver: 1,
+    { id: 'animals', name: '일본의 귀여운 동물', desc: '귀여운 일본의 동물들이에요', cat: '일본 문화', dir: './images/themes/animals/', full: true, max: 8192, bigName: '귀여운 일본 동물들', ver: 1,
       names: {
         2: '병아리', 4: '금붕어', 8: '개구리', 16: '다람쥐', 32: '시바이누', 64: '마네키네코', 128: '토끼',
         256: '너구리', 512: '나라 사슴', 1024: '눈 원숭이', 2048: '두루미', 4096: '여우', 8192: '호랑이 또는 용'
       } },
-    { id: 'hanja', name: '한자', desc: '귀여운 한자 타일이에요.', cat: '일본', dir: './images/themes/hanja/', full: true, max: 8192, bigName: '무', ver: 1,
+    { id: 'hanja', name: '한자', desc: '귀여운 한자 타일이에요.', cat: '일본 문화', dir: './images/themes/hanja/', full: true, max: 8192, bigName: '무', ver: 1,
       names: {
         2: '물', 4: '불', 8: '나무', 16: '흙', 32: '금', 64: '바람', 128: '번개',
         256: '구름', 512: '달', 1024: '마음', 2048: '용', 4096: '하늘', 8192: '복'
       } },
-    { id: 'onpicee', name: '루피의 숙적들', desc: '해적왕 루피와 자웅을 겨룬 해적들이에요.', cat: '일본', dir: './images/themes/onpicee/', full: true, max: 8192, bigName: '이무', ver: 1,
+    { id: 'onpicee', name: '루피의 숙적들', desc: '해적왕 루피와 자웅을 겨룬 해적들이에요.', cat: '소년 만화', dir: './images/themes/onpicee/', full: true, max: 8192, bigName: '이무', ver: 1,
       names: {
         2: '아론', 4: '크로커다일', 8: '에넬', 16: '로브루치', 32: '마젤란', 64: '삼대장', 128: '시저크라운',
         256: '도플라밍고', 512: '카타쿠리', 1024: '빅맘', 2048: '카이도우', 4096: '티치', 8192: '샹크스'
       } },
-    { id: 'narutovivlan', name: '나루토의숙적들', desc: '나루토의 숙적들이에요', cat: '일본', dir: './images/themes/narutovivlan/', full: true, max: 8192, bigName: '', ver: 1,
+    { id: 'narutovivlan', name: '나루토의숙적들', desc: '나루토의 숙적들이에요', cat: '소년 만화', dir: './images/themes/narutovivlan/', full: true, max: 8192, bigName: '', ver: 1,
       names: {
         2: '하쿠', 4: '자부자', 8: '오로치마루', 16: '가아라', 32: '주인 사스케', 64: '이타치', 128: '페인',
         256: '카부토', 512: '단조', 1024: '토비', 2048: '오비토', 4096: '마다라', 8192: '카구야'
       } },
-    { id: 'hunters', name: '헌터', desc: '헌터헌터의 멋진 헌터들이에요.', cat: '일본', dir: './images/themes/hunters/', full: true, max: 8192, bigName: 'x', ver: 1,
+    { id: 'hunters', name: '헌터', desc: '헌터헌터의 멋진 헌터들이에요.', cat: '소년 만화', dir: './images/themes/hunters/', full: true, max: 8192, bigName: 'x', ver: 1,
       names: {
         2: '곤', 4: '키르아', 8: '크라피카', 16: '레오리오', 32: '네테로', 64: '비스케', 128: '히소카',
         256: '카이토', 512: '클로로', 1024: '파이탄', 2048: '메르엠', 4096: '네페르피트', 8192: '우보긴'
       } },
-    { id: 'jutchu', name: '주술회전의 캐릭터', desc: '주술회전에 등장하는 등장인물들이에요', cat: '일본', dir: './images/themes/jutchu/', full: true, max: 8192, bigName: '죠고', ver: 1,
+    { id: 'jutchu', name: '주술회전의 캐릭터', desc: '주술회전에 등장하는 등장인물들이에요', cat: '소년 만화', dir: './images/themes/jutchu/', full: true, max: 8192, bigName: '죠고', ver: 1,
       names: {
         2: '고죠', 4: '이타도리', 8: '메구미', 16: '노바라', 32: '유타', 64: '마키', 128: '토게',
         256: '켄토', 512: '스쿠나', 1024: '쵸소', 2048: '토우지', 4096: '마히토', 8192: '켄자쿠'
       } },
-    { id: 'aimyon', name: '아이묭 앨범', desc: '아이묭의 귀여운 앨범 테마들이에요.', cat: '일본', dir: './images/themes/aimyon/', full: true, max: 8192, bigName: 'aimyon', ver: 1,
+    { id: 'aimyon', name: '아이묭 앨범', desc: '아이묭의 귀여운 앨범 테마들이에요.', cat: '음악', dir: './images/themes/aimyon/', full: true, max: 8192, bigName: 'aimyon', ver: 1,
       names: {
         2: '타마고', 4: '벨트오브비너스', 8: '럭키컬러', 16: '굿나잇베이비', 32: '너는록을듣지않아', 64: '사츠키', 128: '마리골드',
         256: '벚꽃', 512: '사랑의 꽃', 1024: '도라에몽', 2048: '벌거벗은 마음', 4096: '3636', 8192: 'onyourmakrs'
       } },
-    { id: 'yoasobi', name: '요아소비', desc: '요아소비의 귀여운 앨범커버에요', cat: '일본', dir: './images/themes/yoasobi/', full: true, max: 8192, bigName: '하트비트', ver: 1,
+    { id: 'yoasobi', name: '요아소비', desc: '요아소비의 귀여운 앨범커버에요', cat: '음악', dir: './images/themes/yoasobi/', full: true, max: 8192, bigName: '하트비트', ver: 1,
       names: {
         2: '핑크', 4: '블루', 8: '옐로우', 16: '그린', 32: '화이트', 64: '레드', 128: '머그컵',
         256: '퍼플', 512: '조금씩만', 1024: '마이클', 2048: '그밤에', 4096: '밤을달리다', 8192: '아이돌'
       } },
-    { id: 'sultan', name: '술탄오브더디스코', desc: '술탄오브더디스코의 명반 모음이에요.', cat: '일본', dir: './images/themes/sultan/', full: true, max: 8192, bigName: '끝', ver: 1,
+    { id: 'sultan', name: '술탄오브더디스코', desc: '술탄오브더디스코의 명반 모음이에요.', cat: '음악', dir: './images/themes/sultan/', full: true, max: 8192, bigName: '끝', ver: 1,
       names: {
         2: '숱한밤들', 4: '술탄', 8: '웨팅폴유', 16: '샤이닝로드', 32: '요술왕자', 64: '오리엔탈', 128: '풍류고생',
         256: 'UFO', 512: '네온', 1024: '에스큐', 2048: '잘못된인생', 4096: 'waaaa', 8192: '퉁배권'
       } },
-    { id: 'pokemin', name: '인기 포켓몬들', desc: '귀여운 포켓몬들이에요', cat: '일본', dir: './images/themes/pokemin/', full: true, max: 8192, bigName: '레쿠쟈', ver: 1,
+    { id: 'pokemin', name: '인기 포켓몬들', desc: '귀여운 포켓몬들이에요', cat: '게임', dir: './images/themes/pokemin/', full: true, max: 8192, bigName: '레쿠쟈', ver: 1,
       names: {
         2: '이브이', 4: '피카츄', 8: '리자몽', 16: '팬텀', 32: '루카리오', 64: '개굴닌자', 128: '블래키',
         256: '가디안', 512: '님피아', 1024: '따라큐', 2048: '잠만보', 4096: '다크라이', 8192: '망나뇽'
       } },
-    { id: 'lolol', name: '리그오브레전드', desc: '리그오브레전드의 인기 챔피언들이에요.', cat: '일본', dir: './images/themes/lolol/', full: true, max: 8192, bigName: '비에고', ver: 1,
+    { id: 'lolol', name: '리그오브레전드', desc: '리그오브레전드의 인기 챔피언들이에요.', cat: '게임', dir: './images/themes/lolol/', full: true, max: 8192, bigName: '비에고', ver: 1,
       names: {
         2: '케이틀린', 4: '바이', 8: '징크스', 16: '멜', 32: '가렌', 64: '럭스', 128: '사일러스',
         256: '자르반', 512: '아칼리', 1024: '아리', 2048: '야스오', 4096: '요네', 8192: '벨베스'
       } },
-    { id: 'ironsulsa', name: '강철의연금술사', desc: '강연금의 멋진 등장인물이에요.', cat: '일본', dir: './images/themes/ironsulsa/', full: true, max: 8192, bigName: '파더', ver: 1,
+    { id: 'ironsulsa', name: '강철의연금술사', desc: '강연금의 멋진 등장인물이에요.', cat: '소년 만화', dir: './images/themes/ironsulsa/', full: true, max: 8192, bigName: '파더', ver: 1,
       names: {
         2: '에드워드', 4: '알폰스', 8: '로이', 16: '리자', 32: '록벨', 64: '스카', 128: '링 야오',
         256: '란팡', 512: '매스 휴즈', 1024: '러스트', 2048: '글러트니', 4096: '엔비', 8192: '킹'
       } },
-    { id: 'kerby', name: '커비', desc: '커비의 다양한 능력들이에요.', cat: '일본', dir: './images/themes/kerby/', full: true, max: 8192, bigName: '메타나이트', ver: 2,
+    { id: 'kerby', name: '커비', desc: '커비의 다양한 능력들이에요.', cat: '게임', dir: './images/themes/kerby/', full: true, max: 8192, bigName: '메타나이트', ver: 2,
       names: {
         2: '노멀', 4: '빔', 8: '휠', 16: '아이스', 32: '스파크', 64: '파이어', 128: '챔피언',
         256: '카피', 512: '스워드', 1024: '미러', 2048: '쿡', 4096: '락', 8192: '킹'
       } },
-    { id: 'ramen', name: '맛있는라멘들', desc: '다양한 라멘맛집 그림이에요.', cat: '일본', dir: './images/themes/ramen/', full: true, max: 8192, bigName: '쿠로마유라멘', ver: 1,
+    { id: 'ramen', name: '맛있는라멘들', desc: '다양한 라멘맛집 그림이에요.', cat: '일본 음식', dir: './images/themes/ramen/', full: true, max: 8192, bigName: '쿠로마유라멘', ver: 1,
       names: {
         2: '소유라멘', 4: '미소라멘', 8: '시오라멘', 16: '돈코츠라멘', 32: '탄탄멘', 64: '카라이미소라멘', 128: '블랙라멘',
         256: '토리파이탄', 512: '츠케멘', 1024: '아부라소바', 2048: '마제소바', 4096: '니보시라멘', 8192: '카레라멘'
       } },
-    { id: 'gyegueb', name: '밤티 계급장', desc: '충성! 사랑합니다!', cat: '일본', dir: './images/themes/gyegueb/', full: true, max: 8192, bigName: '대령', ver: 1,
+    { id: 'gyegueb', name: '밤티 계급장', desc: '충성! 사랑합니다!', cat: '코믹·추억', dir: './images/themes/gyegueb/', full: true, max: 8192, bigName: '대령', ver: 1,
       names: {
         2: '이등병', 4: '일병', 8: '상병', 16: '병장', 32: '하사', 64: '중사', 128: '상사',
         256: '원사', 512: '소위', 1024: '중위', 2048: '대위', 4096: '소령', 8192: '중령'
       } },
-    { id: 'blackgomu', name: '검정고무신', desc: '검정고무신의 캐릭터들이에요', cat: '일본', dir: './images/themes/blackgomu/', full: true, max: 8192, bigName: '바보', ver: 1,
+    { id: 'blackgomu', name: '검정고무신', desc: '검정고무신의 캐릭터들이에요', cat: '코믹·추억', dir: './images/themes/blackgomu/', full: true, max: 8192, bigName: '바보', ver: 1,
       names: {
         2: '기영', 4: '기철', 8: '엄마', 16: '아빠', 32: '땡구', 64: '할아버지', 128: '할머니',
         256: '오덕이', 512: '경주', 1024: '다혜', 2048: '라면형제', 4096: '똥퍼아저씨', 8192: '라면아저씨'
       } },
-    { id: 'zzangguvi', name: '짱구빌런', desc: '짱구의 숙적들이에요.', cat: '일본', dir: './images/themes/zzangguvi/', full: true, max: 8192, bigName: '구루메포이', ver: 1,
+    { id: 'zzangguvi', name: '짱구빌런', desc: '짱구의 숙적들이에요.', cat: '코믹·추억', dir: './images/themes/zzangguvi/', full: true, max: 8192, bigName: '구루메포이', ver: 1,
       names: {
         2: '그레그레마왕', 4: '미스터 허브', 8: '헥슨', 16: '조커', 32: '파라다이스 킹', 64: '마카오 죠마', 128: '켄',
         256: '타카토라', 512: '보스', 1024: '마우스', 2048: '블랙 짱구맨', 4096: '저스티스 러브', 8192: '다크'
       } },
-    { id: 'zzanggufr', name: '짱구의조력자들', desc: '짱구의 든든한 조력자들이에요.', cat: '일본', dir: './images/themes/zzanggufr/', full: true, max: 8192, bigName: '드라이버', ver: 1,
+    { id: 'zzanggufr', name: '짱구의조력자들', desc: '짱구의 든든한 조력자들이에요.', cat: '코믹·추억', dir: './images/themes/zzanggufr/', full: true, max: 8192, bigName: '드라이버', ver: 1,
       names: {
         2: '액션가면', 4: '찡구', 8: '미녀구슬삼총사', 16: '하리용', 32: '비룡', 64: '토페마', 128: '덩치',
         256: '미래맨', 512: '온천장', 1024: '미래짱아', 2048: '부리부리맨', 4096: '로봇아빠', 8192: '유보라'
       } },
-    { id: 'baku', name: '한마바키', desc: '한마바키의 등장인물들이에요.', cat: '일본', dir: './images/themes/baku/', full: true, max: 8192, bigName: '무사시', ver: 1,
+    { id: 'baku', name: '한마바키', desc: '한마바키의 등장인물들이에요.', cat: '소년 만화', dir: './images/themes/baku/', full: true, max: 8192, bigName: '무사시', ver: 1,
       names: {
         2: '바키', 4: '잭', 8: '레츠', 16: '고키', 32: '돗포', 64: '주니어', 128: '카오루',
         256: '카즈미', 512: '카쿠', 1024: '체게바루', 2048: '올리버', 4096: '피클', 8192: '유지로'
       } },
-    { id: 'rythmheaven', name: '리듬세상', desc: '리듬세상이에요~', cat: '일본', dir: './images/themes/rythmheaven/', full: true, max: 8192, bigName: '뤼믹스~', ver: 1,
+    { id: 'rythmheaven', name: '리듬세상', desc: '리듬세상이에요~', cat: '게임', dir: './images/themes/rythmheaven/', full: true, max: 8192, bigName: '뤼믹스~', ver: 1,
       names: {
         2: '공장', 4: '코러스', 8: '아이돌', 16: '축구', 32: '아이돌2', 64: '펀치', 128: '탁구',
         256: '두더지잡기', 512: '댄스클럽', 1024: '닌자', 2048: '디제잉', 4096: '두루미', 8192: '공장2'
       } },
-    { id: 'marvel', name: '마블히어로', desc: '멋진 영웅들이에요.', cat: '일본', dir: './images/themes/marvel/', full: true, max: 8192, bigName: '타노스', ver: 1,
+    { id: 'marvel', name: '마블히어로', desc: '멋진 영웅들이에요.', cat: '히어로', dir: './images/themes/marvel/', full: true, max: 8192, bigName: '타노스', ver: 1,
       names: {
         2: '스파이더맨', 4: '캡틴아메리카', 8: '토르', 16: '아이언맨', 32: '울버린', 64: '로켓', 128: '프로페서',
         256: '스칼렛위치', 512: '고스트라이더', 1024: '베놈', 2048: '비전', 4096: '데드풀', 8192: '울트론'
       } },
-    { id: 'jevri', name: '지브리스튜디오', desc: '귀여운 지브리 캐릭터들이에요.', cat: '일본', dir: './images/themes/jevri/', full: true, max: 8192, bigName: '왜가리', ver: 1,
+    { id: 'jevri', name: '지브리스튜디오', desc: '귀여운 지브리 캐릭터들이에요.', cat: '애니', dir: './images/themes/jevri/', full: true, max: 8192, bigName: '왜가리', ver: 1,
       names: {
         2: '토토로', 4: '하울', 8: '치히로', 16: '포뇨', 32: '키키', 64: '산', 128: '가오나시',
         256: '마히토', 512: '지지', 1024: '아시타카', 2048: '소피', 4096: '하쿠', 8192: '캘시퍼'
       } },
-    { id: 'conan', name: '코난', desc: '코난의 인기 캐릭터들이에요.', cat: '일본', dir: './images/themes/conan/', full: true, max: 8192, bigName: '보라', ver: 1,
+    { id: 'conan', name: '코난', desc: '코난의 인기 캐릭터들이에요.', cat: '애니', dir: './images/themes/conan/', full: true, max: 8192, bigName: '보라', ver: 1,
       names: {
         2: '코난', 4: '남도일', 8: '미란이', 16: '유명한', 32: '장미', 64: '하인성', 128: '괴도키드',
         256: '베르무트', 512: '워커', 1024: '진', 2048: '슈이치', 4096: '토오루', 8192: '반장님'
       } },
-    { id: 'ikari', name: '에반게리온', desc: '에반게리온의 인기 캐릭터들이에요.', cat: '일본', dir: './images/themes/ikari/', full: true, max: 8192, bigName: '1호기', ver: 1,
+    { id: 'ikari', name: '에반게리온', desc: '에반게리온의 인기 캐릭터들이에요.', cat: '애니', dir: './images/themes/ikari/', full: true, max: 8192, bigName: '1호기', ver: 1,
       names: {
         2: '신지', 4: '아스카', 8: '레이', 16: '카오루', 32: '미사토', 64: '리츠코', 128: '토우지',
         256: '료지', 512: '켄스케', 1024: '겐도', 2048: '마리', 4096: '유이', 8192: '2호기'
       } },
-    { id: 'attacktitan', name: '진격의거인파이널', desc: '파이널시즌타일이에요.', cat: '일본', dir: './images/themes/attacktitan/', full: true, max: 8192, bigName: '초대형거인', ver: 2,
+    { id: 'attacktitan', name: '진격의거인파이널', desc: '파이널시즌타일이에요.', cat: '소년 만화', dir: './images/themes/attacktitan/', full: true, max: 8192, bigName: '초대형거인', ver: 2,
       names: {
         2: '에렌', 4: '미카사', 8: '아르민', 16: '엘빈', 32: '한지', 64: '리바이', 128: '지크',
         256: '피크', 512: '라이너', 1024: '히스토리아', 2048: '케니', 4096: '진격의거인', 8192: '여성형거인'
       } },
-    { id: 'inuyasha', name: '이누야샤', desc: '이누야샤의 등장인물이에요.', cat: '일본', dir: './images/themes/inuyasha/', full: true, max: 8192, bigName: '린', ver: 1,
+    { id: 'inuyasha', name: '이누야샤', desc: '이누야샤의 등장인물이에요.', cat: '애니', dir: './images/themes/inuyasha/', full: true, max: 8192, bigName: '린', ver: 1,
       names: {
         2: '이누야샤', 4: '카고메', 8: '미로쿠', 16: '싯포', 32: '코우가', 64: '카구라', 128: '셋쇼마루',
         256: '칸나', 512: '산고', 1024: '키쿄우', 2048: '쟈켄', 4096: '나라쿠', 8192: '반코츠'
       } },
-    { id: 'digimonster', name: '디지몬어드벤처', desc: '귀여운 디지몬 타일이에요.', cat: '일본', dir: './images/themes/digimonster/', full: true, max: 8192, bigName: '묘티스몬', ver: 1,
+    { id: 'digimonster', name: '디지몬어드벤처', desc: '귀여운 디지몬 타일이에요.', cat: '애니', dir: './images/themes/digimonster/', full: true, max: 8192, bigName: '묘티스몬', ver: 1,
       names: {
         2: '아구몬', 4: '피요몬', 8: '파피몬', 16: '파닥몬', 32: '쉬라몬', 64: '팔몬', 128: '텐타몬',
         256: '가트몬', 512: '그레이몬', 1024: '엔젤몬', 2048: '엔젤우몬', 4096: '에테몬', 8192: '피에몬'
       } },
-    { id: 'powerranger', name: '슈퍼전대(색상타일)', desc: '색상타일 전대 버전이에요.', cat: '일본', dir: './images/themes/powerranger/', full: true, max: 8192, bigName: '어나더레드', ver: 1,
+    { id: 'powerranger', name: '슈퍼전대(색상타일)', desc: '색상타일 전대 버전이에요.', cat: '히어로', dir: './images/themes/powerranger/', full: true, max: 8192, bigName: '어나더레드', ver: 1,
       names: {
         2: '레드', 4: '블루', 8: '옐로우', 16: '그린', 32: '핑크', 64: '블랙', 128: '화이트',
         256: '퍼플', 512: '오렌지', 1024: '실버', 2048: '골드', 4096: '브라운', 8192: '스카이'
       } },
-    { id: 'brawl', name: '브롤스타즈', desc: '브롤스타즈의 브롤러 모음집이에요.', cat: '일본', dir: './images/themes/brawl/', full: true, max: 8192, bigName: '시리우스', ver: 1,
+    { id: 'brawl', name: '브롤스타즈', desc: '브롤스타즈의 브롤러 모음집이에요.', cat: '게임', dir: './images/themes/brawl/', full: true, max: 8192, bigName: '시리우스', ver: 1,
       names: {
         2: '쉘리', 4: '콜트', 8: '브록', 16: '비비', 32: '애드거', 64: '제시', 128: '스프라우트',
         256: '루미', 512: '래리와로리', 1024: '스퀴크', 2048: '쉐이드', 4096: '키트', 8192: '켄지'
       } },
-    { id: 'stellive', name: '스텔라이브', desc: '스텔라이브 캐릭터들이에요.', cat: '일본', dir: './images/themes/stellive/', full: true, max: 8192, bigName: 'x', ver: 1,
+    { id: 'stellive', name: '스텔라이브', desc: '스텔라이브 캐릭터들이에요.', cat: '음악', dir: './images/themes/stellive/', full: true, max: 8192, bigName: 'x', ver: 1,
       names: {
         2: '유니', 4: '히나', 8: '리제', 16: '타비', 32: '마시로', 64: '나나', 128: '린',
         256: '후야', 512: '시부키', 1024: '리코', 2048: 'x', 4096: 'x', 8192: '칸나'
       } },
-    { id: 'kamenrider', name: '가면라이더', desc: '헤이세이 시대의 가면라이더 들이에요.', cat: '일본', dir: './images/themes/kamenrider/', full: true, max: 8192, bigName: '위자드', ver: 1,
+    { id: 'kamenrider', name: '가면라이더', desc: '헤이세이 시대의 가면라이더 들이에요.', cat: '히어로', dir: './images/themes/kamenrider/', full: true, max: 8192, bigName: '위자드', ver: 1,
       names: {
         2: '쿠우가', 4: '아기토', 8: '류우키', 16: '파이즈', 32: '블레이드', 64: '히비키', 128: '카부토',
         256: '덴오', 512: '키바', 1024: '디케이드', 2048: '더블', 4096: '오즈', 8192: '포제'
       } },
-    { id: 'kamenrider2', name: '가면라이더 2', desc: '그 이후 시대의 라이더 들이에요.', cat: '일본', dir: './images/themes/kamenrider2/', full: true, max: 8192, bigName: '마우스', ver: 1,
+    { id: 'kamenrider2', name: '가면라이더 2', desc: '그 이후 시대의 라이더 들이에요.', cat: '히어로', dir: './images/themes/kamenrider2/', full: true, max: 8192, bigName: '마우스', ver: 1,
       names: {
         2: '가이무', 4: '드라이브', 8: '고스트', 16: '애그제이드', 32: '빌드', 64: '지오', 128: '제로원',
         256: '세이버', 512: '리바이스', 1024: '기츠', 2048: '가챠드', 4096: '가브', 8192: '제츠'
