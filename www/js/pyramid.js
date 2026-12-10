@@ -1240,6 +1240,7 @@
       } else old.remove();
     } else if (old) old.remove();
     placeMocha();
+    if (dir) walkUp(view, 350);   // 모카(아템)가 있는 층으로 넘어오면, 칸이 들어온 뒤 계단을 다시 걸어 올라와요
     $('pyrUp').disabled = view >= viewMax();
     $('pyrDn').disabled = view <= 0;
     drawCard();
@@ -1275,25 +1276,27 @@
   }
   function stopWalk() { clearInterval(walkT); walkT = null; if (anim) { anim.cancel(); anim = null; } }
   // 층을 깨고 돌아오면: 다음 층 칸으로 넘어가서 모카가 계단 아래에서 계단참까지 걸어 올라가요
-  function climb(n) {
-    showFloor(n, 1);
+  function climb(n) { showFloor(n, 1); }
+  // 계단 아래에서 계단참까지 걸어 올라와요 (층 칸이 미끄러져 들어오는 동안은 숨어 있다가)
+  function walkUp(n, delay) {
     const m = $('pyrMocha'); if (m.hidden) return;
     if (calm() || !m.animate) {   // 조용한 버전: 계단참에 살며시 나타나요
-      if (m.animate) m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
+      if (m.animate) m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay, fill: 'backwards' });
       return;
     }
     const SP = stairOf(n);
     const xb = (x) => SP.b0 + ((x + SP.mw / 2 - SP.x0) / (SP.x1 - SP.x0)) * (SP.b1 - SP.b0);   // 발 위치의 계단 높이
     const x1 = SP.x1 - SP.mw / 2;
     const kf = [
-      { left: '-4%', bottom: xb(-4) + '%', offset: 0 },
+      { left: '-4%', bottom: xb(-4) + '%', opacity: 0, offset: 0 },
+      { opacity: 1, offset: 0.04 },
       { left: x1 + '%', bottom: SP.b1 + '%', offset: 0.75 },
       { left: SP.stand + '%', bottom: SP.land + '%', offset: 1 }
     ];
-    anim = m.animate(kf, { duration: 2600, delay: 350, easing: 'linear', fill: 'backwards' });
+    anim = m.animate(kf, { duration: 2600, delay, easing: 'linear', fill: 'backwards' });
     let i = 0; const t0 = performance.now();
     walkT = setInterval(() => {
-      const t = (performance.now() - t0 - 350) / 2600;
+      const t = (performance.now() - t0 - delay) / 2600;
       if (t < 0) return;
       if (t >= 1) { stopWalk(); frame(m, 6, 8); return; }
       i++;
