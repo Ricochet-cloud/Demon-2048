@@ -413,6 +413,7 @@
       </div>
       <div class="controls">
         <button class="btn btn--sub" id="pyrRestart" type="button">↻ 처음부터</button>
+        <button class="btn btn--sub pyr-mage-btn" id="pyrMage" type="button" hidden><i aria-hidden="true"></i>견습 마법사 <small id="pyrMageN"></small></button>
       </div>
     </main>
     <div class="modal" id="pyrModal">
@@ -429,6 +430,18 @@
         <p class="modal__note" id="pyrMNote"></p>
         <button class="btn" id="pyrMMain" type="button" style="margin-bottom:8px"></button>
         <button class="btn btn--sub" id="pyrMBack" type="button">피라미드로</button>
+      </div>
+    </div>
+    <!-- 견습 마법사 (하늘 계단 도우미, pyramid.js mageOpen) -->
+    <div class="pyr-mg" id="pyrMg" hidden>
+      <div class="pyr-mg__card">
+        <img class="pyr-mg__face" src="./images/pyramid/mage.webp" alt="견습 마법사" draggable="false">
+        <div class="pyr-mg__talk"><b>견습 마법사</b><p id="pyrMgLine"></p><small id="pyrMgLeft"></small></div>
+        <div class="pyr-mg__btns">
+          <button class="btn" id="pyrMgGem" type="button">💎 보석 깨기</button>
+          <button class="btn" id="pyrMgUndo" type="button">↶ 되돌리기</button>
+          <button class="btn btn--sub" id="pyrMgClose" type="button">괜찮아요</button>
+        </div>
       </div>
     </div>
     <!-- 잊혀진 파라오의 구원 (pyramid.js pharaoh) -->

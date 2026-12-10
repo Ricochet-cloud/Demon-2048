@@ -74,11 +74,52 @@
     { name: '마지막 봉인', goal: 2048, sand: 7, bats: 9, stones: [[0, 0]], start: [[1024, 3, 0], [512, 3, 1], [256, 3, 2], [128, 3, 3], [32, 2, 3]] },
     { name: '태양의 왕좌', goal: 4096, boss: true, sand: 9, bats: 10, wraps: [[64, 0, 3, 2]], start: [[2048, 3, 0], [1024, 3, 1], [512, 3, 2], [256, 3, 3], [128, 2, 3], [32, 2, 2]] }
   ];
-  const floorOf = (n) => FLOORS[n - 1] || null;
   // 열어 둔 층: 공개는 OPEN_UPTO 층까지 (관리자는 미리 해 볼 수 있게 끝까지). 40·50층은 나중에 숫자만 올려서 '새 층 열림'으로
   const OPEN_UPTO = 30;
+  // 하늘 계단: 50층 위로 끝없이 (층은 skyFloor 가 층 번호로 만들어요). SKY_OPEN 을 true 로 하면 50층까지 열려 있을 때 모두에게 열려요 (관리자는 지금도)
+  const SKY_OPEN = false;
+  const SKY_FROM = FLOORS.length + 1, TOP_MAX = 9999;   // 계정 기록 pt: 은 네 자리까지 (gold.js PT_RE)
+  const isSky = (n) => n >= SKY_FROM;
   const isAdm = () => { try { return !!(window.AppAdmin && window.AppAdmin.isAdmin()); } catch (e) { return false; } };
-  const MAXF = () => (isAdm() ? FLOORS.length : Math.min(FLOORS.length, OPEN_UPTO));
+  const skyOn = () => isAdm() || (SKY_OPEN && OPEN_UPTO >= FLOORS.length);
+  const MAXF = () => (skyOn() ? TOP_MAX : Math.min(FLOORS.length, OPEN_UPTO));
+
+  // ============ 하늘 계단 층 만들기 ============
+  // 같은 층 번호면 누구에게나 같은 층. 10층마다 장치 테마가 바뀌고(박쥐 → 모래 → 돌 미로 → 모래시계), 10층마다 보스(4096).
+  // 어려움(lv 0→1)은 51층부터 250층까지 천천히 오르고 그 위로는 그대로예요 (아주 높은 층도 잘하면 깰 수 있게)
+  const SKY_THEMES = [
+    { id: 'bats', names: ['별빛 박쥐길', '달그림자 회랑', '어둠 날개의 계단', '밤하늘 동굴'] },
+    { id: 'sand', names: ['별모래 폭포', '은하 모래톱', '떠다니는 사구', '달가루 계단'] },
+    { id: 'stone', names: ['부서진 별돌', '구름 미로', '떠 있는 유적', '별의 돌다리'] },
+    { id: 'clock', names: ['유성의 시간', '꺼져 가는 별', '새벽 전의 계단', '달이 지기 전에'] }
+  ];
+  const SKY_BOSS = ['별의 문지기', '달의 수문장', '은하의 왕좌', '혜성의 시험', '하늘 끝 제단'];
+  const skyCache = new Map();
+  function skyFloor(n) {
+    if (skyCache.has(n)) return skyCache.get(n);
+    let st = hashSeed('pyramid-sky-v1-' + n);
+    const r = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const k = n - FLOORS.length, lv = Math.min(1, (k - 1) / 200), boss = n % 10 === 0;
+    const th = SKY_THEMES[Math.floor((k - 1) / 10) % SKY_THEMES.length];
+    const goal = boss ? 4096 : 2048;
+    // 큰 타일로 시작하는 짧은 퍼즐형 (31층부터와 같은 생각). 큰 수는 아래 줄에 차례로, 모서리는 층마다 왼쪽·오른쪽
+    const flip = r() < 0.5, col = (c) => (flip ? SIZE - 1 - c : c);
+    const big = boss ? [2048, 1024, 512, 256, 64] : [1024, 512, 256, 64];
+    const start = big.map((v, i) => [v, i < SIZE ? SIZE - 1 : SIZE - 2, col(i < SIZE ? i : SIZE - 1 - (i - SIZE))]);
+    const f = { name: boss ? SKY_BOSS[Math.floor(k / 10 - 1) % SKY_BOSS.length] : th.names[Math.floor(r() * th.names.length)], goal, sky: true, start };
+    if (boss) f.boss = true;
+    const used = new Set(start.map(([, rr, c]) => key(rr, c)));
+    const freeCell = () => { for (let i = 0; i < 40; i++) { const rr = Math.floor(r() * (SIZE - 1)), c = Math.floor(r() * SIZE); if (!used.has(key(rr, c))) { used.add(key(rr, c)); return [rr, c]; } } return null; };
+    if (th.id === 'clock') f.secs = Math.round((boss ? 210 : 170) - 60 * lv);
+    else f.moves = Math.round((boss ? 300 : 210) - 70 * lv);
+    if (th.id === 'bats' || boss) f.bats = Math.round(11 - 4 * lv);
+    if (th.id === 'sand' || (boss && lv > 0.3)) f.sand = Math.round(10 - 3 * lv);
+    if (th.id === 'stone' && !boss) { f.stones = []; const ns = lv > 0.6 ? 2 : 1; for (let i = 0; i < ns; i++) { const c = freeCell(); if (c) f.stones.push(c); } }
+    if ((th.id === 'stone' && lv > 0.4) || (boss && lv > 0.6)) { const c = freeCell(); if (c) f.wraps = [[64, c[0], c[1], 2]]; }
+    skyCache.set(n, f);
+    return f;
+  }
+  const floorOf = (n) => (n >= 1 && n <= FLOORS.length ? FLOORS[n - 1] : n > FLOORS.length && n <= TOP_MAX ? skyFloor(n) : null);
 
   // ============ 보상 ============
   // 파라오의 보물 5개: 10층마다 하나 (그림 treasures.webp 한 줄 5칸, 이 순서)
@@ -93,10 +134,14 @@
   const REWARDS = { 10: { gold: 500 }, 20: { jokers: true }, 30: { title: 'pyr-30', titleName: '사막의 탐험가' },
     40: { avatar: 'pyr-mocha', avatarName: '탐험가 모카' },
     // 50층: 마지막 보물(태양 원반 왕관)로 다섯 개가 모이면 특별 꾸미기 세트 '파라오의 후계자' (sets.js pharaoh · 프레임 pharaoh · 배경 pharaohroom · 이름 goldsand)
-    50: { title: 'pyr-50', titleName: '피라미드의 주인', set: ['frame:pharaoh', 'bg:pharaohroom', 'name:goldsand'], setName: '파라오의 후계자' } };   // avatar 는 shopdata 프로필 사진 id (같은 스크립트로 넣어요)
+    50: { title: 'pyr-50', titleName: '피라미드의 주인', set: ['frame:pharaoh', 'bg:pharaohroom', 'name:goldsand'], setName: '파라오의 후계자' },
+    // 하늘 계단 기념 층 (칭호는 같은 스크립트로 넣어요)
+    100: { title: 'pyr-100', titleName: '하늘 계단의 왕' }, 200: { title: 'pyr-200', titleName: '별을 걷는 자' } };
+  // 처음 깬 층 골드: 50층까지 층 × 5, 하늘 계단은 한 층 100 (보스 200) 으로 고정 (끝없이 커지지 않게)
+  const floorGold = (n) => (isSky(n) ? (n % 10 === 0 ? 200 : 100) : n * 5);   // avatar 는 shopdata 프로필 사진 id (같은 스크립트로 넣어요)
   function rewardOf(n) {
     const x = REWARDS[n] || {}, t = TREASURES.find((k) => k.floor === n);
-    return { gold: n * 5 + (x.gold | 0), jokers: !!x.jokers, item: t ? 'pyr:' + t.id : '', items: [].concat(x.title ? ['title:' + x.title] : [], x.avatar ? ['avatar:' + x.avatar] : [], x.set || []) };
+    return { gold: floorGold(n) + (x.gold | 0), jokers: !!x.jokers, item: t ? 'pyr:' + t.id : '', items: [].concat(x.title ? ['title:' + x.title] : [], x.avatar ? ['avatar:' + x.avatar] : [], x.set || []) };
   }
   // 보상 한 줄 (깨기 창·층 카드)
   function rewardText(n) {
@@ -146,7 +191,7 @@
     checkOwner();
     const a = accTop();
     if (a > (S.top | 0)) {
-      S.top = Math.min(a, FLOORS.length);
+      S.top = Math.min(a, TOP_MAX);
       (G().pyramidSkips ? G().pyramidSkips() : []).forEach((k) => { if (!(S.clr[k] && S.clr[k].m)) skips()[k] = 1; });   // 다른 기기에서 파라오가 열어 준 층
       save(); redraw(); return null;
     }
@@ -264,6 +309,7 @@
   function startFloor(n, resume) {
     const f = floorOf(n); if (!f) return;
     fn = n; F = f; if (f.bats) gemProbe();
+    undo = null;
     stones = new Set((f.stones || []).map(([r, c]) => key(r, c)));
     clearBoard();
     drawCells();
@@ -273,7 +319,7 @@
       moves = cur.moves | 0; rng = cur.rs >>> 0;
       (cur.sands || []).forEach(([k, l]) => sands.set(k, l)); sandNext = Number.isInteger(cur.sn) ? cur.sn : -1;
     } else {
-      rng = hashSeed('pyramid-v1-' + n);
+      rng = hashSeed((isSky(n) ? 'pyramid-sky-v1-play-' : 'pyramid-v1-') + n);
       (f.wraps || []).forEach(([v, r, c, w]) => makeTile(v, r, c, w));
       (f.start || []).forEach(([v, r, c]) => makeTile(v, r, c, 0));
       if (!(f.start && f.start.length)) { addRandomTile(); addRandomTile(); }
@@ -294,6 +340,7 @@
     if (locked) { if (!over) pend = dir; return; }
     if (over || !F) return;
     const [dr, dc] = DIRS[dir];
+    const snap = isSky(fn) ? snapshot() : null;
     const m = cellMap(), dead = [], grown = [];
     let moved = false;
     for (let i = 0; i < SIZE; i++) {
@@ -319,6 +366,7 @@
       });
     }
     if (!moved) return;
+    undo = snap;   // 견습 마법사의 '되돌리기'용: 이 수 바로 전 판
     locked = true; moves++;
     if (F.secs && !t0) startClock();
     sfx('move');
@@ -453,10 +501,11 @@
 
   // ============ 화면 ============
   function applyUI() {
-    $('pyrTitle').textContent = `피라미드 ${fn}층`;
+    $('pyrTitle').textContent = `${isSky(fn) ? '하늘 계단' : '피라미드'} ${fn}층`;
     const rs = rulesOf(F);
     $('pyrHint').textContent = `${F.boss ? '보스 · ' : ''}${F.name} · ${F.goal} 만들기${rs.length ? ' · ' + rs.join(' · ') : ''}`;
-    const sc = $('screen-pyrplay'); sc.classList.toggle('pyr-boss', !!F.boss);
+    const sc = $('screen-pyrplay'); sc.classList.toggle('pyr-boss', !!F.boss); sc.classList.toggle('pyr-sky', isSky(fn));
+    drawMageBtn();
   }
   function updateHud() {
     if (!F) return;
@@ -512,10 +561,11 @@
     const next = fn + 1 <= MAXF() ? floorOf(fn + 1) : null;
     showModal(true, `${fn}층 돌파!`,
       `${moves}수 만에 ${F.goal}을 만들었어요${prev && prev.m ? `<br>이 층 최고 기록 <b>${Math.min(prev.m, moves)}수</b>` : ''}`,
-      next ? (first ? `모카가 ${fn + 1}층으로 가는 계단을 찾았어요!` : '') : '지금 만든 층은 여기까지예요. 더 높은 층은 곧 열려요!',
+      next ? (first ? `${isSky(fn + 1) ? '아템' : '모카'}${isSky(fn + 1) ? '이' : '가'} ${fn + 1}층으로 가는 계단을 찾았어요!` : '') : '지금 만든 층은 여기까지예요. 더 높은 층은 곧 열려요!',
       next ? '계단 오르기' : '');
     if (next) climbTo = fn + 1;
-    if (!next && fn === FLOORS.length && !S.ending) { endPending = true; $('pyrMMain').textContent = '엔딩 보기'; $('pyrMMain').hidden = false; $('pyrMNote').textContent = '모카가 드디어 꼭대기에 닿았어요!'; }
+    undo = null;
+    if (fn === FLOORS.length && !S.ending) { endPending = true; $('pyrMMain').textContent = '엔딩 보기'; $('pyrMMain').hidden = false; $('pyrMNote').textContent = '모카가 드디어 꼭대기에 닿았어요!'; }
   }
   let endPending = false;
   function fail(why) {
@@ -524,7 +574,8 @@
     S.cur = null;
     sfx('over');
     // 아직 못 깬 층에서 연속으로 실패하면 잊혀진 파라오가 나타나요 (일반 3번 · 보스 5번)
-    const fresh = fn > (S.top | 0), need = F.boss ? RESCUE.boss : RESCUE.normal;
+    undo = null;
+    const fresh = fn > (S.top | 0) && !isSky(fn), need = F.boss ? RESCUE.boss : RESCUE.normal;   // 하늘 계단(51층~)엔 파라오가 안 나와요 (견습 마법사가 대신)
     let k = 0;
     if (fresh) { S.fails = S.fails || {}; k = S.fails[fn] = (S.fails[fn] | 0) + 1; }
     save();
@@ -534,6 +585,78 @@
       + (fresh && !phOk && k >= need ? ' 잊혀진 파라오는 오늘 이미 힘을 썼어요. 아침 6시가 지나면 다시 나타나요.' : '');
     showModal(false, why, `목표 <b>${F.goal}</b> · 만든 가장 큰 타일 <b>${maxTile}</b> · ${moves}수`, note, '다시 도전');
     if (fresh && phOk && k >= need) setTimeout(() => { if (over && $('pyrModal').classList.contains('show')) pharaoh(); }, 900);
+  }
+
+
+  // ============ 견습 마법사 (하늘 계단 도우미) ============
+  // 하루 MAGE_DAY 번(아침 6시에 다시 채워져요, 받은 수는 기기 S.mage {d, n}). 판 위 버튼 → 보석 깨기(박쥐 보석·모래 더미 모두 풀기) 또는 되돌리기(바로 전 한 수)
+  // 그림: images/pyramid/mage.webp(얼굴 320) · mage-cast.webp(4칸: 날아오기·지팡이 들기·휘두르기·윙크)
+  const MAGE_DAY = 3;
+  let undo = null, mageBusy = false;
+  const mageLeft = () => Math.max(0, MAGE_DAY - (S.mage && S.mage.d === today() ? S.mage.n | 0 : 0));
+  const MG = {
+    hello: ['왕님! 견습 마법사 등장이에요~ 뭐 도와드릴까요?', '부르셨어요, 왕님? 오늘도 반짝반짝 힘내요!', '헤헤, 제 마법이 필요하신 거죠? 맡겨 주세요!'],
+    empty: '으앙… 오늘 마력은 다 써 버렸어요. 내일 아침에 꼭 다시 올게요, 왕님!',
+    gem: '반짝반짝~ 보석아, 모래야, 다 사라져라! 얍!',
+    undo: '시간아 시간아, 딱 한 걸음만 뒤로~! 얍!',
+    done: ['헤헤, 성공이에요! 왕님 화이팅!', '짠! 어때요, 저 꽤 늘었죠?', '왕님이라면 꼭대기까지 갈 수 있어요!']
+  };
+  function snapshot() { return { tiles: tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })), sands: [...sands], sn: sandNext, moves, rng, max: maxTile }; }
+  function restore(sn) {
+    $('pyrTiles').textContent = ''; tiles = []; maxTile = 0;
+    sn.tiles.forEach((t) => makeTile(t.v, t.r, t.c, t.w, '', t.d));
+    sands = new Map(sn.sands); sandNext = sn.sn; moves = sn.moves; rng = sn.rng; maxTile = Math.max(maxTile, sn.max);
+    drawSand(); updateHud(); saveCur();
+  }
+  function drawMageBtn() {
+    const b = $('pyrMage'); if (!b) return;
+    b.hidden = !(F && isSky(fn));
+    $('pyrMageN').textContent = `${mageLeft()}/${MAGE_DAY}`;
+    b.classList.toggle('is-empty', !mageLeft());
+  }
+  function mageSay(t) { $('pyrMgLine').textContent = t; }
+  function mageOpen() {
+    if (over || mageBusy || !isSky(fn)) return;
+    const box = $('pyrMg'); box.hidden = false; box.className = 'pyr-mg';
+    const left = mageLeft(), canGem = tiles.some((t) => t.d > 0) || sands.size > 0 || sandNext >= 0;
+    mageSay(left ? MG.hello[Math.floor(Math.random() * MG.hello.length)] : MG.empty);
+    $('pyrMgGem').disabled = !left || !canGem; $('pyrMgUndo').disabled = !left || !undo;
+    $('pyrMgGem').hidden = $('pyrMgUndo').hidden = !left;
+    $('pyrMgLeft').textContent = `오늘 남은 마법 ${left}번`;
+    sfx('click');
+  }
+  function mageClose(now) {
+    const box = $('pyrMg'); if (!box || box.hidden) return;
+    if (now === true || calm()) { box.hidden = true; mageBusy = false; return; }
+    box.classList.add('is-out'); setTimeout(() => { box.hidden = true; box.className = 'pyr-mg'; }, 260);
+  }
+  // 마법: 대화창을 닫고 판 위로 마법사가 날아와 지팡이를 휘둘러요 → 별가루 → 효과
+  function mageCast(kind) {
+    if (mageBusy || over || !mageLeft()) return;
+    if (kind === 'undo' && !undo) return;
+    mageBusy = true;
+    mageSay(MG[kind]);
+    $('pyrMgGem').disabled = $('pyrMgUndo').disabled = true;
+    S.mage = { d: today(), n: (S.mage && S.mage.d === today() ? S.mage.n | 0 : 0) + 1 }; save();
+    const go = () => {
+      if (kind === 'gem') { tiles.forEach((t) => { if (t.d > 0) { t.d = 0; paint(t); } }); sands.clear(); sandNext = -1; drawSand(); }
+      else if (undo) { restore(undo); undo = null; }
+      saveCur(); drawMageBtn();
+      toast(MG.done[Math.floor(Math.random() * MG.done.length)]);
+    };
+    setTimeout(() => {
+      mageClose(true);
+      const inner = $('pyrBoard').querySelector('.board__inner');
+      const fx = document.createElement('div'); fx.className = 'pyr-cast' + (calm() ? ' is-calm' : '');
+      const who = document.createElement('i'); fx.appendChild(who);
+      const burst = document.createElement('b'); fx.appendChild(burst);
+      inner.appendChild(fx);
+      sfx('seal', 1);
+      const steps = calm() ? [[0, 3]] : [[0, 0], [420, 1], [820, 2], [1300, 3]];
+      steps.forEach(([ms, i]) => setTimeout(() => { frame(who, i, 4); if (i === 2) { fx.classList.add('is-burst'); sfx('pharaoh'); go(); } }, ms));
+      if (calm()) go();
+      setTimeout(() => { fx.remove(); mageBusy = false; }, calm() ? 900 : 2000);
+    }, calm() ? 300 : 900);
   }
 
   // ============ 잊혀진 파라오의 구원 ============
@@ -632,7 +755,8 @@
     $('pyrMTitle').textContent = title;
     $('pyrMStats').innerHTML = stats;
     $('pyrMNote').textContent = note;
-    frame($('pyrMMocha'), ok ? 6 : 7, 8);   // 모카: 뿌듯 / 지침
+    frame($('pyrMMocha'), ok ? 6 : 7, 8);   // 모카(하늘 계단은 아템): 뿌듯 / 지침
+    $('pyrMMocha').classList.toggle('is-atem', isSky(fn));
     $('pyrMMocha').classList.toggle('pyr-mm--ok', ok);
     $('pyrMMain').textContent = mainBtn; $('pyrMMain').hidden = !mainBtn;
     md.classList.add('show');
@@ -643,6 +767,11 @@
   function frame(el, i, n) { if (el) el.style.backgroundPosition = `${(i * 100) / (n - 1)}% 0`; }
   // 층 칸 그림 안 자리 (그림 크기 기준 %): 계단은 왼쪽 아래(발 x 0%, 아래에서 12%)에서 오른쪽 계단참(x 57%, 48%)까지, 계단참 바닥은 아래에서 50%
   const STAIR = { x0: 0, b0: 12, x1: 57, b1: 48, land: 49.5, stand: 60, mw: 12 };   // mw: 모카 너비(%)
+  // 하늘 계단 칸(sky-floor): 계단이 왼쪽 아래(아래에서 15%)에서 오른쪽 위 다리(x 60%, 아래에서 67%)까지
+  const SKY_STAIR = { x0: 0, b0: 14, x1: 60, b1: 66, land: 66.5, stand: 72, mw: 12 };
+  const stairOf = (n) => (isSky(n) ? SKY_STAIR : STAIR);
+  // 층 보기에서 위로 넘겨 볼 수 있는 곳: 피라미드는 끝까지, 하늘 계단은 지금 층 위로 몇 칸만
+  const viewMax = () => Math.min(MAXF(), Math.max(FLOORS.length, curFloor() + 3));
   let view = 0, climbTo = 0, walkT = null, anim = null;
   const curFloor = () => Math.min(MAXF(), (S.top | 0) + 1);
   const isDone = (n) => n >= 1 && n <= (S.top | 0);
@@ -657,8 +786,15 @@
       plate(el, '입구', '');
       return el;
     }
-    bg.src = `./images/pyramid/${isDone(n) ? (isSkip(n) ? 'floor-blue' : 'floor-lit') : 'floor'}.webp`; el.appendChild(bg);   // 파라오가 열어 준 층은 푸른 횃불
     const st = isDone(n) ? 'done' : unlocked(n) ? 'cur' : 'lock';
+    if (isSky(n)) {   // 하늘 계단: 깬 층은 별등이 켜져요. 문 대신 다리 끝이 빛나요
+      bg.src = `./images/pyramid/${st === 'done' ? 'sky-floor-lit' : 'sky-floor'}.webp`; el.appendChild(bg);
+      el.classList.add('pyr-pane--sky', 'pyr-pane--' + st); if (f.boss) el.classList.add('pyr-pane--boss');
+      const gl = document.createElement('i'); gl.className = 'pyr-skygate'; el.appendChild(gl);
+      plate(el, `${n}층${f.boss ? ' · 보스' : ''}`, st === 'lock' ? '🔒' : st === 'done' ? '★' : String(f.goal));
+      return el;
+    }
+    bg.src = `./images/pyramid/${isDone(n) ? (isSkip(n) ? 'floor-blue' : 'floor-lit') : 'floor'}.webp`; el.appendChild(bg);   // 파라오가 열어 준 층은 푸른 횃불
     el.classList.add('pyr-pane--' + st); if (f.boss) el.classList.add('pyr-pane--boss');
     const door = document.createElement('img'); door.className = 'pyr-door' + (f.boss ? ' pyr-door--boss' : ''); door.alt = ''; door.draggable = false;
     door.src = `./images/pyramid/${f.boss ? 'door-boss' : st === 'lock' ? 'door-closed' : 'door-open'}.webp`;
@@ -675,7 +811,8 @@
 
   // 층 바꾸기: dir 1 = 위층(새 칸이 위에서 내려와요), -1 = 아래층. 동작 줄이기면 살짝 흐려지며 바뀌어요
   function showFloor(n, dir) {
-    view = Math.max(0, Math.min(MAXF(), n));
+    view = Math.max(0, Math.min(viewMax(), n));
+    const scr = document.querySelector('[data-screen="pyramid"]'); if (scr) scr.classList.toggle('pyr-sky', isSky(view));
     const box = $('pyrPanes'), old = box.firstElementChild, nw = paneFor(view);
     box.appendChild(nw);
     if (old && dir) {
@@ -686,7 +823,7 @@
       } else old.remove();
     } else if (old) old.remove();
     placeMocha();
-    $('pyrUp').disabled = view >= MAXF();
+    $('pyrUp').disabled = view >= viewMax();
     $('pyrDn').disabled = view <= 0;
     drawCard();
   }
@@ -698,7 +835,9 @@
     const here = view === curFloor();
     m.hidden = !here;
     if (!here) return;
-    m.style.left = STAIR.stand + '%'; m.style.bottom = STAIR.land + '%';
+    const SP = stairOf(view);
+    m.classList.toggle('is-atem', isSky(view));   // 하늘 계단은 아템이 올라요
+    m.style.left = SP.stand + '%'; m.style.bottom = SP.land + '%';
     frame(m, 6, 8);
   }
   function stopWalk() { clearInterval(walkT); walkT = null; if (anim) { anim.cancel(); anim = null; } }
@@ -710,12 +849,13 @@
       if (m.animate) m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
       return;
     }
-    const xb = (x) => STAIR.b0 + ((x + STAIR.mw / 2 - STAIR.x0) / (STAIR.x1 - STAIR.x0)) * (STAIR.b1 - STAIR.b0);   // 발 위치의 계단 높이
-    const x1 = STAIR.x1 - STAIR.mw / 2;
+    const SP = stairOf(n);
+    const xb = (x) => SP.b0 + ((x + SP.mw / 2 - SP.x0) / (SP.x1 - SP.x0)) * (SP.b1 - SP.b0);   // 발 위치의 계단 높이
+    const x1 = SP.x1 - SP.mw / 2;
     const kf = [
       { left: '-4%', bottom: xb(-4) + '%', offset: 0 },
-      { left: x1 + '%', bottom: STAIR.b1 + '%', offset: 0.75 },
-      { left: STAIR.stand + '%', bottom: STAIR.land + '%', offset: 1 }
+      { left: x1 + '%', bottom: SP.b1 + '%', offset: 0.75 },
+      { left: SP.stand + '%', bottom: SP.land + '%', offset: 1 }
     ];
     anim = m.animate(kf, { duration: 2600, delay: 350, easing: 'linear', fill: 'backwards' });
     let i = 0; const t0 = performance.now();
@@ -732,11 +872,12 @@
   function drawTower() {
     checkOwner();
     const top = S.top | 0;
-    $('pyrTopRec').textContent = top >= FLOORS.length ? `꼭대기 ${top}층까지 올랐어요! 모카는 커피바로 돌아갔어요` : top >= MAXF() ? `${top}층까지 모두 올랐어요! 더 높은 층은 곧 열려요` : top ? `최고 ${top}층 · 모카는 지금 ${curFloor()}층에 있어요` : '모카와 함께 1층부터 올라가요';
+    $('pyrTopRec').textContent = top >= FLOORS.length && skyOn() ? (top > FLOORS.length ? `하늘 계단 최고 ${top}층 · 아템은 지금 ${curFloor()}층에 있어요` : `피라미드 꼭대기 정복! 이제 아템과 하늘 계단으로`) : top >= FLOORS.length ? `꼭대기 ${top}층까지 올랐어요! 모카는 커피바로 돌아갔어요` : top >= MAXF() ? `${top}층까지 모두 올랐어요! 더 높은 층은 곧 열려요` : top ? `최고 ${top}층 · 모카는 지금 ${curFloor()}층에 있어요` : '모카와 함께 1층부터 올라가요';
     if (climbTo && climbTo === curFloor()) { const n = climbTo; climbTo = 0; climb(n); }
     else { climbTo = 0; showFloor(curFloor(), 0); }
     if (endPending) { endPending = false; showStory(0, ENDING); }
     else if (!S.story) showStory(0, STORY);
+    else if (curFloor() >= SKY_FROM && S.ending && !S.sky) showStory(0, SKY_STORY);   // 하늘 계단에 처음 오를 때
     drawTreasure(); drawRank(false);
     syncAccount();
   }
@@ -810,11 +951,11 @@
     }
     btn.hidden = false; sb.hidden = true; $('pyrEndBtn').hidden = !(S.ending && n === FLOORS.length);   // 꼭대기 층에서도 엔딩 다시 보기
     const open = unlocked(n), done = isDone(n), rec = S.clr[n];
-    $('pyrCardTitle').textContent = `${n}층 · ${f.name}${f.boss ? ' (보스)' : ''}`;
+    $('pyrCardTitle').textContent = `${isSky(n) ? '하늘 계단 ' : ''}${n}층 · ${f.name}${f.boss ? ' (보스)' : ''}`;
     [`목표: ${f.goal} 만들기`].concat(rulesOf(f).map(explain)).forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
     const rw = document.createElement('li'); rw.className = 'pyr-card__rw'; const half = rewardOf(n).gold - Math.floor(rewardOf(n).gold / 2);
     rw.textContent = isSkip(n) ? `직접 깨면: 남은 ${half}골드 + 금빛 횃불` : `${done ? '받은 보상' : '처음 깨면'}: ${rewardText(n)}`; ul.appendChild(rw);
-    $('pyrCardRec').textContent = !open ? `${n - 1}층을 깨면 문이 열려요` : isSkip(n) ? '잊혀진 파라오가 열어 준 층이에요' : done ? `깬 층이에요${rec && rec.m ? ` · 최고 ${rec.m}수` : ''}` : '모카가 문 앞에서 기다려요';
+    $('pyrCardRec').textContent = !open ? `${n - 1}층을 깨면 문이 열려요` : isSkip(n) ? '잊혀진 파라오가 열어 준 층이에요' : done ? `깬 층이에요${rec && rec.m ? ` · 최고 ${rec.m}수` : ''}` : isSky(n) ? '아템이 별빛 다리 끝에서 기다려요' : '모카가 문 앞에서 기다려요';
     const resume = S.cur && S.cur.f === n;
     btn.disabled = !open;
     btn.textContent = !open ? '잠겨 있어요' : resume ? `이어하기 · ${S.cur.moves}수째` : done ? '다시 도전' : '입장';
@@ -842,6 +983,12 @@
     { img: 'ending-2', text: '모카는 사막을 건너 커피바로 돌아왔어요. 할아버지가 눈물을 글썽이며 두 팔을 벌렸어요.' },
     { img: 'ending-2', text: `노을 진 하늘 위에서 ${PH_NAME}이 손을 흔들었어요. — 무한의 피라미드, 끝. 모카의 커피바에 들러 보세요!` }
   ];
+  // 하늘 계단 (51층에 처음 오를 때)
+  const SKY_STORY = [
+    { img: 'sky-story', text: `피라미드 꼭대기가 열리고, 별빛 계단이 하늘 끝까지 이어졌어요. ${PH_NAME}이 그 앞에 섰어요.` },
+    { img: 'sky-story', text: `"모카가 열어 준 길이다. 이번엔 내가 별까지 가 보겠다!" — 하늘 계단은 끝이 없어요. 얼마나 높이 오를 수 있을까요?` },
+    { img: 'sky-story', text: '"왕님~! 저도 따라갈래요!" 어디선가 견습 마법사가 날아왔어요. 힘들 땐 하루 세 번, 마법으로 도와준대요.' }
+  ];
   let storyAt = -1, storyList = STORY;
   function showStory(i, list) {
     const box = $('pyrStory');
@@ -851,7 +998,9 @@
       box.hidden = true; storyAt = -1;
       if (L === STORY && !S.story) { S.story = 1; save(); }
       if (L === ENDING && !S.ending) { S.ending = 1; save(); drawCard(); try { window.dispatchEvent(new CustomEvent('pyramid:ending')); } catch (e) { /* 무시 */ } }
+      if (L === SKY_STORY && !S.sky) { S.sky = 1; save(); }
       storyList = STORY;
+      if (L === ENDING && skyOn() && !S.sky && (S.top | 0) >= FLOORS.length) { showStory(0, SKY_STORY); return; }   // 엔딩 다음 바로 하늘 계단
       return;
     }
     storyAt = i;
@@ -859,13 +1008,14 @@
     $('pyrStoryText').textContent = L[i].text;
     $('pyrStoryHint').textContent = i < L.length - 1 ? '눌러서 넘기기' : L === ENDING ? '눌러서 닫기' : '눌러서 시작하기';
     box.classList.toggle('pyr-story--end', L === ENDING);
+    box.classList.toggle('pyr-story--sky', L === SKY_STORY);
     box.hidden = false;
     if (box.animate) box.querySelector('.pyr-story__card').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
   }
 
   // ============ 연결 ============
   function bind() {
-    $('pyrUp').addEventListener('click', () => { if (view < MAXF()) showFloor(view + 1, 1); });
+    $('pyrUp').addEventListener('click', () => { if (view < viewMax()) showFloor(view + 1, 1); });
     $('pyrDn').addEventListener('click', () => { if (view > 0) showFloor(view - 1, -1); });
     // 층 칸을 위아래로 밀어도 층이 바뀌어요 (위로 밀면 위층)
     let vy = null;
@@ -873,7 +1023,7 @@
     $('pyrView').addEventListener('pointerup', (e) => {
       if (vy == null) return; const dy = e.clientY - vy; vy = null;
       if (Math.abs(dy) < 40) return;
-      if (dy > 0 && view < MAXF()) showFloor(view + 1, 1);
+      if (dy > 0 && view < viewMax()) showFloor(view + 1, 1);
       else if (dy < 0 && view > 0) showFloor(view - 1, -1);
     });
     $('pyrStory').addEventListener('click', () => showStory(storyAt + 1));
@@ -881,6 +1031,10 @@
     $('pyrEndBtn').addEventListener('click', () => showStory(0, ENDING));
     $('pyrPhYes').addEventListener('click', phYes);
     $('pyrPhNo').addEventListener('click', phNo);
+    $('pyrMage').addEventListener('click', mageOpen);
+    $('pyrMgGem').addEventListener('click', () => mageCast('gem'));
+    $('pyrMgUndo').addEventListener('click', () => mageCast('undo'));
+    $('pyrMgClose').addEventListener('click', mageClose);
     // 입장 버튼은 data-go="pyrplay" 라서 app.js 가 화면을 바꿔요. 그 전에 어느 층인지 정해 둬요
     $('pyrEnter').addEventListener('click', () => { pendingFloor = view; });
     $('pyrRestart').addEventListener('click', () => { if (fn) { if (S.cur && S.cur.f === fn) { S.cur = null; save(); } startFloor(fn); } });
@@ -920,6 +1074,7 @@
 
     window.addEventListener('screenchange', (e) => {
       if (e.detail === 'pyramid') { stopClock(); drawTower(); } else stopWalk();
+      if (e.detail !== 'pyrplay') mageClose(true);
       if (e.detail !== 'pyrplay' && $('pyrPh') && !$('pyrPh').hidden) { phT.forEach(clearTimeout); phT = []; $('pyrPh').hidden = true; $('pyrPh').className = 'pyr-ph'; }
       if (e.detail === 'pyrplay') {
         checkOwner();
@@ -934,10 +1089,10 @@
   let pendingFloor = 0;
 
   window.AppPyramid = {
-    FLOORS, TREASURES, rewardOf,
+    FLOORS, TREASURES, rewardOf, floorOf,
     state: () => ({ top: S.top | 0, cur: S.cur ? S.cur.f : 0, total: MAXF() }),
     // (시험용) 판을 직접 놓아 보기
-    _debug: { get tiles() { return tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })); }, move, startFloor, showFloor, climb, win: () => win(), fail: (w) => fail(w || '시험'), pharaoh, skipFloor, get moves() { return moves; }, setTop(n) { S.top = n; save(); } }
+    _debug: { get tiles() { return tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })); }, move, startFloor, showFloor, climb, win: () => win(), fail: (w) => fail(w || '시험'), pharaoh, skipFloor, get moves() { return moves; }, setTop(n) { S.top = n; save(); }, mageLeft, magePut(n) { S.mage = { d: today(), n }; save(); drawMageBtn(); } }
   };
   bind();
 })();

@@ -302,3 +302,70 @@ html[data-rm='1'] .pyr-unwrap { animation: none; opacity: 0; }
 @keyframes pyrBtnSand { 0%, 55% { transform: translateX(-110%); } 85%, 100% { transform: translateX(110%); } }
 .menu__btn.menu__btn--pyr .tag { color: #ffe3a0; border-color: #ffe3a0; }
 html[data-rm='1'] .menu__btn.menu__btn--pyr::after { animation: none; opacity: 0; }
+
+/* ---------- 하늘 계단 (51층~, pyramid.js skyFloor) ----------
+   층 칸 sky-floor(못 깬)·sky-floor-lit(깬, 별등 켜짐), 주인공 아템(atem.webp 8칸, 모카와 같은 칸 배치), 판 배경 sky-chamber, 화면 전체도 밤하늘 */
+.screen--pyramid.pyr-sky::before {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 40%, transparent 30%, rgba(4, 4, 24, .7) 100%),
+    linear-gradient(rgba(10, 10, 50, .35), rgba(6, 6, 30, .6)),
+    url("../images/pyramid/sky-chamber.webp") center 30% / cover no-repeat,
+    #0a0a2e;
+}
+.screen--pyrplay.pyr-sky { --bg-img: url("../images/pyramid/sky-chamber.webp"); --veil: .1; }
+.screen--pyrplay.pyr-sky .hud__box, .screen--pyrplay.pyr-sky .pyr-board { background: rgba(30, 24, 90, .9); border-color: #b9a6ff; }
+.screen--pyrplay.pyr-sky.pyr-boss .hud__box, .screen--pyrplay.pyr-sky.pyr-boss .pyr-board { background: rgba(60, 20, 90, .92); border-color: #ffd27a; }
+.pyr-pane--sky .pyr-plate { background: linear-gradient(180deg, #8f7cf0, #4b3aa8); border-color: #1a1050; color: #fff; }
+.pyr-pane--sky .pyr-plate small { color: #ffe08a; }
+.pyr-pane--sky.pyr-pane--boss .pyr-plate { background: linear-gradient(180deg, #ffd27a, #b07a1c); border-color: #3a2205; color: #2a1606; }
+.pyr-pane--sky.pyr-pane--boss .pyr-plate small { color: #5a1a6a; }
+.pyr-pane--sky.pyr-pane--lock .pyr-pane__bg { filter: brightness(.6) saturate(.8); }
+/* 다리 끝 별빛 문: 지금 층은 숨 쉬듯 빛나요, 보스 층은 금빛 */
+.pyr-skygate { position: absolute; left: 86%; bottom: 66%; width: 16%; aspect-ratio: 1; transform: translate(-50%, 18%); pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .9) 0 6%, rgba(200, 180, 255, .55) 14%, rgba(150, 120, 255, .18) 40%, transparent 68%); opacity: .55; }
+.pyr-pane--cur .pyr-skygate { opacity: 1; animation: pyrSkyGate 2.2s ease-in-out infinite; }
+.pyr-pane--boss .pyr-skygate { background: radial-gradient(circle, #fff8d8 0 6%, rgba(255, 210, 120, .6) 14%, rgba(255, 180, 80, .2) 40%, transparent 68%); }
+.pyr-pane--lock .pyr-skygate { opacity: .2; }
+@keyframes pyrSkyGate { 50% { transform: translate(-50%, 18%) scale(1.18); opacity: .75; } }
+.pyr-mocha.is-atem, .pyr-mm.is-atem { background-image: url("../images/pyramid/atem.webp"); }
+.pyr-mocha.is-atem { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)) drop-shadow(0 0 6px rgba(190, 170, 255, .45)); }
+.pyr-story--sky { background: radial-gradient(ellipse at 50% 30%, rgba(60, 50, 140, .9), rgba(4, 4, 20, .95) 70%); }
+.pyr-story--sky .pyr-story__card img { border-color: #c9b8ff; box-shadow: 0 0 40px rgba(170, 150, 255, .55); }
+html[data-rm='1'] .pyr-pane--cur .pyr-skygate { animation: none; }
+
+/* 견습 마법사 버튼 (하늘 계단 판에서만) */
+.pyr-mage-btn { position: relative; padding-left: 36px; background: linear-gradient(180deg, #7b5cf0, #4b2fb0) !important; border-color: #ffd0f0 !important; color: #fff !important; }
+.pyr-mage-btn i { position: absolute; left: 6px; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%; background: url("../images/pyramid/mage.webp") center 20% / 150% no-repeat; box-shadow: 0 0 0 2px #ffd0f0; }
+.pyr-mage-btn small { margin-left: 4px; padding: 1px 6px; border-radius: 8px; background: rgba(255, 255, 255, .2); font-size: 11px; }
+.pyr-mage-btn.is-empty { filter: saturate(.4) brightness(.8); }
+/* 대화창 */
+.pyr-mg { position: fixed; inset: 0; z-index: 13; display: flex; align-items: flex-end; justify-content: center; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); background: rgba(10, 6, 40, .55); animation: pyrMgIn .25s ease-out; }
+.pyr-mg[hidden] { display: none; }
+.pyr-mg.is-out { animation: pyrMgOut .26s ease-in forwards; }
+@keyframes pyrMgIn { from { opacity: 0; } }
+@keyframes pyrMgOut { to { opacity: 0; } }
+.pyr-mg__card { position: relative; width: 100%; max-width: 420px; display: grid; grid-template-columns: 92px 1fr; gap: 10px 12px; padding: 12px; border: 2px solid #ffd0f0; border-radius: 6px;
+  background: linear-gradient(160deg, #2a1f6e, #171040 70%); box-shadow: 0 0 0 2px #1a0d40, 0 0 24px rgba(200, 150, 255, .45); color: #fff; }
+.pyr-mg__face { width: 92px; height: 92px; border: 2px solid #ffd0f0; border-radius: 4px; box-shadow: 0 0 12px rgba(255, 180, 230, .5); animation: pyrMgBob 1.6s ease-in-out infinite; }
+@keyframes pyrMgBob { 50% { transform: translateY(-3px); } }
+.pyr-mg__talk b { display: block; font-size: 12px; color: #ffd0f0; letter-spacing: 1px; }
+.pyr-mg__talk p { margin: 4px 0; font-size: 14px; line-height: 1.45; word-break: keep-all; }
+.pyr-mg__talk small { font-size: 11px; color: #c9b8ff; }
+.pyr-mg__btns { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pyr-mg__btns .btn--sub { grid-column: 1 / -1; }
+.pyr-mg__btns .btn:not(.btn--sub) { background: linear-gradient(180deg, #ff8fd0, #b04aa0); border-color: #ffe0f4; color: #fff; }
+.pyr-mg__btns .btn:disabled { filter: grayscale(.8) brightness(.7); }
+html[data-rm='1'] .pyr-mg, html[data-rm='1'] .pyr-mg__face { animation: none; }
+/* 판 위 마법: 왼쪽에서 날아와 지팡이를 휘두르고(4칸) 별가루가 터져요 */
+.pyr-cast { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.pyr-cast i { position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 1; margin: -31% 0 0 -31%; background: url("../images/pyramid/mage-cast.webp") 0 0 / 400% 100% no-repeat;
+  filter: drop-shadow(0 0 10px rgba(255, 180, 240, .7)); animation: pyrCastIn 2s ease-out both; }
+@keyframes pyrCastIn { 0% { transform: translateX(-120%) scale(.7); opacity: 0; } 18% { transform: none; opacity: 1; } 85% { transform: none; opacity: 1; } 100% { transform: translateY(-30%) scale(.9); opacity: 0; } }
+.pyr-cast b { position: absolute; inset: -10%; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0 4%, rgba(255, 170, 230, .7) 10%, rgba(255, 220, 120, .35) 24%, transparent 52%),
+    radial-gradient(circle at 20% 30%, #fff 0 1.5%, transparent 2%), radial-gradient(circle at 78% 22%, #ffe08a 0 1.5%, transparent 2%), radial-gradient(circle at 70% 76%, #ffb0e0 0 1.5%, transparent 2%), radial-gradient(circle at 28% 74%, #fff 0 1.2%, transparent 1.7%); }
+.pyr-cast.is-burst b { animation: pyrCastBurst .8s ease-out forwards; }
+@keyframes pyrCastBurst { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4); } }
+.pyr-cast.is-calm i { animation: pyrGemFade .4s ease-out both; }
+:root:root .pyr-mg__btns .btn:not(.btn--sub) { background: linear-gradient(180deg, #ff8fd0, #b04aa0); border-color: #ffe0f4; color: #fff; }
+:root:root .screen--pyrplay .pyr-mage-btn { background: linear-gradient(180deg, #7b5cf0, #4b2fb0); border-color: #ffd0f0; color: #fff; }

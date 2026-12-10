@@ -9,7 +9,9 @@ const FILE = path.join(__dirname, '..', '..', 'www', 'js', 'shopdata.js');
 const GROUP = '피라미드 칭호';
 const LIST = [
   { id: 'pyr-30', name: '사막의 탐험가', pyr: 30 },
-  { id: 'pyr-50', name: '피라미드의 주인', pyr: 50 }
+  { id: 'pyr-50', name: '피라미드의 주인', pyr: 50 },
+  { id: 'pyr-100', name: '하늘 계단의 왕', pyr: 100 },   // 하늘 계단 (51층~)
+  { id: 'pyr-200', name: '별을 걷는 자', pyr: 200 }
 ];
 const AVATARS = [
   { id: 'pyr-mocha', name: '탐험가 모카', pyr: 40 }
