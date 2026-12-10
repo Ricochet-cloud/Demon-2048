@@ -2626,15 +2626,39 @@ function drawEvent(ev, list) {
     const shelf = $('roomShelf'), tro = $('roomTro'); shelf.textContent = ''; tro.textContent = '';
     const best = SE.bestOf(u), big = [];
     big.push({ id: 'best', t: '시즌 최고 점수', b: best ? nfmt(best) : '-', badge: rankBadge(best), s: best && u.bestJk ? '조커 사용' : '' });
-    big.push({ id: 'tile', t: '최고 타일', node: u.bestTile ? themePreview(T.get(), [u.bestTile]) : el('div', 'roomplq__em', '🧩'), s: !u.bestTile ? '아직 없어요' : T.get().plain ? '' : String(u.bestTile) });   // 그림은 보는 사람의 타일 테마로 (친구 테마는 기기에만 있어요)
+    const ttId = G.tileThemeOf ? G.tileThemeOf(ownedOf(u)) : '', tt = ttId ? T.byId(ttId) : null, tv = tt || T.get();   // 친구가 쓰는 타일 테마 (아직 모르면 보는 사람 테마)
+    big.push({ id: 'tile', t: '최고 타일', node: u.bestTile ? themePreview(tv, [u.bestTile]) : el('div', 'roomplq__em', '🧩'), s: !u.bestTile ? '아직 없어요' : tv.plain ? '' : String(u.bestTile) });
     const more = ROOM_PICKS.map((f) => { try { return f(u); } catch (e) { return null; } }).filter(Boolean).sort((a, b) => b.v - a.v);
     more.slice(0, 2).forEach((p) => big.push(p));
     big.forEach((p) => shelf.appendChild(roomPlaque(p)));
+    renderRoomTile(u, tt);
     const chips = more.slice(2).map((p) => p.chip);
     const past = SE.pastOf(u); if (past && past.s) chips.push(`📅 ${SE.monthNo(past.k)}월 시즌 ${nfmt(past.s)}`);
     chips.forEach((c) => tro.appendChild(el('span', '', c)));
     tro.hidden = !chips.length;
     $('roomShelfCard').hidden = false;
+  }
+  // 쓰는 타일: 친구가 지금 쓰는 타일 테마 이름 + 2·8·64·512·2048 미리보기 (계정 owned 'tt:<id>', gold.js tileThemeOf)
+  function renderRoomTile(u, tt) {
+    const box = $('roomTile'), mine = u.uid === C.uid; box.textContent = '';
+    const head = el('div', 'roomtile__head');
+    head.appendChild(el('small', '', mine ? '내가 쓰는 타일' : '쓰는 타일'));
+    if (!tt) {
+      head.appendChild(el('b', 'roomtile__none', '아직 몰라요'));
+      box.appendChild(head);
+      box.appendChild(el('p', 'roomtile__hint', '친구가 새 버전 앱을 한 번 열면 여기에 보여요'));
+      return;
+    }
+    head.appendChild(el('b', '', tt.name));
+    const cat = themeCat(tt.id); if (cat) head.appendChild(el('span', 'roomtile__cat', cat));
+    box.appendChild(head);
+    const pv = themePreview(tt, [2, 8, 64, 512, 2048]); pv.classList.add('roomtile__prev'); box.appendChild(pv);
+    if (mine) return;
+    if (tt.id === T.get().id) { box.appendChild(el('p', 'roomtile__same', '나랑 같은 타일을 쓰고 있어요')); return; }
+    if (!ownsTheme(tt)) return;
+    const b = el('button', 'btn btn--sub btn--wide roomtile__use', '나도 이 타일 쓰기'); b.type = 'button';
+    b.addEventListener('click', () => { useTileTheme(tt.id); renderRoomShelf(u); });
+    box.appendChild(b);
   }
   function renderRoomCloset(u) {
     const own = ownedOf(u), cnt = (pre, cur) => new Set(own.filter((x) => String(x).startsWith(pre)).map((x) => String(x).slice(pre.length)).concat(cur ? [cur] : [])).size;

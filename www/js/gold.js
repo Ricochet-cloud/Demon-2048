@@ -205,7 +205,25 @@
   window.addEventListener('cloud:ready', () => {
     if (S.owner && S.owner !== C.uid) S = { gold: 0, day: '', done: [], claimed: [], owned: [], owner: null, other: true, jokers: {} };   // 다른 계정 상태는 버려요
     ensureToday();
-    cloudUpdate((cur) => cur).catch((e) => console.warn('골드 동기화 실패', e));
+    cloudUpdate((cur) => withTt(cur)).catch((e) => console.warn('골드 동기화 실패', e));
+  });
+
+  // 지금 쓰는 타일 테마: 테마는 이 기기에 저장되지만, 친구 방에서 보이도록 계정 owned 에 'tt:<테마 id>' 표시 하나로 남겨요 (규칙 변경 없음)
+  const TT_RE = /^tt:/;
+  const ttOf = (owned) => { const x = (owned || []).find((k) => TT_RE.test(String(k))); return x ? String(x).slice(3) : ''; };
+  const myTt = () => (window.AppThemes ? window.AppThemes.get().id : '');
+  function withTt(cur) {
+    const id = myTt();
+    if (!id || ttOf(cur.owned) === id) return cur;
+    return Object.assign(cur, { owned: [...cur.owned.filter((x) => !TT_RE.test(String(x))), 'tt:' + id] });
+  }
+  let ttTimer = 0;
+  window.addEventListener('themechange', () => {   // 프로필에서 여러 개를 눌러 볼 수 있어서 잠깐 기다렸다가 한 번만 저장해요
+    clearTimeout(ttTimer);
+    ttTimer = setTimeout(() => {
+      if (!C.enabled || !C.loaded || ttOf(S.owned) === myTt()) return;
+      cloudUpdate((cur) => withTt(cur)).catch((e) => console.warn('타일 테마 저장 실패', e));
+    }, 1500);
   });
 
   // ============ 밖으로 열어 두는 것 ============
@@ -311,6 +329,7 @@
     },
     // 피라미드: 깬 가장 높은 층 (owned 를 주면 그 친구 것)
     pyramidTop(owned) { return ptOf(owned || S.owned); },
+    tileThemeOf(owned) { return ttOf(owned || S.owned); },   // 친구 문서의 owned 로 그 친구가 쓰는 타일 테마 id ('' = 아직 모름)
     pyramidResetAt(owned) { return pyrsOf(owned || S.owned); },
     // 내 피라미드 기록 지우기 (관리자 화면용): 층·보물·파라오 표시를 지우고 초기화 시각을 남겨요. 받은 골드·칭호·꾸미기는 그대로
     async pyramidReset() {

@@ -36,6 +36,18 @@
 .roomplq__em { height: 34px; margin-top: 6px; font-size: 26px; line-height: 34px; }
 .roomplq .theme-card__prev { display: block; width: 46px; margin: 6px 0 4px; }
 .roomplq .theme-card__prev img, .roomplq .theme-card__prev .tilepv { width: 46px; }
+/* 쓰는 타일 (진열장 아래 가로 띠) */
+.roomtile { margin-top: 18px; padding: 10px 10px 12px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(240, 185, 90, .45); }
+.roomtile__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.roomtile__head small { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+.roomtile__head b { font-size: 15px; color: var(--paper); }
+.roomtile__head b.roomtile__none { font-size: 13px; color: var(--muted); }
+.roomtile__cat { padding: 1px 7px; font-size: 10px; color: var(--lantern); border: 1px solid rgba(255, 207, 128, .6); border-radius: 999px; }
+.roomtile .roomtile__prev { grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 8px; }
+.roomtile__prev img, .roomtile__prev .tilepv { display: block; width: 100%; aspect-ratio: 1; }
+.roomtile p { margin: 8px 0 0; font-size: 10px; color: var(--muted); }
+.roomtile p.roomtile__same { color: var(--lantern); }
+.roomtile__use { margin-top: 10px; }
 .roomtro { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 .roomtro[hidden] { display: none; }
 .roomtro span { padding: 3px 8px; font-size: 11px; color: #f3ead6; background: rgba(0, 0, 0, .3); border: 1px solid rgba(240, 185, 90, .4); }
