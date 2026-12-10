@@ -1694,16 +1694,27 @@ function drawEvent(ev, list) {
       b.addEventListener('click', () => { dexCat = c; dexCatAuto = false; refreshDex(); });
       row1.appendChild(b);
     });
+    // 분류(위 알약 칩)와 테마(아래 상자 안 그림 달린 칸)가 한눈에 다르게 보이도록: 테마는 고른 분류 이름이 붙은 상자 안에 넣어요
+    const tray = document.createElement('div'); tray.className = 'dextray';
     const row2 = document.createElement('div'); row2.className = 'dexthemes';
     const curCat = dexCat === '기본' ? '귀멸' : dexCat;
-    T.list.filter((t) => !t.plain && (curCat === '전체' || catOf(t.id) === curCat)).forEach((t) => {
+    const items = T.list.filter((t) => !t.plain && (curCat === '전체' || catOf(t.id) === curCat));
+    const head = document.createElement('div'); head.className = 'dextray__head';
+    const hb = document.createElement('b'); hb.textContent = curCat === '전체' ? '모든 테마' : `${curCat} 테마`;
+    const hn = document.createElement('span'); hn.textContent = `${items.length}개`;
+    head.appendChild(hb); head.appendChild(hn); tray.appendChild(head);
+    items.forEach((t) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip' + (t.id === th.id ? ' on' : '') + (t.id === T.get().id ? ' cur' : ''); b.textContent = t.name;
+      b.type = 'button'; b.className = 'dexth' + (t.id === th.id ? ' on' : '') + (t.id === T.get().id ? ' cur' : '');
+      const src = T.imgOf(t.values.includes(2048) ? 2048 : t.values[t.values.length - 1], t);
+      if (src) { const i = document.createElement('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; i.draggable = false; b.appendChild(i); }
+      const nm = document.createElement('span'); nm.textContent = t.name; b.appendChild(nm);
       if (t.id === T.get().id) b.title = '지금 쓰는 타일';
       b.addEventListener('click', () => { dexThemeId = t.id; refreshDex(); });
       row2.appendChild(b);
     });
-    chips.appendChild(row1); chips.appendChild(row2);
+    tray.appendChild(row2);
+    chips.appendChild(row1); chips.appendChild(tray);
     $('dexCount').textContent = `${got.length} / ${th.values.length}`;
     // 보고 있는 테마로 바로 바꾸기 (가진 테마면 버튼, 아니면 상점 안내)
     const use = $('dexUse'); use.textContent = '';
