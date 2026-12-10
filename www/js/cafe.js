@@ -170,6 +170,10 @@
     '편지 읽어 봤나? 피라미드라니, 고양이가 무슨 배짱인지. 허허.',
     '모카 자리는 그대로 비워 뒀다네. 돌아오면 바로 눕게.'
   ];
+  const LINES_PYR = [   // 피라미드가 공개된 뒤에만
+    '게임 모드에 \'무한의 피라미드\'가 생겼다더군. 모카 녀석, 거기 있는 게 틀림없어.',
+    '피라미드 꼭대기까지 가면 모카를 데려올 수 있을지도 모르겠구먼. 자네가 좀 가 봐 주겠나?'
+  ];
   const LINES_HOME = [
     '모카 봤나? 저 녀석이 이 가게 진짜 사장이라네.',
     '고양이는 카운터에 올라오면 안 되는데… 모카는 말을 안 들어. 허허.'
@@ -181,7 +185,7 @@
   ];
   const backBy = () => (mochaBack && mochaBack.by) || '누군가';
   const iga = (w) => { const c = (w || '').charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };   // 받침 있으면 '이', 없으면 '가'
-  const LINES = () => (away() ? LINES_ALL.concat(LINES_AWAY) : LINES_ALL.concat(LINES_HOME, LINES_BACK.map((x) => x.split('{b}').join(backBy()))));
+  const LINES = () => (away() ? LINES_ALL.concat(LINES_AWAY, window.PYR_PUBLIC === true ? LINES_PYR : []) : LINES_ALL.concat(LINES_HOME, LINES_BACK.map((x) => x.split('{b}').join(backBy()))));
   const NICK = [   // {n} 자리에 닉네임이 들어가요
     '{n}, 오늘은 몇 점까지 갔나? 어제보다 한 칸이면 충분하다네.',
     '어이 {n}, 커피 한 잔 더 할 텐가?',
@@ -625,13 +629,15 @@
     }
   }
   // 친구 문서 중 50층을 깬 사람을 찾아요 (내 기기 기록이 먼저 50층이면 나)
+  // 관리자 계정은 공개 전에 미리 끝까지 해 봤을 수 있어서 모카 귀환에서 빼요
+  const isAdm = (uid) => { try { return !!(window.AppAdmin && (uid ? window.AppAdmin.isAdminUid && window.AppAdmin.isAdminUid(uid) : window.AppAdmin.isAdmin())); } catch (e) { return false; } };
   function checkBack() {
     if (mochaBack || !pyrPublic() || !G || !G.pyramidTop) return;
-    if (G.pyramidTop() >= 50) return setBack(nick() || '내가');
-    const u = Object.values(users).find((x) => Array.isArray(x.owned) && G.pyramidTop(x.owned) >= 50);
+    if (G.pyramidTop() >= 50 && !isAdm()) return setBack(nick() || '내가');
+    const u = Object.values(users).find((x) => Array.isArray(x.owned) && G.pyramidTop(x.owned) >= 50 && !isAdm(x.uid));
     if (u) setBack(u.uid === C.uid ? (nick() || u.nickname) : u.nickname);
   }
-  window.addEventListener('pyramid:ending', () => setBack(nick() || '내가'));   // 내가 50층 엔딩을 보면 바로
+  window.addEventListener('pyramid:ending', () => { if (!isAdm()) setBack(nick() || '내가'); });   // 내가 50층 엔딩을 보면 바로
   // 칠판 맨 위 분필 글씨: "○○가 모카를 데려왔어요!"
   function drawBack() {
     const el = $('cbMochaBack'); if (!el) return;

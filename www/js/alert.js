@@ -11,7 +11,7 @@
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/, ID_RE = /^[a-z0-9_-]{1,24}$/;
   const DAY_START_HOUR = 6;      // 하루가 바뀌는 시각 (gold.js 와 같아요)
   const SHOW_MAX = 3;            // 한 번에 보이는 알림 수
-  const GO = ['home', 'modes', 'dex', 'shop', 'profile', 'settings', 'event', 'vote', 'cafe'];
+  const GO = ['home', 'modes', 'dex', 'shop', 'profile', 'settings', 'event', 'vote', 'cafe', 'pyramid'];
   const TYPES = { theme: '새 타일', event: '이벤트', vote: '투표', update: '업데이트', info: '안내' };
 
   let list = [], loadedAt = 0, loading = null;

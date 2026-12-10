@@ -75,9 +75,9 @@
     { name: '태양의 왕좌', goal: 4096, boss: true, sand: 9, bats: 10, wraps: [[64, 0, 3, 2]], start: [[2048, 3, 0], [1024, 3, 1], [512, 3, 2], [256, 3, 3], [128, 2, 3], [32, 2, 2]] }
   ];
   // 열어 둔 층: 공개는 OPEN_UPTO 층까지 (관리자는 미리 해 볼 수 있게 끝까지). 40·50층은 나중에 숫자만 올려서 '새 층 열림'으로
-  const OPEN_UPTO = 30;
+  const OPEN_UPTO = 50;
   // 하늘 계단: 50층 위로 끝없이 (층은 skyFloor 가 층 번호로 만들어요). SKY_OPEN 을 true 로 하면 50층까지 열려 있을 때 모두에게 열려요 (관리자는 지금도)
-  const SKY_OPEN = false;
+  const SKY_OPEN = true;
   const SKY_FROM = FLOORS.length + 1, TOP_MAX = 9999;   // 계정 기록 pt: 은 네 자리까지 (gold.js PT_RE)
   const isSky = (n) => n >= SKY_FROM;
   const isAdm = () => { try { return !!(window.AppAdmin && window.AppAdmin.isAdmin()); } catch (e) { return false; } };

@@ -1,10 +1,19 @@
 {
   "alerts": [
     {
+      "id": "pyramid-open",
+      "type": "update",
+      "title": "모카가 피라미드에 있대요!",
+      "on": true,
+      "text": "사라진 모카가 사막 끝 피라미드를 오르고 있어요. 게임 모드에 '무한의 피라미드'가 열렸어요. 같이 꼭대기까지 올라가 봐요!",
+      "go": "pyramid",
+      "btn": "피라미드로"
+    },
+    {
       "id": "mocha-gone",
       "type": "info",
       "title": "모카가 사라졌어요!",
-      "on": true,
+      "on": false,
       "text": "커피바 고양이 모카가 어디에도 안 보여요. 카운터엔 편지 한 장만 남아 있대요.",
       "go": "cafe",
       "btn": "커피바 가 보기"

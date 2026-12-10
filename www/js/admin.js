@@ -644,6 +644,7 @@
 
   window.AppAdmin = {
     isAdmin,
+    isAdminUid: (u) => ADMINS.includes(u),   // 커피바 모카 귀환에서 관리자(미리 해 본 기록)는 빼려고
     phase: () => phase(maint),
     get maint() { return Object.assign({}, maint); },
     open: openAdmin,        // 관리자 화면을 그릴 때 app.js 가 불러요

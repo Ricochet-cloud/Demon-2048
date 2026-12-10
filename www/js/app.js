@@ -94,7 +94,7 @@
 
   const flagOn = (k) => !window.AppAdmin || window.AppAdmin.flag(k);
   // 무한의 피라미드 공개 여부: 공개할 때 PYR_PUBLIC 을 true 로 (그 전에는 관리자 계정에서만 보여서 미리 해 볼 수 있어요)
-  const PYR_PUBLIC = false;
+  const PYR_PUBLIC = true;
   window.PYR_PUBLIC = PYR_PUBLIC;   // 커피바(cafe.js)가 모카 귀환을 공개 뒤에만 하려고 봐요
   const PYR_OPEN = () => PYR_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin());   // 기능 스위치 (관리자 화면, admin.js)
 
