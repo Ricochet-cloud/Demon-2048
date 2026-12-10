@@ -1357,25 +1357,37 @@
     const rows = list.map((u) => {
       const mine = u.uid === me, owned = mine && G() ? G().ownedList() : (u.owned || []);
       return { u, me: mine, top: mine ? Math.max(accTop(), S.top | 0) : (G() ? G().pyramidTop(owned) : 0), tre: TREASURES.map((t, i) => (hasTre(t, owned) ? i : -1)).filter((i) => i >= 0) };
-    }).filter((x) => x.top > 0 || x.me).sort((a, b) => b.top - a.top || (a.me ? -1 : b.me ? 1 : 0));
+    }).sort((a, b) => b.top - a.top || (a.me ? -1 : b.me ? 1 : 0));
     ol.textContent = '';
     let rank = 0, prev = -1;
     rows.forEach((x, k) => {
       if (x.top !== prev) { rank = k + 1; prev = x.top; }
-      const li = document.createElement('li'); if (x.me) li.className = 'me';
-      const no = document.createElement('span'); no.className = 'pyr-rank__no'; no.textContent = x.top ? rank : '-'; li.appendChild(no);
+      const idle = !x.top;   // 아직 1층도 안 깬 친구: 맨 아래 흐리게 '아직 입구'
+      const li = document.createElement('li');
+      li.className = [x.me ? 'me' : '', idle ? 'is-idle' : '', !idle && rank <= 3 ? 'r' + rank : '', x.top > FLOORS.length ? 'is-sky' : ''].filter(Boolean).join(' ');
+      const no = document.createElement('span'); no.className = 'pyr-rank__no'; no.textContent = idle ? '·' : rank; li.appendChild(no);
       if (window.AppUI && window.AppUI.avatarEl) li.appendChild(window.AppUI.avatarEl(x.u.avatar, x.u.nickname, x.u.frame, x.u.photo));
-      const nm = document.createElement('span'); nm.className = 'pyr-rank__nm'; nm.textContent = (x.u.nickname || '이름 없음') + (x.me ? ' (나)' : ''); li.appendChild(nm);
-      const tr = document.createElement('span'); tr.className = 'pyr-rank__tre';
-      x.tre.forEach((i) => { const im = document.createElement('i'); im.className = 'pyr-tre__img'; im.style.setProperty('--i', i); tr.appendChild(im); });
-      li.appendChild(tr);
+      const info = document.createElement('div'); info.className = 'pyr-rank__info';
+      const nm = document.createElement('span'); nm.className = 'pyr-rank__nm'; nm.textContent = (x.u.nickname || '이름 없음') + (x.me ? ' (나)' : ''); info.appendChild(nm);
+      // 보물 · 별 · 아무무 붕대 조각 한 줄
       const sk = x.me ? starTotal() : (G() && G().pyramidStars ? G().pyramidStars(x.u.owned || []).reduce((a, b) => a + b, 0) : 0);
-      const fl = document.createElement('span'); fl.className = 'pyr-rank__fl'; fl.textContent = x.top ? `${x.top}층` : '아직';
-      if (sk) { const sm = document.createElement('small'); sm.textContent = `★${sk}`; fl.appendChild(sm); }
+      const pc = x.me ? pieces() : BANDAGE.filter((b) => b <= x.top).length;
+      if (x.tre.length || sk || pc) {
+        const sub = document.createElement('span'); sub.className = 'pyr-rank__sub';
+        x.tre.forEach((t) => { const im = document.createElement('i'); im.className = 'pyr-tre__img'; im.style.setProperty('--i', t); sub.appendChild(im); });
+        if (sk) { const b = document.createElement('em'); b.className = 'pyr-rank__st'; b.textContent = `★${sk}`; sub.appendChild(b); }
+        if (pc) { const b = document.createElement('em'); b.className = 'pyr-rank__bd'; b.textContent = `${pc}/${BANDAGE.length}`; sub.appendChild(b); }
+        info.appendChild(sub);
+      }
+      // 얼마나 올랐는지: 50층까지 모래 막대, 하늘 계단은 별빛 막대
+      if (!idle) { const bar = document.createElement('span'); bar.className = 'pyr-rank__bar'; const fill = document.createElement('i'); fill.style.width = `${Math.min(1, x.top / FLOORS.length) * 100}%`; bar.appendChild(fill); info.appendChild(bar); }
+      li.appendChild(info);
+      const fl = document.createElement('span'); fl.className = 'pyr-rank__fl'; fl.textContent = idle ? '아직 입구' : `${x.top}층`;
+      if (x.top > FLOORS.length) { const sm = document.createElement('small'); sm.textContent = '하늘 계단'; fl.appendChild(sm); }
       li.appendChild(fl);
       ol.appendChild(li);
     });
-    note.textContent = rows.length <= 1 ? '아직 피라미드에 오른 친구가 없어요.' : '';
+    note.textContent = rows.filter((x) => x.top > 0).length <= 1 ? '아직 피라미드에 오른 친구가 적어요. 같이 올라가자고 해 볼까요?' : '';
   }
 
   function drawCard() {
@@ -1537,7 +1549,8 @@
     window.addEventListener('themechange', () => tiles.forEach(paint));
     // 계정 기록이 들어오면(로그인·다른 기기) 맞춰요. 피라미드 화면이 아니면 깰 때·들어올 때 맞춰요
     window.addEventListener('cloud:ready', () => { if (isOn('pyramid')) { syncAccount(); drawRank(true); } });
-    window.addEventListener('gold:change', () => { if (isOn('pyramid')) { syncAccount(); drawTreasure(); drawStars(); } });
+    let rankRe = 0;
+    window.addEventListener('gold:change', () => { if (isOn('pyramid')) { syncAccount(); drawTreasure(); drawStars(); clearTimeout(rankRe); rankRe = setTimeout(() => { rankAt = 0; drawRank(false); }, 400); } });   // 내 줄의 별·보물도 새로
 
     window.addEventListener('screenchange', (e) => {
       if (e.detail === 'pyramid') { stopClock(); drawTower(); } else stopWalk();
