@@ -248,6 +248,9 @@
   const PYS_RE = /^pys:([\d.]{0,300})$/;
   const pysOf = (owned) => { let out = []; (owned || []).forEach((x) => { const r = PYS_RE.exec(String(x)); if (r) out = r[1].split('.').filter(Boolean).map(Number); }); return out; };
   const withPys = (owned, list) => [...owned.filter((x) => !PYS_RE.test(String(x))), ...(list.length ? ['pys:' + [...new Set(list)].sort((a, b) => a - b).join('.')] : [])];
+  // 관리자 초기화 표시 'pyrs:<시각>': 이보다 먼저 저장된 기기 기록은 버려요 (pyramid.js)
+  const PYRS_RE = /^pyrs:(\d{1,15})$/;
+  const pyrsOf = (owned) => { let k = 0; (owned || []).forEach((x) => { const r = PYRS_RE.exec(String(x)); if (r) k = Math.max(k, +r[1]); }); return k; };
   const ptOf = (owned) => { let k = 0; (owned || []).forEach((x) => { const r = PT_RE.exec(String(x)); if (r) k = Math.max(k, +r[1]); }); return k; };
 
   // 끝까지 한 판 수 (게임 오버로 끝난 판). 서버 기록과 합친 값이라 기기를 바꿔도 이어져요
@@ -306,6 +309,13 @@
     },
     // 피라미드: 깬 가장 높은 층 (owned 를 주면 그 친구 것)
     pyramidTop(owned) { return ptOf(owned || S.owned); },
+    pyramidResetAt(owned) { return pyrsOf(owned || S.owned); },
+    // 내 피라미드 기록 지우기 (관리자 화면용): 층·보물·파라오 표시를 지우고 초기화 시각을 남겨요. 받은 골드·칭호·꾸미기는 그대로
+    async pyramidReset() {
+      const at = Date.now();
+      await update((cur) => Object.assign(cur, { owned: [...cur.owned.filter((x) => !PT_RE.test(String(x)) && !PYS_RE.test(String(x)) && !PYRS_RE.test(String(x)) && !/^pyr:/.test(String(x))), 'pyrs:' + at] }));
+      return at;
+    },
     // 피라미드 n층까지 깼다고 남기고, 새로 깬 층마다 보상을 한 번씩 줘요 (기기에서 먼저 여러 층을 깼으면 한꺼번에).
     // rewardOf(층) → { gold, jokers(true 면 종류마다 1장), item·items(owned 에 넣을 보물·칭호 표시) }. 돌려주는 값: { from, to, gold, jokers: [종류], items } 또는 이미 남겨 뒀으면 null
     pyramidSkips(owned) { return pysOf(owned || S.owned); },

@@ -186,9 +186,16 @@
   const G = () => window.AppGold;
   const accTop = () => { try { return G() && G().pyramidTop ? G().pyramidTop() : 0; } catch (e) { return 0; } };
   let syncing = null;
+  // 관리자가 기록을 초기화했으면(계정 'pyrs:<시각>') 그보다 오래된 이 기기 기록은 버려요
+  function checkReset() {
+    const at = G() && G().pyramidResetAt ? G().pyramidResetAt() : 0;
+    if (at && at > (S.rsAt || 0)) { S = { owner: S.owner, top: 0, clr: {}, cur: null, rsAt: at }; save(); redraw(); return true; }
+    return false;
+  }
   function syncAccount() {
     if (syncing || !G() || !G().pyramidClear) return syncing;
     checkOwner();
+    checkReset();
     const a = accTop();
     if (a > (S.top | 0)) {
       S.top = Math.min(a, TOP_MAX);
@@ -870,7 +877,7 @@
   }
 
   function drawTower() {
-    checkOwner();
+    checkOwner(); checkReset();
     const top = S.top | 0;
     $('pyrTopRec').textContent = top >= FLOORS.length && skyOn() ? (top > FLOORS.length ? `하늘 계단 최고 ${top}층 · 아템은 지금 ${curFloor()}층에 있어요` : `피라미드 꼭대기 정복! 이제 아템과 하늘 계단으로`) : top >= FLOORS.length ? `꼭대기 ${top}층까지 올랐어요! 모카는 커피바로 돌아갔어요` : top >= MAXF() ? `${top}층까지 모두 올랐어요! 더 높은 층은 곧 열려요` : top ? `최고 ${top}층 · 모카는 지금 ${curFloor()}층에 있어요` : '모카와 함께 1층부터 올라가요';
     if (climbTo && climbTo === curFloor()) { const n = climbTo; climbTo = 0; climb(n); }
@@ -879,6 +886,7 @@
     else if (!S.story) showStory(0, STORY);
     else if (curFloor() >= SKY_FROM && S.ending && !S.sky) showStory(0, SKY_STORY);   // 하늘 계단에 처음 오를 때
     drawTreasure(); drawRank(false);
+    $('pyrReset').hidden = !isAdm();
     syncAccount();
   }
 
@@ -1029,6 +1037,17 @@
     $('pyrStory').addEventListener('click', () => showStory(storyAt + 1));
     $('pyrStoryBtn').addEventListener('click', () => showStory(0, STORY));
     $('pyrEndBtn').addEventListener('click', () => showStory(0, ENDING));
+    // 관리자만: 내 기록 초기화 (두 번 눌러야 돼요)
+    let rsArm = 0;
+    $('pyrReset').addEventListener('click', async () => {
+      const b = $('pyrReset');
+      if (!isAdm() || !G() || !G().pyramidReset) return;
+      if (Date.now() - rsArm > 3000) { rsArm = Date.now(); b.textContent = '한 번 더 누르면 정말 지워져요'; setTimeout(() => { if (Date.now() - rsArm >= 3000) b.textContent = '내 피라미드 기록 초기화 (관리자)'; }, 3100); return; }
+      rsArm = 0; b.disabled = true;
+      try { const at = await G().pyramidReset(); S = { owner: S.owner, top: 0, clr: {}, cur: null, rsAt: at }; save(); fn = 0; F = null; rankAt = 0; toast('피라미드 기록을 처음부터로 돌렸어요'); drawTower(); }
+      catch (e) { toast('초기화를 못 했어요. 인터넷을 확인해 주세요'); }
+      b.disabled = false; b.textContent = '내 피라미드 기록 초기화 (관리자)';
+    });
     $('pyrPhYes').addEventListener('click', phYes);
     $('pyrPhNo').addEventListener('click', phNo);
     $('pyrMage').addEventListener('click', mageOpen);
