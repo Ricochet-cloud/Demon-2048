@@ -1061,6 +1061,8 @@
     mumT = setTimeout(() => { b.classList.remove('show'); mumPose = 4; mumFrame(4); }, 1800);
   }
   if ($('cbMummy')) $('cbMummy').addEventListener('click', mumSay);
+  // 계정 기록이 늦게 들어오면(앱을 막 열었을 때) 그때 다시 봐요
+  window.addEventListener('gold:change', () => { if (inCafe && $('cbMummy') && $('cbMummy').hidden) mumShow(); });
   let greetT = 0, inCafe = false, visitT = 0;
   window.addEventListener('cloud:ready', () => { if (inCafe) { enterSocial(); drawReg(false); legendEdge(false); clearTimeout(visitT); visitT = setTimeout(() => { visitT = 0; if (onScreen()) stamp('visit'); }, 1500); } });
   window.addEventListener('screenchange', (e) => {

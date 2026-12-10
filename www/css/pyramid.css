@@ -484,8 +484,5 @@ html[data-rm='1'] .pyr-tip { animation: none; }
 .pyr-npc--diary .pyr-npc__face { border: 0; box-shadow: none; animation: none; image-rendering: auto; }
 :root .pyr-npc--diary .pyr-npc__btns .btn.btn--sub { background: rgba(122, 78, 28, .15); color: #6a4416; border-color: #8a5a22; }
 /* 층 칸 위 아무무 (붕대 층) */
-.pyr-mumsp { position: absolute; left: 88%; bottom: 49.5%; z-index: 2; width: 10%; aspect-ratio: 199 / 240; background: url("../images/pyramid/mummy-walk.webp") 100% 0 / 800% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .4)); pointer-events: none; }
+.pyr-mumsp { position: absolute; left: 88%; bottom: 48.6%; z-index: 2; width: 10%; aspect-ratio: 199 / 240; background: url("../images/pyramid/mummy-walk.webp") 100% 0 / 800% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
 .pyr-pane--lock .pyr-mumsp { filter: brightness(.55) saturate(.7); }
-.pyr-mumsp.is-happy { animation: pyrMumBob 1.4s ease-in-out infinite; }
-@keyframes pyrMumBob { 50% { transform: translateY(-4%); } }
-html[data-rm='1'] .pyr-mumsp { animation: none; }
