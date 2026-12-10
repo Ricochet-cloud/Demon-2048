@@ -222,7 +222,8 @@ window.SHOP = {
     { id: 'pyr-30', name: '사막의 탐험가', group: '피라미드 칭호', how: '무한의 피라미드 30층', pyr: 30 },
     { id: 'pyr-50', name: '피라미드의 주인', group: '피라미드 칭호', how: '무한의 피라미드 50층', pyr: 50 },
     { id: 'pyr-100', name: '하늘 계단의 왕', group: '피라미드 칭호', how: '무한의 피라미드 100층', pyr: 100 },
-    { id: 'pyr-200', name: '별을 걷는 자', group: '피라미드 칭호', how: '무한의 피라미드 200층', pyr: 200 }
+    { id: 'pyr-200', name: '별을 걷는 자', group: '피라미드 칭호', how: '무한의 피라미드 200층', pyr: 200 },
+    { id: 'pyr-star', name: '완벽한 탐험가', group: '피라미드 칭호', how: '피라미드 1~50층 모두 ★3', pyr: 50 }
   ],
   bgs: [
     { id: 'check', name: '이치마쓰', price: 80 },
