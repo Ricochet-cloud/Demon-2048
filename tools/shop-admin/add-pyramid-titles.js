@@ -11,7 +11,8 @@ const LIST = [
   { id: 'pyr-30', name: '사막의 탐험가', pyr: 30 },
   { id: 'pyr-50', name: '피라미드의 주인', pyr: 50 },
   { id: 'pyr-100', name: '하늘 계단의 왕', pyr: 100 },   // 하늘 계단 (51층~)
-  { id: 'pyr-200', name: '별을 걷는 자', pyr: 200 }
+  { id: 'pyr-200', name: '별을 걷는 자', pyr: 200 },
+  { id: 'pyr-star', name: '완벽한 탐험가', pyr: 50, how: '피라미드 1~50층 모두 ★3' }   // 층 별점 150개 (pyramid.js STAR_TIERS)
 ];
 const AVATARS = [
   { id: 'pyr-mocha', name: '탐험가 모카', pyr: 40 }
@@ -28,7 +29,7 @@ let added = 0, changed = 0;
 for (const p of LIST) {
   if (!p.name || p.name.length > 14) { console.log(`'${p.name}' 칭호 이름은 1~14글자로 적어 주세요.`); process.exit(1); }
   if (shop.titles.some((t) => t.id !== p.id && t.name === p.name)) { console.log(`'${p.name}' 칭호가 이미 있어요. 다른 이름을 적어 주세요.`); process.exit(1); }
-  const row = { id: p.id, name: p.name, group: GROUP, how: `무한의 피라미드 ${p.pyr}층`, pyr: p.pyr };
+  const row = { id: p.id, name: p.name, group: GROUP, how: p.how || `무한의 피라미드 ${p.pyr}층`, pyr: p.pyr };
   const i = shop.titles.findIndex((t) => t.id === p.id);
   if (i < 0) { shop.titles.push(row); added++; }
   else if (JSON.stringify(shop.titles[i]) !== JSON.stringify(row)) { shop.titles[i] = row; changed++; }
@@ -48,6 +49,6 @@ for (const a of SET) {
 if (!added && !changed) { console.log('이미 들어 있어요. 바뀐 게 없어요.'); process.exit(0); }
 lib.save(FILE, shop);
 console.log(`피라미드 칭호·프로필 사진: 새로 ${added}개, 바뀜 ${changed}개`);
-LIST.forEach((p) => console.log(`  ${String(p.pyr).padStart(3)}층  칭호 ${p.name}`));
+LIST.forEach((p) => console.log(`  ${p.how || String(p.pyr).padStart(3) + '층'}  칭호 ${p.name}`));
 AVATARS.forEach((p) => console.log(`  ${String(p.pyr).padStart(3)}층  프로필 사진 ${p.name}`));
 SET.forEach((p) => console.log(`  ${String(p.pyr).padStart(3)}층  ${p.what} ${p.name}`));

@@ -123,6 +123,45 @@
 
   // ============ 보상 ============
   // 파라오의 보물 5개: 10층마다 하나 (그림 treasures.webp 한 줄 5칸, 이 순서)
+  // ============ 층 별점 (피라미드 1~50층) ============
+  // 모래시계 층: 남은 시간이 30% 이상 ★3, 12% 이상 ★2. 그 밖의 층: 쓴 수가 PAR 이하 ★3, PAR×1.4 이하 ★2, 깨기만 하면 ★1
+  // PAR = 봇(/tmp/sim, 깊이 1 expectimax 6판)이 깬 수의 가운데 값 × 1.05. 0 = 모래시계 층
+  const PAR = [70, 137, 138, 118, 281, 324, 262, 210, 0, 300, 275, 238, 197, 209, 301, 0, 214, 270, 302, 509, 297, 282, 232, 324, 319, 0, 202, 355, 286, 550, 38, 44, 39, 70, 74, 63, 0, 88, 81, 259, 56, 99, 44, 64, 56, 0, 149, 201, 61, 41];
+  const STAR_MAX = 150;
+  // 별 보상: 30개마다 300골드, 150개(전부 ★3)면 칭호 '완벽한 탐험가'(tools/shop-admin/add-pyramid-titles.js)
+  const STAR_TIERS = [30, 60, 90, 120, 150].map((at) => ({ at, gold: 300, item: at === STAR_MAX ? 'title:pyr-star' : '' }));
+  const par2 = (n) => Math.round(PAR[n - 1] * 1.4);
+  function starRule(n) {
+    const f = floorOf(n); if (!f || isSky(n)) return '';
+    if (f.secs) return `★3 남은 시간 ${Math.ceil(f.secs * 0.3)}초 이상 · ★2 ${Math.ceil(f.secs * 0.12)}초 이상`;
+    return `★3 ${PAR[n - 1]}수 이하 · ★2 ${par2(n)}수 이하`;
+  }
+  const accStars = () => { try { return G() && G().pyramidStars ? G().pyramidStars() : []; } catch (e) { return []; } };
+  const devStars = () => FLOORS.map((x, i) => (S.clr[i + 1] && S.clr[i + 1].s) | 0);
+  const starOf = (n, acc) => (n > FLOORS.length || n < 1 ? 0 : Math.max((S.clr[n] && S.clr[n].s) | 0, (acc || accStars())[n - 1] | 0));
+  const starTotal = () => { const a = accStars(); let t = 0; for (let n = 1; n <= FLOORS.length; n++) t += starOf(n, a); return t; };
+  const starStr = (k) => '★'.repeat(k) + '☆'.repeat(3 - k);
+  let starBusy = false;
+  // 기기 별이 계정보다 높으면 올리고 별 보상을 받아요 (못 올리면 다음에 피라미드에 들어올 때)
+  function starSync() {
+    if (starBusy || !G() || !G().pyramidStarsPut) return;
+    const acc = accStars(), dev = devStars(), total = starTotal();
+    if (!dev.some((v, i) => v > (acc[i] | 0)) && !STAR_TIERS.some((t) => total >= t.at && !(G().ownedList() || []).includes('psr:' + t.at))) return;
+    starBusy = true;
+    G().pyramidStarsPut(FLOORS.map((x, i) => Math.max(dev[i], acc[i] | 0)), STAR_TIERS).then((got) => {
+      if (got && (got.gold || got.items.length)) toast(`별 ${got.total}개 보상: ${[got.gold ? got.gold + '골드' : '', got.items.length ? "칭호 '완벽한 탐험가'" : ''].filter(Boolean).join(' · ')}`);
+      rankAt = 0;
+      if (isOn('pyramid')) { drawStars(); drawRank(false); }
+    }).catch(() => {}).finally(() => { starBusy = false; });
+  }
+  function drawStars() {
+    const el = $('pyrStarSum'); if (!el) return;
+    const t = starTotal(), nx = STAR_TIERS.find((x) => t < x.at);
+    el.textContent = `${t} / ${STAR_MAX}`;
+    $('pyrStarNext').textContent = nx ? `별 ${nx.at}개가 되면 ${nx.gold}골드${nx.item ? " + 칭호 '완벽한 탐험가'" : ''}` : '모든 층 ★3! 완벽한 탐험가예요';
+    $('pyrStarBar').style.width = `${(t / STAR_MAX) * 100}%`;
+  }
+
   const TREASURES = [
     { id: 'scarab', floor: 10, name: '황금 스카라브', desc: '날개를 펼친 황금 풍뎅이. 아침마다 해를 굴려 올린다는 부적이에요.' },
     { id: 'ankh', floor: 20, name: '달의 앙크', desc: '초승달이 걸린 생명의 열쇠. 어두운 계단에서도 길을 비춰 준대요.' },
@@ -308,7 +347,8 @@
   }
 
   function clearBoard() {
-    stopClock();
+    stopClock(); tipOpen = false;
+    document.querySelectorAll('#pyrBoard .pyr-tip, #pyrBoard .pyr-cutin').forEach((x) => x.remove());
     $('pyrTiles').textContent = ''; tiles = []; sands = new Map(); sandNext = -1; maxTile = 0; moves = 0; over = false; locked = false; pend = ''; t0 = 0;
     $('pyrModal').classList.remove('show');
   }
@@ -338,7 +378,57 @@
     applyUI();
     drawSand();
     updateHud();
-    if (!canMove()) fail('더 못 움직여요');
+    if (!canMove()) { fail('더 못 움직여요'); return; }
+    if (!(resume && cur && cur.f === n)) intro(n, f);
+  }
+
+  // ============ 판 시작 연출: 보스 컷인 → 처음 보는 장치 설명 카드 ============
+  // 장치 설명은 장치마다 한 번만(기기 S.tips). 카드가 떠 있는 동안은 판이 안 움직여요
+  const TIPS = {
+    stones: { img: 'stone', t: '돌 블록', d: '움직이지 않는 돌이에요. 타일이 여기서 막히니까, 돌 옆에 큰 타일을 두지 않게 조심해요.' },
+    wraps: { img: 'wrap-1', t: '붕대 타일', d: '붕대에 묶인 타일은 못 움직이고 못 합쳐져요. 바로 옆 칸에서 두 번 합치면 붕대가 풀려요.' },
+    bats: { img: 'bats', t: '박쥐 떼', d: '몇 수마다 박쥐가 한 줄을 휩쓸어요. 그 줄 타일은 몇 수 동안 보라 보석에 갇혀 숫자가 안 보여요.' },
+    sand: { img: 'sand-pile', t: '모래 함정', d: '몇 수마다 빈 칸에 모래가 쏟아져 잠깐 막혀요. 떨어지기 한 수 전에 그 칸이 반짝여요.' },
+    secs: { em: '⏳', t: '모래시계', d: '첫 수부터 시간이 흘러요. 모래가 다 떨어지기 전에 목표 타일을 만들어요.' },
+    moves: { em: '👣', t: '수 제한', d: '정해진 수 안에 목표 타일을 만들어야 해요. 남은 수는 위 칸에 보여요.' }
+  };
+  let tipOpen = false, cutT = 0;
+  function intro(n, f) {
+    clearTimeout(cutT);
+    const wait = f.boss ? cutIn(n, f) : 0;
+    const k = Object.keys(TIPS).find((x) => (Array.isArray(f[x]) ? f[x].length : f[x]) && !(S.tips && S.tips[x]));
+    if (k) { tipOpen = true; cutT = setTimeout(() => showTip(k), wait); }
+  }
+  function cutIn(n, f) {
+    const inner = $('pyrBoard').querySelector('.board__inner');
+    const old = inner.querySelector('.pyr-cutin'); if (old) old.remove();
+    const el = document.createElement('div'); el.className = 'pyr-cutin' + (calm() ? ' is-calm' : '') + (isSky(n) ? ' is-sky' : '');
+    const a = document.createElement('small'); a.textContent = `BOSS · ${n}층`; el.appendChild(a);
+    const b = document.createElement('b'); b.textContent = f.name; el.appendChild(b);
+    const c = document.createElement('em'); c.textContent = `${f.goal}을 만들어라!`; el.appendChild(c);
+    inner.appendChild(el);
+    sfx('boom'); try { if (window.AppSound) window.AppSound.buzz([60, 40, 60]); } catch (e) { /* 무시 */ }
+    setTimeout(() => el.remove(), 1900);
+    return 1700;
+  }
+  function showTip(k) {
+    const d = TIPS[k], inner = $('pyrBoard').querySelector('.board__inner');
+    if (!d || over || !isOn('pyrplay')) { tipOpen = false; return; }
+    const el = document.createElement('div'); el.className = 'pyr-tip';
+    const card = document.createElement('div'); card.className = 'pyr-tip__card';
+    const pic = document.createElement('i'); pic.className = 'pyr-tip__img';
+    if (d.img) pic.style.backgroundImage = `url("./images/pyramid/${d.img}.webp")`; else pic.textContent = d.em;
+    if (d.img === 'bats') pic.classList.add('is-bats');
+    card.appendChild(pic);
+    const t = document.createElement('b'); t.textContent = `새 장치 · ${d.t}`; card.appendChild(t);
+    const p = document.createElement('p'); p.textContent = d.d; card.appendChild(p);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.textContent = '알겠어요';
+    btn.addEventListener('click', () => {
+      S.tips = S.tips || {}; S.tips[k] = 1; save(); el.remove(); tipOpen = false; sfx('click');
+      const nx = F && Object.keys(TIPS).find((x) => (Array.isArray(F[x]) ? F[x].length : F[x]) && !S.tips[x]);   // 이 층에 처음 보는 장치가 더 있으면 이어서
+      if (nx) { tipOpen = true; showTip(nx); }
+    });
+    card.appendChild(btn); el.appendChild(card); inner.appendChild(el);
   }
   function saveCur() {
     if (!F || F.secs || over) { if (S.cur && (over || (F && F.secs))) { S.cur = null; save(); } return; }
@@ -347,6 +437,7 @@
   }
 
   function move(dir) {
+    if (tipOpen || npcOn()) return;
     if (locked) { if (!over) pend = dir; return; }
     if (over || !F) return;
     const [dr, dc] = DIRS[dir];
@@ -550,12 +641,16 @@
     if (S.fails) delete S.fails[fn];
     if (redeem) delete S.skip[fn];
     S.top = Math.max(S.top | 0, fn);
-    S.clr[fn] = { m: prev && prev.m ? Math.min(prev.m, moves) : moves, at: Date.now() };
+    let star = 0;
+    if (!isSky(fn)) star = F.secs ? (leftSecs() >= F.secs * 0.3 ? 3 : leftSecs() >= F.secs * 0.12 ? 2 : 1) : (moves <= PAR[fn - 1] ? 3 : moves <= par2(fn) ? 2 : 1);
+    const oldStar = starOf(fn);
+    S.clr[fn] = { m: prev && prev.m ? Math.min(prev.m, moves) : moves, at: Date.now(), s: Math.max((prev && prev.s) | 0, star) };
     S.cur = null; save();
     try { window.dispatchEvent(new CustomEvent('pyramid:clear', { detail: { floor: fn, moves, first } })); } catch (e) { /* 무시 */ }
     // 처음 깬 층이면 계정에 남기고 보상을 받아요 (못 남기면 다음에 피라미드에 들어올 때 다시)
     const t = first ? TREASURES.find((k) => k.floor === fn) : null;
     showReward(first ? rewardText(fn) : '', t);
+    if (first && !isSky(fn)) { $('pyrMReward').hidden = false; $('pyrMRewardList').textContent += ' · 📖 탐험 일기 한 장'; }
     if (first && BANDAGE.includes(fn)) { $('pyrMReward').hidden = false; const k = pieces(); $('pyrMRewardList').textContent += ` · 아무무의 붕대 조각 (${k}/${BANDAGE.length})`; }
     if (redeem) {
       const full = rewardOf(fn).gold, rest = full - Math.floor(full / 2);
@@ -570,7 +665,9 @@
     }
     sfx('win'); try { if (window.AppSound) window.AppSound.buzz([40, 40, 120]); } catch (e) { /* 무시 */ }
     const next = fn + 1 <= MAXF() ? floorOf(fn + 1) : null;
+    if (star) setTimeout(starSync, 600);
     showModal(true, `${fn}층 돌파!`,
+      (star ? `<span class="pyr-mstar" style="--k:${star}">${[1, 2, 3].map((i) => `<i class="${i <= star ? 'on' : ''}">★</i>`).join('')}</span>${star > oldStar && oldStar ? '<small class="pyr-mstar__new">별 새 기록!</small>' : ''}` : '') +
       `${moves}수 만에 ${F.goal}을 만들었어요${prev && prev.m ? `<br>이 층 최고 기록 <b>${Math.min(prev.m, moves)}수</b>` : ''}`,
       next ? (first ? `${isSky(fn + 1) ? '아템' : '모카'}${isSky(fn + 1) ? '이' : '가'} ${fn + 1}층으로 가는 계단을 찾았어요!` : '') : '지금 만든 층은 여기까지예요. 더 높은 층은 곧 열려요!',
       next ? '계단 오르기' : '');
@@ -754,7 +851,8 @@
     merchant: { name: '페넥 할멈', face: 'merchant', scene: 'floor-shop' },
     magician: { name: '블랙 매지션', face: 'magician', scene: 'magician-door' },
     mummy: { name: '아무무', face: 'mummy', scene: '' },
-    bag: { name: '모카의 가방', face: '', scene: '' }
+    bag: { name: '모카의 가방', face: '', scene: '' },
+    diary: { name: '모카의 탐험 일기', face: 'diary', scene: '' }
   };
   let npcT = [], npcWho = '';
   const npcLater = (ms, f) => { npcT.push(setTimeout(f, ms)); };
@@ -972,6 +1070,75 @@
     if (mm().met && k > (mm().seen | 0)) { mm().seen = k; save(); mummyTalk([MU.piece[k - 1], `(붕대 조각 ${k}/${BANDAGE.length})`].filter(Boolean)); return; }
     if (curFloor() >= SHOP_FLOORS[0] && curFloor() <= FLOORS.length && !S.shopMet && view === curFloor()) { shopOpen(true); }
   }
+  // ---- 모카의 탐험 일기: 1~50층을 처음 깰 때마다 한 장 (깬 층으로 세요, 파라오가 넘겨 준 층도). 글은 /mnt/project-files/pyramid/diary-draft.md
+  const DIARY = [
+    '피라미드 안은 시원하다. 할아버지 커피바보다 조금 더 시원하다. 모래가 발바닥에 붙는다. 싫다.',
+    '길이 길다. 꼬리로 벽을 쓸면서 걸었다. 내 꼬리는 빗자루가 아닌데.',
+    '커다란 돌이 길을 막고 있었다. 밀어 봤다. 안 밀린다. 돌아서 갔다. 돌 따위.',
+    '바닥에 반짝이는 게 잔뜩! 앞발로 툭툭 쳐 봤다. 굴러간다. 재밌다.',
+    '구석에서 누가 훌쩍이고 있었다. 붕대 감은 꼬마. 이름은 아무무래. 붕대를 찾아 주기로 했다.',
+    '박쥐가 내 머리 위로 휙 지나갔다. 털이 다 섰다. 나는 하나도 안 무서웠다. 진짜로.',
+    '길이 두 개. 냄새를 맡아 봤다. 왼쪽에서 커피 냄새가 나는 것 같았다. 착각이었다.',
+    '벽에 걸린 붕대 한 조각을 찾았다! 아무무 거다. 입에 물고 왔다. 좀 짜다.',
+    '모래가 다 떨어지기 전에 가야 했다. 이렇게 빨리 뛴 건 할아버지가 츄르 꺼낼 때 말고 처음이다.',
+    '보라색 옷 입은 마법사가 문제를 냈다. 맞혔다! 안쪽에서 금빛 풍뎅이를 찾았다. 반짝반짝.',
+    '바람이 불어서 수염이 다 휘었다. 거울이 없어서 다행이다.',
+    '딱정벌레가 우르르. 하나 잡을 뻔했다. 참았다. 나는 여행 중이니까.',
+    '붕대 조각 두 번째. 아무무가 \'누가 도와준 거 처음이야\'라고 했다. 귀가 간지러웠다.',
+    '천장에서 모래가 쏟아졌다. 등에 잔뜩 쌓였다. 털면 또 쌓인다. 포기했다.',
+    '계단참에 여우 할머니 가게가 있었다. 사탕을 줬다. 사실 팔았다.',
+    '또 모래시계다. 이번엔 박쥐까지 왔다. 둘 중 하나만 하면 안 되나.',
+    '발밑이 흔들렸다. 고양이는 착지를 잘한다. 오늘도 증명했다.',
+    '미라들이 줄지어 서 있었다. 무서웠는데, 다 움직이지 않는 인형이었다. 붕대 조각 세 번째!',
+    '계단을 오르다 다리가 아팠다. 잠깐 식빵 자세로 쉬었다. 5분만.',
+    '마법사가 또 문제를 냈다. 저울 위에서 달의 앙크를 찾았다. 내 몸무게는 비밀이다.',
+    '빈 바닥에 모래가 와르르. 한 수 전에 반짝이는 걸 보고 피했다. 나 좀 똑똑한 듯.',
+    '모래 언덕을 미끄럼틀처럼 내려왔다. 한 번 더 하고 싶었다.',
+    '모래도 오고 박쥐도 온다. 오늘 피라미드는 기분이 안 좋은가 보다.',
+    '모래 속에서 붕대 조각을 파냈다. 앞발이 아프다. 아무무가 반이나 모였다고 좋아했다.',
+    '할멈 가게에서 쉬었다. 할멈이 \'고양이 손님은 단골 할인 없다우\'라고 했다. 아무도 안 물어봤다.',
+    '모래시계가 세 번째. 이제 모래 떨어지는 소리만 들어도 뛴다.',
+    '무너진 기둥 사이로 별이 보였다. 할아버지도 이 별을 보고 있을까.',
+    '모래가 강처럼 흐른다. 고양이는 물을 싫어하지만 모래는… 그래도 싫다.',
+    '무덤 안에서 붕대 조각 다섯 번째. 아무무가 커피바가 어떤 곳이냐고 물었다. 따뜻한 곳이라고 했다.',
+    '마법사의 문제를 또 맞혔다. 모래시계 홀을 찾았다. 이제 사막의 탐험가라고 불러도 된다.',
+    '큰 보물들이 잠들어 있었다. 깨우지 않게 살금살금. 고양이는 살금살금 전문이다.',
+    '머리를 많이 썼다. 머리를 쓰면 배가 고프다. 할아버지 쿠키 생각이 났다.',
+    '자물쇠처럼 감긴 붕대를 풀었더니 여섯 번째 조각이 나왔다. 아무무 몸이 가벼워졌대.',
+    '박쥐 동굴. 이제 박쥐가 와도 꼬리만 살짝 선다. 성장했다.',
+    '할멈이 \'여기까지 온 고양이는 처음이구먼\' 했다. 어깨가 으쓱했다. 고양이도 어깨가 있다.',
+    '딱 백 걸음 안에 지나가야 하는 문. 세면서 걸었다. 99에서 헷갈렸다.',
+    '90초. 이 정도면 할아버지 커피 한 잔 내리는 시간이다. 충분하다.',
+    '탑이 거꾸로 서 있었다. 고개를 기울이고 봤다. 그래도 거꾸로였다.',
+    '벽화 속 고양이 여신이 나를 보는 것 같았다. 꾸벅 인사했다.',
+    '고양이 여신의 가면을 찾았다. 써 보니 딱 맞는다. 혹시 내가 여신…?',
+    '금빛 길이 쭉 이어진다. 꼭대기가 가까워지는 냄새가 난다.',
+    '박쥐 둥지 한가운데를 지나갔다. 아기 박쥐가 나를 따라왔다. 돌려보냈다. 미안.',
+    '일곱 번째 붕대 조각! 아무무가 \'하나만 더\'라며 두근두근했다. 나도 두근두근.',
+    '다리가 끊어져 있었다. 뛰었다. 고양이 점프 만세.',
+    '할멈의 마지막 가게. \'꼭대기에서 내려오면 차 한잔하러 오라우.\' 약속했다.',
+    '60초. 할아버지 우유 데우는 시간이다. 빠듯했다.',
+    '꼭대기 쪽에서 금빛 그림자가 내려왔다. 누군가 나를 기다리는 것 같다.',
+    '마지막 붕대 조각을 찾았다! 아무무가 처음으로 웃었다. 오늘 일기는 여기까지. 너무 기뻐서.',
+    '봉인이 덜컹덜컹 흔들린다. 파라오 아저씨 목소리가 들렸다. \'조금만 더, 모카.\'',
+    '왕관을 들었다. 빛이 쏟아지고, 아저씨가 이름을 되찾았다. 아템. 이제 집에 갈 시간이다. 할아버지, 나 왔어요.'
+  ];
+  const diaryN = () => DIARY.filter((x, i) => isDone(i + 1)).length;
+  let diaryAt = 1;
+  function diaryOpen() {
+    const last = Math.min(FLOORS.length, Math.max(1, S.top | 0));
+    diaryAt = last; npcOpen('diary'); diaryPage();
+  }
+  function diaryPage() {
+    const n = diaryAt, f = floorOf(n), ok = isDone(n);
+    npcSay(ok ? DIARY[n - 1] : `…아직 빈 장이에요. ${n}층을 깨면 모카가 써 둘 거예요.`, `${n}층 · ${f.name} · ${diaryN()} / ${DIARY.length}장`);
+    npcBtns([
+      { t: '◀ 앞 장', dis: n <= 1, fn: () => { diaryAt--; diaryPage(); } },
+      { t: '다음 장 ▶', dis: n >= DIARY.length, fn: () => { diaryAt++; diaryPage(); } },
+      { t: '덮기', wide: true, fn: () => npcClose() }
+    ]);
+  }
+  function drawDiary() { const b = $('pyrDiaryN'); if (b) b.textContent = `${diaryN()} / ${DIARY.length}`; }
   function drawMummy() {
     const b = $('pyrMm'); if (!b) return;
     b.hidden = !mm().met;
@@ -1044,7 +1211,7 @@
     const door = document.createElement('img'); door.className = 'pyr-door' + (f.boss ? ' pyr-door--boss' : ''); door.alt = ''; door.draggable = false;
     door.src = `./images/pyramid/${f.boss ? 'door-boss' : st === 'lock' ? 'door-closed' : 'door-open'}.webp`;
     el.appendChild(door);
-    plate(el, `${n}층${f.boss ? ' · 보스' : ''}`, st === 'lock' ? '🔒' : st === 'done' ? (isSkip(n) ? '✦ 파라오' : '✓') : String(f.goal));
+    plate(el, `${n}층${f.boss ? ' · 보스' : ''}`, st === 'lock' ? '🔒' : st === 'done' ? (isSkip(n) ? '✦ 파라오' : starOf(n) ? starStr(starOf(n)) : '✓') : String(f.goal));
     return el;
   }
   function plate(el, a, b) {
@@ -1085,7 +1252,22 @@
     m.style.left = SP.stand + '%'; m.style.bottom = SP.land + '%';
     frame(m, 6, 8);
   }
-  const climbing = () => !!anim;
+  const climbing = () => !!anim || lighting;
+  // 방금 깬 층: 꺼진 횃불 그림이 사라지며 불이 붙고(floor-lit), 잠깐 뒤 다음 층으로 올라가요
+  let lighting = false;
+  function lightUp(n, then) {
+    if (n < 1 || isSky(n) || calm()) { then(); return; }
+    lighting = true;
+    showFloor(n, 0);
+    const pane = $('pyrPanes').lastElementChild;
+    if (pane) {
+      const dark = document.createElement('img'); dark.className = 'pyr-pane__bg pyr-pane__dark'; dark.alt = ''; dark.src = './images/pyramid/floor.webp';
+      pane.insertBefore(dark, pane.children[1] || null);
+      pane.classList.add('is-lighting');
+      sfx('seal', 0);
+    }
+    setTimeout(() => { lighting = false; then(); }, 1300);
+  }
   function stopWalk() { clearInterval(walkT); walkT = null; if (anim) { anim.cancel(); anim = null; } }
   // 층을 깨고 돌아오면: 다음 층 칸으로 넘어가서 모카가 계단 아래에서 계단참까지 걸어 올라가요
   function climb(n) {
@@ -1119,15 +1301,15 @@
     checkOwner(); checkReset();
     const top = S.top | 0;
     $('pyrTopRec').textContent = top >= FLOORS.length && skyOn() ? (top > FLOORS.length ? `하늘 계단 최고 ${top}층 · 아템은 지금 ${curFloor()}층에 있어요` : `피라미드 꼭대기 정복! 이제 아템과 하늘 계단으로`) : top >= FLOORS.length ? `꼭대기 ${top}층까지 올랐어요! 모카는 커피바로 돌아갔어요` : top >= MAXF() ? `${top}층까지 모두 올랐어요! 더 높은 층은 곧 열려요` : top ? `최고 ${top}층 · 모카는 지금 ${curFloor()}층에 있어요` : '모카와 함께 1층부터 올라가요';
-    if (climbTo && climbTo === curFloor()) { const n = climbTo; climbTo = 0; climb(n); }
+    if (climbTo && climbTo === curFloor()) { const n = climbTo; climbTo = 0; lightUp(n - 1, () => climb(n)); }
     else { climbTo = 0; showFloor(curFloor(), 0); }
     if (endPending) { endPending = false; showStory(0, ENDING); }
     else if (!S.story) showStory(0, STORY);
     else if (curFloor() >= SKY_FROM && S.ending && !S.sky) showStory(0, SKY_STORY);   // 하늘 계단에 처음 오를 때
-    drawTreasure(); drawRank(false); drawMummy();
+    drawTreasure(); drawRank(false); drawMummy(); drawDiary(); drawStars(); starSync();
     $('pyrReset').hidden = !isAdm();
     syncAccount();
-    setTimeout(() => { if (isOn('pyramid')) residentsOnTower(); }, climbing() ? 3200 : 500);   // 모카가 계단을 다 오른 뒤에
+    setTimeout(() => { if (isOn('pyramid')) residentsOnTower(); }, climbing() ? 4600 : 500);   // 모카가 계단을 다 오른 뒤에
   }
 
   // ============ 파라오의 보물 진열장 ============
@@ -1179,7 +1361,10 @@
       const tr = document.createElement('span'); tr.className = 'pyr-rank__tre';
       x.tre.forEach((i) => { const im = document.createElement('i'); im.className = 'pyr-tre__img'; im.style.setProperty('--i', i); tr.appendChild(im); });
       li.appendChild(tr);
-      const fl = document.createElement('span'); fl.className = 'pyr-rank__fl'; fl.textContent = x.top ? `${x.top}층` : '아직'; li.appendChild(fl);
+      const sk = x.me ? starTotal() : (G() && G().pyramidStars ? G().pyramidStars(x.u.owned || []).reduce((a, b) => a + b, 0) : 0);
+      const fl = document.createElement('span'); fl.className = 'pyr-rank__fl'; fl.textContent = x.top ? `${x.top}층` : '아직';
+      if (sk) { const sm = document.createElement('small'); sm.textContent = `★${sk}`; fl.appendChild(sm); }
+      li.appendChild(fl);
       ol.appendChild(li);
     });
     note.textContent = rows.length <= 1 ? '아직 피라미드에 오른 친구가 없어요.' : '';
@@ -1204,6 +1389,7 @@
     const rw = document.createElement('li'); rw.className = 'pyr-card__rw'; const half = rewardOf(n).gold - Math.floor(rewardOf(n).gold / 2);
     rw.textContent = isSkip(n) ? `직접 깨면: 남은 ${half}골드 + 금빛 횃불` : `${done ? '받은 보상' : '처음 깨면'}: ${rewardText(n)}`; ul.appendChild(rw);
     $('pyrCardRec').textContent = !open ? `${n - 1}층을 깨면 문이 열려요` : isSkip(n) ? '잊혀진 파라오가 열어 준 층이에요' : done ? `깬 층이에요${rec && rec.m ? ` · 최고 ${rec.m}수` : ''}` : isSky(n) ? '아템이 별빛 다리 끝에서 기다려요' : '모카가 문 앞에서 기다려요';
+    if (starRule(n)) { const li = document.createElement('li'); li.className = 'pyr-card__star'; const k = starOf(n); li.textContent = `${done && k ? starStr(k) + ' · ' : ''}${starRule(n)}`; ul.appendChild(li); }
     if (SHOP_FLOORS.includes(n)) { const li = document.createElement('li'); li.className = 'pyr-card__npc'; li.textContent = '🏮 이 층 계단참엔 페넥 할멈의 가게가 있어요'; ul.appendChild(li); }
     if (RIDDLES[n] && !isSky(n)) { const li = document.createElement('li'); li.className = 'pyr-card__npc'; li.textContent = rdDone(n) ? '🔮 블랙 매지션의 가호: 도전할 때마다 되돌리기 1번' : '🔮 문 앞에서 블랙 매지션이 수수께끼를 내요'; ul.appendChild(li); }
     $('pyrShopBtn').hidden = !shopAt(n);
@@ -1300,6 +1486,7 @@
     $('pyrShopBtn').addEventListener('click', () => { if (shopAt(view)) shopOpen(!S.shopMet); });
     $('pyrBag').addEventListener('click', bagOpen);
     $('pyrMm').addEventListener('click', mummyOpen);
+    $('pyrDiary').addEventListener('click', diaryOpen);
     $('pyrNpc').addEventListener('click', (e) => { if (e.target === $('pyrNpc') || e.target === $('pyrNpcScene')) { if (npcWho === 'merchant' || npcWho === 'bag') npcClose(); } });
     // 보스 문 앞 블랙 매지션: 입장 전에 수수께끼 (맞힌 층은 바로 들어가고 판에서 가호)
     $('pyrEnter').addEventListener('click', (e) => {
@@ -1342,7 +1529,7 @@
     window.addEventListener('themechange', () => tiles.forEach(paint));
     // 계정 기록이 들어오면(로그인·다른 기기) 맞춰요. 피라미드 화면이 아니면 깰 때·들어올 때 맞춰요
     window.addEventListener('cloud:ready', () => { if (isOn('pyramid')) { syncAccount(); drawRank(true); } });
-    window.addEventListener('gold:change', () => { if (isOn('pyramid')) { syncAccount(); drawTreasure(); } });
+    window.addEventListener('gold:change', () => { if (isOn('pyramid')) { syncAccount(); drawTreasure(); drawStars(); } });
 
     window.addEventListener('screenchange', (e) => {
       if (e.detail === 'pyramid') { stopClock(); drawTower(); } else stopWalk();

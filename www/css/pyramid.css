@@ -423,3 +423,63 @@ html[data-rm='1'] .pyr-npc, html[data-rm='1'] .pyr-npc__face, html[data-rm='1'] 
 .pyr-mum em { display: block; font-style: normal; font-size: 11px; color: #d7e6dc; word-break: keep-all; }
 .pyr-mum__piece { width: 30px; height: 30px; flex: none; background: url("../images/pyramid/bandage-piece.webp") center / contain no-repeat; }
 .pyr-mum.is-done { border-color: #f6d46a; box-shadow: 0 0 10px rgba(246, 212, 106, .35); }
+
+/* ============ 층 별점 ============ */
+.pyr-stars { margin-top: 10px; padding: 8px 10px; border: 2px solid #b8892e; border-radius: 6px; background: rgba(0, 0, 0, .28); }
+.pyr-stars b { display: block; font-size: 12px; color: #ffe3a0; }
+.pyr-stars b small { margin-left: 4px; color: #fff; }
+.pyr-stars__bar { height: 8px; margin: 6px 0 4px; border: 1px solid #6e4b1c; border-radius: 4px; background: #2a1a0a; overflow: hidden; }
+.pyr-stars__bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f6c24a, #ffe9a0); box-shadow: 0 0 6px rgba(255, 220, 120, .7); transition: width .6s ease-out; }
+.pyr-stars em { display: block; font-style: normal; font-size: 11px; color: var(--paper); }
+.pyr-card__rules li.pyr-card__star { color: #ffe08a; }
+.pyr-rank__fl small { display: block; font-size: 10px; font-weight: normal; color: #f6c24a; }
+/* 깨기 창: 별이 하나씩 쾅 */
+.pyr-mstar { display: flex; justify-content: center; gap: 6px; margin: 0 0 6px; font-size: 34px; line-height: 1; }
+.pyr-mstar i { font-style: normal; color: rgba(255, 255, 255, .18); }
+.pyr-mstar i.on { color: #ffd34a; text-shadow: 0 0 10px rgba(255, 210, 80, .8), 0 2px 0 #8a5a10; animation: pyrStarIn .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.pyr-mstar i.on:nth-child(2) { animation-delay: .25s; }
+.pyr-mstar i.on:nth-child(3) { animation-delay: .5s; }
+@keyframes pyrStarIn { from { transform: scale(2.4) rotate(-20deg); opacity: 0; } }
+.pyr-mstar__new { display: block; margin: -2px 0 6px; font-size: 11px; color: #ffe08a; }
+html[data-rm='1'] .pyr-mstar i.on { animation: none; }
+
+/* ============ 판 시작 연출 ============ */
+/* 보스 컷인: 금빛 띠가 판을 가로질러 쾅 */
+.pyr-cutin { position: absolute; left: -8%; right: -8%; top: 50%; z-index: 7; padding: 14px 0 12px; transform: translateY(-50%) skewY(-6deg); text-align: center; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(60, 10, 0, .92) 12%, rgba(120, 24, 4, .95) 50%, rgba(60, 10, 0, .92) 88%, transparent);
+  border-top: 3px solid #ffd27a; border-bottom: 3px solid #ffd27a; box-shadow: 0 0 30px rgba(255, 120, 40, .6); color: #fff; animation: pyrCut 1.9s ease-out forwards; }
+.pyr-cutin small { display: block; font-size: 12px; letter-spacing: 4px; color: #ffd27a; }
+.pyr-cutin b { display: block; margin: 2px 0; font-size: 26px; letter-spacing: 2px; text-shadow: 0 3px 0 #5a1500, 0 0 14px rgba(255, 200, 90, .8); animation: pyrCutTxt 1.9s ease-out forwards; }
+.pyr-cutin em { display: block; font-style: normal; font-size: 12px; color: #ffe3a0; }
+.pyr-cutin.is-sky { background: linear-gradient(90deg, transparent, rgba(20, 10, 60, .92) 12%, rgba(60, 30, 130, .95) 50%, rgba(20, 10, 60, .92) 88%, transparent); border-color: #d6c2ff; box-shadow: 0 0 30px rgba(160, 120, 255, .6); }
+@keyframes pyrCut { 0% { clip-path: inset(0 100% 0 0); } 18% { clip-path: inset(0 0 0 0); } 82% { opacity: 1; } 100% { opacity: 0; clip-path: inset(0 0 0 0); } }
+@keyframes pyrCutTxt { 0%, 12% { transform: scale(2.2); opacity: 0; } 26% { transform: scale(.94); opacity: 1; } 34% { transform: none; } }
+.pyr-cutin.is-calm, .pyr-cutin.is-calm b { animation: pyrGemFade 1.9s ease-out reverse forwards; clip-path: none; }
+html[data-rm='1'] .pyr-cutin, html[data-rm='1'] .pyr-cutin b { animation: pyrCutCalm 1.9s linear forwards; clip-path: none; transform: translateY(-50%); }
+html[data-rm='1'] .pyr-cutin b { transform: none; }
+@keyframes pyrCutCalm { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+/* 새 장치 설명 카드 (판 위) */
+.pyr-tip { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 8%; background: rgba(10, 6, 2, .62); animation: pyrMgIn .25s ease-out; }
+.pyr-tip__card { width: 100%; max-width: 280px; padding: 14px 14px 12px; border: 2px solid #f2c76a; border-radius: 6px; text-align: center; color: #fff;
+  background: linear-gradient(160deg, #3a2614, #1d1209 70%); box-shadow: 0 0 0 2px #120a04, 0 0 20px rgba(255, 200, 110, .4); }
+.pyr-tip__img { display: block; width: 64px; height: 64px; margin: 0 auto 6px; background: center / contain no-repeat; font-style: normal; font-size: 46px; line-height: 64px; image-rendering: pixelated; }
+.pyr-tip__img.is-bats { width: 90px; background-size: 400% 100%; background-position: 0 0; }
+.pyr-tip__card b { display: block; font-size: 15px; color: #f2c76a; }
+.pyr-tip__card p { margin: 6px 0 10px; font-size: 12.5px; line-height: 1.55; word-break: keep-all; }
+.pyr-tip__card .btn { width: 100%; }
+:root:root .pyr-tip__card .btn:not(.btn--sub) { background: linear-gradient(180deg, #f0b450, #a9661c); border-color: #f2c76a; color: #fff; }
+html[data-rm='1'] .pyr-tip { animation: none; }
+/* 방금 깬 층에 횃불이 붙어요 */
+.pyr-pane__dark { animation: pyrLightOff 1.1s ease-in .15s forwards; }
+@keyframes pyrLightOff { to { opacity: 0; } }
+.pyr-pane.is-lighting::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(circle at 70% 40%, rgba(255, 190, 90, .55), transparent 55%); opacity: 0; animation: pyrLightFlare 1.2s ease-out .2s; }
+@keyframes pyrLightFlare { 40% { opacity: 1; } 100% { opacity: 0; } }
+/* 탐험 일기 칸·일기 창 */
+.pyr-diary { border-color: #b8892e; background: linear-gradient(90deg, rgba(70, 48, 22, .9), rgba(40, 26, 12, .9)); }
+.pyr-diary img { border: 0; image-rendering: auto; }
+.pyr-npc--diary { --np1: #f3e2bf; --np2: #e2c995; --npl: #8a5a22; --npg: rgba(255, 220, 150, .4); --npb1: #b07a34; --npb2: #7a4e1c; }
+.pyr-npc--diary .pyr-npc__card { color: #4a2c12; }
+.pyr-npc--diary .pyr-npc__talk p { font-size: 14.5px; }
+.pyr-npc--diary .pyr-npc__talk small { color: #7a5a30; }
+.pyr-npc--diary .pyr-npc__face { border: 0; box-shadow: none; animation: none; image-rendering: auto; }
+:root .pyr-npc--diary .pyr-npc__btns .btn.btn--sub { background: rgba(122, 78, 28, .15); color: #6a4416; border-color: #8a5a22; }

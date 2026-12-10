@@ -246,6 +246,8 @@
   const PT_RE = /^pt:(\d{1,4})$/;
   // 잊혀진 파라오가 열어 준(건너뛴) 층: 'pys:<층.층.층>' 표시 하나. 그 층은 첫 골드를 반만 받고, 나중에 직접 깨면 나머지를 받아요
   const PYS_RE = /^pys:([\d.]{0,300})$/;
+  const PST_RE = /^pst:([0-3]{1,50})$/;
+  const pstOf = (owned) => { const a = new Array(50).fill(0); (owned || []).forEach((x) => { const r = PST_RE.exec(String(x)); if (r) [...r[1]].forEach((c, i) => { a[i] = Math.max(a[i], +c); }); }); return a; };
   const pysOf = (owned) => { let out = []; (owned || []).forEach((x) => { const r = PYS_RE.exec(String(x)); if (r) out = r[1].split('.').filter(Boolean).map(Number); }); return out; };
   const withPys = (owned, list) => [...owned.filter((x) => !PYS_RE.test(String(x))), ...(list.length ? ['pys:' + [...new Set(list)].sort((a, b) => a - b).join('.')] : [])];
   // 관리자 초기화 표시 'pyrs:<시각>': 이보다 먼저 저장된 기기 기록은 버려요 (pyramid.js)
@@ -313,7 +315,7 @@
     // 내 피라미드 기록 지우기 (관리자 화면용): 층·보물·파라오 표시를 지우고 초기화 시각을 남겨요. 받은 골드·칭호·꾸미기는 그대로
     async pyramidReset() {
       const at = Date.now();
-      await update((cur) => Object.assign(cur, { owned: [...cur.owned.filter((x) => !PT_RE.test(String(x)) && !PYS_RE.test(String(x)) && !PYRS_RE.test(String(x)) && !/^pyr:/.test(String(x))), 'pyrs:' + at] }));
+      await update((cur) => Object.assign(cur, { owned: [...cur.owned.filter((x) => !PT_RE.test(String(x)) && !PYS_RE.test(String(x)) && !PST_RE.test(String(x)) && !/^psr:/.test(String(x)) && !PYRS_RE.test(String(x)) && !/^pyr:/.test(String(x))), 'pyrs:' + at] }));
       return at;
     },
     // 피라미드 n층까지 깼다고 남기고, 새로 깬 층마다 보상을 한 번씩 줘요 (기기에서 먼저 여러 층을 깼으면 한꺼번에).
@@ -350,6 +352,24 @@
         if (!sk.includes(k)) return cur;
         got = Math.max(0, gold | 0);
         return Object.assign(cur, { gold: (cur.gold || 0) + got, owned: withPys(cur.owned, sk.filter((x) => x !== k)) });
+      });
+      return got;
+    },
+    // 피라미드 층 별점: owned 'pst:<50자리 0~3>' (n층 = n번째 자리). 별 보상은 'psr:<개수>' 로 한 번만
+    pyramidStars(owned) { return pstOf(owned || S.owned); },
+    // list: 이 기기의 층별 별(0~3, 50개). 계정보다 높은 칸만 올리고, 새로 넘은 보상(tiers [{at, gold, item}])을 줘요. 돌려주는 값 { total, gold, items } 또는 바뀐 게 없으면 null
+    async pyramidStarsPut(list, tiers) {
+      let got = null;
+      await update((cur) => {
+        got = null;
+        const a = pstOf(cur.owned); let up = false;
+        for (let i = 0; i < 50; i++) { const v = Math.max(0, Math.min(3, list[i] | 0)); if (v > a[i]) { a[i] = v; up = true; } }
+        const total = a.reduce((x, y) => x + y, 0), add = [];
+        let gold = 0;
+        (tiers || []).forEach((t) => { if (total >= t.at && !cur.owned.includes('psr:' + t.at)) { gold += Math.max(0, t.gold | 0); add.push('psr:' + t.at); if (t.item && !cur.owned.includes(t.item)) add.push(t.item); } });
+        if (!up && !add.length) return cur;
+        got = { total, gold, items: add.filter((x) => !/^psr:/.test(x)) };
+        return Object.assign(cur, { gold: (cur.gold || 0) + gold, owned: [...cur.owned.filter((x) => !PST_RE.test(String(x))), 'pst:' + a.join(''), ...add] });
       });
       return got;
     },
