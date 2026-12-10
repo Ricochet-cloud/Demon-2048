@@ -1286,7 +1286,11 @@
       if (mine == null) {
         const sure = duelSure === d.id;
         act.appendChild(duBtn(sure ? '한 번뿐이에요! 시작' : '도전하기', () => { if (duelSure === d.id) startDuel(d); else { duelSure = d.id; drawDuel(); } }));
-      } else if (done) act.appendChild(el('span', 'duelrow__st', `내 점수 ${nf(mine)} · 상대 기다리는 중`));
+      } else if (done) {
+        // 나는 끝냈어요: 오른쪽엔 내 점수만 작은 점수판으로 (상대 상태는 왼쪽 줄에 이미 있어요)
+        const sc = el('div', 'duelrow__mine'); sc.appendChild(el('small', '', '내 점수')); sc.appendChild(el('b', '', nf(mine)));
+        act.appendChild(sc);
+      }
       else {
         const g = window.Game2048, playing = g && g.duel && g.duel.id === d.id;
         if (playing) act.appendChild(el('span', 'duelrow__st', '지금 하는 중이에요'));
