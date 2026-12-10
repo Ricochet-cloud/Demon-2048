@@ -353,6 +353,11 @@
       });
       return got;
     },
+    // 피라미드 주민 표시 하나 남기기 (예: 'mummy' → 'pyr:mummy' = 아무무 붕대 다 모음). 이미 있으면 그대로
+    async pyramidMark(id) {
+      if (!/^[a-z0-9-]{1,20}$/.test(String(id))) return;
+      await update((cur) => (cur.owned.includes('pyr:' + id) ? cur : Object.assign(cur, { owned: [...cur.owned, 'pyr:' + id] })));
+    },
     dp() { return dpOf(S.owned); },
     // 듀얼 포인트 정산: fn(이미 정산한 시각) → { add: 더할 포인트, seen: 이번에 정산한 마지막 시각 }. 두 기기에서 동시에 해도 한 번만 들어가요 (트랜잭션 안에서 다시 계산해요)
     async settleDp(fn) {

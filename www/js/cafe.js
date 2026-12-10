@@ -1018,6 +1018,36 @@
   window.addEventListener('gold:change', () => { if (inCafe) { drawReg(false); markShelf(); } });
 
   window.addEventListener('bgmchange', draw);
+  // ── 아무무 (피라미드에서 붕대 조각을 다 찾아 준 사람의 커피바에 가끔 놀러 와요. 계정 owned 'pyr:mummy') ──
+  // 2시간마다 정해진 대로 40% 확률(같은 시간엔 다시 들어와도 같아요). 처음 한 번은 꼭 와요(game2048.mummyCafe)
+  const MUM_KEY = 'game2048.mummyCafe';
+  const MUM_SAY = ['헤헤… 놀러 왔어…', '커피… 따뜻해…', '모카! 오늘도 같이 놀자!', '할아버지 커피, 최고야…!', '붕대 반짝반짝하지? 헤헤.', '여기… 하나도 안 무서워.'];
+  const MUM_GP = ['허허, 오늘은 붕대 감은 꼬마 손님이 왔구먼. 따뜻한 걸로 한 잔 줬다네.', '저 꼬마 미라가 또 왔구먼. 모카랑 아주 단짝이 됐어. 허허.', '꼬마 손님, 커피는 천천히 마시게. 뜨거우니까.'];
+  const mumFriend = () => !!(window.AppGold && window.AppGold.ownedList && window.AppGold.ownedList().includes('pyr:mummy'));
+  function mumHere() {
+    if (!mumFriend()) return false;
+    let seen = ''; try { seen = localStorage.getItem(MUM_KEY) || ''; } catch (e) { /* 무시 */ }
+    if (!seen) return true;
+    const slot = Math.floor(Date.now() / 7200000);
+    let h = 2166136261; String(slot).split('').forEach((c) => { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); });
+    return (h >>> 0) % 10 < 4;
+  }
+  let mumT = 0, mumLine = '';
+  function mumShow() {
+    const el = $('cbMummy'); if (!el) return false;
+    const on = mumHere(); el.hidden = !on;
+    if (!on) return false;
+    let first = false; try { first = !localStorage.getItem(MUM_KEY); localStorage.setItem(MUM_KEY, String(Date.now())); } catch (e) { /* 무시 */ }
+    mumLine = first ? '피라미드에서 왔다는 꼬마 미라 손님이네! 붕대를 찾아 준 친구를 만나러 왔대. 허허, 앞으로 가끔 놀러 온다는구먼.' : any(MUM_GP);
+    return true;
+  }
+  function mumSay() {
+    const b = $('cbMumSay'); clearTimeout(mumT);
+    b.textContent = any(MUM_SAY); b.classList.add('show');
+    const el = $('cbMummy'); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
+    mumT = setTimeout(() => b.classList.remove('show'), 1800);
+  }
+  if ($('cbMummy')) $('cbMummy').addEventListener('click', mumSay);
   let greetT = 0, inCafe = false, visitT = 0;
   window.addEventListener('cloud:ready', () => { if (inCafe) { enterSocial(); drawReg(false); legendEdge(false); clearTimeout(visitT); visitT = setTimeout(() => { visitT = 0; if (onScreen()) stamp('visit'); }, 1500); } });
   window.addEventListener('screenchange', (e) => {
@@ -1034,7 +1064,8 @@
     }
     let letterNew = false; try { letterNew = away() && localStorage.getItem(LETTER_SEEN) !== '1'; } catch (e) { /* 무시 */ }
     const welcome = backWelcome();
-    greetT = setTimeout(() => { if (onScreen()) say(welcome || (letterNew ? '왔구먼… 모카가 안 보이네. 카운터에 편지 한 장만 두고 사라졌다네. 자네가 좀 읽어 보겠나?' : greeting())); }, 500);   // 들어오면 먼저 인사해요
+    const mum = mumShow() && !welcome && !letterNew && Math.random() < 0.6 ? mumLine : '';
+    greetT = setTimeout(() => { if (onScreen()) say(welcome || mum || (letterNew ? '왔구먼… 모카가 안 보이네. 카운터에 편지 한 장만 두고 사라졌다네. 자네가 좀 읽어 보겠나?' : greeting())); }, 500);   // 들어오면 먼저 인사해요
     visitT = setTimeout(() => { visitT = 0; if (onScreen()) stamp('visit'); }, letterNew || welcome ? 6500 : 2600);   // 모카 편지 얘기는 끝까지 듣게   // 인사를 들은 뒤 오늘 도장을 찍어요
   });
   window.addEventListener('xmaschange', () => paintSky(true));   // 연말 꾸미기를 켜고 끄면 창밖 날씨를 다시 정해요

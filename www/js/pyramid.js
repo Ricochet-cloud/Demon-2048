@@ -228,6 +228,7 @@
   let tiles = [], stones = new Set();
   let sands = new Map(), sandNext = -1, sandNew = -1;   // 모래 더미 칸 → 남은 수, 다음에 모래가 떨어질 칸
   let moves = 0, maxTile = 0, over = false, locked = false, pend = '', rng = 0;
+  let extra = { secs: 0, moves: 0 }, bless = 0;   // 모래시계 조각으로 늘린 시간·수 · 블랙 매지션의 가호(되돌리기 남은 번)
   let t0 = 0, timer = null;
 
   const key = (r, c) => r * SIZE + c;
@@ -324,9 +325,11 @@
     if (resume && cur && cur.f === n && Array.isArray(cur.tiles) && cur.tiles.length) {
       cur.tiles.forEach((t) => makeTile(t.v, t.r, t.c, t.w, '', t.d));
       moves = cur.moves | 0; rng = cur.rs >>> 0;
+      extra = { secs: 0, moves: (cur.ex | 0) }; bless = cur.bl | 0;
       (cur.sands || []).forEach(([k, l]) => sands.set(k, l)); sandNext = Number.isInteger(cur.sn) ? cur.sn : -1;
     } else {
       rng = hashSeed((isSky(n) ? 'pyramid-sky-v1-play-' : 'pyramid-v1-') + n);
+      extra = { secs: 0, moves: 0 }; bless = RIDDLES[n] && !isSky(n) && rdDone(n) ? 1 : 0;   // 블랙 매지션의 수수께끼를 맞힌 보스 층: 도전마다 되돌리기 1번
       (f.wraps || []).forEach(([v, r, c, w]) => makeTile(v, r, c, w));
       (f.start || []).forEach(([v, r, c]) => makeTile(v, r, c, 0));
       if (!(f.start && f.start.length)) { addRandomTile(); addRandomTile(); }
@@ -339,7 +342,7 @@
   }
   function saveCur() {
     if (!F || F.secs || over) { if (S.cur && (over || (F && F.secs))) { S.cur = null; save(); } return; }
-    S.cur = { f: fn, tiles: tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })), moves, rs: rng, sands: [...sands], sn: sandNext };
+    S.cur = { f: fn, tiles: tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })), moves, rs: rng, sands: [...sands], sn: sandNext, ex: extra.moves, bl: bless };
     save();
   }
 
@@ -347,7 +350,7 @@
     if (locked) { if (!over) pend = dir; return; }
     if (over || !F) return;
     const [dr, dc] = DIRS[dir];
-    const snap = isSky(fn) ? snapshot() : null;
+    const snap = snapshot();
     const m = cellMap(), dead = [], grown = [];
     let moved = false;
     for (let i = 0; i < SIZE; i++) {
@@ -403,7 +406,7 @@
       else if (F.bats && moves % F.bats === F.bats - 2) toast('어디선가 박쥐 날갯짓 소리가…');
       locked = false;
       updateHud();
-      if (F.moves && moves >= F.moves) { fail('수를 다 썼어요'); return; }
+      if (F.moves && moves >= F.moves + extra.moves) { fail('수를 다 썼어요'); return; }
       if (!canMove()) { fail('더 못 움직여요'); return; }
       saveCur();
       if (pend) { const d = pend; pend = ''; move(d); }
@@ -504,7 +507,7 @@
       if (leftSecs() <= 0 && !locked) fail('시간 끝!');
     }, 250);
   }
-  const leftSecs = () => Math.max(0, F.secs - (t0 ? Math.floor((Date.now() - t0) / 1000) : 0));
+  const leftSecs = () => Math.max(0, F.secs + extra.secs - (t0 ? Math.floor((Date.now() - t0) / 1000) : 0));
 
   // ============ 화면 ============
   function applyUI() {
@@ -512,7 +515,7 @@
     const rs = rulesOf(F);
     $('pyrHint').textContent = `${F.boss ? '보스 · ' : ''}${F.name} · ${F.goal} 만들기${rs.length ? ' · ' + rs.join(' · ') : ''}`;
     const sc = $('screen-pyrplay'); sc.classList.toggle('pyr-boss', !!F.boss); sc.classList.toggle('pyr-sky', isSky(fn));
-    drawMageBtn();
+    drawMageBtn(); drawBagBtn();
   }
   function updateHud() {
     if (!F) return;
@@ -525,7 +528,7 @@
       $('pyrLeft').textContent = `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`;
       box.classList.toggle('hud__box--low', l <= 15);
     } else if (F.moves) {
-      const l = Math.max(0, F.moves - moves);
+      const l = Math.max(0, F.moves + extra.moves - moves);
       $('pyrLeftLbl').textContent = '남은 수';
       $('pyrLeft').textContent = l;
       box.classList.toggle('hud__box--low', l <= 15);
@@ -553,6 +556,7 @@
     // 처음 깬 층이면 계정에 남기고 보상을 받아요 (못 남기면 다음에 피라미드에 들어올 때 다시)
     const t = first ? TREASURES.find((k) => k.floor === fn) : null;
     showReward(first ? rewardText(fn) : '', t);
+    if (first && BANDAGE.includes(fn)) { $('pyrMReward').hidden = false; const k = pieces(); $('pyrMRewardList').textContent += ` · 아무무의 붕대 조각 (${k}/${BANDAGE.length})`; }
     if (redeem) {
       const full = rewardOf(fn).gold, rest = full - Math.floor(full / 2);
       $('pyrMReward').hidden = false;
@@ -744,6 +748,240 @@
     $('pyrModal').classList.remove('show');
     const b = document.querySelector('#screen-pyrplay [data-back]'); if (b) b.click();
   }
+  // ============ 피라미드 주민 (사막 상인 · 블랙 매지션 · 아무무) ============
+  // 대화창은 하나(#pyrNpc)를 같이 써요. who 로 색과 그림이 바뀌어요. 그림: images/pyramid/merchant·magician·mummy·mummy-smile(초상 320) · floor-shop·magician-door(뒤 배경)
+  const NPC = {
+    merchant: { name: '페넥 할멈', face: 'merchant', scene: 'floor-shop' },
+    magician: { name: '블랙 매지션', face: 'magician', scene: 'magician-door' },
+    mummy: { name: '아무무', face: 'mummy', scene: '' },
+    bag: { name: '모카의 가방', face: '', scene: '' }
+  };
+  let npcT = [], npcWho = '';
+  const npcLater = (ms, f) => { npcT.push(setTimeout(f, ms)); };
+  function npcSay(text, sub) {
+    npcT.forEach(clearTimeout); npcT = [];
+    const el = $('pyrNpcLine'); el.textContent = '';
+    $('pyrNpcSub').textContent = sub || '';
+    if (calm()) { el.textContent = text; return; }
+    let i = 0; const chars = [...text];
+    const tick = () => { el.textContent = chars.slice(0, ++i).join(''); if (i < chars.length) npcLater(24, tick); };
+    tick();
+  }
+  // btns: [{ t: 글자, sub: 작은 글자, main: 강조, dis: 못 누름, fn }]
+  function npcBtns(list) {
+    const box = $('pyrNpcBtns'); box.textContent = '';
+    list.forEach((b) => {
+      const x = document.createElement('button'); x.type = 'button';
+      x.className = 'btn' + (b.main ? '' : ' btn--sub') + (b.wide ? ' is-wide' : '');
+      x.textContent = b.t;
+      if (b.sub) { const sm = document.createElement('small'); sm.textContent = b.sub; x.appendChild(sm); }
+      x.disabled = !!b.dis;
+      x.addEventListener('click', () => { sfx('click'); b.fn(); });
+      box.appendChild(x);
+    });
+  }
+  function npcOpen(who, opt) {
+    const d = NPC[who], box = $('pyrNpc'); if (!box || !d) return;
+    npcWho = who;
+    box.hidden = false; box.className = 'pyr-npc pyr-npc--' + who;
+    const sc = $('pyrNpcScene'); sc.style.backgroundImage = d.scene ? `url("./images/pyramid/${d.scene}.webp")` : '';
+    const face = $('pyrNpcFace'); face.hidden = !d.face;
+    if (d.face) face.src = `./images/pyramid/${(opt && opt.face) || d.face}.webp`;
+    $('pyrNpcName').textContent = d.name;
+    npcBtns([]);
+  }
+  function npcClose(now) {
+    const box = $('pyrNpc'); if (!box || box.hidden) return;
+    npcT.forEach(clearTimeout); npcT = []; npcWho = '';
+    if (now === true || calm()) { box.hidden = true; return; }
+    box.classList.add('is-out'); setTimeout(() => { if (box.classList.contains('is-out')) { box.hidden = true; box.className = 'pyr-npc'; } }, 260);
+  }
+  const npcOn = () => { const b = $('pyrNpc'); return !!(b && !b.hidden && !b.classList.contains('is-out')); };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+  // ---- 사막 상인 페넥 할멈: 15·25·35·45층 앞 쉼터. 산 물건은 가방에 들어가요(기기에 S.bag, 모두 합쳐 BAG_MAX 개). 아무 층에서나 한 번씩 써요
+  const SHOP_FLOORS = [15, 25, 35, 45], BAG_MAX = 3;
+  const GOODS = [
+    { id: 'undo', em: '↶', name: '되돌리기 부적', price: 150, desc: '바로 전 한 수를 되돌려요' },
+    { id: 'bat', em: '🔔', name: '박쥐 쫓는 방울', price: 120, desc: '보라 보석에 갇힌 타일을 모두 풀어요' },
+    { id: 'sand', em: '🧹', name: '모래 빗자루', price: 120, desc: '쌓인 모래와 떨어질 모래를 쓸어 내요' },
+    { id: 'time', em: '⏳', name: '모래시계 조각', price: 150, desc: '시간 층은 +30초, 수 제한 층은 +20수' }
+  ];
+  const MC = {
+    first: '어이구, 고양이 손님이네. 이런 데까지 올라오다니 기특하구먼. 이 앞은 험하다우. 할멈 물건 좀 보고 가겠수?',
+    hello: ['또 왔구먼. 할멈 물건은 다 진짜배기라우.', '어서 오라우. 오늘은 뭘 챙겨 가겠수?', '박쥐 소리가 요란하더니, 손님이 온 거였구먼. 헤헤.'],
+    buy: ['옳지, 잘 골랐수. 가방에 넣어 두라우. 아무 층에서나 한 번 쓸 수 있다우.', '에누리는 없지만 효과는 확실하다우. 헤헤.'],
+    poor: '에구, 골드가 모자라구먼. 외상은 안 된다우.',
+    full: '가방이 꽉 찼구먼. 쓰고 나서 다시 오라우.',
+    off: '인터넷이 끊겼나 보구먼. 장사는 이따 하자우.',
+    bye: '조심히 올라가라우. 할멈은 늘 여기 있수.'
+  };
+  const bag = () => (S.bag = S.bag || {});
+  const bagN = () => GOODS.reduce((a, g) => a + (bag()[g.id] | 0), 0);
+  const shopAt = (n) => SHOP_FLOORS.includes(n) && unlocked(n);
+  function shopOpen(first) {
+    npcOpen('merchant');
+    if (first) { S.shopMet = 1; save(); }
+    npcSay(first ? MC.first : pick(MC.hello), `가방 ${bagN()}/${BAG_MAX} · 내 골드 ${G() ? G().gold : 0}`);
+    drawShop();
+  }
+  function drawShop() {
+    const full = bagN() >= BAG_MAX;
+    npcBtns(GOODS.map((g) => ({ t: `${g.em} ${g.name} · ${g.price}골드`, sub: `${g.desc}${bag()[g.id] ? ` (가방에 ${bag()[g.id]}개)` : ''}`, main: true, wide: true, dis: full, fn: () => shopBuy(g) }))
+      .concat([{ t: '다음에 올게요', wide: true, fn: () => { npcSay(MC.bye); npcBtns([]); npcLater(1400, () => npcClose()); } }]));
+  }
+  let buying = false;
+  async function shopBuy(g) {
+    if (buying) return;
+    if (bagN() >= BAG_MAX) { npcSay(MC.full); return; }
+    if (!G() || (G().gold | 0) < g.price) { npcSay(MC.poor, `내 골드 ${G() ? G().gold : 0}`); return; }
+    buying = true;
+    try { await G().pay(g.price); }
+    catch (e) { buying = false; npcSay(/모자라/.test(e && e.message) ? MC.poor : MC.off); return; }
+    buying = false;
+    bag()[g.id] = (bag()[g.id] | 0) + 1; save();
+    sfx('bell');
+    npcSay(pick(MC.buy), `가방 ${bagN()}/${BAG_MAX} · 내 골드 ${G().gold}`);
+    drawShop();
+  }
+
+  // ---- 가방 (판 위 버튼): 가게 물건 + 블랙 매지션의 가호
+  function bagCan(id) {
+    if (over || !F) return false;
+    if (id === 'undo' || id === 'bless') return !!undo;
+    if (id === 'bat') return tiles.some((t) => t.d > 0);
+    if (id === 'sand') return sands.size > 0 || sandNext >= 0;
+    if (id === 'time') return !!(F.secs || F.moves);
+    return false;
+  }
+  function drawBagBtn() {
+    const b = $('pyrBag'); if (!b) return;
+    const n = bagN() + bless;
+    b.hidden = !(F && n);
+    $('pyrBagN').textContent = n;
+  }
+  function bagOpen() {
+    if (over || !F || locked) return;
+    npcOpen('bag');
+    npcSay(bless ? '블랙 매지션의 가호가 함께해요. 필요할 때 꺼내 써요.' : '할멈에게 산 물건이 들어 있어요. 이 판에서 한 번씩 쓸 수 있어요.');
+    const list = [];
+    if (bless) list.push({ t: '🔮 마법사의 가호 · 되돌리기', sub: undo ? '이 보스 판에서 한 번, 바로 전 수로' : '한 수 움직인 뒤에 쓸 수 있어요', main: true, wide: true, dis: !bagCan('bless'), fn: () => bagUse('bless') });
+    GOODS.forEach((g) => { if (bag()[g.id]) list.push({ t: `${g.em} ${g.name} ×${bag()[g.id]}`, sub: bagCan(g.id) ? g.desc : g.id === 'time' ? '시간·수 제한 층에서만 써요' : g.id === 'undo' ? '한 수 움직인 뒤에 쓸 수 있어요' : '지금은 쓸 데가 없어요', main: true, wide: true, dis: !bagCan(g.id), fn: () => bagUse(g.id) }); });
+    list.push({ t: '닫기', wide: true, fn: () => npcClose() });
+    npcBtns(list);
+  }
+  function bagUse(id) {
+    if (!bagCan(id)) return;
+    if (id === 'bless') bless = 0; else { bag()[id] = Math.max(0, (bag()[id] | 0) - 1); if (!bag()[id]) delete bag()[id]; }
+    if (id === 'undo' || id === 'bless') { restore(undo); undo = null; toast(id === 'bless' ? '보랏빛 마법이 시간을 한 수 되돌렸어요' : '부적이 반짝! 한 수 되돌렸어요'); }
+    else if (id === 'bat') { tiles.forEach((t) => { if (t.d > 0) { t.d = 0; paint(t); } }); toast('딸랑! 박쥐 보석이 깨졌어요'); }
+    else if (id === 'sand') { sands.clear(); sandNext = -1; drawSand(); toast('싹싹! 모래를 쓸어 냈어요'); }
+    else if (id === 'time') { if (F.secs) { extra.secs += 30; toast('모래시계 조각: 30초 늘었어요'); } else { extra.moves += 20; toast('모래시계 조각: 20수 늘었어요'); } }
+    sfx('undo');
+    save(); saveCur(); updateHud(); drawBagBtn();
+    npcClose();
+  }
+
+  // ---- 블랙 매지션: 피라미드 보스 층(10·20·30·40·50) 문 앞에서 수수께끼. 맞히면 그 보스 판마다 '가호'(되돌리기 1번). 한 번 맞힌 층은 다음부터 바로 가호
+  const RIDDLES = {
+    10: { q: '같은 숫자 타일 두 개가 만나면 어떻게 되는가?', a: ['하나로 합쳐져 두 배가 된다', '둘 다 사라진다', '작은 쪽만 남는다'] },
+    20: { q: '64와 64가 만나면 무엇이 되는가?', a: ['128', '96', '256'] },
+    30: { q: `쏟아진 모래 더미는 몇 수가 지나야 흘러내리는가?`, a: [`${SAND_LEFT}수`, '1수', '10수'] },
+    40: { q: '박쥐 떼가 휩쓸고 간 줄의 타일은 무엇에 갇히는가?', a: ['보라 보석', '붕대', '모래'] },
+    50: { q: '마지막 문이다. 1024 하나를 만들려면 512가 몇 개 필요한가?', a: ['2개', '4개', '3개'] }
+  };
+  const MM = {
+    hello: '멈춰라, 작은 여행자여. 이 문 너머는 왕께서 남기신 시험의 방. 지혜를 보여라.',
+    right: '훌륭하다. 왕께서도 기뻐하시겠군. 마법사의 가호를 내리마. 이 방에서 한 번, 시간을 되돌릴 수 있다.',
+    wrong: (a) => `아쉽군. 답은 '${a}'였다. 문은 열어 주마. 다시 찾아오면 가호를 내리지.`,
+    again: '다시 왔군. 약속대로 가호를 내리마. 망설이지 말고 나아가라.'
+  };
+  const rdDone = (n) => !!(S.rd && S.rd[n]);
+  let rdPass = false;
+  const needRiddle = (n) => !!(RIDDLES[n] && !isSky(n) && unlocked(n) && !(S.cur && S.cur.f === n));
+  function riddleOpen(n) {
+    const r = RIDDLES[n];
+    npcOpen('magician');
+    npcSay(MM.hello);
+    // 보기 순서는 층마다 정해진 대로 섞어요
+    let h = hashSeed('rd' + n); const opts = r.a.map((t, i) => ({ t, ok: i === 0 }));
+    for (let i = opts.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    npcLater(calm() ? 200 : 2200, () => {
+      npcSay(r.q);
+      npcBtns(opts.map((o) => ({ t: o.t, main: true, wide: true, fn: () => riddleAns(n, o.ok, r.a[0]) })));
+    });
+  }
+  function riddleAns(n, ok, ans) {
+    npcBtns([]);
+    if (ok) { S.rd = S.rd || {}; S.rd[n] = 1; save(); sfx('pharaoh'); $('pyrNpc').classList.add('is-bless'); }
+    else sfx('over');
+    npcSay(ok ? MM.right : MM.wrong(ans));
+    npcBtns([{ t: '문으로 들어가기', main: true, wide: true, fn: () => { npcClose(true); enterFloor(n); } }]);
+  }
+  function enterFloor(n) { rdPass = true; view = n; $('pyrEnter').click(); rdPass = false; }
+
+  // ---- 아무무: 5층을 깨면 만나요. 붕대 층 8곳을 처음 깰 때마다 붕대 조각(따로 저장 없이 깬 층으로 세요). 다 모으면 웃는 얼굴 + 커피바에 가끔 놀러 와요(계정 'pyr:mummy')
+  const BANDAGE = [8, 13, 18, 24, 29, 33, 43, 48];
+  const pieces = () => BANDAGE.filter((k) => isDone(k)).length;
+  const mm = () => (S.mm = S.mm || {});   // { met, seen: 본 조각 수, done }
+  const MU = {
+    intro: ['…훌쩍. 누, 누구야…? 나… 나쁜 미라 아니야…', '내 붕대가 다 풀려서… 피라미드 여기저기로 날아가 버렸어. 혼자서는… 못 찾겠어…', '정말…? 같이 찾아 줄 거야…? …고마워. 나, 여기서 기다릴게…'],
+    piece: ['어…! 내 붕대다…! …고마워. 따뜻해…', '두 개째야… 누가 이렇게 도와준 거, 처음이야…', '있잖아… 나랑… 친구 해 줄 수 있어…?', '벌써 반이나 모였어…! 나, 조금 덜 무서워졌어.', '모카는 왜 피라미드에 왔어…? 커피바…? 거기… 따뜻한 곳이야?', '붕대가 감기니까 몸이 가벼워져. 신기해…', '하나만 더…! 두근두근해…'],
+    wait: (k) => `…다음 붕대는 ${k}층 어딘가에 떨어져 있을 것 같아… 붕대 감긴 타일이 있는 층이야…`,
+    done: ['다 모였어…! 봐, 나 이제 안 울어! …헤헤.', '모카, 친구 해 줘서 고마워. 나… 가끔 커피바에 놀러 가도 돼?', '약속이야…! 커피 냄새 따라서 놀러 갈게!'],
+    after: ['헤헤… 붕대가 반짝반짝해. 커피바에서 또 만나!', '나 이제 하나도 안 무서워. 모카 덕분이야.']
+  };
+  function mummyTalk(lines, face, end) {
+    npcOpen('mummy', { face });
+    let i = 0;
+    const next = () => {
+      npcSay(lines[i]);
+      const last = i === lines.length - 1;
+      npcBtns([{ t: last ? (end ? end.t : '또 올게!') : '응…', main: true, wide: true, fn: () => { if (last) { npcClose(); if (end) end.fn(); } else { i++; next(); } } }]);
+    };
+    next();
+  }
+  function mummyIntro() {
+    mm().met = 1; mm().seen = pieces(); save();
+    npcOpen('mummy');
+    npcSay(MU.intro[0]);
+    npcBtns([{ t: '괜찮아, 무슨 일이야?', main: true, wide: true, fn: () => {
+      npcSay(MU.intro[1]);
+      npcBtns([{ t: '내가 찾아 줄게!', main: true, wide: true, fn: () => { npcSay(MU.intro[2], `붕대 조각 ${pieces()}/${BANDAGE.length} · 붕대 층을 처음 깰 때마다 하나씩`); npcBtns([{ t: '조금만 기다려!', main: true, wide: true, fn: () => npcClose() }]); drawMummy(); } }]);
+    } }]);
+  }
+  function mummyDone() {
+    mm().done = 1; mm().seen = BANDAGE.length; save();
+    if (G() && G().pyramidMark) G().pyramidMark('mummy').catch(() => { mm().done = 0; save(); });   // 못 남기면 다음에 다시
+    mummyTalk(MU.done, 'mummy-smile', { t: '언제든 놀러 와!', fn: () => { toast('아무무가 가끔 커피바에 놀러 와요'); drawMummy(); } });
+    $('pyrNpc').classList.add('is-bless');
+  }
+  // 아무무 칸을 눌렀을 때: 지금 상태로 한 마디
+  function mummyOpen() {
+    const k = pieces();
+    if (k >= BANDAGE.length) { if (!mm().done) mummyDone(); else mummyTalk([pick(MU.after)], 'mummy-smile'); return; }
+    const nx = BANDAGE.find((x) => !isDone(x));
+    mummyTalk([k ? MU.piece[Math.min(k, MU.piece.length) - 1] : '…와 줬구나. 아직 붕대는 하나도 못 찾았어…', MU.wait(nx)]);
+  }
+  // 피라미드 화면에 들어올 때 차례대로: 아무무 처음 만남 → 새 조각 인사 → 다 모음 → 할멈 처음 만남
+  function residentsOnTower() {
+    if (npcOn() || !$('pyrStory').hidden || ($('pyrPh') && !$('pyrPh').hidden)) return;
+    const top = S.top | 0, k = pieces();
+    if (top >= 5 && !mm().met) { mummyIntro(); return; }
+    if (mm().met && k >= BANDAGE.length && !mm().done) { mummyDone(); return; }
+    if (mm().met && k > (mm().seen | 0)) { mm().seen = k; save(); mummyTalk([MU.piece[k - 1], `(붕대 조각 ${k}/${BANDAGE.length})`].filter(Boolean)); return; }
+    if (curFloor() >= SHOP_FLOORS[0] && curFloor() <= FLOORS.length && !S.shopMet && view === curFloor()) { shopOpen(true); }
+  }
+  function drawMummy() {
+    const b = $('pyrMm'); if (!b) return;
+    b.hidden = !mm().met;
+    const k = pieces();
+    b.classList.toggle('is-done', k >= BANDAGE.length);
+    $('pyrMmN').textContent = `${k} / ${BANDAGE.length}`;
+    $('pyrMmFace').src = `./images/pyramid/${k >= BANDAGE.length ? 'mummy-smile' : 'mummy'}.webp`;
+    $('pyrMmTxt').textContent = k >= BANDAGE.length ? '붕대를 다 찾았어요! 가끔 커피바에 놀러 와요' : '흩어진 붕대 조각을 찾아 주세요';
+  }
+
   // 깨기 창 보상 칸: 보물이면 그림을 크게 보여 줘요
   function showReward(text, t) {
     const box = $('pyrMReward');
@@ -847,6 +1085,7 @@
     m.style.left = SP.stand + '%'; m.style.bottom = SP.land + '%';
     frame(m, 6, 8);
   }
+  const climbing = () => !!anim;
   function stopWalk() { clearInterval(walkT); walkT = null; if (anim) { anim.cancel(); anim = null; } }
   // 층을 깨고 돌아오면: 다음 층 칸으로 넘어가서 모카가 계단 아래에서 계단참까지 걸어 올라가요
   function climb(n) {
@@ -885,9 +1124,10 @@
     if (endPending) { endPending = false; showStory(0, ENDING); }
     else if (!S.story) showStory(0, STORY);
     else if (curFloor() >= SKY_FROM && S.ending && !S.sky) showStory(0, SKY_STORY);   // 하늘 계단에 처음 오를 때
-    drawTreasure(); drawRank(false);
+    drawTreasure(); drawRank(false); drawMummy();
     $('pyrReset').hidden = !isAdm();
     syncAccount();
+    setTimeout(() => { if (isOn('pyramid')) residentsOnTower(); }, climbing() ? 3200 : 500);   // 모카가 계단을 다 오른 뒤에
   }
 
   // ============ 파라오의 보물 진열장 ============
@@ -954,7 +1194,7 @@
       $('pyrCardTitle').textContent = '피라미드 입구';
       const li = document.createElement('li'); li.textContent = '모카가 사막을 건너 도착한 곳이에요. 계단을 따라 한 층씩 올라가요.'; ul.appendChild(li);
       $('pyrCardRec').textContent = '';
-      btn.hidden = true; sb.hidden = false; $('pyrEndBtn').hidden = !S.ending;
+      btn.hidden = true; sb.hidden = false; $('pyrEndBtn').hidden = !S.ending; $('pyrShopBtn').hidden = true;
       return;
     }
     btn.hidden = false; sb.hidden = true; $('pyrEndBtn').hidden = !(S.ending && n === FLOORS.length);   // 꼭대기 층에서도 엔딩 다시 보기
@@ -964,6 +1204,9 @@
     const rw = document.createElement('li'); rw.className = 'pyr-card__rw'; const half = rewardOf(n).gold - Math.floor(rewardOf(n).gold / 2);
     rw.textContent = isSkip(n) ? `직접 깨면: 남은 ${half}골드 + 금빛 횃불` : `${done ? '받은 보상' : '처음 깨면'}: ${rewardText(n)}`; ul.appendChild(rw);
     $('pyrCardRec').textContent = !open ? `${n - 1}층을 깨면 문이 열려요` : isSkip(n) ? '잊혀진 파라오가 열어 준 층이에요' : done ? `깬 층이에요${rec && rec.m ? ` · 최고 ${rec.m}수` : ''}` : isSky(n) ? '아템이 별빛 다리 끝에서 기다려요' : '모카가 문 앞에서 기다려요';
+    if (SHOP_FLOORS.includes(n)) { const li = document.createElement('li'); li.className = 'pyr-card__npc'; li.textContent = '🏮 이 층 계단참엔 페넥 할멈의 가게가 있어요'; ul.appendChild(li); }
+    if (RIDDLES[n] && !isSky(n)) { const li = document.createElement('li'); li.className = 'pyr-card__npc'; li.textContent = rdDone(n) ? '🔮 블랙 매지션의 가호: 도전할 때마다 되돌리기 1번' : '🔮 문 앞에서 블랙 매지션이 수수께끼를 내요'; ul.appendChild(li); }
+    $('pyrShopBtn').hidden = !shopAt(n);
     const resume = S.cur && S.cur.f === n;
     btn.disabled = !open;
     btn.textContent = !open ? '잠겨 있어요' : resume ? `이어하기 · ${S.cur.moves}수째` : done ? '다시 도전' : '입장';
@@ -1054,6 +1297,16 @@
     $('pyrMgGem').addEventListener('click', () => mageCast('gem'));
     $('pyrMgUndo').addEventListener('click', () => mageCast('undo'));
     $('pyrMgClose').addEventListener('click', mageClose);
+    $('pyrShopBtn').addEventListener('click', () => { if (shopAt(view)) shopOpen(!S.shopMet); });
+    $('pyrBag').addEventListener('click', bagOpen);
+    $('pyrMm').addEventListener('click', mummyOpen);
+    $('pyrNpc').addEventListener('click', (e) => { if (e.target === $('pyrNpc') || e.target === $('pyrNpcScene')) { if (npcWho === 'merchant' || npcWho === 'bag') npcClose(); } });
+    // 보스 문 앞 블랙 매지션: 입장 전에 수수께끼 (맞힌 층은 바로 들어가고 판에서 가호)
+    $('pyrEnter').addEventListener('click', (e) => {
+      if (rdPass || !needRiddle(view) || rdDone(view)) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      riddleOpen(view);
+    }, true);
     // 입장 버튼은 data-go="pyrplay" 라서 app.js 가 화면을 바꿔요. 그 전에 어느 층인지 정해 둬요
     $('pyrEnter').addEventListener('click', () => { pendingFloor = view; });
     $('pyrRestart').addEventListener('click', () => { if (fn) { if (S.cur && S.cur.f === fn) { S.cur = null; save(); } startFloor(fn); } });
@@ -1094,6 +1347,7 @@
     window.addEventListener('screenchange', (e) => {
       if (e.detail === 'pyramid') { stopClock(); drawTower(); } else stopWalk();
       if (e.detail !== 'pyrplay') mageClose(true);
+      npcClose(true);
       if (e.detail !== 'pyrplay' && $('pyrPh') && !$('pyrPh').hidden) { phT.forEach(clearTimeout); phT = []; $('pyrPh').hidden = true; $('pyrPh').className = 'pyr-ph'; }
       if (e.detail === 'pyrplay') {
         checkOwner();
@@ -1102,6 +1356,7 @@
         if (!unlocked(n)) n = Math.min(MAXF(), (S.top | 0) + 1);
         if (n === fn && !over && tiles.length && !F.secs) { updateHud(); return; }   // 잠깐 나갔다 온 같은 판
         startFloor(n, true);
+        if (bless && !moves) setTimeout(() => toast('블랙 매지션의 가호: 이 판에서 한 번 되돌릴 수 있어요 (🎒)'), 400);
       }
     });
   }
@@ -1111,7 +1366,7 @@
     FLOORS, TREASURES, rewardOf, floorOf,
     state: () => ({ top: S.top | 0, cur: S.cur ? S.cur.f : 0, total: MAXF() }),
     // (시험용) 판을 직접 놓아 보기
-    _debug: { get tiles() { return tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })); }, move, startFloor, showFloor, climb, win: () => win(), fail: (w) => fail(w || '시험'), pharaoh, skipFloor, get moves() { return moves; }, setTop(n) { S.top = n; save(); }, mageLeft, magePut(n) { S.mage = { d: today(), n }; save(); drawMageBtn(); } }
+    _debug: { get tiles() { return tiles.map((t) => ({ v: t.v, r: t.r, c: t.c, w: t.w, d: t.d })); }, move, startFloor, showFloor, climb, win: () => win(), fail: (w) => fail(w || '시험'), pharaoh, skipFloor, get moves() { return moves; }, setTop(n) { S.top = n; save(); }, mageLeft, magePut(n) { S.mage = { d: today(), n }; save(); drawMageBtn(); }, shopOpen, bagOpen, riddleOpen, mummyOpen, residentsOnTower, get bless() { return bless; }, get extra() { return extra; }, bagPut(o) { S.bag = o; save(); drawBagBtn(); }, pieces }
   };
   bind();
 })();

@@ -225,6 +225,8 @@
         <span class="cb-zz" aria-hidden="true">z<small>z</small></span>
       </button>
       <div class="cb-meow" id="cbMeow" aria-live="polite"></div>
+      <button class="cb-mummy" id="cbMummy" type="button" aria-label="놀러 온 꼬마 미라" hidden></button>
+      <div class="cb-mumsay" id="cbMumSay" aria-live="polite"></div>
       <button class="cb-letter" id="cbLetter" type="button" aria-label="모카가 남긴 편지 읽기" hidden><i></i></button>
       <div class="cb-sip" id="cbSip" aria-hidden="true"><div class="cb-sipcup" id="cbSipCup"></div><span class="cb-siptx" id="cbSipTx"></span></div>
 
@@ -368,6 +370,7 @@
         <ul class="pyr-card__rules" id="pyrCardRules"></ul>
         <p class="pyr-card__rec" id="pyrCardRec"></p>
         <button class="btn" id="pyrEnter" type="button" data-go="pyrplay">입장</button>
+        <button class="btn btn--sub pyr-shop-btn" id="pyrShopBtn" type="button" hidden>🏮 페넥 할멈의 가게</button>
         <button class="btn btn--sub" id="pyrStoryBtn" type="button" hidden>이야기 다시 보기</button>
         <button class="btn btn--sub" id="pyrEndBtn" type="button" hidden style="margin-top:8px">엔딩 다시 보기</button>
       </div>
@@ -375,6 +378,11 @@
         <h2>파라오의 보물 <small id="pyrTreCount"></small></h2>
         <div class="pyr-tre__row" id="pyrTre"></div>
         <p class="pyr-tre__info" id="pyrTreInfo"></p>
+        <button class="pyr-mum" id="pyrMm" type="button" hidden>
+          <img id="pyrMmFace" src="./images/pyramid/mummy.webp" alt="" draggable="false">
+          <span><b>아무무의 붕대 <small id="pyrMmN"></small></b><em id="pyrMmTxt"></em></span>
+          <i class="pyr-mum__piece" aria-hidden="true"></i>
+        </button>
       </div>
       <div class="card pyr-rank">
         <h2>친구들은 몇 층?</h2>
@@ -392,6 +400,15 @@
     </div>
   </section>
 
+  <!-- 피라미드 주민 대화창 (pyramid.js npcOpen: 페넥 할멈 · 블랙 매지션 · 아무무 · 가방) -->
+  <div class="pyr-npc" id="pyrNpc" hidden>
+    <div class="pyr-npc__scene" id="pyrNpcScene"></div>
+    <div class="pyr-npc__card">
+      <img class="pyr-npc__face" id="pyrNpcFace" alt="" draggable="false">
+      <div class="pyr-npc__talk"><b id="pyrNpcName"></b><p id="pyrNpcLine"></p><small id="pyrNpcSub"></small></div>
+      <div class="pyr-npc__btns" id="pyrNpcBtns"></div>
+    </div>
+  </div>
   <!-- 무한의 피라미드 — 층 판 -->
   <section class="screen screen--game screen--pyrplay" data-screen="pyrplay" id="screen-pyrplay">
     <div class="topbar">
@@ -414,6 +431,7 @@
       </div>
       <div class="controls">
         <button class="btn btn--sub" id="pyrRestart" type="button">↻ 처음부터</button>
+        <button class="btn btn--sub pyr-bag-btn" id="pyrBag" type="button" hidden>🎒 가방 <small id="pyrBagN"></small></button>
         <button class="btn btn--sub pyr-mage-btn" id="pyrMage" type="button" hidden><i aria-hidden="true"></i>견습 마법사 <small id="pyrMageN"></small></button>
       </div>
     </main>

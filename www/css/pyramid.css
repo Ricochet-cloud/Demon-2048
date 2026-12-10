@@ -369,3 +369,57 @@ html[data-rm='1'] .pyr-mg, html[data-rm='1'] .pyr-mg__face { animation: none; }
 .pyr-cast.is-calm i { animation: pyrGemFade .4s ease-out both; }
 :root:root .pyr-mg__btns .btn:not(.btn--sub) { background: linear-gradient(180deg, #ff8fd0, #b04aa0); border-color: #ffe0f4; color: #fff; }
 :root:root .screen--pyrplay .pyr-mage-btn { background: linear-gradient(180deg, #7b5cf0, #4b2fb0); border-color: #ffd0f0; color: #fff; }
+
+/* ============ 피라미드 주민 대화창 (페넥 할멈 · 블랙 매지션 · 아무무 · 가방) ============ */
+.pyr-npc { position: fixed; inset: 0; z-index: 14; display: flex; align-items: flex-end; justify-content: center; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); background: rgba(12, 8, 4, .6); animation: pyrMgIn .25s ease-out;
+  --np1: #3a2614; --np2: #1d1209; --npl: #f2c76a; --npg: rgba(255, 200, 110, .4); --npb1: #f0b450; --npb2: #a9661c; }
+.pyr-npc[hidden] { display: none; }
+.pyr-npc.is-out { animation: pyrMgOut .26s ease-in forwards; }
+/* 뒤 배경 그림 (가게·보스 문): 위쪽에 크게, 아래로 갈수록 어둡게 */
+.pyr-npc__scene { position: absolute; inset: 0; background: var(--npx, center) 18% / cover no-repeat; image-rendering: pixelated; }
+.pyr-npc__scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(10, 6, 3, .85) 75%); }
+.pyr-npc__card { position: relative; width: 100%; max-width: 420px; max-height: 78vh; overflow-y: auto; display: grid; grid-template-columns: 92px 1fr; gap: 10px 12px; padding: 12px; border: 2px solid var(--npl); border-radius: 6px;
+  background: linear-gradient(160deg, var(--np1), var(--np2) 70%); box-shadow: 0 0 0 2px #120a04, 0 0 24px var(--npg); color: #fff; }
+.pyr-npc__face { width: 92px; height: 92px; border: 2px solid var(--npl); border-radius: 4px; box-shadow: 0 0 12px var(--npg); image-rendering: pixelated; animation: pyrMgBob 1.8s ease-in-out infinite; }
+.pyr-npc__face[hidden] { display: none; }
+.pyr-npc__face[hidden] + .pyr-npc__talk { grid-column: 1 / -1; }
+.pyr-npc__talk b { display: block; font-size: 12px; color: var(--npl); letter-spacing: 1px; }
+.pyr-npc__talk p { margin: 4px 0; min-height: 3em; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.pyr-npc__talk small { font-size: 11px; color: #e8d7b5; }
+.pyr-npc__btns { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pyr-npc__btns:empty { display: none; }
+.pyr-npc__btns .is-wide { grid-column: 1 / -1; }
+.pyr-npc__btns .btn { padding-top: 9px; padding-bottom: 9px; line-height: 1.3; }
+.pyr-npc__btns .btn small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: normal; opacity: .85; }
+:root:root .pyr-npc__btns .btn:not(.btn--sub) { background: linear-gradient(180deg, var(--npb1), var(--npb2)); border-color: var(--npl); color: #fff; }
+:root .pyr-npc__btns .btn.btn--sub { background: rgba(0, 0, 0, .35); border-color: var(--npl); color: var(--npl); }
+.pyr-npc__btns .btn:disabled { filter: grayscale(.8) brightness(.7); }
+/* 사람마다 색 */
+.pyr-npc--merchant { --npx: 72%; }
+.pyr-npc--magician { --npx: 30%; --np1: #2b1048; --np2: #12061f; --npl: #d6a6ff; --npg: rgba(190, 110, 255, .5); --npb1: #9b5cf0; --npb2: #4d1f96; background: rgba(14, 4, 26, .55); }
+.pyr-npc--magician .pyr-npc__face { box-shadow: 0 0 16px rgba(190, 110, 255, .8); }
+.pyr-npc--mummy { --np1: #23362f; --np2: #101a16; --npl: #f6d46a; --npg: rgba(246, 212, 106, .4); --npb1: #8fb39a; --npb2: #48715a; }
+.pyr-npc--bag { --np1: #3b2a18; --np2: #21160b; }
+/* 수수께끼를 맞혔을 때·아무무가 웃을 때: 빛이 번져요 */
+.pyr-npc.is-bless .pyr-npc__card { animation: pyrNpcBless 1.2s ease-out; }
+@keyframes pyrNpcBless { 0% { box-shadow: 0 0 0 2px #120a04, 0 0 0 var(--npg); } 40% { box-shadow: 0 0 0 2px #120a04, 0 0 60px 10px var(--npl); } 100% { box-shadow: 0 0 0 2px #120a04, 0 0 24px var(--npg); } }
+html[data-rm='1'] .pyr-npc, html[data-rm='1'] .pyr-npc__face, html[data-rm='1'] .pyr-npc.is-bless .pyr-npc__card { animation: none; }
+
+/* 층 카드: 가게 버튼 · 주민 안내 줄 */
+.pyr-shop-btn { margin-top: 8px; }
+:root .screen--pyramid .btn.btn--sub.pyr-shop-btn { background: linear-gradient(180deg, #5a3a1c, #3a2410); border-color: #f2c76a; color: #ffe2a0; }
+.pyr-card__rules li.pyr-card__npc { color: #f2c76a; }
+/* 판 위 가방 버튼 */
+:root:root .screen--pyrplay .pyr-bag-btn { background: linear-gradient(180deg, #8a5a2a, #5a3614); border-color: #f2c76a; color: #fff; }
+.pyr-bag-btn small { margin-left: 2px; font-size: 11px; color: #ffe2a0; }
+
+/* 보물 카드 안 아무무 칸 */
+.pyr-mum { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 8px; border: 2px solid #6f8f7a; border-radius: 6px; background: linear-gradient(90deg, rgba(40, 60, 50, .85), rgba(20, 30, 25, .85)); color: #fff; text-align: left; cursor: pointer; font: inherit; }
+.pyr-mum[hidden] { display: none; }
+.pyr-mum img { width: 44px; height: 44px; border-radius: 4px; border: 1px solid #a9c7b2; image-rendering: pixelated; flex: none; }
+.pyr-mum span { flex: 1; min-width: 0; }
+.pyr-mum b { display: block; font-size: 12px; color: #f6d46a; }
+.pyr-mum b small { margin-left: 4px; color: #fff; }
+.pyr-mum em { display: block; font-style: normal; font-size: 11px; color: #d7e6dc; word-break: keep-all; }
+.pyr-mum__piece { width: 30px; height: 30px; flex: none; background: url("../images/pyramid/bandage-piece.webp") center / contain no-repeat; }
+.pyr-mum.is-done { border-color: #f6d46a; box-shadow: 0 0 10px rgba(246, 212, 106, .35); }
