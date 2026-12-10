@@ -65,6 +65,47 @@
 .mt__foot[hidden] { display: none; }
 .mt__close { width: 100%; margin-top: 18px; }
 
+/* 멍때리기 판 (js/maint-idle.js): 작은 2048 판이 혼자 굴러가요. 보기만 하는 판이라 누를 수 없어요 */
+.mtg { width: 184px; margin: 18px auto 0; pointer-events: none; }
+.mtg__head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 5px; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.mtg__head b { font-size: 12px; color: var(--lantern); }
+.mtg__board {
+  position: relative; aspect-ratio: 1; padding: 5px; box-sizing: border-box;
+  background: rgba(42, 28, 19, .85); border: 2px solid var(--wood-d);
+  box-shadow: inset 0 0 0 1px rgba(255, 220, 170, .08), 3px 3px 0 rgba(0, 0, 0, .4);
+}
+.mtg__cells { position: absolute; inset: 5px; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); }
+.mtg__cells i { margin: 2px; border-radius: 4px; background: rgba(255, 220, 170, .06); }
+.mtg__tiles { position: absolute; inset: 5px; }
+.mtg__t { position: absolute; left: 0; top: 0; width: 25%; height: 25%; transition: transform 120ms ease-out; }
+.mtg__t span {
+  position: absolute; inset: 2px; display: flex; align-items: center; justify-content: center; border-radius: 4px;
+  font-size: 15px; font-weight: 800; color: #5b4632; background: #fbf1dc; box-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+}
+.mtg__t.long span { font-size: 11px; }
+.mtg__t[data-v="4"] span { background: #f6dfb4; }
+.mtg__t[data-v="8"] span { background: #f7c48a; color: #4a2f1a; }
+.mtg__t[data-v="16"] span { background: #f2a572; color: #47260f; }
+.mtg__t[data-v="32"] span { background: #e8845f; color: #3d1a0c; }
+.mtg__t[data-v="64"] span { background: #c4503f; color: #fff; }
+.mtg__t[data-v="128"] span { background: #b8863a; color: #1a0f0a; font-size: 13px; }
+.mtg__t[data-v="256"] span { background: #c9a24b; color: #1a0f0a; font-size: 13px; }
+.mtg__t[data-v="512"] span { background: #d9b45a; color: #1a0f0a; font-size: 13px; }
+.mtg__t[data-v="1024"] span { background: #e6c46a; color: #1a0f0a; }
+.mtg__t[data-v="2048"] span, .mtg__t[data-v="big"] span { background: var(--lantern); color: #1a0f0a; font-size: 11px; box-shadow: 0 0 10px rgba(255, 207, 128, .8); }
+.mtg__t.is-new span { animation: mtgNew 180ms ease-out; }
+.mtg__t.is-pop span { animation: mtgPop 180ms ease-out; }
+.mtg__end {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; letter-spacing: 2px; color: var(--lantern); text-shadow: 2px 2px 0 #2a1c13;
+  background: rgba(32, 22, 16, .6); opacity: 0; transition: opacity .4s;
+}
+.mtg--end .mtg__end { opacity: 1; }
+html[data-rm='1'] .mtg__t { transition: none; }
+html[data-rm='1'] .mtg__t span { animation: none !important; }
+@keyframes mtgNew { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mtgPop { 50% { transform: scale(1.14); } }
+
 html.mt-lock, html.mt-lock body { overflow: hidden; }
 
 @keyframes mtIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
