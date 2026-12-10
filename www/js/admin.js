@@ -83,7 +83,10 @@
   scr.setAttribute('aria-labelledby', 'mtTitle');
   scr.innerHTML = `
     <div class="mt__box">
-      <div class="mt__sign" aria-hidden="true"><i class="mt__nail"></i><i class="mt__str"></i><div class="mt__board"><b>CLOSED</b><span id="mtSignSub">잠시 준비 중</span></div></div>
+      <div class="mt__sign" aria-hidden="true">
+        <div class="mt__hang"><div class="mt__board"><i class="mt__eye mt__eye--l"></i><i class="mt__eye mt__eye--r"></i><b>CLOSED</b><span id="mtSignSub">잠시 준비 중</span></div><svg class="mt__str" viewBox="0 0 200 64"><path class="mt__rope-s" d="M30 63 L100 9 L170 63"/><path class="mt__rope" d="M30 63 L100 9 L170 63"/></svg></div>
+        <i class="mt__nail"></i>
+      </div>
       <h2 class="mt__title" id="mtTitle">정기 점검 중</h2>
       <p class="mt__msg" id="mtMsg"></p>
       <div class="mt__time" id="mtTime"><span id="mtTimeLbl">끝나는 시간</span><b id="mtEnd"></b><small id="mtLeft"></small></div>
