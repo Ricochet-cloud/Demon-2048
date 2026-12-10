@@ -1032,12 +1032,24 @@
     let h = 2166136261; String(slot).split('').forEach((c) => { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); });
     return (h >>> 0) % 10 < 4;
   }
-  let mumT = 0, mumLine = '';
+  let mumT = 0, mumLine = '', mumWalk = 0, mumPose = 4;
+  // 시트 mummy-walk.webp 8칸: 0~3 걷기 · 4 컵 들기 · 5 홀짝 · 6 손 흔들기 · 7 울기
+  const mumFrame = (i) => { const el = $('cbMummy'); if (el) el.style.backgroundPosition = `${(i * 100) / 7}% 0`; };
+  function mumEnter() {
+    const el = $('cbMummy'); clearInterval(mumWalk);
+    if (calm()) { mumPose = 4; mumFrame(4); return; }
+    let i = 0; el.classList.add('walk');
+    mumWalk = setInterval(() => {
+      i++; mumFrame(i % 4);
+      if (i >= 14) { clearInterval(mumWalk); el.classList.remove('walk'); mumPose = 4; mumFrame(4); mumWalk = setInterval(() => { if (mumPose === 4 && Math.random() < 0.3) { mumFrame(5); setTimeout(() => { if (mumPose === 4) mumFrame(4); }, 1400); } }, 4000); }
+    }, 150);
+  }
   function mumShow() {
     const el = $('cbMummy'); if (!el) return false;
     const on = mumHere(); el.hidden = !on;
     if (!on) return false;
     let first = false; try { first = !localStorage.getItem(MUM_KEY); localStorage.setItem(MUM_KEY, String(Date.now())); } catch (e) { /* 무시 */ }
+    mumEnter();
     mumLine = first ? '피라미드에서 왔다는 꼬마 미라 손님이네! 붕대를 찾아 준 친구를 만나러 왔대. 허허, 앞으로 가끔 놀러 온다는구먼.' : any(MUM_GP);
     return true;
   }
@@ -1045,7 +1057,8 @@
     const b = $('cbMumSay'); clearTimeout(mumT);
     b.textContent = any(MUM_SAY); b.classList.add('show');
     const el = $('cbMummy'); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
-    mumT = setTimeout(() => b.classList.remove('show'), 1800);
+    mumPose = 6; mumFrame(6);
+    mumT = setTimeout(() => { b.classList.remove('show'); mumPose = 4; mumFrame(4); }, 1800);
   }
   if ($('cbMummy')) $('cbMummy').addEventListener('click', mumSay);
   let greetT = 0, inCafe = false, visitT = 0;
@@ -1054,6 +1067,7 @@
     clearTimeout(greetT); clearTimeout(visitT);
     if (e.detail !== 'cafe') {
       clearInterval(typeT); clearTimeout(hideT); $('cbBubble').classList.remove('show');
+      clearInterval(mumWalk);
       if (inCafe) { inCafe = false; leaveSocial(); clearTimeout(catT); spriteRun(false); sipT.forEach(clearTimeout); sipT = []; $('cbSip').className = 'cb-sip'; setCounterCup(MENU[0], false); }
       return;
     }

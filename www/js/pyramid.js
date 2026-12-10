@@ -1211,6 +1211,8 @@
     const door = document.createElement('img'); door.className = 'pyr-door' + (f.boss ? ' pyr-door--boss' : ''); door.alt = ''; door.draggable = false;
     door.src = `./images/pyramid/${f.boss ? 'door-boss' : st === 'lock' ? 'door-closed' : 'door-open'}.webp`;
     el.appendChild(door);
+    // 아무무: 붕대 층(과 처음 만나는 5층)의 계단참 문 오른쪽에 서 있어요. 아직 못 깬 층은 울고, 깬 층은 손을 흔들어요 (mummy-walk.webp 8칸)
+    if (BANDAGE.includes(n) || n === 5) { const mu = document.createElement('i'); mu.className = 'pyr-mumsp' + (isDone(n) ? ' is-happy' : ''); frame(mu, isDone(n) ? 6 : 7, 8); el.appendChild(mu); }
     plate(el, `${n}층${f.boss ? ' · 보스' : ''}`, st === 'lock' ? '🔒' : st === 'done' ? (isSkip(n) ? '✦ 파라오' : starOf(n) ? starStr(starOf(n)) : '✓') : String(f.goal));
     return el;
   }
