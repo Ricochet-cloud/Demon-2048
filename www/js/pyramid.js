@@ -1227,7 +1227,10 @@
   function showFloor(n, dir) {
     view = Math.max(0, Math.min(viewMax(), n));
     const scr = document.querySelector('[data-screen="pyramid"]'); if (scr) scr.classList.toggle('pyr-sky', isSky(view));
-    const box = $('pyrPanes'), old = box.firstElementChild, nw = paneFor(view);
+    const box = $('pyrPanes');
+    while (box.children.length > 1) box.firstElementChild.remove();   // 빨리 여러 번 넘기면 지나가던 칸이 남지 않게
+    const old = box.firstElementChild, nw = paneFor(view);
+    if (old && old.getAnimations) old.getAnimations().forEach((x) => x.cancel());
     box.appendChild(nw);
     if (old && dir) {
       const k = calm() ? 0 : 100, ms = calm() ? 260 : 420;

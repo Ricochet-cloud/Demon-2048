@@ -25,7 +25,7 @@
   border: 2px solid var(--gold); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .4), 3px 3px 0 rgba(0, 0, 0, .5); background: #2a1a10;
 }
 .pyr-panes { position: absolute; inset: 0; }
-.pyr-pane { position: absolute; inset: 0; }
+.pyr-pane { isolation: isolate; position: absolute; inset: 0; }
 .pyr-pane__bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .pyr-pane--lock .pyr-pane__bg, .pyr-pane--lock .pyr-door { filter: brightness(.55) saturate(.7); }
 /* 문: 계단참 오른쪽 문틀 자리에 얹어요 (아래 끝 = 계단참 바닥) */
