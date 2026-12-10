@@ -1422,6 +1422,81 @@ html[data-rm='1'] .menu__btn.menu__btn--ch::after { animation: none; opacity: 0;
 .menu__btn.menu__btn--ev:active { animation: none; }
 html[data-rm='1'] .menu__btn.menu__btn--ev, html[data-rm='1'] .menu__btn.menu__btn--ev::before { animation: none; }
 
+/* ---------- 게임 모드 목록의 테마 투표 버튼 (app.js MODES cls 'menu__btn--vt'): 자두빛 투표 무대 ----------
+   그림(images/vt-btn.webp: 체크 벽지·분홍 커튼·조명 아래 후보 타일 3개와 득표 막대·왕관·하트 투표함) 위로
+   투표 용지가 한 장씩 투표함에 쏙 들어가고, 테두리는 분홍 조명처럼 숨 쉬어요 */
+.menu__btn.menu__btn--vt {
+  overflow: hidden; border-color: #ff8cc0; color: #fff4fa; text-shadow: 1px 1px 0 #3a0a2a, 0 0 6px rgba(0, 0, 0, .5);
+  background:
+    linear-gradient(90deg, rgba(50, 8, 40, .68), rgba(80, 20, 60, .2) 55%, rgba(0, 0, 0, 0)),
+    #5c1a46 url("../images/vt-btn.webp") right center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(40, 6, 30, .6), inset 0 3px 0 rgba(255, 180, 220, .22), 0 4px 0 rgba(0, 0, 0, .5), 0 0 14px rgba(255, 120, 180, .3);
+  animation: vtSpot 2.8s ease-in-out infinite;
+}
+.menu__btn.menu__btn--vt .menu__sub { color: #ffd0e6; }
+.menu__btn.menu__btn--vt::before {
+  left: 12px; width: 22px; height: 22px; margin-top: -11px; border: 0; transform: none;
+  background: url("../images/vt-icon.svg") center / contain no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 1px 0 #3a0a2a) drop-shadow(0 0 3px rgba(255, 140, 200, .6));
+}
+.menu__btn.menu__btn--vt::after {   /* 투표 용지 한 장이 투표함 구멍으로 쏙 (그림 오른쪽 투표함 자리) */
+  content: ''; position: absolute; right: 9.4%; top: 4px; width: 12px; height: 15px; pointer-events: none; opacity: 0;
+  background: #fff; box-shadow: inset 0 -3px 0 #f2d6e4, 0 0 6px rgba(255, 200, 230, .8);
+  background-image: linear-gradient(#e84a88, #e84a88); background-size: 6px 2px; background-position: 3px 4px; background-repeat: no-repeat;
+  animation: vtBallot 3.4s ease-in infinite;
+}
+.menu__btn.menu__btn--vt .tag { color: #fff4fa; border-color: #ff8cc0; background: rgba(200, 40, 110, .6); box-shadow: 0 0 8px rgba(255, 140, 200, .55); }
+@keyframes vtBallot {
+  0%, 40% { opacity: 0; transform: translateY(-8px) rotate(-8deg); clip-path: inset(0 0 0 0); }
+  52% { opacity: 1; transform: translateY(0) rotate(0); clip-path: inset(0 0 0 0); }
+  70% { opacity: 1; transform: translateY(8px); clip-path: inset(0 0 55% 0); }
+  80%, 100% { opacity: 0; transform: translateY(14px); clip-path: inset(0 0 100% 0); }
+}
+@keyframes vtSpot {
+  0%, 100% { border-color: #d86aa0; }
+  50% { border-color: #ffb2d6; box-shadow: inset 0 0 0 2px rgba(40, 6, 30, .6), inset 0 3px 0 rgba(255, 180, 220, .22), 0 4px 0 rgba(0, 0, 0, .5), 0 0 22px rgba(255, 120, 180, .55); }
+}
+.menu__btn.menu__btn--vt:active { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--vt { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--vt::after { animation: none; opacity: 0; }
+
+/* ---------- 게임 모드 목록의 게임 잘하는 법 버튼 (app.js MODES cls 'menu__btn--tip'): 청록 칠판 강의 ----------
+   그림(images/tip-btn.webp: 나무 틀 칠판·분필로 그린 4×4 판과 '큰 수는 구석' 화살표·받침 위 분필과 지우개) 위로
+   구석 칸에 분필 동그라미가 그려졌다 지워지고, 분필 가루가 살짝 날려요 */
+.menu__btn.menu__btn--tip {
+  overflow: hidden; border-color: #b98a52; color: #f2fff8; text-shadow: 1px 1px 0 #08241e, 0 0 6px rgba(0, 0, 0, .5);
+  background:
+    radial-gradient(1px 1px at 40% 30%, rgba(240, 255, 250, .7) 98%, transparent) 0 0 / 47px 31px,
+    linear-gradient(90deg, rgba(10, 40, 34, .62), rgba(20, 60, 52, .15) 55%, rgba(0, 0, 0, 0)),
+    #1e4e46 url("../images/tip-btn.webp") right center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(6, 26, 22, .6), inset 0 3px 0 rgba(180, 240, 220, .15), 0 4px 0 rgba(0, 0, 0, .5), 0 0 12px rgba(120, 220, 190, .2);
+  animation: tipDust 6s linear infinite;
+}
+.menu__btn.menu__btn--tip .menu__sub { color: #c8f0e2; }
+.menu__btn.menu__btn--tip::before {
+  left: 12px; width: 22px; height: 22px; margin-top: -11px; border: 0; transform: none;
+  background: url("../images/tip-icon.svg") center / contain no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 1px 0 #08241e) drop-shadow(0 0 4px rgba(255, 226, 122, .7));
+  animation: tipBulb 3s ease-in-out infinite;
+}
+.menu__btn.menu__btn--tip::after {   /* 구석 칸(그림 오른쪽 분필 판의 오른쪽 아래)에 분필 동그라미 */
+  content: ''; position: absolute; right: 14.2%; bottom: 10px; width: 26px; height: 22px; pointer-events: none; opacity: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22' fill='none' stroke='%23fff6c0' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 3C14 0 3 3 2 11s9 10 16 8 7-11 0-15'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: tipCircle 4s ease-out infinite;
+}
+.menu__btn.menu__btn--tip .tag { color: #f2fff8; border-color: #b98a52; background: rgba(30, 90, 78, .7); }
+@keyframes tipCircle {
+  0%, 30% { opacity: 0; clip-path: inset(0 100% 0 0); }
+  45% { opacity: .95; clip-path: inset(0 40% 0 0); }
+  58%, 82% { opacity: .95; clip-path: inset(0 0 0 0); }
+  100% { opacity: 0; clip-path: inset(0 0 0 0); }
+}
+@keyframes tipBulb { 0%, 100% { filter: drop-shadow(0 1px 0 #08241e) drop-shadow(0 0 3px rgba(255, 226, 122, .5)); } 50% { filter: drop-shadow(0 1px 0 #08241e) drop-shadow(0 0 8px rgba(255, 226, 122, .95)); } }
+@keyframes tipDust { from { background-position: 0 0, 0 0, right center; } to { background-position: 30px -31px, 0 0, right center; } }
+.menu__btn.menu__btn--tip:active { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--tip, html[data-rm='1'] .menu__btn.menu__btn--tip::before { animation: none; }
+html[data-rm='1'] .menu__btn.menu__btn--tip::after { animation: none; opacity: .8; clip-path: none; }
+
 /* ---------- 게임 모드 목록의 듀얼 버튼 (app.js MODES cls 'menu__btn--duel') ----------
    붉은 철판(images/duel-btn.webp: 리벳 철판 + 빛나는 균열 + 교차한 두 검 + 아래 불길) 위에
    불티가 위로 날리고, 테두리가 심장 뛰듯 붉게 달아오르고, 가끔 칼자국 섬광이 긋고 지나가요 */

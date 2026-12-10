@@ -2996,19 +2996,19 @@ function drawEvent(ev, list) {
       start: () => go('event')
     },
     {
-      id: 'pvote', name: '프로필 투표', show: () => !!(A.enabled && A.user && C.enabled),
+      id: 'pvote', name: '프로필 투표', show: () => false,   // 12/11 메뉴에서 숨김 (화면·코드는 남겨 둬서 다시 켜려면 원래 조건 !!(A.enabled && A.user && C.enabled) 로)
       sub: () => (PV.mine(G.ownedList(), G.dayKey()) ? '오늘 투표했어요 · 내일 아침 6시에 결과' : '가장 잘 꾸민 프로필에 한 표'),
       tag: () => (PV.mine(G.ownedList(), G.dayKey()) ? '' : '투표하세요'),
       start: () => go('pvote')
     },
     {
-      id: 'tilevote', name: '테마 투표',
+      id: 'tilevote', name: '테마 투표', cls: 'menu__btn--vt',
       sub: () => voteInfo.sub || '다음 타일 테마를 투표로 정해요',
       tag: () => (voteInfo.tag ? '투표하세요' : ''),
       start: () => go('vote')
     },
     {
-      id: 'tips', name: '게임 잘하는 법',
+      id: 'tips', name: '게임 잘하는 법', cls: 'menu__btn--tip',
       sub: () => `2048 꿀팁 ${window.AppTips.TIPS.length}가지`,
       tag: () => '',
       start: () => go('tips')
