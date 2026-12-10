@@ -882,7 +882,7 @@
     const d = NPC[who], box = $('pyrNpc'); if (!box || !d) return;
     npcWho = who;
     box.hidden = false; box.className = 'pyr-npc pyr-npc--' + who;
-    const sc = $('pyrNpcScene'); sc.style.backgroundImage = d.scene ? `url("./images/pyramid/${d.scene}.webp")` : '';
+    const sc = $('pyrNpcScene'); sc.style.backgroundImage = d.scene ? `url("./images/pyramid/${d.scene}.webp")` : ''; sc.hidden = !d.scene;
     const face = $('pyrNpcFace'); face.hidden = !d.face;
     if (d.face) face.src = `./images/pyramid/${(opt && opt.face) || d.face}.webp`;
     $('pyrNpcName').textContent = d.name;
@@ -1507,7 +1507,7 @@
     $('pyrBag').addEventListener('click', bagOpen);
     $('pyrMm').addEventListener('click', mummyOpen);
     $('pyrDiary').addEventListener('click', diaryOpen);
-    $('pyrNpc').addEventListener('click', (e) => { if (e.target === $('pyrNpc') || e.target === $('pyrNpcScene')) { if (npcWho === 'merchant' || npcWho === 'bag') npcClose(); } });
+    $('pyrNpc').addEventListener('click', (e) => { if (e.target === $('pyrNpc')) { if (npcWho === 'merchant' || npcWho === 'bag') npcClose(); } });
     // 보스 문 앞 블랙 매지션: 입장 전에 수수께끼 (맞힌 층은 바로 들어가고 판에서 가호)
     $('pyrEnter').addEventListener('click', (e) => {
       if (rdPass || !needRiddle(view) || rdDone(view)) return;

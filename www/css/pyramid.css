@@ -389,14 +389,15 @@ html[data-rm='1'] .pyr-mg, html[data-rm='1'] .pyr-mg__face { animation: none; }
 :root:root .screen--pyrplay .pyr-mage-btn { background: linear-gradient(180deg, #7b5cf0, #4b2fb0); border-color: #ffd0f0; color: #fff; }
 
 /* ============ 피라미드 주민 대화창 (페넥 할멈 · 블랙 매지션 · 아무무 · 가방) ============ */
-.pyr-npc { position: fixed; inset: 0; z-index: 14; display: flex; align-items: flex-end; justify-content: center; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); background: rgba(12, 8, 4, .6); animation: pyrMgIn .25s ease-out;
+.pyr-npc { position: fixed; inset: 0; z-index: 14; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); background: rgba(12, 8, 4, .82); animation: pyrMgIn .25s ease-out;
   --np1: #3a2614; --np2: #1d1209; --npl: #f2c76a; --npg: rgba(255, 200, 110, .4); --npb1: #f0b450; --npb2: #a9661c; }
 .pyr-npc[hidden] { display: none; }
 .pyr-npc.is-out { animation: pyrMgOut .26s ease-in forwards; }
-/* 뒤 배경 그림 (가게·보스 문): 위쪽에 크게, 아래로 갈수록 어둡게 */
-.pyr-npc__scene { position: absolute; inset: 0; background: var(--npx, center) 18% / cover no-repeat; image-rendering: pixelated; }
-.pyr-npc__scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(10, 6, 3, .85) 75%); }
-.pyr-npc__card { position: relative; width: 100%; max-width: 420px; max-height: 78vh; overflow-y: auto; display: grid; grid-template-columns: 92px 1fr; gap: 10px 12px; padding: 12px; border: 2px solid var(--npl); border-radius: 6px;
+/* 장면 그림 (가게·보스 문): 대화창 위에 액자처럼 통째로 (3:2 그대로, 화면이 작으면 작아져요) */
+.pyr-npc__scene { flex: 0 1 auto; min-height: 0; width: 100%; max-width: 420px; max-height: 34vh; aspect-ratio: 3 / 2; border: 2px solid var(--npl); border-radius: 6px;
+  background: center / cover no-repeat; box-shadow: 0 0 0 2px #120a04, 0 0 24px var(--npg); image-rendering: pixelated; }
+.pyr-npc__scene[hidden] { display: none; }
+.pyr-npc__card { position: relative; flex: none; width: 100%; max-width: 420px; max-height: 70vh; overflow-y: auto; display: grid; grid-template-columns: 92px 1fr; gap: 10px 12px; padding: 12px; border: 2px solid var(--npl); border-radius: 6px;
   background: linear-gradient(160deg, var(--np1), var(--np2) 70%); box-shadow: 0 0 0 2px #120a04, 0 0 24px var(--npg); color: #fff; }
 .pyr-npc__face { width: 92px; height: 92px; border: 2px solid var(--npl); border-radius: 4px; box-shadow: 0 0 12px var(--npg); image-rendering: pixelated; animation: pyrMgBob 1.8s ease-in-out infinite; }
 .pyr-npc__face[hidden] { display: none; }
@@ -413,8 +414,7 @@ html[data-rm='1'] .pyr-mg, html[data-rm='1'] .pyr-mg__face { animation: none; }
 :root .pyr-npc__btns .btn.btn--sub { background: rgba(0, 0, 0, .35); border-color: var(--npl); color: var(--npl); }
 .pyr-npc__btns .btn:disabled { filter: grayscale(.8) brightness(.7); }
 /* 사람마다 색 */
-.pyr-npc--merchant { --npx: 72%; }
-.pyr-npc--magician { --npx: 30%; --np1: #2b1048; --np2: #12061f; --npl: #d6a6ff; --npg: rgba(190, 110, 255, .5); --npb1: #9b5cf0; --npb2: #4d1f96; background: rgba(14, 4, 26, .55); }
+.pyr-npc--magician { --np1: #2b1048; --np2: #12061f; --npl: #d6a6ff; --npg: rgba(190, 110, 255, .5); --npb1: #9b5cf0; --npb2: #4d1f96; background: rgba(14, 4, 26, .82); }
 .pyr-npc--magician .pyr-npc__face { box-shadow: 0 0 16px rgba(190, 110, 255, .8); }
 .pyr-npc--mummy { --np1: #23362f; --np2: #101a16; --npl: #f6d46a; --npg: rgba(246, 212, 106, .4); --npb1: #8fb39a; --npb2: #48715a; }
 .pyr-npc--bag { --np1: #3b2a18; --np2: #21160b; }
