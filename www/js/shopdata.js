@@ -156,7 +156,12 @@ window.SHOP = {
     { id: 'pepperoni', name: '페퍼로니', price: 150, pack: 11 },
     { id: 'gimbap', name: '김밥 한 줄', price: 130, pack: 11 },
     { id: 'sushiplate', name: '회전초밥 접시', price: 160, pack: 11 },
-    { id: 'pharaoh', name: '파라오의 두건', price: 1, off: true, pyr: 50 }
+    { id: 'pharaoh', name: '파라오의 두건', price: 1, off: true, pyr: 50 },
+    { id: 'mosaic', name: '모자이크 처리', price: 170, pack: 12 },
+    { id: 'crush', name: '압살 도장', price: 200, pack: 12 },
+    { id: 'mustache', name: '콧수염 신사', price: 140, pack: 12 },
+    { id: 'shades', name: '썬글 장착', price: 160, pack: 12 },
+    { id: 'egg', name: '날계란 철퍽', price: 130, pack: 12 }
   ],
   titles: [
     { id: 'beginner', name: '귀살대 신입', price: 50, group: '일반' },
@@ -307,7 +312,12 @@ window.SHOP = {
     { id: 'pizza', name: '치즈 피자', price: 160, pack: 11 },
     { id: 'dosirak', name: '소풍 도시락', price: 130, pack: 11 },
     { id: 'conveyor', name: '회전초밥 레일', price: 170, pack: 11 },
-    { id: 'pharaohroom', name: '파라오의 왕실', price: 1, off: true, pyr: 50 }
+    { id: 'pharaohroom', name: '파라오의 왕실', price: 1, off: true, pyr: 50 },
+    { id: 'crush', name: '압살 현장', price: 180, pack: 12 },
+    { id: 'tvtest', name: '방송 사고', price: 170, pack: 12 },
+    { id: 'banana', name: '바나나 껍질 주의', price: 140, pack: 12 },
+    { id: 'duck', name: '고무 오리 목욕', price: 150, pack: 12 },
+    { id: 'lolchat', name: 'ㅋㅋㅋ 단톡방', price: 130, pack: 12 }
   ],
   nameFx: [
     { id: 'gold', name: '금빛', price: 80 },
@@ -382,7 +392,12 @@ window.SHOP = {
     { id: 'cheesy', name: '쭉 치즈', price: 160, pack: 11 },
     { id: 'sesame', name: '참기름', price: 120, pack: 11 },
     { id: 'wasabi', name: '와사비', price: 140, pack: 11 },
-    { id: 'goldsand', name: '황금 모래', price: 1, off: true, pyr: 50 }
+    { id: 'goldsand', name: '황금 모래', price: 1, off: true, pyr: 50 },
+    { id: 'crush', name: '압살', price: 180, pack: 12 },
+    { id: 'bleep', name: '삐— 처리', price: 150, pack: 12 },
+    { id: 'lol', name: 'ㅋㅋㅋ', price: 130, pack: 12 },
+    { id: 'tipsy', name: '알딸딸', price: 140, pack: 12 },
+    { id: 'gungseo', name: '궁서체', price: 150, pack: 12 }
   ],
   themeCats: ['귀멸', '소년 만화', '애니', '코믹·추억', '히어로', '게임', '음악', '일본 문화', '일본 음식', '일본', '기본'],
   themes: [
