@@ -2730,6 +2730,8 @@ function drawEvent(ev, list) {
         const fw = document.createElement('div'); fw.className = 'kingflames';
         for (let k = 0; k < 9; k++) fw.appendChild(document.createElement('i'));
         item.appendChild(fw);
+        // 불타는 테두리 줄은 ::after 대신 따로 그려요. 카드 테두리(진정한 챔피언 왕관 등)도 ::after 를 써서, 같이 쓰면 테두리 장식이 불꽃 애니메이션을 따라 미끄러져 왔다 갔다 했어요
+        const ring = document.createElement('i'); ring.className = 'kingring'; item.appendChild(ring);
       }
       left.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
       const txt = document.createElement('div');
