@@ -143,18 +143,20 @@ html[data-rm='1'] .tile.tile--dark::after { animation: pyrGemFade .3s ease-out c
   font: 700 10px 'Galmuri', sans-serif; text-align: center; color: #3a230f; background: #f6ecd2; box-shadow: 0 0 0 2px #a8782e;
 }
 @keyframes pyrSandIn { from { opacity: 0; clip-path: inset(70% 0 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
-.pyr-sand--warn {
-  border: 2px dashed #ffd27a; background: url("../images/pyramid/sand-pile.webp") center / 100% 100% no-repeat; opacity: .5;
-  box-shadow: 0 0 12px rgba(255, 200, 90, .8); animation: pyrSandWarn .6s ease-in-out infinite alternate;
-}
-@keyframes pyrSandWarn { from { opacity: .2; } to { opacity: .65; } }
+.pyr-sand--warn { overflow: hidden; }
+.pyr-sand--warn s { position: absolute; left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); background: linear-gradient(rgba(233, 194, 114, 0), rgba(233, 194, 114, .55) 30%, rgba(233, 194, 114, .35)); }
+.pyr-sand--warn i { position: absolute; left: calc(50% + var(--x)); top: -6%; width: 5px; height: 5px; margin-left: -2px; background: #e9c272; box-shadow: 0 0 0 1px #b88a3e; animation: pyrSandGrain 1.1s linear var(--d) infinite; }
+.pyr-sand--warn b { position: absolute; left: 27%; bottom: 7%; width: 46%; height: 14%; background: radial-gradient(ellipse at 50% 60%, #e9c272 0 45%, #c99a4c 46% 60%, transparent 62%); animation: pyrSandWarn 1.2s ease-in-out infinite alternate; }
+@keyframes pyrSandGrain { 0% { top: -6%; opacity: 1; } 88% { opacity: 1; } 100% { top: 88%; opacity: 0; } }
+@keyframes pyrSandWarn { from { transform: scale(.75); } to { transform: scale(1.05); } }
 .pyr-sand--fall { z-index: 4; }
 .pyr-sand--fall i {
   position: absolute; left: 15%; bottom: 20%; width: 70%; aspect-ratio: 96 / 183;
   background: url("../images/pyramid/sand-fall.webp") 0 0 / 400% 100% no-repeat; animation: pyrSandDrop .6s ease-out both;
 }
 @keyframes pyrSandDrop { 0% { clip-path: inset(0 0 100% 0); } 35% { clip-path: inset(0 0 0 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
-html[data-rm='1'] .pyr-sand--warn { animation: none; }
+html[data-rm='1'] .pyr-sand--warn b { animation: none; }
+html[data-rm='1'] .pyr-sand--warn i { animation-duration: 2.2s; }
 html[data-rm='1'] .pyr-sand--fall i { animation: pyrTreFade .4s ease-out reverse both; }
 html[data-rm='1'] .pyr-sand--new { animation: pyrTreFade .4s ease-out both; }
 

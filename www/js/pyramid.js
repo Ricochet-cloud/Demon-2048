@@ -388,7 +388,7 @@
     stones: { img: 'stone', t: '돌 블록', d: '움직이지 않는 돌이에요. 타일이 여기서 막히니까, 돌 옆에 큰 타일을 두지 않게 조심해요.' },
     wraps: { img: 'wrap-1', t: '붕대 타일', d: '붕대에 묶인 타일은 못 움직이고 못 합쳐져요. 바로 옆 칸에서 두 번 합치면 붕대가 풀려요.' },
     bats: { img: 'bats', t: '박쥐 떼', d: '몇 수마다 박쥐가 한 줄을 휩쓸어요. 그 줄 타일은 몇 수 동안 보라 보석에 갇혀 숫자가 안 보여요.' },
-    sand: { img: 'sand-pile', t: '모래 함정', d: '몇 수마다 빈 칸에 모래가 쏟아져 잠깐 막혀요. 떨어지기 한 수 전에 그 칸이 반짝여요.' },
+    sand: { img: 'sand-pile', t: '모래 함정', d: '몇 수마다 빈 칸에 모래가 쏟아져 잠깐 막혀요. 떨어지기 한 수 전에 그 칸 천장에서 모래알이 졸졸 흘러요.' },
     secs: { em: '⏳', t: '모래시계', d: '첫 수부터 시간이 흘러요. 모래가 다 떨어지기 전에 목표 타일을 만들어요.' },
     moves: { em: '👣', t: '수 제한', d: '정해진 수 안에 목표 타일을 만들어야 해요. 남은 수는 위 칸에 보여요.' }
   };
@@ -558,7 +558,7 @@
     if (ph === F.sand - 1 && sands.size < SAND_MAX) {   // 다음 수에 떨어질 칸 미리 고르기
       const em = emptyCells();
       sandNext = em.length ? em[Math.floor(rand() * em.length)] : -1;
-      if (sandNext >= 0) { toast('모래가 흘러내리는 소리… 반짝이는 칸을 조심해요'); sfx('sand', 0); }
+      if (sandNext >= 0) { toast('모래가 흘러내리는 소리… 모래알이 떨어지는 칸을 조심해요'); sfx('sand', 0); }
       drawSand();
     } else if (ph === 0 && sandNext >= 0) {
       const em = emptyCells();
@@ -580,7 +580,13 @@
     };
     sands.forEach((l, k) => put(k, 'pyr-sand--pile' + (k === sandNew ? ' pyr-sand--new' : ''), l));
     sandNew = -1;
-    if (sandNext >= 0) put(sandNext, 'pyr-sand--warn');
+    if (sandNext >= 0) {   // 떨어질 칸: 천장 틈에서 모래알이 졸졸 + 바닥에 작은 모래 (다음 수에 와르르)
+      put(sandNext, 'pyr-sand--warn');
+      const w = inner.lastChild;
+      w.appendChild(document.createElement('s'));
+      [[-3, 0], [2, -0.3], [-1, -0.6], [4, -0.85], [-5, -0.45]].forEach(([x, d]) => { const g = document.createElement('i'); g.style.setProperty('--x', x + 'px'); g.style.setProperty('--d', d + 's'); w.appendChild(g); });
+      w.appendChild(document.createElement('b'));
+    }
   }
   function sandFx(k) {
     const inner = $('pyrBoard').querySelector('.board__inner');
