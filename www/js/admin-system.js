@@ -3,6 +3,7 @@
 //   받은 표시는 받은 사람 owned 의 'gf:<id>' 라서, 친구 목록에서 몇 명이 받았는지 셀 수 있어요
 // - 듀얼: 최근 98시간 안의 신청 중·진행 중 대결을 보고 취소해요 (st 'c'). 끝난 대결은 기기마다 저장돼서 여기서 바꾸지 않아요
 // - 커피바 칠판: 최근 글을 보고 지워요 (칠판은 실시간이라 모두의 화면에서 바로 사라져요)
+// - 지난 시즌 1위: 자동 계산(남은 대결까지) · 시즌 끝 시각 기준 순위를 보여주고, 1위로 보일 사람을 정해요 (game2048_config/duelPrev, 규칙 변경 없음)
 // - 라이벌: 라이벌 사이·신청(game2048_rivals) 을 보고 한 쌍씩 또는 전부 지워요 (초기화). 라이벌전 기록(owned rvw 등)은 그대로
 // - 배팅 이벤트는 지금처럼 관리 프로그램(events.json)으로 해요
 (() => {
@@ -209,18 +210,63 @@
     } catch (e) { fail(err, e, '지우지'); }
   }
 
+  // ───────── 지난 시즌 1위 ─────────
+  let prevB = null;
+  async function loadPrevBoard() {
+    const err = $('admPrevErr');
+    try { prevB = window.AppDuel ? await window.AppDuel.prevBoards() : null; } catch (e) { prevB = null; fail(err, e, '지난 시즌 기록을 불러오지'); }
+    drawPrevBoard();
+  }
+  function drawPrevBoard() {
+    const box = $('admPrevList'), sel = $('admPrevPick'); box.textContent = ''; sel.textContent = '';
+    $('admPrevSave').disabled = !prevB;
+    if (!prevB) { box.textContent = '지난 시즌 기록이 없어요.'; return; }
+    const mon = Number(prevB.k.split('-')[1]);
+    const line = (title, arr) => {
+      const row = document.createElement('div'); row.className = 'admpn';
+      const t = document.createElement('span'); t.className = 'admpn__t';
+      const h = document.createElement('b'); h.textContent = title;
+      const sm = document.createElement('small');
+      sm.textContent = arr.length ? arr.slice(0, 3).map((p, i) => `${i + 1}. ${nameOf(p.uid)} ${p.r}점 (${p.w}승 ${p.l}패 ${p.d}무)`).join(' · ') : '3판 이상 한 사람이 없어요';
+      t.appendChild(h); t.appendChild(sm); row.appendChild(t); box.appendChild(row);
+    };
+    line(`${mon}월 자동 계산 (남은 대결까지)`, prevB.fin);
+    line(`${mon}월 시즌 끝 시각 기준 (1일 오전 6시)`, prevB.cut);
+    const opt = (v, txt) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.appendChild(o); };
+    opt('', `자동 계산대로${prevB.fin[0] ? ` (${nameOf(prevB.fin[0].uid)})` : ''}`);
+    const seen = new Set();
+    prevB.cut.concat(prevB.fin).forEach((p) => { if (seen.has(p.uid)) return; seen.add(p.uid); opt(p.uid, nameOf(p.uid)); });
+    users.forEach((u) => { if (!seen.has(u.uid) && u.uid) { seen.add(u.uid); opt(u.uid, `${u.nickname || '친구'} (3판 미만)`); } });
+    sel.value = prevB.fix ? prevB.fix.uid : '';
+  }
+  async function savePrev() {
+    const err = $('admPrevErr'); err.className = 'form-err'; err.textContent = '';
+    if (!prevB) return;
+    const uid = $('admPrevPick').value, mon = Number(prevB.k.split('-')[1]);
+    const p = prevB.cut.find((x) => x.uid === uid) || prevB.fin.find((x) => x.uid === uid);
+    if (!window.confirm(uid ? `지난 ${mon}월 시즌 1위를 '${nameOf(uid)}'(으)로 정할까요?` : `지난 ${mon}월 시즌 1위를 자동 계산대로 되돌릴까요?`)) return;
+    try {
+      await store().collection('game2048_config').doc('duelPrev').set({ k: prevB.k, uid, r: p ? p.r : 0, by: A.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() });
+      if (window.AppDuel) window.AppDuel.forgetPrev();
+      ok(err, uid ? `저장했어요. 듀얼 화면에 '${nameOf(uid)}'(으)로 보여요.` : '자동 계산으로 되돌렸어요.');
+      loadPrevBoard();
+    } catch (e) { fail(err, e, '저장하지'); }
+  }
+
   // ───────── 연결 ─────────
   fillTitles();
   $('admGiftGo').addEventListener('click', makeGift);
   $('admGiftOpen').addEventListener('click', () => { $('admGiftForm').hidden = false; $('admGiftOpen').hidden = true; });
   $('admGiftClose').addEventListener('click', () => { $('admGiftForm').hidden = true; $('admGiftOpen').hidden = false; $('admGiftErr').textContent = ''; });
   $('admDuelReload').addEventListener('click', () => loadDuels());
+  $('admPrevReload').addEventListener('click', () => loadPrevBoard());
+  $('admPrevSave').addEventListener('click', savePrev);
   $('admBoardReload').addEventListener('click', () => loadBoard());
   $('admRivalReload').addEventListener('click', () => loadRivals());
   $('admRivalAll').addEventListener('click', () => delRivals(rivals.map((x) => x.uid), `라이벌 ${rivals.length}건(사이·신청)을 전부 초기화할까요?\n라이벌전 승수·칭호·조커는 그대로예요.`));
   window.addEventListener('screenchange', async (e) => {
     if (e.detail !== 'admin' || !AD.isAdmin()) return;
     await loadUsers();
-    loadGifts(); loadDuels(); loadBoard(); loadRivals();
+    loadGifts(); loadDuels(); loadPrevBoard(); loadBoard(); loadRivals();
   });
 })();

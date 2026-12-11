@@ -47,10 +47,11 @@
   const crushed = (x) => !!(x && x.s && x.s.k === 'done' && x.s.w && CRUSH[x.d.m] && Math.abs((x.d.sa || 0) - (x.d.sb || 0)) >= CRUSH[x.d.m]);
 
   // 이번 시즌의 끝난 대결을 시간순으로 훑어 레이팅 표를 만들어요
-  function compute(list, now) {
+  // until: 이 시각 전에 끝난 대결만 셀 때 (지난 시즌 '시즌 끝 시각 기준' 순위를 관리자 화면에 보여줄 때 써요)
+  function compute(list, now, until) {
     const players = new Map(), res = [];
     const P = (uid) => { if (!players.has(uid)) players.set(uid, { uid, r: START, w: 0, l: 0, d: 0, streak: 0 }); return players.get(uid); };
-    list.map((d) => ({ d, s: stateOf(d, now) })).filter((x) => finished(x.s)).sort((x, y) => (x.s.t - y.s.t) || (x.d.id < y.d.id ? -1 : 1)).forEach((x) => {
+    list.map((d) => ({ d, s: stateOf(d, now) })).filter((x) => finished(x.s) && !(until && x.s.t >= until)).sort((x, y) => (x.s.t - y.s.t) || (x.d.id < y.d.id ? -1 : 1)).forEach((x) => {
       const { d, s } = x, pa = P(d.a), pb = P(d.b);
       const sa = s.w === 'a' ? 1 : s.w === 'b' ? 0 : 0.5;
       const ea = 1 / (1 + Math.pow(10, (pb.r - pa.r) / 400));
@@ -199,19 +200,40 @@
     const [y, m] = SE.key().split('-').map(Number);
     return new Date(y, m - 1, 1, 6).getTime() + HOLD_MS;
   }
-  // 지난 시즌 1위 (3판 이상 한 사람만 챔피언이 될 수 있어요). 확정 전이면 { wait: true, at: 확정 시각 }
+  // 지난 시즌 순위 (3판 이상 한 사람만 챔피언이 될 수 있어요)
+  const rankOf = (players) => [...players.values()].filter((p) => p.w + p.l + p.d >= 3).sort((a, b) => b.r - a.r || b.w - a.w || (a.uid < b.uid ? -1 : 1));
+  // 관리자가 정한 지난 시즌 1위: game2048_config/duelPrev { k: 시즌('2026-11'), uid, r, by, at } — k 가 지난 시즌과 같고 uid 가 있을 때만 써요
+  // (계산은 시즌 끝난 뒤 4일 동안 끝난 대결까지 세서, 실제로 정한 1위와 다를 수 있어요. 그럴 때 관리자 화면 '지난 시즌 1위' 카드에서 정해요)
+  async function prevFix(pk) {
+    try {
+      const snap = await firebase.firestore().collection('game2048_config').doc('duelPrev').get();
+      const d = snap.exists ? snap.data() : null;
+      return d && d.k === pk && typeof d.uid === 'string' && d.uid ? { uid: d.uid, r: Number(d.r) || 0 } : null;
+    } catch (e) { return null; }
+  }
+  // 지난 시즌 1위. 확정 전이면 { wait: true, at: 확정 시각 }. 관리자가 정했으면 바로 그 사람 (fixed: true)
   async function loadPrev() {
     if (!on() || cache.failed) return null;
     if (cache.prev !== null && !(cache.prev.wait && Date.now() >= cache.prev.at)) return cache.prev;
     const pk = SE.prevKey(SE.key()), at = prevFinalAt();
+    const fx = await prevFix(pk);
+    if (fx) { cache.prev = { uid: fx.uid, r: fx.r, k: pk, final: true, fixed: true }; return cache.prev; }
     if (Date.now() < at) { cache.prev = { uid: '', r: 0, k: pk, wait: true, at }; return cache.prev; }
     try {
       const pr = await prevData();
-      const top = [...pr.players.values()].filter((p) => p.w + p.l + p.d >= 3).sort((a, b) => b.r - a.r || b.w - a.w || (a.uid < b.uid ? -1 : 1))[0];
+      const top = rankOf(pr.players)[0];
       cache.prev = top ? { uid: top.uid, r: top.r, k: pr.k, final: true } : { uid: '', r: 0, k: pr.k, final: true };
     } catch (e) { cache.prev = { uid: '', r: 0, k: '' }; return cache.prev; }
     return cache.prev;
   }
+  // 관리자 화면용: 지난 시즌 순위 두 가지 { k, fin: 남은 대결까지 다 센 순위(자동 1위 계산), cut: 시즌이 끝난 시각(1일 오전 6시)까지 끝난 대결만 센 순위, fix }
+  async function prevBoards() {
+    if (!on()) return null;
+    const pr = await prevData(), [y, m] = SE.key().split('-').map(Number);
+    const list = pr.res.map((x) => x.d), cut = compute(list, Date.now(), new Date(y, m - 1, 1, 6).getTime());
+    return { k: pr.k, fin: rankOf(pr.players), cut: rankOf(cut.players), fix: await prevFix(pr.k) };
+  }
+  const forgetPrev = () => { cache.prev = null; };
 
   // 아직 안 받은 듀얼 포인트를 받아요 (듀얼 화면을 열 때). 지난달에 끝나서 못 받은 대결도 같이 챙겨요. 새로 받은 게 있으면 { add, bal }
   async function settle() {
@@ -381,7 +403,7 @@
     get failed() { return cache.failed; },
     get ready() { return !!cache.res; },
     PTS, DAY_CAP, OPP_CAP, awardOf: (id) => cache.awards.get(id) || 0,
-    stateOf, load, loadPrev, settle, stat, vs, table, mine, openWith, todo, sideOf, leftText, flush,
+    stateOf, load, loadPrev, prevBoards, forgetPrev, settle, stat, vs, table, mine, openWith, todo, sideOf, leftText, flush,
     challenge, accept, decline, cancel, begin, finish,
     SAY_MAX, cleanSay, winnerOf, canSay, say, CRUSH, crushed
   };

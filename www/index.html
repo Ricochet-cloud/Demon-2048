@@ -1177,7 +1177,16 @@
         <h2>듀얼 <button class="admtag admtag--head" id="admDuelReload" type="button">새로고침</button></h2>
         <div class="admpnlist" id="admDuelList"></div>
         <p class="form-err" id="admDuelErr" role="status"></p>
-        <p class="admhint admhelp">신청 중이거나 진행 중인 대결을 취소할 수 있어요. 취소하면 없던 대결이 돼요. 시즌 1위 확정은 지금처럼 자동이에요(새 시즌 5일 오전 8시). 챔피언 테두리 회수는 '친구' 탭에서 해요.</p>
+        <p class="admhint admhelp">신청 중이거나 진행 중인 대결을 취소할 수 있어요. 취소하면 없던 대결이 돼요. 시즌 1위 확정은 자동(새 시즌 5일 오전 8시)이고, 다르게 정하려면 아래 '지난 시즌 1위' 카드를 써요. 챔피언 테두리 회수는 '친구' 탭에서 해요.</p>
+      </div>
+      <div class="card admform" data-tab="etc">
+        <h2>지난 시즌 1위 <button class="admtag admtag--head" id="admPrevReload" type="button">새로고침</button></h2>
+        <div class="admpnlist" id="admPrevList"></div>
+        <span class="admlbl">1위로 보일 사람</span>
+        <select class="field admselect" id="admPrevPick"></select>
+        <button class="btn btn--wide" id="admPrevSave" type="button">저장</button>
+        <p class="form-err" id="admPrevErr" role="status"></p>
+        <p class="admhint admhelp">자동 계산은 시즌이 끝난 뒤 4일 동안 끝난 대결(지난달에 신청한 것)까지 세요. 그래서 시즌이 끝난 순간의 1위와 다를 수 있어요. 여기서 사람을 고르면 듀얼 화면의 '지난 ○월 시즌 1위'와 챔피언 받기가 그 사람으로 바뀌어요(친구 앱은 다음에 열 때). '자동 계산대로'를 고르면 되돌아가요. 이미 받은 챔피언 테두리는 그대로라, 빼려면 '친구' 탭에서 회수해요.</p>
       </div>
       <div class="card admform" data-tab="etc">
         <h2>라이벌 <button class="admtag admtag--head" id="admRivalReload" type="button">새로고침</button></h2>
