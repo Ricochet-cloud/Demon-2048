@@ -1870,7 +1870,7 @@ function drawEvent(ev, list) {
     bg: { 2: 'deep', 3: 'cloud', 4: 'polar', 5: 'blueprint', 6: 'latte', 7: 'plaid', 8: 'gukhwa' },
     fx: { 2: 'mint', 3: 'pink', 4: 'lavender', 5: 'retro3d', 6: 'cherry', 8: 'soul' }
   };
-  const PACK_NAME = { 1: '1차 · 처음 나온 것', 8: '8차 · 개그', 9: '9차 · 겨울·연말', 10: '10차 · 해적 대모험', 11: '11차 · 음식' };
+  const PACK_NAME = { 1: '1차 · 처음 나온 것', 8: '8차 · 개그', 9: '9차 · 겨울·연말', 10: '10차 · 해적 대모험', 11: '11차 · 음식', 12: '12차 · 웃긴 꾸미기' };
   function packsOf(kind, all) {
     const start = {};
     Object.keys(PACK_START[kind] || {}).forEach((n) => { start[PACK_START[kind][n]] = +n; });
@@ -2303,17 +2303,35 @@ function drawEvent(ev, list) {
   // ---------- 프로필 사진 ----------
   // 직접 올린 사진(data URL)이 있으면 그걸 먼저 보여줘요. 형식을 확인해서 이상한 값은 무시해요
   const PHOTO_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+  // 모자이크 프레임(12차): 사진을 8×8 칸으로 줄였다가 칸이 보이게 키워서 진짜 모자이크처럼 보여요 (CSS만으로는 안 돼요)
+  // 사진은 같은 주소(data URL·images/)라 캔버스가 막히지 않아요. 혹시 막히면 원래 사진 그대로 둬요
+  function mosaicImg(img) {
+    const go = () => {
+      if (img.dataset.mz) return;
+      img.dataset.mz = '1';
+      try {
+        const n = 8, c = document.createElement('canvas'); c.width = c.height = n;
+        const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
+        c.getContext('2d').drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, n, n);
+        img.src = c.toDataURL(); img.classList.add('mosaic');
+      } catch (e) { /* 그대로 둬요 */ }
+    };
+    if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
+  }
   function avatarEl(id, nickname, frame, photo) {
     const box = document.createElement('div');
     box.className = 'avatar' + (frameOf(frame) ? ' fr-' + frame : '');
+    const mz = frame === 'mosaic' && frameOf(frame);
     if (photo && (PHOTO_RE.test(photo) || /^images\/tn-[\w-]+\.(svg|png|webp)$/.test(photo))) {
       const img = document.createElement('img');
       img.src = photo; img.alt = ''; img.draggable = false;
       box.appendChild(img);
+      if (mz) mosaicImg(img);
     } else if (knownAvatar(id)) {
       const img = document.createElement('img');
       img.src = avatarSrc(id); img.alt = ''; img.draggable = false;
       box.appendChild(img);
+      if (mz) mosaicImg(img);
     } else {
       box.textContent = [...String(nickname || '?')][0];   // 사진을 안 골랐으면 닉네임 첫 글자
     }

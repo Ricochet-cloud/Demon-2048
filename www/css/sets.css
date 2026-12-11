@@ -229,3 +229,19 @@ html[data-rm='1'] .setfx--sushi i { --rmd: -2.8s; }
 .setfx--pharaoh i:nth-child(4) { inset: 0; opacity: 1; background: radial-gradient(circle at 84% 24%, rgba(255, 230, 150, .5), transparent 32%); mix-blend-mode: screen; animation: setsundisc 4s ease-in-out infinite; }
 @keyframes setsundisc { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 html[data-rm='1'] .setfx--pharaoh i { --rmd: -2.6s; }
+
+/* 12차 웃긴 꾸미기 세트 (12/11) */
+/* 압살: 카드에 빨간 '압살승!' 도장이 쾅 찍히면서 붉게 번쩍해요 (듀얼 압살승 연출 모티브) */
+.setfx--crush i:nth-child(1)::before { content: '압살승!'; font: 900 20px/1 sans-serif; letter-spacing: 1px; color: #ff2a22; -webkit-text-stroke: 1.2px #2a0303; paint-order: stroke fill; text-shadow: 2px 2px 0 #2a0303, 0 0 10px rgba(255, 30, 20, .8); white-space: nowrap; }
+.setfx--crush i:nth-child(1) { top: 50%; left: 62%; translate: -50% -50%; rotate: -10deg; animation: setcrstamp 5s cubic-bezier(.3, 1.4, .5, 1) infinite; }
+.setfx--crush i:nth-child(2) { inset: 0; background: radial-gradient(circle at 58% 50%, rgba(255, 60, 30, .45), transparent 60%); animation: setcrflash 5s ease-out infinite; }
+@keyframes setcrstamp { 0%, 8% { opacity: 0; scale: 2.6; } 14% { opacity: 1; scale: .9; } 18% { scale: 1; } 48% { opacity: 1; scale: 1; } 58%, 100% { opacity: 0; scale: 1; } }
+@keyframes setcrflash { 0%, 13% { opacity: 0; } 15% { opacity: 1; } 35%, 100% { opacity: 0; } }
+/* 방송 불가: 지직 잡음 띠가 지나가고 '방송 불가' 딱지가 깜빡여요 */
+.setfx--onair i:nth-child(1) { left: 0; right: 0; top: 0; height: 22%; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .35) 0 2px, rgba(0, 0, 0, .3) 2px 3px, rgba(255, 255, 255, .15) 3px 6px, rgba(0, 0, 0, .25) 6px 7px); mix-blend-mode: screen; animation: setnoise 3.6s steps(9) infinite; }
+.setfx--onair i:nth-child(2)::before { content: '방송 불가'; font: 900 11px/1 sans-serif; color: #fff; background: #d4141c; padding: 3px 5px; border-radius: 2px; white-space: nowrap; box-shadow: 0 0 0 1px #fff; }
+.setfx--onair i:nth-child(2) { top: 8px; left: 50%; translate: -50% 0; animation: setonair 3.6s steps(1) infinite; }
+@keyframes setnoise { 0% { opacity: 0; top: 0; } 55% { opacity: 0; top: 10%; } 60% { opacity: 1; top: 20%; } 70% { opacity: 1; top: 45%; } 80% { opacity: 1; top: 70%; } 85%, 100% { opacity: 0; top: 80%; } }
+@keyframes setonair { 0%, 58% { opacity: 0; } 60%, 92% { opacity: 1; } 64% { opacity: 0; } 66% { opacity: 1; } 94%, 100% { opacity: 0; } }
+html[data-rm='1'] .setfx--crush i { --rmd: -1s; }
+html[data-rm='1'] .setfx--onair i { --rmd: -2.6s; }
