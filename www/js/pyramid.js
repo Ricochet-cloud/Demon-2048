@@ -347,8 +347,8 @@
   }
 
   function clearBoard() {
-    stopClock(); tipOpen = false;
-    document.querySelectorAll('#pyrBoard .pyr-tip, #pyrBoard .pyr-cutin').forEach((x) => x.remove());
+    stopClock(); tipOpen = false; clearTimeout(cutT);
+    document.querySelectorAll('#pyrBoard .pyr-tip, #pyrBoard .pyr-cutin, #pyrBoard .pyr-vamp, #pyrBoard .pyr-vsay').forEach((x) => x.remove());
     $('pyrTiles').textContent = ''; tiles = []; sands = new Map(); sandNext = -1; maxTile = 0; moves = 0; over = false; locked = false; pend = ''; t0 = 0;
     $('pyrModal').classList.remove('show');
   }
@@ -395,17 +395,21 @@
   let tipOpen = false, cutT = 0;
   function intro(n, f) {
     clearTimeout(cutT);
-    const wait = f.boss ? cutIn(n, f) : 0;
+    if (vampIntro(n, f)) return;   // 박쥐 층: 묘티스몬이 먼저 나와요 (대화가 끝나면 tipsFrom)
+    tipsFrom(f, f.boss ? cutIn(n, f) : 0);
+  }
+  function tipsFrom(f, wait) {
     const k = Object.keys(TIPS).find((x) => (Array.isArray(f[x]) ? f[x].length : f[x]) && !(S.tips && S.tips[x]));
     if (k) { tipOpen = true; cutT = setTimeout(() => showTip(k), wait); }
   }
-  function cutIn(n, f) {
+  // vamp: 묘티스몬 둥지(42층) 컷인 (붉은 띠)
+  function cutIn(n, f, vamp) {
     const inner = $('pyrBoard').querySelector('.board__inner');
     const old = inner.querySelector('.pyr-cutin'); if (old) old.remove();
-    const el = document.createElement('div'); el.className = 'pyr-cutin' + (calm() ? ' is-calm' : '') + (isSky(n) ? ' is-sky' : '');
-    const a = document.createElement('small'); a.textContent = `BOSS · ${n}층`; el.appendChild(a);
+    const el = document.createElement('div'); el.className = 'pyr-cutin' + (calm() ? ' is-calm' : '') + (isSky(n) ? ' is-sky' : '') + (vamp ? ' is-vamp' : '');
+    const a = document.createElement('small'); a.textContent = vamp ? `LAIR · ${n}층` : `BOSS · ${n}층`; el.appendChild(a);
     const b = document.createElement('b'); b.textContent = f.name; el.appendChild(b);
-    const c = document.createElement('em'); c.textContent = `${f.goal}을 만들어라!`; el.appendChild(c);
+    const c = document.createElement('em'); c.textContent = vamp ? '묘티스몬과의 마지막 대결!' : `${f.goal}을 만들어라!`; el.appendChild(c);
     inner.appendChild(el);
     sfx('boom'); try { if (window.AppSound) window.AppSound.buzz([60, 40, 60]); } catch (e) { /* 무시 */ }
     setTimeout(() => el.remove(), 1900);
@@ -494,7 +498,7 @@
       addRandomTile();
       if (F.sand) sandStep();
       if (F.bats && moves % F.bats === 0) bats();
-      else if (F.bats && moves % F.bats === F.bats - 2) toast('어디선가 박쥐 날갯짓 소리가…');
+      else if (F.bats && moves % F.bats === F.bats - 2) batWarn();
       locked = false;
       updateHud();
       if (F.moves && moves >= F.moves + extra.moves) { fail('수를 다 썼어요'); return; }
@@ -538,7 +542,7 @@
     $('pyrBoard').querySelector('.board__inner').appendChild(layer);
     let f = 0; const flap = setInterval(() => { f = (f + 1) % 4; bs.forEach((b, k) => frame(b, (f + k) % 4, 4)); }, 90);   // 날갯짓 4칸 (아이폰에서도 넘어가게 직접 넘겨요)
     setTimeout(() => { clearInterval(flap); layer.remove(); }, 1600);
-    toast(`박쥐 떼! ${row ? `${i + 1}번째 가로줄` : `${i + 1}번째 세로줄`}이 ${BAT_DARK}수 동안 보석에 갇혀요`);
+    toast(`${vampFree() ? '주인 잃은 박쥐들!' : F && vampHere(fn) ? '묘티스몬의 박쥐 떼!' : '박쥐 떼!'} ${row ? `${i + 1}번째 가로줄` : `${i + 1}번째 세로줄`}이 ${BAT_DARK}수 동안 보석에 갇혀요`);
   }
 
   // ============ 모래 함정 ============
@@ -673,6 +677,8 @@
       next ? '계단 오르기' : '');
     if (next) climbTo = fn + 1;
     undo = null;
+    if (F.bats && vampHere(fn) && fn !== VAMP_LAIR) setTimeout(() => toast(`묘티스몬: "${pick(VP.clear)}"`), 900);   // 박쥐 층을 깨면 분해하는 한마디
+    if (fn === VAMP_LAIR && first) { $('pyrMReward').hidden = false; $('pyrMRewardList').textContent += ' · 묘티스몬을 물리쳤어요!'; }
     if (fn === FLOORS.length && !S.ending) { endPending = true; $('pyrMMain').textContent = '엔딩 보기'; $('pyrMMain').hidden = false; $('pyrMNote').textContent = '모카가 드디어 꼭대기에 닿았어요!'; }
   }
   let endPending = false;
@@ -852,7 +858,8 @@
     magician: { name: '블랙 매지션', face: 'magician', scene: 'magician-door' },
     mummy: { name: '아무무', face: 'mummy', scene: '' },
     bag: { name: '모카의 가방', face: '', scene: '' },
-    diary: { name: '모카의 탐험 일기', face: 'diary', scene: '' }
+    diary: { name: '모카의 탐험 일기', face: 'diary', scene: '' },
+    vampire: { name: '묘티스몬', face: 'vampire', scene: '' }
   };
   let npcT = [], npcWho = '';
   const npcLater = (ms, f) => { npcT.push(setTimeout(f, ms)); };
@@ -992,7 +999,8 @@
     hello: '멈춰라, 작은 여행자여. 이 문 너머는 왕께서 남기신 시험의 방. 지혜를 보여라.',
     right: '훌륭하다. 왕께서도 기뻐하시겠군. 마법사의 가호를 내리마. 이 방에서 한 번, 시간을 되돌릴 수 있다.',
     wrong: (a) => `아쉽군. 답은 '${a}'였다. 문은 열어 주마. 다시 찾아오면 가호를 내리지.`,
-    again: '다시 왔군. 약속대로 가호를 내리마. 망설이지 말고 나아가라.'
+    again: '다시 왔군. 약속대로 가호를 내리마. 망설이지 말고 나아가라.',
+    vamp: '…조심하라. 위층 박쥐의 둥지에 어둠의 군주 묘티스몬이 기다린다. 왕의 피라미드를 제 성이라 우기는 자다.'
   };
   const rdDone = (n) => !!(S.rd && S.rd[n]);
   let rdPass = false;
@@ -1013,7 +1021,7 @@
     npcBtns([]);
     if (ok) { S.rd = S.rd || {}; S.rd[n] = 1; save(); sfx('pharaoh'); $('pyrNpc').classList.add('is-bless'); }
     else sfx('over');
-    npcSay(ok ? MM.right : MM.wrong(ans));
+    npcSay(ok ? MM.right : MM.wrong(ans), n === 40 && !vampFree() ? MM.vamp : '');
     npcBtns([{ t: '문으로 들어가기', main: true, wide: true, fn: () => { npcClose(true); enterFloor(n); } }]);
   }
   function enterFloor(n) { rdPass = true; view = n; $('pyrEnter').click(); rdPass = false; }
@@ -1068,7 +1076,87 @@
     if (top >= 5 && !mm().met) { mummyIntro(); return; }
     if (mm().met && k >= BANDAGE.length && !mm().done) { mummyDone(); return; }
     if (mm().met && k > (mm().seen | 0)) { mm().seen = k; save(); mummyTalk([MU.piece[k - 1], `(붕대 조각 ${k}/${BANDAGE.length})`].filter(Boolean)); return; }
+    if (isDone(VAMP_LAIR) && !vp().down) { vampDown(); return; }
     if (curFloor() >= SHOP_FLOORS[0] && curFloor() <= FLOORS.length && !S.shopMet && view === curFloor()) { shopOpen(true); }
+  }
+  // ---- 묘티스몬: 박쥐 층의 주인을 자처하는 흡혈 마왕. 박쥐 떼는 이 녀석이 보내요 (기기 S.vp { met, down })
+  // 6층부터 42층(박쥐의 둥지)까지 박쥐 층에서 대사. 42층을 깨면 쓰러져 도망가고, 그 뒤 박쥐는 '주인 잃은 박쥐들'
+  // 그림: images/pyramid/vampire(초상 320)·vampire-down(쓰러진 초상)·vampire-full(망토 펼친 전신, 투명 배경)
+  const VAMP_LAIR = 42;
+  const vp = () => (S.vp = S.vp || {});
+  const vampFree = () => !!vp().down || isDone(VAMP_LAIR);
+  const vampHere = (n) => !isSky(n) && n <= VAMP_LAIR && !vampFree();
+  const VP = {
+    intro: ['후후후… 고양이 따위가 내 성에 발을 들이다니.', '나는 어둠의 군주 묘티스몬. 이 피라미드의 박쥐는 모두 내 것이다. 내 박쥐들이 상대해 주마!'],
+    wave: ['나이트 레이드…! 가라, 박쥐들아!', '어둠 속에서 헤매거라. 후후후.', '박쥐들아, 저 고양이의 눈을 가려라!', '숫자 따위 보이지 않게 해 주마.', '이번엔 어느 줄을 가려 줄까? 후후.'],
+    clear: ['흥, 운이 좋았군.', '크윽… 다음 층은 이렇게 쉽지 않을 거다.', '제법이군… 하지만 내 둥지는 아직 멀었다.', '고양이 주제에… 기억해 두지.'],
+    lair: ['여기까지 오다니… 이곳은 나의 둥지, 박쥐의 둥지다.', '이번엔 봐주지 않는다. 내 박쥐들을 모두 보내 주마!'],
+    down: ['크윽… 이 내가… 고양이 따위에게…!', '기억해 둬라! 어둠은 언제든 돌아온다…!']
+  };
+  let vsT = 0;
+  // 판 위 말풍선 (초상 + 한마디). 묘티스몬이 있을 때만 → true
+  function vampSays(text) {
+    if (!F || !vampHere(fn)) return false;
+    const inner = $('pyrBoard').querySelector('.board__inner');
+    const old = inner.querySelector('.pyr-vsay'); if (old) old.remove();
+    const el = document.createElement('div'); el.className = 'pyr-vsay';
+    const im = document.createElement('img'); im.src = './images/pyramid/vampire.webp'; im.alt = ''; im.draggable = false; el.appendChild(im);
+    const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = '묘티스몬'; p.appendChild(b);
+    p.appendChild(document.createTextNode(text)); el.appendChild(p);
+    inner.appendChild(el);
+    clearTimeout(vsT); vsT = setTimeout(() => el.remove(), 2400);
+    return true;
+  }
+  function batWarn() {
+    if (vampSays(pick(VP.wave))) return;
+    toast(vampFree() ? '주인 잃은 박쥐들이 파닥파닥 날아와요…' : '어디선가 박쥐 날갯짓 소리가…');
+  }
+  // 층 시작 때: 처음 만나는 박쥐 층이면 망토를 펼치며 등장, 42층이면 둥지 컷인. 대화가 끝나야 판이 움직여요
+  function vampIntro(n, f) {
+    if (!f.bats || !vampHere(n)) return false;
+    const lair = n === VAMP_LAIR;
+    if (!lair && vp().met) return false;
+    tipOpen = true;
+    const inner = $('pyrBoard').querySelector('.board__inner');
+    let wait;
+    if (lair) wait = cutIn(n, f, true);
+    else {
+      const el = document.createElement('div'); el.className = 'pyr-vamp' + (calm() ? ' is-calm' : '');
+      const im = document.createElement('img'); im.src = './images/pyramid/vampire-full.webp'; im.alt = ''; im.draggable = false; el.appendChild(im);
+      for (let k = 0; k < 6; k++) { const b = document.createElement('i'); b.style.setProperty('--k', k); el.appendChild(b); }
+      inner.appendChild(el);
+      sfx('bats');
+      setTimeout(() => el.remove(), 2300);
+      wait = 1900;
+    }
+    const lines = lair ? VP.lair : VP.intro;
+    cutT = setTimeout(() => {
+      if (over || !isOn('pyrplay') || fn !== n) { tipOpen = false; return; }
+      vp().met = 1; save();
+      npcOpen('vampire');
+      let i = 0;
+      const next = () => {
+        npcSay(lines[i], i === lines.length - 1 ? (lair ? `${f.goal}을 만들면 묘티스몬을 물리칠 수 있어요` : '박쥐 층마다 묘티스몬이 박쥐 떼를 보내요') : '');
+        const last = i === lines.length - 1;
+        npcBtns([{ t: last ? (lair ? '오늘로 끝내 주겠어!' : '물러서지 않을 거야!') : '…누구야?', main: true, wide: true, fn: () => {
+          if (!last) { i++; next(); return; }
+          npcClose(); tipOpen = false; tipsFrom(f, 300);
+        } }]);
+      };
+      next();
+    }, wait);
+    return true;
+  }
+  // 42층을 깨고 피라미드 화면으로 돌아오면: 쓰러진 묘티스몬 → 도망
+  function vampDown() {
+    vp().down = 1; vp().met = 1; save();
+    npcOpen('vampire', { face: 'vampire-down' });
+    $('pyrNpc').classList.add('is-down');
+    npcSay(VP.down[0]);
+    npcBtns([{ t: '박쥐들을 놓아줘!', main: true, wide: true, fn: () => {
+      npcSay(VP.down[1]);
+      npcBtns([{ t: '…도망갔다!', main: true, wide: true, fn: () => { npcClose(); toast('묘티스몬이 박쥐를 버리고 도망갔어요. 이제 박쥐들은 주인이 없어요'); } }]);
+    } }]);
   }
   // ---- 모카의 탐험 일기: 1~50층을 처음 깰 때마다 한 장 (깬 층으로 세요, 파라오가 넘겨 준 층도). 글은 /mnt/project-files/pyramid/diary-draft.md
   const DIARY = [
@@ -1077,7 +1165,7 @@
     '커다란 돌이 길을 막고 있었다. 밀어 봤다. 안 밀린다. 돌아서 갔다. 돌 따위.',
     '바닥에 반짝이는 게 잔뜩! 앞발로 툭툭 쳐 봤다. 굴러간다. 재밌다.',
     '구석에서 누가 훌쩍이고 있었다. 붕대 감은 꼬마. 이름은 아무무래. 붕대를 찾아 주기로 했다.',
-    '박쥐가 내 머리 위로 휙 지나갔다. 털이 다 섰다. 나는 하나도 안 무서웠다. 진짜로.',
+    '박쥐가 내 머리 위로 휙 지나갔다. 가면 쓴 이상한 아저씨가 웃고 있었다. 묘티스몬이래. 하나도 안 무서웠다. 진짜로.',
     '길이 두 개. 냄새를 맡아 봤다. 왼쪽에서 커피 냄새가 나는 것 같았다. 착각이었다.',
     '벽에 걸린 붕대 한 조각을 찾았다! 아무무 거다. 입에 물고 왔다. 좀 짜다.',
     '모래가 다 떨어지기 전에 가야 했다. 이렇게 빨리 뛴 건 할아버지가 츄르 꺼낼 때 말고 처음이다.',
@@ -1087,14 +1175,14 @@
     '붕대 조각 두 번째. 아무무가 \'누가 도와준 거 처음이야\'라고 했다. 귀가 간지러웠다.',
     '천장에서 모래가 쏟아졌다. 등에 잔뜩 쌓였다. 털면 또 쌓인다. 포기했다.',
     '계단참에 여우 할머니 가게가 있었다. 사탕을 줬다. 사실 팔았다.',
-    '또 모래시계다. 이번엔 박쥐까지 왔다. 둘 중 하나만 하면 안 되나.',
+    '또 모래시계다. 이번엔 박쥐까지 왔다. 묘티스몬이 멀리서 \'나이트 레이드!\'라고 외쳤다. 이름은 멋있다.',
     '발밑이 흔들렸다. 고양이는 착지를 잘한다. 오늘도 증명했다.',
     '미라들이 줄지어 서 있었다. 무서웠는데, 다 움직이지 않는 인형이었다. 붕대 조각 세 번째!',
     '계단을 오르다 다리가 아팠다. 잠깐 식빵 자세로 쉬었다. 5분만.',
     '마법사가 또 문제를 냈다. 저울 위에서 달의 앙크를 찾았다. 내 몸무게는 비밀이다.',
     '빈 바닥에 모래가 와르르. 한 수 전에 반짝이는 걸 보고 피했다. 나 좀 똑똑한 듯.',
     '모래 언덕을 미끄럼틀처럼 내려왔다. 한 번 더 하고 싶었다.',
-    '모래도 오고 박쥐도 온다. 오늘 피라미드는 기분이 안 좋은가 보다.',
+    '모래도 오고 박쥐도 온다. 묘티스몬이 박쥐를 더 데려온 것 같다. 오늘 피라미드는 기분이 안 좋은가 보다.',
     '모래 속에서 붕대 조각을 파냈다. 앞발이 아프다. 아무무가 반이나 모였다고 좋아했다.',
     '할멈 가게에서 쉬었다. 할멈이 \'고양이 손님은 단골 할인 없다우\'라고 했다. 아무도 안 물어봤다.',
     '모래시계가 세 번째. 이제 모래 떨어지는 소리만 들어도 뛴다.',
@@ -1105,7 +1193,7 @@
     '큰 보물들이 잠들어 있었다. 깨우지 않게 살금살금. 고양이는 살금살금 전문이다.',
     '머리를 많이 썼다. 머리를 쓰면 배가 고프다. 할아버지 쿠키 생각이 났다.',
     '자물쇠처럼 감긴 붕대를 풀었더니 여섯 번째 조각이 나왔다. 아무무 몸이 가벼워졌대.',
-    '박쥐 동굴. 이제 박쥐가 와도 꼬리만 살짝 선다. 성장했다.',
+    '박쥐 동굴. 이제 박쥐가 와도 꼬리만 살짝 선다. 묘티스몬이 \'흥, 운이 좋았군\' 하고 사라졌다. 운 아니고 실력이다.',
     '할멈이 \'여기까지 온 고양이는 처음이구먼\' 했다. 어깨가 으쓱했다. 고양이도 어깨가 있다.',
     '딱 백 걸음 안에 지나가야 하는 문. 세면서 걸었다. 99에서 헷갈렸다.',
     '90초. 이 정도면 할아버지 커피 한 잔 내리는 시간이다. 충분하다.',
@@ -1113,7 +1201,7 @@
     '벽화 속 고양이 여신이 나를 보는 것 같았다. 꾸벅 인사했다.',
     '고양이 여신의 가면을 찾았다. 써 보니 딱 맞는다. 혹시 내가 여신…?',
     '금빛 길이 쭉 이어진다. 꼭대기가 가까워지는 냄새가 난다.',
-    '박쥐 둥지 한가운데를 지나갔다. 아기 박쥐가 나를 따라왔다. 돌려보냈다. 미안.',
+    '박쥐 둥지에서 묘티스몬을 이겼다! 망토가 너덜너덜해져서 도망갔다. 아기 박쥐들은 이제 자유다.',
     '일곱 번째 붕대 조각! 아무무가 \'하나만 더\'라며 두근두근했다. 나도 두근두근.',
     '다리가 끊어져 있었다. 뛰었다. 고양이 점프 만세.',
     '할멈의 마지막 가게. \'꼭대기에서 내려오면 차 한잔하러 오라우.\' 약속했다.',

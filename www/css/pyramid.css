@@ -503,3 +503,37 @@ html[data-rm='1'] .pyr-tip { animation: none; }
 /* 층 칸 위 아무무 (붕대 층) */
 .pyr-mumsp { position: absolute; left: 88%; bottom: 48.6%; z-index: 2; width: 10%; aspect-ratio: 199 / 240; background: url("../images/pyramid/mummy-walk.webp") 100% 0 / 800% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
 .pyr-pane--lock .pyr-mumsp { filter: brightness(.55) saturate(.7); }
+
+/* ============ 묘티스몬 (박쥐 층의 악역) ============ */
+.pyr-npc--vampire { --np1: #3a0a18; --np2: #120616; --npl: #ff6b7d; --npg: rgba(220, 30, 60, .5); --npb1: #b3203a; --npb2: #4a0a2a; background: rgba(12, 2, 10, .84); }
+.pyr-npc--vampire .pyr-npc__face { box-shadow: 0 0 16px rgba(230, 40, 70, .8); }
+.pyr-npc--vampire.is-down .pyr-npc__face { animation: pyrVDown .5s steps(2) 3; filter: saturate(.8); }
+@keyframes pyrVDown { 50% { transform: translateX(3px) rotate(2deg); } }
+/* 처음 만날 때: 판 위로 망토를 펼치며 솟아올라요. 박쥐 6마리가 흩어져요 */
+.pyr-vamp { position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; display: flex; align-items: flex-end; justify-content: center;
+  background: radial-gradient(ellipse at 50% 80%, rgba(120, 0, 30, .55), rgba(8, 0, 10, .82) 70%); animation: pyrVBg 2.3s ease-out forwards; }
+.pyr-vamp img { height: 96%; width: auto; image-rendering: pixelated; filter: drop-shadow(0 0 14px rgba(255, 40, 70, .7)); animation: pyrVRise 2.3s cubic-bezier(.2, .8, .3, 1) forwards; }
+.pyr-vamp i { position: absolute; left: 50%; top: 55%; width: 34px; height: 30px; margin: -15px 0 0 -17px; background: url("../images/pyramid/bats.webp") 0 0 / 400% 100% no-repeat;
+  animation: pyrVBat 1.6s ease-out calc(.5s + var(--k) * .06s) both, pyrVFlap .36s steps(4) infinite; --a: calc(var(--k) * 60deg + 20deg); }
+@keyframes pyrVBg { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pyrVRise { 0% { transform: translateY(70%) scale(.8); opacity: 0; filter: brightness(0) drop-shadow(0 0 14px rgba(255, 40, 70, .7)); } 40% { transform: translateY(0) scale(1); opacity: 1; filter: brightness(0) drop-shadow(0 0 14px rgba(255, 40, 70, .7)); }
+  60% { filter: brightness(1) drop-shadow(0 0 14px rgba(255, 40, 70, .7)); } 100% { transform: none; } }
+@keyframes pyrVBat { from { transform: rotate(var(--a)) translateX(0) rotate(calc(var(--a) * -1)) scale(.4); opacity: 0; } 20% { opacity: 1; }
+  to { transform: rotate(var(--a)) translateX(190px) rotate(calc(var(--a) * -1)) scale(1); opacity: 0; } }
+@keyframes pyrVFlap { to { background-position: 133.33% 0; } }
+.pyr-vamp.is-calm, html[data-rm='1'] .pyr-vamp { animation: pyrVBg 2.3s linear forwards; }
+.pyr-vamp.is-calm img, html[data-rm='1'] .pyr-vamp img { animation: pyrGemFade .6s ease-out both; }
+.pyr-vamp.is-calm i, html[data-rm='1'] .pyr-vamp i { display: none; }
+/* 박쥐가 오기 전: 판 위쪽에 초상 + 한마디 */
+.pyr-vsay { position: absolute; left: 4%; right: 4%; top: 3%; z-index: 7; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(60, 6, 24, .94), rgba(18, 4, 22, .9)); border: 2px solid #ff6b7d; border-radius: 6px; box-shadow: 0 0 16px rgba(220, 30, 60, .55); color: #fff;
+  animation: pyrVSay 2.4s ease-out forwards; }
+.pyr-vsay img { flex: none; width: 42px; height: 42px; border: 1px solid #ff6b7d; border-radius: 3px; image-rendering: pixelated; }
+.pyr-vsay p { margin: 0; font-size: 13px; line-height: 1.35; word-break: keep-all; }
+.pyr-vsay b { display: block; font-size: 10.5px; color: #ff9aa6; letter-spacing: 1px; }
+@keyframes pyrVSay { 0% { transform: translateY(-120%); opacity: 0; } 12%, 85% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+html[data-rm='1'] .pyr-vsay { animation: pyrCutCalm 2.4s linear forwards; }
+/* 둥지 컷인: 붉은 띠 */
+.pyr-cutin.is-vamp { background: linear-gradient(90deg, transparent, rgba(40, 0, 20, .94) 12%, rgba(120, 6, 36, .96) 50%, rgba(40, 0, 20, .94) 88%, transparent); border-color: #ff6b7d; box-shadow: 0 0 30px rgba(230, 30, 70, .65); }
+.pyr-cutin.is-vamp small, .pyr-cutin.is-vamp em { color: #ffb3bd; }
+.pyr-cutin.is-vamp b { text-shadow: 0 3px 0 #3a0010, 0 0 14px rgba(255, 60, 90, .8); }
