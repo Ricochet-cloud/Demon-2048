@@ -118,6 +118,7 @@
         <button class="menu__btn" data-go="dex"><span>도감<small class="menu__sub" id="homeDex"></small></span></button>
         <button class="menu__btn" data-go="shop"><span>상점</span><em class="tag tag--alert" id="homeShopTag" hidden>보상 받기</em></button>
         <button class="menu__btn" data-go="cafe"><span>커피바<small class="menu__sub" id="homeCafe"></small></span></button>
+        <button class="menu__btn menu__btn--plaza" data-go="plaza" id="homePlazaBtn" hidden><span>몬스터 광장<small class="menu__sub">친구들 몬스터 구경하기</small></span></button>
         <button class="menu__btn" data-go="settings"><span>설정</span></button>
         <button class="menu__btn" data-go="install"><span>앱 설치<small class="menu__sub" id="homeInstall">홈 화면에 추가하기</small></span></button>
       </nav>
@@ -797,6 +798,19 @@
 
   <!-- 친구 방(홈페이지) — 대문 + 기록 진열장 + 꾸미기 옷장 (app.js '친구 방', css/room.css).
        랭킹 친구 줄을 눌러 '방 구경', 프로필 내 카드의 '내 방 보기'로 열어요. 누구 방인지는 sessionStorage game2048.roomUid -->
+  <!-- 몬스터 광장 (js/monster.js plaza · app.js refreshPlaza) — 친구들의 함께하는 몬스터가 한곳에 모여 돌아다녀요 -->
+  <section class="screen screen--plaza" data-screen="plaza">
+    <div class="topbar">
+      <button class="topbar__back" data-back>뒤로</button>
+      <div class="topbar__title">몬스터 광장</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap">
+      <p class="foot" id="plazaMsg"></p>
+      <div id="plazaBox"></div>
+    </div>
+  </section>
+
   <section class="screen screen--room" data-screen="room">
     <div class="topbar">
       <button class="topbar__back" data-back>뒤로</button>

@@ -551,8 +551,148 @@
     window.addEventListener('screenchange', function stop() { if (tok !== roomTok || !alive()) { clearTimeout(timer); window.removeEventListener('screenchange', stop); } });
   }
 
+  // ============ 몬스터 광장 (#plaza, 홈 커피바 아래) ============
+  // 친구마다 함께하는 몬스터 1마리가 한 장면에서 돌아다녀요. 누르면 정보·방 구경, 아래 자랑 게시판.
+  // 친구 문서(owned)만 읽어요 (랭킹이 읽는 것과 같아서 규칙·사용량 그대로). 배경 그림: images/monsters/plaza.webp (없으면 CSS 임시 배경)
+  const PLAZA_IMG = './images/monsters/plaza.webp';
+  let plazaTok = 0;
+  const gIdx = (id) => GRADES.findIndex((g) => g.id === id);
+  // users → 광장 사람들 [{ u, m, xp, stage, dex, top: { m, stage, gi } }]
+  function plazaFolk(users, me) {
+    const out = [];
+    (users || []).forEach((u) => {
+      const st = parse(u.owned), m = st.comp && monOf(st.comp);
+      if (!m) return;
+      let top = null;
+      Object.keys(st.mons).forEach((id) => {
+        const x = monOf(id); if (!x) return;
+        const t = { m: x, stage: stageOf(x, st.mons[id]), gi: gIdx(x.g), xp: st.mons[id] };
+        if (!top || t.gi > top.gi || (t.gi === top.gi && (t.stage > top.stage || (t.stage === top.stage && t.xp > top.xp)))) top = t;
+      });
+      out.push({ u, m, xp: st.mons[m.id], stage: stageOf(m, st.mons[m.id]), dex: Object.keys(st.mons).length, top, me: u.uid === me });
+    });
+    return out.sort((a, b) => (b.me - a.me) || (b.xp - a.xp));
+  }
+  function plaza(users, me, openRoom, avatar) {
+    const tok = ++plazaTok, folk = plazaFolk(users, me);
+    const wrap = el('div', 'mplazawrap');
+    const h = KST_H(), scene = el('div', 'mplaza' + (h < 6 || h >= 19 ? ' mplaza--night' : ''));
+    const img = new Image(); img.onload = () => { scene.style.backgroundImage = `url("${PLAZA_IMG}")`; scene.classList.add('mplaza--img'); }; img.src = PLAZA_IMG;
+    scene.appendChild(el('div', 'mplaza__fx'));
+    const scroll = el('div', 'mplaza__scroll'); scroll.appendChild(scene); wrap.appendChild(scroll);
+    wrap.appendChild(el('p', 'mplaza__hint', '← 옆으로 밀어서 광장을 둘러봐요 →'));
+    requestAnimationFrame(() => { scroll.scrollLeft = (scroll.scrollWidth - scroll.clientWidth) / 2; });   // 분수가 가운데 오게
+    const info = el('div', 'card mpinfo'); info.hidden = true;
+    if (!folk.length) scene.appendChild(el('p', 'mroom__empty', '아직 광장에 나온 몬스터가 없어요'));
+    let sel = null;
+    const pick = (f, node) => {
+      scene.querySelectorAll('.mpz--sel').forEach((x) => x.classList.remove('mpz--sel'));
+      node.classList.add('mpz--sel'); sel = f;
+      info.replaceChildren(); info.hidden = false;
+      const g = gradeOf(f.m.g), head = el('div', 'mpinfo__head');
+      if (avatar) { try { head.appendChild(avatar(f.u)); } catch (e) { /* 사진 없어도 돼요 */ } }
+      const t = el('div', 'mpinfo__t');
+      t.appendChild(el('small', '', (f.u.nickname || '친구') + (f.me ? ' (나)' : '') + '의 몬스터'));
+      const nm = el('b'); nm.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); nm.appendChild(document.createTextNode(' ' + nameOf(f.m, f.stage))); t.appendChild(nm);
+      t.appendChild(el('em', '', `${f.stage}단 · 경험치 ${nf(f.xp)} · 도감 ${f.dex}/${MONS.length}`));
+      head.appendChild(t); info.appendChild(head);
+      info.appendChild(xpBar(f.m, f.xp));
+      const b = el('button', 'btn btn--sub btn--wide', f.me ? '🏠 내 방 가기' : `🏠 ${f.u.nickname || '친구'}님 방 구경`); b.type = 'button';
+      b.addEventListener('click', () => openRoom && openRoom(f.u.uid)); info.appendChild(b);
+    };
+    folk.forEach((f, i) => {
+      const node = el('button', 'mpz' + (f.me ? ' mpz--me' : '')); node.type = 'button';
+      node.setAttribute('aria-label', (f.u.nickname || '친구') + '의 ' + nameOf(f.m, f.stage));
+      const body = el('div', 'mpz__body');
+      body.appendChild(el('i', 'mroom__shadow'));
+      const spr = sprite(f.m, f.stage, 1, 'idle'); body.appendChild(spr);
+      node.appendChild(body);
+      node.appendChild(el('span', 'mpz__tag', f.u.nickname || '친구'));
+      scene.appendChild(node);
+      // 처음 자리: 고르게 흩어 놓기
+      const pos = { x: 0.5 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.12) + (Math.random() - 0.5) * 0.04, d: Math.random() };   // 가운데(분수 앞)부터 양옆으로
+      plazaWalk(tok, scene, node, spr, pos, f);
+      node.addEventListener('click', () => { pick(f, node); node._happy && node._happy(); });
+    });
+    wrap.appendChild(info);
+    wrap.appendChild(plazaBoard(folk));
+    return wrap;
+  }
+  // 걸어 다니기: 앞뒤(d: 0 앞 ~ 1 뒤)로도 움직여요. 뒤로 갈수록 작고 위쪽에 (광장 그림의 돌바닥 = 장면 아래 약 25%)
+  function plazaWalk(tok, scene, node, spr, pos, f) {
+    const alive = () => tok === plazaTok && scene.isConnected;
+    const rm = () => document.documentElement.dataset.rm === '1';
+    let timer = 0, mood = '';
+    const place = (ms) => {
+      node.style.transition = ms ? `left ${ms}ms linear, bottom ${ms}ms linear` : 'none';
+      node.style.left = (pos.x * 100) + '%';
+      node.style.bottom = (2 + pos.d * 17) + '%';
+      node.style.setProperty('--k', (1 - pos.d * 0.3).toFixed(3));
+      node.style.zIndex = String(100 - Math.round(pos.d * 60));
+    };
+    place(0);
+    if (!f.m.art) return;
+    const sleepy = () => KST_H() < 6;
+    function next() {
+      if (!alive() || mood) return;
+      if (sleepy()) { setAct(spr, 'sleep'); node.classList.add('mroom__mon--zz'); timer = setTimeout(next, 30000); return; }
+      node.classList.remove('mroom__mon--zz');
+      if (Math.random() < 0.45) { setAct(spr, 'idle'); timer = setTimeout(next, 1800 + Math.random() * 3500); return; }
+      const w = scene.clientWidth || 680, span = rm() ? 0.12 : 0.3;
+      const tx = Math.min(0.93, Math.max(0.07, pos.x + (Math.random() - 0.5) * span));
+      const td = Math.min(1, Math.max(0, pos.d + (Math.random() - 0.5) * (rm() ? 0.2 : 0.7)));
+      const dist = Math.hypot((tx - pos.x) * w, (td - pos.d) * 60);
+      if (dist < 12) { timer = setTimeout(next, 800); return; }
+      const ms = Math.round(dist / (rm() ? 12 : 24) * 1000);
+      node.classList.toggle('mroom__mon--left', tx < pos.x);
+      pos.x = tx; pos.d = td; setAct(spr, 'walk'); place(ms);
+      timer = setTimeout(() => { setAct(spr, 'idle'); timer = setTimeout(next, 1000 + Math.random() * 2500); }, ms);
+    }
+    node._happy = () => {
+      if (!alive()) return;
+      clearTimeout(timer);
+      const r = node.getBoundingClientRect(), pr = scene.getBoundingClientRect();
+      pos.x = (r.left + r.width / 2 - pr.left) / pr.width;
+      pos.d = Math.min(1, Math.max(0, ((pr.bottom - r.bottom) / pr.height * 100 - 2) / 17));
+      place(0);
+      mood = 'happy'; node.classList.remove('mroom__mon--zz'); setAct(spr, 'happy');
+      const h = el('span', 'mroom__heart', '♥'); h.style.left = (pos.x * 100) + '%'; h.style.bottom = `calc(${2 + pos.d * 17}% + 90px)`; scene.appendChild(h);
+      setTimeout(() => h.remove(), 1200);
+      sfx('click');
+      timer = setTimeout(() => { mood = ''; next(); }, 1600);
+    };
+    timer = setTimeout(next, 400 + Math.random() * 1500);
+    window.addEventListener('screenchange', function stop() { if (!alive()) { clearTimeout(timer); window.removeEventListener('screenchange', stop); } });
+  }
+  // 자랑 게시판: 도감 왕 · 최고 등급 · 경험치 왕 (각 3등까지)
+  function plazaBoard(folk) {
+    const card = el('div', 'card mpboard');
+    card.appendChild(el('h2', '', '📜 광장 자랑 게시판'));
+    const cols = [
+      { t: '📖 도감 왕', sort: (a, b) => b.dex - a.dex, v: (f) => `${f.dex}/${MONS.length}` },
+      { t: '👑 최고 등급', sort: (a, b) => (b.top.gi - a.top.gi) || (b.top.stage - a.top.stage) || (b.top.xp - a.top.xp), v: (f) => `${gradeOf(f.top.m.g).name} ${nameOf(f.top.m, f.top.stage)}` },
+      { t: '⭐ 경험치 왕', sort: (a, b) => b.xp - a.xp, v: (f) => man(f.xp) + '점' },
+    ];
+    const grid = el('div', 'mpboard__grid');
+    cols.forEach((c) => {
+      const col = el('div', 'mpboard__col'); col.appendChild(el('h3', '', c.t));
+      const list = folk.filter((f) => f.top).slice().sort(c.sort).slice(0, 3);
+      if (!list.length) col.appendChild(el('p', 'mpboard__none', '아직 없어요'));
+      list.forEach((f, i) => {
+        const row = el('div', 'mpboard__row' + (f.me ? ' mpboard__row--me' : ''));
+        row.appendChild(el('i', '', ['🥇', '🥈', '🥉'][i]));
+        const t = el('span'); t.appendChild(el('b', '', f.u.nickname || '친구')); t.appendChild(el('small', '', c.v(f))); row.appendChild(t);
+        col.appendChild(row);
+      });
+      grid.appendChild(col);
+    });
+    card.appendChild(grid);
+    return card;
+  }
+
   window.AppMonster = {
     GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, sprite,
+    plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null
     compOf(owned) { const st = parse(owned), m = st.comp && monOf(st.comp); return m ? { m, stage: stageOf(m, st.mons[m.id]), xp: st.mons[m.id] } : null; },

@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'plaza', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -116,7 +116,7 @@
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
     if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
     if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
-    if (name === 'mon' && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
+    if ((name === 'mon' || name === 'plaza') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
     if (name === 'rival') return 'profile';   // 라이벌은 프로필의 탭이 됐어요. 예전 #rival 링크·알림은 프로필 라이벌 탭으로 (render 에서 탭을 골라요)
     return name === 'login' ? 'home' : name;
   }
@@ -153,6 +153,7 @@
   }
 
   function refreshHome() {
+    $('homePlazaBtn').hidden = !MON_OPEN();   // 몬스터 광장 (공개 전엔 관리자만)
     refreshNotice();
     document.querySelector('.menu [data-go="cafe"]').hidden = !flagOn('cafe');   // 기능 스위치로 끈 커피바
     refreshAlerts();
@@ -2727,6 +2728,23 @@ function drawEvent(ev, list) {
   }
   $('meRoomBtn').addEventListener('click', () => openRoom(C.uid));
 
+  // 몬스터 광장 (js/monster.js plaza): 친구들의 함께하는 몬스터가 한곳에. 홈 커피바 아래 버튼
+  let plazaSeq = 0;
+  async function refreshPlaza() {
+    const seq = ++plazaSeq, msg = $('plazaMsg'), box = $('plazaBox');
+    box.textContent = '';
+    if (!MON_OPEN()) return;
+    if (C.failed) { msg.textContent = '기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
+    if (!C.loaded) { msg.textContent = '불러오는 중이에요...'; return; }
+    msg.textContent = '';
+    try {
+      const list = await C.loadAll();
+      if (seq !== plazaSeq || effective() !== 'plaza') return;
+      box.appendChild(window.AppMonster.plaza(list, C.uid, openRoom, (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo)));
+      if (!MON_PUBLIC) box.appendChild(el('p', 'mroom__adm', '관리자 미리보기 · 친구들에게는 아직 안 보여요'));
+    } catch (e) { if (seq === plazaSeq) msg.textContent = '광장을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'; }
+  }
+
   // mode: 'best'(최고 점수) | 'week'(이번 주 누적 점수)
   function renderRank(list, box, compact, mode) {
     box = box || $('rankList');
@@ -3275,6 +3293,7 @@ function drawEvent(ev, list) {
     if (name === 'profile' || name === 'board') refreshProfile();
     if (name === 'profile' && pfTab === 'rival') refreshRival();
     if (name === 'room') refreshRoom();
+    if (name === 'plaza') refreshPlaza();
     if (name === 'settings') refreshSettings();
     if (name === 'admin') window.AppAdmin.open();
     if (name === 'dex') { dexThemeId = null; dexCat = null; dexCatAuto = true; refreshDex(); }
