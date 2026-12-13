@@ -39,6 +39,50 @@
     { id: 'l2', g: 'l', names: ['전설 2'] }
   ];
   // 시트 정보 (dot-rig bake cell 112): 줄 번호와 칸 수
+  // 4단계: 몬스터 방 배경 (그림 images/monsters/rooms/<id>.webp, 고르기 칸은 <id>-s.webp). 사면 owned 'mrb:<id>', 쓰는 배경 'mrs:<id>' (없으면 기본 방)
+  const ROOMS = [
+    { id: 'meadow', name: '모험의 시골길', price: 500 },
+    { id: 'mushroom', name: '버섯 마을', price: 500 },
+    { id: 'cottage', name: '바람 부는 툇마루', price: 500 },
+    { id: 'tavern', name: '모험가 여관', price: 1000 },
+    { id: 'candy', name: '과자 나라', price: 1000 },
+    { id: 'digital', name: '디지털 숲', price: 1000 },
+    { id: 'ocean', name: '해저 왕국', price: 1000 },
+    { id: 'space', name: '별빛 우주 정거장', price: 1500 },
+    { id: 'castle', name: '불꽃놀이 성 정원', price: 1500 },
+    { id: 'ruins', name: '고대 석판 유적', price: 1500 },
+  ];
+  const roomOf = (id) => ROOMS.find((r) => r.id === id);
+  const roomSrc = (id, small) => `./images/monsters/rooms/${id}${small ? '-s' : ''}.webp`;
+  const MRB_RE = /^mrb:([a-z0-9]{1,12})$/, MRS_RE = /^mrs:([a-z0-9]{1,12})$/;
+  const isRoomX = (x) => MRB_RE.test(String(x)) || MRS_RE.test(String(x));
+  // owned → { have: { id: true }, use: '' (기본 방) | id }
+  function roomsOf(owned) {
+    const out = { have: {}, use: '' }; let r;
+    (owned || []).forEach((x) => { const s = String(x); if ((r = MRB_RE.exec(s)) && roomOf(r[1])) out.have[r[1]] = true; else if ((r = MRS_RE.exec(s))) out.use = r[1]; });
+    if (!out.have[out.use]) out.use = '';
+    return out;
+  }
+  // 배경 사기(사면서 바로 써요) / 쓰기 ('' = 기본 방)
+  async function roomBuy(id) {
+    const r = roomOf(id); if (!r) return;
+    await G().monTx((cur) => {
+      const st = roomsOf(cur.owned);
+      if (st.have[id]) throw Object.assign(new Error('이미 산 배경이에요.'), { user: true });
+      if ((cur.gold || 0) < r.price) throw Object.assign(new Error(`골드가 모자라요. ${nf(r.price)}골드예요.`), { user: true });
+      cur.gold = (cur.gold || 0) - r.price;
+      cur.owned = [...cur.owned.filter((x) => !MRS_RE.test(String(x))), 'mrb:' + id, 'mrs:' + id];
+      return cur;
+    });
+  }
+  async function roomUse(id) {
+    await G().monTx((cur) => {
+      if (id && !roomsOf(cur.owned).have[id]) throw Object.assign(new Error('아직 안 산 배경이에요.'), { user: true });
+      cur.owned = [...cur.owned.filter((x) => !MRS_RE.test(String(x))), ...(id ? ['mrs:' + id] : [])];
+      return cur;
+    });
+  }
+
   const CELL = 112;
   const ROWS = { idle: [0, 6, 170], walk: [1, 8, 100], happy: [2, 8, 90], sleep: [3, 4, 380] };
 
@@ -125,7 +169,7 @@
     });
   }
   // (관리자 시험용) 내 몬스터 기록 지우기
-  async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x)); return cur; }); }
+  async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x) && !isRoomX(x)); return cur; }); }   // 산 배경도 지워요 (골드는 안 돌려줘요)
 
   // ============ 그림 ============
   // 움직이는 몬스터 한 마리 (CSS steps 애니메이션). sc = 배율(정수), act = 동작
@@ -157,6 +201,7 @@
     drawComp(st);
     drawDex(st);
     if (pick) drawDetail(st);
+    drawRooms();
   }
   function drawRates() {
     const box = $('monRates'); if (box.childElementCount) return;
@@ -279,6 +324,7 @@
   function bind() {
     if (!$('monScreen')) return;
     $('monPullBtn').addEventListener('click', doPull);
+    if ($('monBgBtn')) $('monBgBtn').addEventListener('click', bgAct);
     $('monRes').addEventListener('click', (e) => { if (e.target === $('monRes') && !busy) $('monRes').hidden = true; });
     let armed = 0;
     $('monReset').addEventListener('click', async () => {
@@ -287,7 +333,7 @@
       try { await resetAll(); pick = ''; toast('몬스터 기록을 지웠어요. 첫 알은 다시 무료예요'); } catch (e) { toast('지우지 못했어요.'); }
       draw();
     });
-    window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; draw(); } });
+    window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; bgPick = null; bgArm = ''; draw(); } });
     window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
     window.addEventListener('game2048:xp', onXp);
     window.addEventListener('cloud:ready', () => setTimeout(() => { flushXp(true); showEvo(); }, 2500));   // 못 올린 경험치·못 본 진화
@@ -382,7 +428,6 @@
 
   // ============ 2단계: 내 방의 몬스터 방 ============
   // 대문 아래 카드. 함께하는 몬스터가 방 안을 걸어 다니고(걷기·쉬기), 누르면 신나고, 밤(0~6시)엔 자요.
-  // 방 배경은 지금은 기본 방 하나(CSS). 4단계에서 그림 배경을 골드로 팔면 owned 'mr:<id>' → .mroom--<id> 로 바꿔 끼워요
   let roomTok = 0;
   const KST_H = () => new Date(Date.now() + 9 * 3600e3).getUTCHours();
   function setAct(box, act) {
@@ -391,14 +436,19 @@
     i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--dur', (a[1] * a[2]) + 'ms');
     i.style.animation = 'none'; void i.offsetWidth; i.style.animation = '';   // 처음 칸부터 다시
   }
+  // 방 바탕: bg '' = 기본 방(CSS 벽지·창문·러그), 아니면 그림 배경
+  function roomEl(bg, night) {
+    const room = el('div', 'mroom ' + (bg ? 'mroom--img' : 'mroom--basic') + (night ? ' mroom--night' : ''));
+    if (bg) room.style.backgroundImage = `url("${roomSrc(bg)}")`;
+    else { room.appendChild(el('div', 'mroom__win')); room.appendChild(el('div', 'mroom__rug')); }
+    return room;
+  }
   function roomCard(u, mine, goMon) {
     const tok = ++roomTok;
     const card = el('div', 'card mroomcard');
     card.appendChild(el('h2', '', mine ? '내 몬스터 방' : '몬스터 방'));
     const st = parse(u.owned), m = st.comp && monOf(st.comp);
-    const h = KST_H(), room = el('div', 'mroom mroom--basic' + (h < 6 || h >= 19 ? ' mroom--night' : ''));
-    room.appendChild(el('div', 'mroom__win'));
-    room.appendChild(el('div', 'mroom__rug'));
+    const h = KST_H(), room = roomEl(roomsOf(u.owned).use, h < 6 || h >= 19);
     card.appendChild(room);
     const have = Object.keys(st.mons).length;
     if (!m) {
@@ -418,11 +468,52 @@
       if (m.art) life(tok, room, mon, spr);
     }
     if (mine && goMon) {
-      const b = el('button', 'btn btn--sub btn--wide mroom__go', '🥚 알뽑기 · 도감'); b.type = 'button';
+      const b = el('button', 'btn btn--sub btn--wide mroom__go', '🥚 알뽑기 · 도감 · 방 배경'); b.type = 'button';
       b.addEventListener('click', goMon); card.appendChild(b);
     }
     return card;
   }
+  // ============ 4단계: 방 배경 고르기·사기 (몬스터 화면 #monBgCard) ============
+  let bgPick = null, bgArm = '';   // bgPick = 미리 보는 배경 ('' 기본 방), bgArm = 한 번 누른 사기 버튼
+  function drawRooms() {
+    const grid = $('monBgGrid'); if (!grid) return;
+    const st = roomsOf(G() ? G().ownedList() : []), gold = G() ? G().gold : 0;
+    if (bgPick === null || (bgPick && !roomOf(bgPick))) bgPick = st.use;
+    const r = roomOf(bgPick), owned = !bgPick || st.have[bgPick], using = bgPick === st.use;
+    const pv = $('monBgPv'); pv.replaceChildren();
+    const room = roomEl(bgPick, false), c = mine(), m = c.comp && monOf(c.comp);
+    if (m) { const mon = el('div', 'mroom__mon'); mon.appendChild(el('i', 'mroom__shadow')); mon.appendChild(sprite(m, stageOf(m, c.mons[m.id]), 1.5, 'idle')); room.appendChild(mon); }
+    pv.appendChild(room);
+    $('monBgName').textContent = r ? r.name : '기본 방';
+    $('monBgInfo').textContent = using ? '지금 쓰는 배경이에요' : owned ? '가지고 있는 배경이에요' : `${nf(r.price)}골드 · 내 골드 ${nf(gold)}`;
+    const b = $('monBgBtn');
+    b.textContent = using ? '✔ 사용 중' : owned ? '이 배경 쓰기' : bgArm === bgPick ? `한 번 더 누르면 ${nf(r.price)}골드로 사요` : `🪙 ${nf(r.price)}골드로 사기`;
+    b.disabled = busy || using || (!owned && gold < r.price);
+    b.classList.toggle('btn--sub', !!owned);
+    grid.replaceChildren();
+    [{ id: '', name: '기본 방', price: 0 }, ...ROOMS].forEach((x) => {
+      const t = el('button', 'mbg' + (x.id === bgPick ? ' mbg--on' : '') + (x.id === st.use ? ' mbg--use' : '')); t.type = 'button';
+      const th = el('span', 'mbg__th' + (x.id ? '' : ' mroom--basic')); if (x.id) th.style.backgroundImage = `url("${roomSrc(x.id, true)}")`;
+      t.appendChild(th);
+      t.appendChild(el('small', '', x.name));
+      t.appendChild(el('em', '', x.id === st.use ? '사용 중' : (!x.id || st.have[x.id]) ? '보유' : nf(x.price) + 'G'));
+      t.addEventListener('click', () => { bgPick = x.id; bgArm = ''; drawRooms(); });
+      grid.appendChild(t);
+    });
+  }
+  async function bgAct() {
+    const st = roomsOf(G().ownedList()), id = bgPick;
+    if (busy || id === st.use) return;
+    try {
+      if (!id || st.have[id]) { await roomUse(id); sfx('click'); toast((id ? roomOf(id).name : '기본 방') + '(으)로 바꿨어요'); }
+      else if (bgArm !== id) { bgArm = id; drawRooms(); setTimeout(() => { if (bgArm === id) { bgArm = ''; drawRooms(); } }, 4000); return; }
+      else { busy = true; await roomBuy(id); sfx('bell'); toast('🏠 ' + roomOf(id).name + ' 배경을 샀어요! 내 몬스터 방에 바로 걸렸어요'); }
+    } catch (e) { toast(e && e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 해 주세요.'); }
+    busy = false; bgArm = '';
+    drawRooms();
+    if ($('monGold')) $('monGold').textContent = nf(G().gold);
+  }
+
   // 걸어 다니기: 쉬기(2~4초) → 아무 곳으로 걷기 → 쉬기 ... (동작 줄이기면 천천히, 걷는 거리도 짧게)
   function life(tok, room, mon, spr) {
     const alive = () => tok === roomTok && room.isConnected;
@@ -461,11 +552,11 @@
   }
 
   window.AppMonster = {
-    GRADES, MONS, PRICE, PITY, parse, stageOf, nameOf, monOf, gradeOf, sprite,
+    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, sprite,
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null
     compOf(owned) { const st = parse(owned), m = st.comp && monOf(st.comp); return m ? { m, stage: stageOf(m, st.mons[m.id]), xp: st.mons[m.id] } : null; },
-    _debug: { roll, pull, resetAll, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();

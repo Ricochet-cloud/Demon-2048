@@ -403,7 +403,7 @@
         const before = cur.owned;
         const nx = fn(Object.assign({}, cur, { owned: [...before] }));
         if (!Number.isInteger(nx.gold) || nx.gold < 0) throw userError('골드가 모자라요.');
-        if (nx.owned.some((x) => !before.includes(x) && !/^mn[pc]?:[a-z0-9:]{1,30}$/.test(String(x)))) throw userError('저장할 수 없어요.');   // 몬스터 표시만 바꿀 수 있어요
+        if (nx.owned.some((x) => !before.includes(x) && !/^m(n[pc]?|r[bs]):[a-z0-9:]{1,30}$/.test(String(x)))) throw userError('저장할 수 없어요.');   // 몬스터 표시만 바꿀 수 있어요
         return Object.assign(cur, { gold: nx.gold, owned: nx.owned });
       });
     },
