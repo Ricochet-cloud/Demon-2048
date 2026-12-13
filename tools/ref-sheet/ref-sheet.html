@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>참고 사진 3장 붙이기</title>
+<style>
+  :root { --bg:#1d1b22; --card:#2a2731; --line:#443f4f; --text:#eee; --sub:#a9a3b5; --acc:#f2c14e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,"Malgun Gothic",sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:980px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .hint { color:var(--sub); font-size:13px; margin:0 0 16px; }
+  .slots { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .slot { position:relative; aspect-ratio:1; border:2px dashed var(--line); border-radius:12px; background:var(--card);
+          display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; }
+  .slot.over { border-color:var(--acc); background:#3a3428; }
+  .slot.on { border-style:solid; }
+  .slot img { max-width:88%; max-height:80%; image-rendering:pixelated; }
+  .slot .num { position:absolute; top:6px; left:8px; font-weight:700; color:var(--acc); font-size:14px; }
+  .slot .empty { color:var(--sub); font-size:13px; text-align:center; line-height:1.5; }
+  .slot .x { position:absolute; top:4px; right:6px; border:0; background:#0006; color:#fff; border-radius:6px;
+             width:26px; height:26px; cursor:pointer; display:none; }
+  .slot.on .x { display:block; }
+  .slot input { display:none; }
+  .opts { display:flex; flex-wrap:wrap; gap:10px 18px; margin:16px 0; padding:12px 14px; background:var(--card); border-radius:12px; font-size:14px; }
+  .opts label { display:flex; align-items:center; gap:6px; }
+  .opts input[type=number] { width:64px; background:#1b1920; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 6px; }
+  .opts select { background:#1b1920; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 6px; }
+  .labels { display:none; gap:8px; width:100%; }
+  .labels.show { display:flex; }
+  .labels input { flex:1; min-width:0; background:#1b1920; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 8px; }
+  .out { background:var(--card); border-radius:12px; padding:12px; text-align:center; }
+  .out .wrap { display:inline-block; max-width:100%;
+    background:repeating-conic-gradient(#3a3644 0 25%, #2e2b36 0 50%) 0 0/16px 16px; }
+  #cv { max-width:100%; display:block; }
+  .meta { color:var(--sub); font-size:12px; margin-top:6px; }
+  .btns { display:flex; gap:10px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  button.b { border:0; border-radius:10px; padding:10px 18px; font-size:15px; font-weight:700; cursor:pointer; }
+  .b--main { background:var(--acc); color:#221; }
+  .b--sub { background:#4a4556; color:#fff; }
+  button.b:disabled { opacity:.4; cursor:default; }
+  #msg { color:var(--acc); font-size:13px; min-height:18px; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>참고 사진 3장 붙이기</h1>
+  <p class="hint">칸을 눌러 고르거나, 사진을 끌어다 놓거나, 복사한 그림을 <b>Ctrl+V</b> 하면 빈 칸부터 차례로 들어가요. 왼쪽부터 1·2·3 순서로 한 줄에 붙여요.</p>
+
+  <div class="slots" id="slots"></div>
+
+  <div class="opts">
+    <label>사이 여백 <input type="number" id="gap" value="40" min="0" max="400"> px</label>
+    <label>바깥 여백 <input type="number" id="pad" value="40" min="0" max="400"> px</label>
+    <label>배경
+      <select id="bg">
+        <option value="white">흰색</option>
+        <option value="transparent">투명</option>
+        <option value="custom">직접 고르기</option>
+      </select>
+      <input type="color" id="bgc" value="#f4f1ea" style="display:none">
+    </label>
+    <label><input type="checkbox" id="same" checked> 높이 똑같이 맞추기</label>
+    <label><input type="checkbox" id="trim"> 투명한 가장자리 잘라내기</label>
+    <label><input type="checkbox" id="pixel" checked> 픽셀 그대로 (도트 그림)</label>
+    <label><input type="checkbox" id="lab"> 칸 위에 라벨</label>
+    <div class="labels" id="labels">
+      <input id="l1" value="1단계"><input id="l2" value="2단계"><input id="l3" value="3단계">
+    </div>
+  </div>
+
+  <div class="out">
+    <div class="wrap"><canvas id="cv" width="10" height="10"></canvas></div>
+    <div class="meta" id="meta">사진을 넣으면 여기에 합친 그림이 보여요.</div>
+    <div class="btns">
+      <button class="b b--main" id="save" disabled>PNG로 저장</button>
+      <button class="b b--sub" id="copy" disabled>클립보드에 복사</button>
+      <button class="b b--sub" id="clear">모두 비우기</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const N = 3, H = 512;                 // 높이 맞추기 기준 높이
+  const imgs = new Array(N).fill(null);
+  const $ = id => document.getElementById(id);
+  const slotsEl = $('slots'), cv = $('cv'), ctx = cv.getContext('2d');
+
+  // 칸 만들기
+  const slots = [];
+  for (let i = 0; i < N; i++) {
+    const s = document.createElement('div');
+    s.className = 'slot';
+    s.innerHTML = `<span class="num">${i + 1}</span><span class="empty">사진 넣기<br>(누르기 · 끌어놓기)</span>
+      <button class="x" title="빼기">✕</button><input type="file" accept="image/*">`;
+    const file = s.querySelector('input');
+    s.addEventListener('click', e => { if (!e.target.classList.contains('x')) file.click(); });
+    file.addEventListener('change', () => { if (file.files[0]) load(i, file.files[0]); file.value = ''; });
+    s.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); imgs[i] = null; paint(); });
+    s.addEventListener('dragover', e => { e.preventDefault(); s.classList.add('over'); });
+    s.addEventListener('dragleave', () => s.classList.remove('over'));
+    s.addEventListener('drop', e => {
+      e.preventDefault(); s.classList.remove('over');
+      const fs = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
+      fs.forEach((f, k) => { if (i + k < N) load(i + k, f); });   // 여러 장 놓으면 옆 칸으로
+    });
+    slotsEl.appendChild(s); slots.push(s);
+  }
+
+  // 붙여넣기: 빈 칸부터
+  document.addEventListener('paste', e => {
+    const items = [...(e.clipboardData || {}).items || []].filter(it => it.type.startsWith('image/'));
+    items.forEach(it => {
+      let i = imgs.indexOf(null); if (i < 0) i = N - 1;
+      load(i, it.getAsFile());
+    });
+  });
+
+  function load(i, blob) {
+    const url = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => { imgs[i] = { im, url, src: crop(im) }; paint(); };
+    im.src = url;
+  }
+
+  // 투명한 가장자리 범위 찾기
+  function crop(im) {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    let d; try { d = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return null; }
+    let l = c.width, t = c.height, r = -1, b = -1;
+    for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) {
+      if (d[(y * c.width + xx) * 4 + 3] > 8) { if (xx < l) l = xx; if (xx > r) r = xx; if (y < t) t = y; if (y > b) b = y; }
+    }
+    return r < 0 ? null : { x: l, y: t, w: r - l + 1, h: b - t + 1 };
+  }
+
+  function paint() {
+    // 칸 미리보기
+    slots.forEach((s, i) => {
+      const old = s.querySelector('img'); if (old) old.remove();
+      s.classList.toggle('on', !!imgs[i]);
+      s.querySelector('.empty').style.display = imgs[i] ? 'none' : '';
+      if (imgs[i]) { const p = document.createElement('img'); p.src = imgs[i].url; s.appendChild(p); }
+    });
+    draw();
+  }
+
+  function draw() {
+    const list = imgs.map((o, i) => o && { ...o, i }).filter(Boolean);
+    const has = list.length > 0;
+    $('save').disabled = $('copy').disabled = !has;
+    if (!has) { cv.width = 10; cv.height = 10; ctx.clearRect(0, 0, 10, 10); $('meta').textContent = '사진을 넣으면 여기에 합친 그림이 보여요.'; return; }
+
+    const gap = Math.max(0, +$('gap').value || 0), pad = Math.max(0, +$('pad').value || 0);
+    const same = $('same').checked, trim = $('trim').checked, pixel = $('pixel').checked, lab = $('lab').checked;
+    const parts = list.map(o => {
+      const r = (trim && o.src) ? o.src : { x: 0, y: 0, w: o.im.naturalWidth, h: o.im.naturalHeight };
+      const k = same ? H / r.h : 1;
+      return { ...o, r, w: Math.round(r.w * k), h: Math.round(r.h * k) };
+    });
+    // 높이 맞추기를 꺼도 너무 작은 도트 그림은 보기 좋게 정수배로 키움
+    if (!same) {
+      const maxH = Math.max(...parts.map(p => p.h));
+      if (maxH < 256) { const k = Math.ceil(256 / maxH); parts.forEach(p => { p.w *= k; p.h *= k; }); }
+    }
+    const maxH = Math.max(...parts.map(p => p.h));
+    const labH = lab ? Math.round(Math.max(28, maxH * 0.09)) : 0;
+    const labGap = lab ? Math.round(labH * 0.5) : 0;
+    const W = pad * 2 + parts.reduce((a, p) => a + p.w, 0) + gap * (parts.length - 1);
+    const Ht = pad * 2 + labH + labGap + maxH;
+    cv.width = W; cv.height = Ht;
+
+    const bg = $('bg').value;
+    ctx.clearRect(0, 0, W, Ht);
+    if (bg !== 'transparent') { ctx.fillStyle = bg === 'white' ? '#ffffff' : $('bgc').value; ctx.fillRect(0, 0, W, Ht); }
+    ctx.imageSmoothingEnabled = !pixel;
+
+    let x = pad;
+    const base = pad + labH + labGap + maxH;   // 같은 바닥선
+    parts.forEach(p => {
+      ctx.drawImage(p.im, p.r.x, p.r.y, p.r.w, p.r.h, x, base - p.h, p.w, p.h);
+      if (lab) {
+        const t = $('l' + (p.i + 1)).value;
+        ctx.font = `bold ${Math.round(labH * 0.8)}px system-ui,"Malgun Gothic",sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillStyle = bg === 'transparent' ? '#222' : textOn(bg === 'white' ? '#ffffff' : $('bgc').value);
+        ctx.fillText(t, x + p.w / 2, pad);
+      }
+      x += p.w + gap;
+    });
+    $('meta').textContent = `${W} × ${Ht}px · ${parts.length}장`;
+  }
+
+  function textOn(hex) {
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? '#222' : '#fff';
+  }
+
+  function stamp() {
+    const d = new Date(), z = v => String(v).padStart(2, '0');
+    return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;
+  }
+  function msg(t) { $('msg').textContent = t; clearTimeout(msg.t); msg.t = setTimeout(() => $('msg').textContent = '', 3000); }
+
+  $('save').onclick = () => cv.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = `ref-sheet-${stamp()}.png`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    msg('저장했어요 (다운로드 폴더)');
+  }, 'image/png');
+
+  $('copy').onclick = () => cv.toBlob(async b => {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); msg('복사했어요. GPT 입력창에 Ctrl+V 하면 돼요'); }
+    catch (e) { msg('이 브라우저에선 복사가 안 돼요. PNG로 저장해서 올려 주세요'); }
+  }, 'image/png');
+
+  $('clear').onclick = () => { imgs.fill(null); paint(); };
+
+  ['gap', 'pad', 'same', 'trim', 'pixel', 'l1', 'l2', 'l3'].forEach(id => $(id).addEventListener('input', draw));
+  $('lab').addEventListener('change', () => { $('labels').classList.toggle('show', $('lab').checked); draw(); });
+  $('bg').addEventListener('change', () => { $('bgc').style.display = $('bg').value === 'custom' ? '' : 'none'; draw(); });
+  $('bgc').addEventListener('input', draw);
+})();
+</script>
+</body>
+</html>
