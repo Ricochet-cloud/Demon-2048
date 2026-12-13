@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="./css/sets.css">
   <link rel="stylesheet" href="./css/pyramid.css">
   <link rel="stylesheet" href="./css/room.css">
+  <link rel="stylesheet" href="./css/monster.css">
 </head>
 <body>
 
@@ -819,6 +820,40 @@
     </div>
   </section>
 
+  <!-- 몬스터 키우기 — 알뽑기 + 도감 (js/monster.js, css/monster.css). 공개 전에는 관리자만 (app.js MON_PUBLIC) -->
+  <section class="screen screen--mon" data-screen="mon" id="monScreen">
+    <div class="topbar">
+      <button class="topbar__back" data-back>뒤로</button>
+      <div class="topbar__title">몬스터</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap">
+      <div class="card mcomp" id="monComp"></div>
+      <div class="card mgacha">
+        <h2>알 뽑기</h2>
+        <div class="mgacha__nest"><div class="mgacha__egg"></div></div>
+        <div class="mgacha__gold">내 골드 <b id="monGold">0</b></div>
+        <button class="btn btn--wide" type="button" id="monPullBtn">🥚 알 깨기</button>
+        <div class="mpity"><i id="monPityBar"></i></div>
+        <p class="mgacha__pity" id="monPity"></p>
+        <details class="mrates-wrap"><summary>등급별 확률 (모두 같아요)</summary><div class="mrates" id="monRates"></div>
+          <p class="mrates__note">중복으로 뽑으면 그 몬스터 경험치가 올라요. 이미 3단이면 골드를 돌려받아요.</p></details>
+      </div>
+      <div class="card">
+        <h2>몬스터 도감 <small id="monDexCount"></small></h2>
+        <div class="mdexgrid" id="monDex"></div>
+        <div class="mdet" id="monDetail" hidden></div>
+      </div>
+      <p class="mon-admin">관리자 미리보기 중이에요 · <button type="button" class="linkbtn" id="monReset">내 몬스터 기록 지우기</button></p>
+    </div>
+    <div class="monres" id="monRes" hidden>
+      <div class="monres__box">
+        <div class="monres__egg" id="monResEgg"></div>
+        <div class="monres__out" id="monResOut"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- 설정 (소리, 계정) -->
   <section class="screen screen--settings" data-screen="settings">
     <div class="topbar">
@@ -1336,6 +1371,7 @@
   <script src="./js/tips.js"></script>
   <script src="./js/challenge.js"></script>
   <script src="./js/pyramid.js"></script>
+  <script src="./js/monster.js"></script>
   <script src="./js/xmas.js"></script>
   <script src="./js/record-fx.js"></script>
   <script src="./js/admin.js"></script>

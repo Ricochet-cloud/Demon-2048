@@ -1,0 +1,119 @@
+/* 몬스터 키우기 1단계 — 알뽑기 + 도감 (index.html #mon, js/monster.js)
+   몬스터 그림은 dot-rig 시트(칸 112×112): 줄 = 동작, 칸 = 프레임. CSS steps() 로 넘겨요. 배율 --s 는 정수만 (도트가 뭉개지지 않게) */
+.screen--mon { --bg-img: url("../images/bg/profile.webp"); --veil: .55; }
+
+/* 등급 색 */
+.mg-n { --mg: #b9c0c8; --mg-d: #6d747c; }
+.mg-a { --mg: #6fd08a; --mg-d: #2f7f46; }
+.mg-r { --mg: #6fb6ff; --mg-d: #2c66b0; }
+.mg-h { --mg: #c08aff; --mg-d: #6a3cb0; }
+.mg-l { --mg: #ffcf4a; --mg-d: #b07a10; }
+.mgrade { display: inline-block; padding: 1px 7px; font-size: 10px; font-weight: 700; color: #1d140e; background: var(--mg); border: 1px solid var(--mg-d); text-shadow: none; }
+
+/* 움직이는 몬스터 */
+.mspr { --s: 1; position: relative; width: calc(112px * var(--s)); height: calc(112px * var(--s)); flex: none; }
+.mspr__img { width: 112px; height: 112px; transform: scale(var(--s)); transform-origin: 0 0; image-rendering: pixelated;
+  background-repeat: no-repeat; background-position: 0 calc(-112px * var(--row)); background-size: 896px 448px;
+  animation: mspr var(--dur) steps(var(--n)) infinite; }
+@keyframes mspr { to { background-position-x: calc(-112px * var(--n)); } }
+html[data-rm='1'] .mspr__img { animation-duration: calc(var(--dur) * 2); }   /* 동작 줄이기: 멈추지 않고 천천히 */
+.mspr--none { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(10px * var(--s)); box-sizing: border-box; }
+.mspr--none small { font-size: 9px; color: var(--muted); }
+.mspr__egg { width: calc(30px * var(--s)); height: calc(38px * var(--s)); margin-bottom: 4px; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, transparent 13%), repeating-linear-gradient(135deg, var(--mg, #ddd) 0 6px, rgba(255, 255, 255, .5) 6px 9px); border: 2px solid #2a1d15; }
+
+/* 함께하는 몬스터 */
+.mcomp { display: flex; align-items: center; gap: 12px; }
+.mcomp .mspr { margin: -14px -22px -10px -24px; }
+.mcomp__info { flex: 1; min-width: 0; }
+.mcomp__info b { display: block; margin: 4px 0 2px; font-size: 17px; color: var(--paper); }
+.mcomp__info small { display: block; font-size: 11px; color: var(--lantern); white-space: nowrap; }
+.mcomp__none { width: 100%; text-align: center; }
+.mxp { position: relative; height: 14px; margin-top: 8px; background: rgba(0, 0, 0, .4); border: 1px solid var(--wood-m); }
+.mxp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--gold), var(--lantern)); }
+.mxp em { position: absolute; inset: 0; font-style: normal; font-size: 9px; line-height: 14px; text-align: center; color: #fff; text-shadow: 1px 1px 0 #000; }
+
+/* 알 뽑기 */
+.mgacha { text-align: center; }
+.mgacha__nest { position: relative; height: 96px; margin: 0 auto 8px; width: 140px; }
+.mgacha__nest::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 18px; border-radius: 50%; background: repeating-linear-gradient(80deg, #8a6244 0 4px, #5a4030 4px 7px); border: 2px solid #2a1d15; }
+.mgacha__egg { position: absolute; left: 50%; bottom: 14px; width: 58px; height: 74px; margin-left: -29px; z-index: 1; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+  background: radial-gradient(circle at 34% 28%, #fff 0 9%, transparent 10%), radial-gradient(circle at 62% 64%, #f5a86a 0 9%, transparent 10%), radial-gradient(circle at 30% 70%, #8fd0ff 0 7%, transparent 8%), #fff3df;
+  border: 3px solid #2a1d15; box-shadow: inset -6px -6px 0 rgba(0, 0, 0, .12); animation: megg 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes megg { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-7deg); } 82% { transform: rotate(6deg); } 88% { transform: rotate(-3deg); } }
+html[data-rm='1'] .mgacha__egg { animation-duration: 5.2s; }
+.mgacha__gold { margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+.mgacha__gold b { color: var(--gold); font-size: 15px; }
+.mpity { height: 6px; margin-top: 10px; background: rgba(0, 0, 0, .4); }
+.mpity i { display: block; height: 100%; background: linear-gradient(90deg, #c08aff, #ffcf4a); }
+.card p.mgacha__pity { margin-top: 4px; font-size: 11px; color: var(--lantern); }
+.mrates-wrap { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: left; }
+.mrates-wrap summary { cursor: pointer; }
+.mrates { display: grid; gap: 4px; margin-top: 6px; }
+.mrate { display: grid; grid-template-columns: 44px 40px 1fr; align-items: center; gap: 6px; padding: 3px 6px; background: rgba(0, 0, 0, .25); border-left: 4px solid var(--mg); }
+.mrate b { color: var(--mg); font-size: 12px; }
+.mrate span { color: var(--paper); }
+.mrate small { color: var(--muted); font-size: 10px; }
+.card p.mrates__note { margin-top: 6px; font-size: 10px; }
+
+/* 도감 */
+.card h2 small { margin-left: 6px; font-size: 11px; color: var(--lantern); letter-spacing: 0; }
+.mdexgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mdex { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 2px 6px; font: inherit; color: var(--paper); cursor: pointer;
+  background: linear-gradient(rgba(0, 0, 0, .15), rgba(0, 0, 0, .4)); border: 2px solid var(--mg-d); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4); }
+.mdex .mspr { --s: 1; width: 100%; height: auto; aspect-ratio: 1; overflow: hidden; }
+.mdex .mspr__img { transform: scale(.62); transform-origin: 0 0; margin-left: calc(50% - 35px); }   /* 칸이 좁아서 도감만 작게 (조금 흐려져도 미리보기라 괜찮아요) */
+.mdex small { display: block; width: 100%; overflow: hidden; font-size: 9px; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.mdex:disabled { cursor: default; opacity: .7; }
+.mdex__q { display: block; width: 100%; aspect-ratio: 1; font-size: 26px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; color: var(--mg-d); }
+.mdex--got { border-color: var(--mg); }
+.mdex--pick { outline: 2px solid var(--paper); outline-offset: 1px; }
+.mdex__tag { position: absolute; top: 2px; left: 2px; padding: 0 4px; font-size: 8px; color: #1d140e; background: var(--gold); }
+.mdex.mg-l.mdex--got { box-shadow: inset 0 0 10px rgba(255, 207, 74, .5); }
+
+/* 고른 몬스터 자세히 */
+.mdet { margin-top: 12px; padding: 10px; background: rgba(0, 0, 0, .3); border: 1px solid var(--gold); }
+.mdet__head { display: flex; align-items: center; gap: 8px; }
+.mdet__head b { font-size: 15px; color: var(--paper); }
+.mdet__evo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.mdet__st { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.mdet__st .mspr { width: 100%; height: auto; aspect-ratio: 1; overflow: hidden; }
+.mdet__st .mspr__img { transform: scale(.8); margin-left: calc(50% - 45px); }
+.mdet__st--lock .mspr__img { filter: brightness(0) opacity(.55); }
+.mdet__st small { font-size: 9px; color: var(--muted); text-align: center; }
+.card p.mdet__hint { margin-top: 6px; font-size: 10px; }
+.mdet .btn { margin-top: 10px; }
+.card p.mdet__on { margin-top: 8px; text-align: center; color: var(--gold); }
+
+.card + p.mon-admin, p.mon-admin { margin: 14px 0 0; font-size: 10px; color: var(--muted); text-align: center; }
+.mon-admin .linkbtn { padding: 0; font: inherit; color: var(--lantern); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+
+/* 알 깨기 결과 */
+.monres { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 6, 4, .92); }
+.monres[hidden] { display: none; }
+.monres__box { position: relative; width: min(320px, 86vw); min-height: 300px; display: flex; align-items: center; justify-content: center; }
+.monres--open .monres__box::before { content: ''; position: absolute; left: 50%; top: 40%; width: 360px; height: 360px; margin: -180px 0 0 -180px; z-index: -1;
+  background: repeating-conic-gradient(from 0deg, var(--mg) 0 10deg, transparent 10deg 30deg); opacity: .35; border-radius: 50%; animation: mrays 8s linear infinite;
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); }
+@keyframes mrays { to { transform: rotate(360deg); } }
+html[data-rm='1'] .monres--open .monres__box::before { animation: none; }
+.monres__egg { position: absolute; left: 50%; top: 50%; width: 88px; height: 112px; margin: -70px 0 0 -44px; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+  background: radial-gradient(circle at 34% 28%, #fff 0 9%, transparent 10%), radial-gradient(circle at 62% 64%, #f5a86a 0 9%, transparent 10%), radial-gradient(circle at 30% 70%, #8fd0ff 0 7%, transparent 8%), #fff3df;
+  border: 4px solid #2a1d15; animation: mshake .18s linear infinite; }
+@keyframes mshake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+html[data-rm='1'] .monres__egg { animation-duration: .5s; }
+.monres__egg--crack { animation: none; box-shadow: 0 0 30px 8px var(--mg); }
+.monres__egg--crack::after { content: ''; position: absolute; left: 6px; right: 6px; top: 44%; height: 14px; background: #2a1d15;
+  clip-path: polygon(0 40%, 14% 0, 28% 70%, 42% 10%, 56% 80%, 70% 0, 84% 70%, 100% 30%, 100% 60%, 84% 100%, 70% 30%, 56% 100%, 42% 40%, 28% 100%, 14% 30%, 0 70%); }
+.monres__egg--pop { animation: mpop .35s ease-out forwards; }
+@keyframes mpop { to { transform: scale(1.6); opacity: 0; } }
+.monres__out { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; opacity: 0; }
+.monres--open .monres__out { animation: mshow .4s .2s ease-out forwards; }
+@keyframes mshow { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
+html[data-rm='1'] .monres--open .monres__out { animation: mshowq .3s forwards; }
+@keyframes mshowq { to { opacity: 1; } }
+.monres__out .mgrade { font-size: 13px; padding: 2px 10px; }
+.monres__name { font-size: 20px; color: var(--paper); text-shadow: 2px 2px 0 #000; }
+.monres__sub { margin: 0; font-size: 12px; color: var(--lantern); word-break: keep-all; }
+.monres__new { position: absolute; top: 34px; right: 4px; padding: 2px 6px; font-size: 12px; font-weight: 700; color: #fff; background: #e0452c; transform: rotate(12deg); border: 2px solid #2a1d15; }
+.monres__out .btn { margin-top: 8px; }

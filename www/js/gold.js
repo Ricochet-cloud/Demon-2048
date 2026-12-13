@@ -397,6 +397,16 @@
       if (!/^[a-z0-9-]{1,20}$/.test(String(id))) return;
       await update((cur) => (cur.owned.includes('pyr:' + id) ? cur : Object.assign(cur, { owned: [...cur.owned, 'pyr:' + id] })));
     },
+    // 몬스터 키우기 (monster.js): fn(cur) 가 cur.gold·cur.owned 를 바꿔서 돌려줘요. 골드 빼기와 몬스터 표시를 한 번에 저장해요 (트랜잭션이 다시 돌면 fn 도 다시 불려요)
+    async monTx(fn) {
+      await update((cur) => {
+        const before = cur.owned;
+        const nx = fn(Object.assign({}, cur, { owned: [...before] }));
+        if (!Number.isInteger(nx.gold) || nx.gold < 0) throw userError('골드가 모자라요.');
+        if (nx.owned.some((x) => !before.includes(x) && !/^mn[pc]?:[a-z0-9:]{1,30}$/.test(String(x)))) throw userError('저장할 수 없어요.');   // 몬스터 표시만 바꿀 수 있어요
+        return Object.assign(cur, { gold: nx.gold, owned: nx.owned });
+      });
+    },
     dp() { return dpOf(S.owned); },
     // 듀얼 포인트 정산: fn(이미 정산한 시각) → { add: 더할 포인트, seen: 이번에 정산한 마지막 시각 }. 두 기기에서 동시에 해도 한 번만 들어가요 (트랜잭션 안에서 다시 계산해요)
     async settleDp(fn) {

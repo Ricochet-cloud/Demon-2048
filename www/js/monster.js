@@ -1,0 +1,296 @@
+// 내 방 몬스터 키우기 — 1단계: 알뽑기 + 도감 (css/monster.css, 화면 #mon)
+// - 아직 공개 전이라 관리자 계정에서만 보여요 (app.js MON_PUBLIC). 공개할 때 MON_PUBLIC 을 true 로
+// - 확률은 사람마다 같고 몬스터 등급으로만 정해요. 30번 안에 영웅 이상이 안 나오면 30번째는 영웅 이상 확정 (영웅 이상이 나오면 다시 0부터)
+// - 첫 알은 무료, 그 뒤로 한 번에 500골드
+// - 계정에 저장 (규칙 변경 없음, game2048_users 의 owned 안에 짧은 표시로):
+//     'mn:<몬스터 id>:<경험치>'  가진 몬스터 (경험치로 1·2·3단이 정해져요)
+//     'mnp:<천장 횟수>:<뽑은 횟수>' 뽑기 기록
+//     'mnc:<몬스터 id>'          함께하는 몬스터 (경험치는 이 몬스터에게만 쌓여요 — 3단계에서)
+// - 그림: images/monsters/<그림 id>-<단계>.webp (dot-rig 로 구운 시트, 칸 112×112, 발 = 칸 바닥 가운데, 줄 = idle·walk·happy·sleep)
+//   새 몬스터 그림이 생기면 아래 MONS 에서 art 를 그 이름으로 바꾸면 돼요. art 가 없으면 '그림 준비 중' 알로 보여요
+(() => {
+  'use strict';
+
+  // ============ 설정 ============
+  const PRICE = 500;
+  const PITY = 30;
+  // 등급: w = 확률(%), evo = [2단, 3단] 진화 누적 점수, dup = 중복 경험치, back = 3단에서 중복일 때 돌려주는 골드
+  const GRADES = [
+    { id: 'n', name: '일반', w: 55, evo: [50000, 300000], dup: 10000, back: 100 },
+    { id: 'a', name: '고급', w: 27, evo: [60000, 360000], dup: 15000, back: 150 },
+    { id: 'r', name: '희귀', w: 12, evo: [75000, 450000], dup: 20000, back: 250 },
+    { id: 'h', name: '영웅', w: 5, evo: [100000, 600000], dup: 40000, back: 500 },
+    { id: 'l', name: '전설', w: 1, evo: [150000, 900000], dup: 80000, back: 1000 }
+  ];
+  const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
+  // 몬스터 목록 (출시 목표 20마리: 일반 6 · 고급 6 · 희귀 4 · 영웅 2 · 전설 2). names = 1·2·3단 이름
+  // 지금 그림은 시험용 5마리뿐이에요. 나머지는 이름·그림이 정해지면 채워요 (id 는 바꾸지 말 것: 계정에 저장돼요)
+  const MONS = [
+    { id: 'mongle', g: 'n', art: 'mongle', names: ['솜뭉치 몽글', '구름양 몽글몽', '천둥구름 뭉게왕'] },
+    { id: 'n2', g: 'n', names: ['일반 2'] }, { id: 'n3', g: 'n', names: ['일반 3'] }, { id: 'n4', g: 'n', names: ['일반 4'] }, { id: 'n5', g: 'n', names: ['일반 5'] }, { id: 'n6', g: 'n', names: ['일반 6'] },
+    { id: 'nasabot', g: 'a', art: 'nasabot', names: ['나사봇', '망치봇', '대왕 압살봇'] },
+    { id: 'a2', g: 'a', names: ['고급 2'] }, { id: 'a3', g: 'a', names: ['고급 3'] }, { id: 'a4', g: 'a', names: ['고급 4'] }, { id: 'a5', g: 'a', names: ['고급 5'] }, { id: 'a6', g: 'a', names: ['고급 6'] },
+    { id: 'duldul', g: 'r', art: 'duldul', names: ['둘둘 슬라임', '육사 슬라임', '이공사팔 슬라임'] },
+    { id: 'r2', g: 'r', names: ['희귀 2'] }, { id: 'r3', g: 'r', names: ['희귀 3'] }, { id: 'r4', g: 'r', names: ['희귀 4'] },
+    { id: 'dokkaebi', g: 'h', art: 'dokkaebi', names: ['도깨비불', '방망이 도깨비', '금방망이 대도깨비'] },
+    { id: 'h2', g: 'h', names: ['영웅 2'] },
+    { id: 'babydragon', g: 'l', art: 'babydragon', names: ['숫자알 아기용', '숫자 비늘 용', '2048 용왕'] },
+    { id: 'l2', g: 'l', names: ['전설 2'] }
+  ];
+  // 시트 정보 (dot-rig bake cell 112): 줄 번호와 칸 수
+  const CELL = 112;
+  const ROWS = { idle: [0, 6, 170], walk: [1, 8, 100], happy: [2, 8, 90], sleep: [3, 4, 380] };
+
+  // ============ 도우미 ============
+  const $ = (id) => document.getElementById(id);
+  const G = () => window.AppGold;
+  const gradeOf = (id) => GRADES.find((g) => g.id === id) || GRADES[0];
+  const monOf = (id) => MONS.find((m) => m.id === id);
+  const nf = (n) => Number(n || 0).toLocaleString('ko-KR');
+  const man = (n) => (n >= 10000 ? (n % 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') : n / 10000) + '만' : nf(n));
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  const sfx = (n, a) => { try { if (window.AppSound) window.AppSound.play(n, a); } catch (e) { /* 소리는 없어도 돼요 */ } };
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('toast'); if (!t) return;
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // owned → { mons: { id: xp }, pity, pulls, comp }
+  const MN_RE = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/, MNP_RE = /^mnp:(\d{1,3}):(\d{1,6})$/, MNC_RE = /^mnc:([a-z0-9]{1,12})$/;
+  const isMon = (x) => MN_RE.test(String(x)) || MNP_RE.test(String(x)) || MNC_RE.test(String(x));
+  function parse(owned) {
+    const out = { mons: {}, pity: 0, pulls: 0, comp: '' };
+    (owned || []).forEach((x) => {
+      const s = String(x); let r;
+      if ((r = MN_RE.exec(s)) && monOf(r[1])) out.mons[r[1]] = Math.max(out.mons[r[1]] || 0, +r[2]);
+      else if ((r = MNP_RE.exec(s))) { out.pity = +r[1]; out.pulls = +r[2]; }
+      else if ((r = MNC_RE.exec(s)) && monOf(r[1])) out.comp = r[1];
+    });
+    if (out.comp && !(out.comp in out.mons)) out.comp = '';
+    return out;
+  }
+  function pack(st) {
+    const list = Object.keys(st.mons).map((id) => `mn:${id}:${Math.min(999999999, Math.floor(st.mons[id]))}`);
+    list.push(`mnp:${Math.min(999, st.pity)}:${Math.min(999999, st.pulls)}`);
+    if (st.comp) list.push('mnc:' + st.comp);
+    return list;
+  }
+  const stageOf = (m, xp) => { const g = gradeOf(m.g); return xp >= g.evo[1] ? 3 : xp >= g.evo[0] ? 2 : 1; };
+  const nameOf = (m, stage) => m.names[Math.min(stage, m.names.length) - 1] || m.names[0];
+  const mine = () => parse(G() ? G().ownedList() : []);
+
+  // 한 번 굴리기: pity = 지금까지 영웅 이상 없이 뽑은 횟수
+  function roll(pity) {
+    const pool = pity + 1 >= PITY ? GRADES.filter((g) => HIGH.includes(g.id)) : GRADES;
+    const sum = pool.reduce((a, g) => a + g.w, 0);
+    let r = Math.random() * sum, g = pool[pool.length - 1];
+    for (const x of pool) { if (r < x.w) { g = x; break; } r -= x.w; }
+    const list = MONS.filter((m) => m.g === g.id);
+    return { m: list[Math.floor(Math.random() * list.length)], g, pityHit: pool !== GRADES };
+  }
+
+  // 알 뽑기 (골드 빼기와 몬스터 넣기를 한 번에 저장해요)
+  async function pull() {
+    let res = null;
+    await G().monTx((cur) => {
+      const st = parse(cur.owned), free = st.pulls === 0;
+      if (!free && (cur.gold || 0) < PRICE) throw Object.assign(new Error('골드가 모자라요. 한 번에 ' + PRICE + '골드예요.'), { user: true });
+      const r = roll(st.pity), id = r.m.id, had = id in st.mons;
+      let gold = (cur.gold || 0) - (free ? 0 : PRICE), back = 0, add = 0;
+      const before = had ? stageOf(r.m, st.mons[id]) : 0;
+      if (!had) st.mons[id] = 0;
+      else if (before === 3) { back = r.g.back; gold += back; }
+      else { add = r.g.dup; st.mons[id] += add; }
+      st.pity = HIGH.includes(r.g.id) ? 0 : st.pity + 1;
+      st.pulls += 1;
+      if (!st.comp) st.comp = id;   // 처음 뽑은 몬스터가 자동으로 함께해요
+      cur.gold = gold;
+      cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
+      res = { id, m: r.m, g: r.g, isNew: !had, free, back, add, before, after: stageOf(r.m, st.mons[id]), pityHit: r.pityHit, comp: st.comp === id && !had && st.pulls === 1 };
+      return cur;
+    });
+    return res;
+  }
+  async function setComp(id) {
+    await G().monTx((cur) => {
+      const st = parse(cur.owned);
+      if (!(id in st.mons)) throw Object.assign(new Error('아직 없는 몬스터예요.'), { user: true });
+      st.comp = id;
+      cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
+      return cur;
+    });
+  }
+  // (관리자 시험용) 내 몬스터 기록 지우기
+  async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x)); return cur; }); }
+
+  // ============ 그림 ============
+  // 움직이는 몬스터 한 마리 (CSS steps 애니메이션). sc = 배율(정수), act = 동작
+  function sprite(m, stage, sc, act) {
+    const box = el('div', 'mspr');
+    box.style.setProperty('--s', sc || 1);
+    if (!m.art) { box.classList.add('mspr--none'); box.appendChild(el('span', 'mspr__egg')); box.appendChild(el('small', '', '그림 준비 중')); return box; }
+    const a = ROWS[act || 'idle'];
+    const i = el('div', 'mspr__img');
+    i.style.backgroundImage = `url(./images/monsters/${m.art}-${stage}.webp)`;
+    i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--dur', (a[1] * a[2]) + 'ms');
+    box.appendChild(i);
+    return box;
+  }
+
+  // ============ 화면 ============
+  let busy = false, pick = '';
+  function draw() {
+    if (!$('monScreen')) return;
+    const st = mine(), free = st.pulls === 0, gold = G() ? G().gold : 0;
+    $('monGold').textContent = nf(gold);
+    const btn = $('monPullBtn');
+    btn.textContent = free ? '🥚 첫 알 무료로 깨기' : `🥚 알 깨기 · ${PRICE}골드`;
+    btn.disabled = busy || (!free && gold < PRICE);
+    const left = PITY - st.pity;
+    $('monPity').textContent = left <= 1 ? '다음 알은 영웅 이상 확정!' : `영웅 이상 확정까지 ${left}번 · 지금까지 ${nf(st.pulls)}번 뽑았어요`;
+    $('monPityBar').style.width = Math.round(st.pity / PITY * 100) + '%';
+    drawRates();
+    drawComp(st);
+    drawDex(st);
+    if (pick) drawDetail(st);
+  }
+  function drawRates() {
+    const box = $('monRates'); if (box.childElementCount) return;
+    GRADES.forEach((g) => {
+      const n = MONS.filter((m) => m.g === g.id).length;
+      const row = el('div', 'mrate mg-' + g.id);
+      row.appendChild(el('b', '', g.name)); row.appendChild(el('span', '', g.w + '%'));
+      row.appendChild(el('small', '', `${n}마리 · 한 마리 ${(g.w / n).toFixed(g.w / n < 1 ? 2 : 1)}%`));
+      box.appendChild(row);
+    });
+  }
+  function drawComp(st) {
+    const box = $('monComp'); box.textContent = '';
+    const m = st.comp && monOf(st.comp);
+    if (!m) { box.appendChild(el('p', 'mcomp__none', '아직 함께하는 몬스터가 없어요. 알을 깨 보세요!')); return; }
+    const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
+    box.appendChild(sprite(m, s, 2, 'idle'));
+    const info = el('div', 'mcomp__info');
+    info.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
+    info.appendChild(el('b', '', nameOf(m, s)));
+    info.appendChild(el('small', '', `${s}단 · 경험치 ${man(xp)}`));
+    info.appendChild(xpBar(m, xp));
+    box.appendChild(info);
+  }
+  function xpBar(m, xp) {
+    const g = gradeOf(m.g), s = stageOf(m, xp), wrap = el('div', 'mxp');
+    const lo = s === 1 ? 0 : g.evo[s - 2], hi = s === 3 ? g.evo[1] : g.evo[s - 1];
+    const bar = el('i'); bar.style.width = (s === 3 ? 100 : Math.round((xp - lo) / (hi - lo) * 100)) + '%'; wrap.appendChild(bar);
+    wrap.appendChild(el('em', '', s === 3 ? '최종 진화!' : `${s + 1}단까지 ${man(hi - xp)}점`));
+    return wrap;
+  }
+  function drawDex(st) {
+    const box = $('monDex'); box.textContent = '';
+    const have = Object.keys(st.mons).length;
+    $('monDexCount').textContent = `${have} / ${MONS.length}`;
+    GRADES.forEach((g) => {
+      MONS.filter((m) => m.g === g.id).forEach((m) => {
+        const got = m.id in st.mons, b = el('button', 'mdex mg-' + g.id + (got ? ' mdex--got' : '') + (st.comp === m.id ? ' mdex--comp' : '') + (pick === m.id ? ' mdex--pick' : ''));
+        b.type = 'button';
+        if (got) {
+          const s = stageOf(m, st.mons[m.id]);
+          b.appendChild(sprite(m, s, 1, 'idle'));
+          b.appendChild(el('small', '', nameOf(m, s)));
+          if (st.comp === m.id) b.appendChild(el('span', 'mdex__tag', '함께'));
+          b.addEventListener('click', () => { pick = pick === m.id ? '' : m.id; draw(); if (pick) setTimeout(() => { const d = $('monDetail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30); });
+        } else {
+          b.disabled = true;
+          b.appendChild(el('span', 'mdex__q', '?'));
+          b.appendChild(el('small', '', g.name));
+        }
+        box.appendChild(b);
+      });
+    });
+  }
+  function drawDetail(st) {
+    const box = $('monDetail'), m = monOf(pick);
+    if (!m || !(m.id in st.mons)) { box.hidden = true; return; }
+    box.textContent = ''; box.hidden = false;
+    const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
+    const head = el('div', 'mdet__head');
+    head.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
+    head.appendChild(el('b', '', nameOf(m, s)));
+    box.appendChild(head);
+    const evo = el('div', 'mdet__evo');
+    [1, 2, 3].forEach((k) => {
+      const c = el('div', 'mdet__st' + (k <= s ? '' : ' mdet__st--lock'));
+      c.appendChild(sprite(m, k, 1, k === s ? 'happy' : 'idle'));
+      c.appendChild(el('small', '', k <= s ? nameOf(m, k) : `${k}단 · ${man(g.evo[k - 2])}점`));
+      evo.appendChild(c);
+    });
+    box.appendChild(evo);
+    box.appendChild(xpBar(m, xp));
+    box.appendChild(el('p', 'mdet__hint', '경험치는 3단계에서 붙어요: 함께하는 몬스터가 판마다 얻은 점수(한 판 최대 5만)만큼 자라요'));
+    if (st.comp !== m.id) {
+      const b = el('button', 'btn btn--wide', '이 몬스터와 함께하기'); b.type = 'button';
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { await setComp(m.id); toast(`${nameOf(m, s)}와(과) 함께해요!`); } catch (e) { toast(e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
+        draw();
+      });
+      box.appendChild(b);
+    } else box.appendChild(el('p', 'mdet__on', '지금 함께하는 몬스터예요'));
+  }
+
+  // 알 깨기 연출: 흔들림 → 금 → 펑 → 몬스터
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function doPull() {
+    if (busy) return;
+    busy = true; draw();
+    const ov = $('monRes'), egg = $('monResEgg'), out = $('monResOut');
+    let res = null, err = null;
+    const job = pull().then((r) => { res = r; }, (e) => { err = e; });
+    ov.hidden = false; ov.className = 'monres'; out.textContent = ''; egg.className = 'monres__egg';
+    sfx('roll');
+    await wait(1100);
+    await job;
+    if (err) { ov.hidden = true; busy = false; toast(err.user ? err.message : '인터넷 연결이 필요해요. 잠시 뒤에 다시 눌러 주세요.'); draw(); return; }
+    const high = HIGH.includes(res.g.id);
+    ov.classList.add('mg-' + res.g.id); egg.classList.add('monres__egg--crack');
+    sfx('smash');
+    await wait(520);
+    egg.classList.add('monres__egg--pop'); ov.classList.add('monres--open');
+    sfx(high ? 'hype' : res.isNew ? 'record' : 'click');
+    out.appendChild(el('span', 'mgrade mg-' + res.g.id, res.g.name + (res.pityHit ? ' · 확정!' : '')));
+    out.appendChild(sprite(res.m, res.after, 2, 'happy'));
+    out.appendChild(el('b', 'monres__name', nameOf(res.m, res.after)));
+    out.appendChild(el('p', 'monres__sub', res.isNew ? '새 몬스터! 도감에 올렸어요' + (res.comp ? ' · 함께하는 몬스터가 됐어요' : '')
+      : res.back ? `이미 3단이라 ${nf(res.back)}골드를 돌려받았어요`
+        : `중복! 경험치 +${man(res.add)}` + (res.after > res.before ? ` → ${res.after}단으로 진화!` : '')));
+    if (res.isNew) out.appendChild(el('span', 'monres__new', 'NEW'));
+    const ok = el('button', 'btn btn--wide', '확인'); ok.type = 'button';
+    ok.addEventListener('click', () => { ov.hidden = true; });
+    out.appendChild(ok);
+    busy = false; pick = res.id; draw();
+  }
+
+  function bind() {
+    if (!$('monScreen')) return;
+    $('monPullBtn').addEventListener('click', doPull);
+    $('monRes').addEventListener('click', (e) => { if (e.target === $('monRes') && !busy) $('monRes').hidden = true; });
+    let armed = 0;
+    $('monReset').addEventListener('click', async () => {
+      if (Date.now() - armed > 4000) { armed = Date.now(); toast('한 번 더 누르면 내 몬스터·뽑기 기록을 모두 지워요 (시험용)'); return; }
+      armed = 0;
+      try { await resetAll(); pick = ''; toast('몬스터 기록을 지웠어요. 첫 알은 다시 무료예요'); } catch (e) { toast('지우지 못했어요.'); }
+      draw();
+    });
+    window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; draw(); } });
+    window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
+  }
+
+  window.AppMonster = {
+    GRADES, MONS, PRICE, PITY, parse, stageOf, nameOf, monOf, gradeOf, sprite,
+    // 친구 방(2단계)에서 쓸 것: owned → 함께하는 몬스터 { m, stage, xp } 또는 null
+    compOf(owned) { const st = parse(owned), m = st.comp && monOf(st.comp); return m ? { m, stage: stageOf(m, st.mons[m.id]), xp: st.mons[m.id] } : null; },
+    _debug: { roll, pull, resetAll, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+  };
+  bind();
+})();

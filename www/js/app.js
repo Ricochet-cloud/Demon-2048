@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -97,6 +97,9 @@
   const PYR_PUBLIC = true;
   window.PYR_PUBLIC = PYR_PUBLIC;   // 커피바(cafe.js)가 모카 귀환을 공개 뒤에만 하려고 봐요
   const PYR_OPEN = () => PYR_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin());   // 기능 스위치 (관리자 화면, admin.js)
+  // 몬스터 키우기(js/monster.js): 공개할 때 MON_PUBLIC 을 true 로. 그 전에는 관리자만 내 방에서 '몬스터' 로 들어가요
+  const MON_PUBLIC = false;
+  const MON_OPEN = () => !!window.AppMonster && (MON_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
 
   function readSaved() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -112,6 +115,7 @@
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
     if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
     if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
+    if (name === 'mon' && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
     if (name === 'rival') return 'profile';   // 라이벌은 프로필의 탭이 됐어요. 예전 #rival 링크·알림은 프로필 라이벌 탭으로 (render 에서 탭을 골라요)
     return name === 'login' ? 'home' : name;
   }
@@ -2635,6 +2639,7 @@ function drawEvent(ev, list) {
       const b = el('button', 'btn btn--sub btn--wide roomgate__edit', '✏ 프로필에서 꾸미기 바꾸기'); b.type = 'button';
       b.addEventListener('click', () => back());
       gate.appendChild(b);
+      if (MON_OPEN()) { const mb = el('button', 'btn btn--wide roomgate__mon', '🥚 몬스터 알뽑기 · 도감' + (MON_PUBLIC ? '' : ' (관리자 미리보기)')); mb.type = 'button'; mb.addEventListener('click', () => go('mon')); gate.appendChild(mb); }
       gate.appendChild(el('p', 'roomgate__hint', '친구들은 랭킹에서 내 줄을 눌러 이 방을 구경해요'));
     } else gate.appendChild(cheerRow(u, true));
     if (SETS) SETS.decoUser(gate, u);
