@@ -52,6 +52,30 @@
         "max": 200
       },
       "image": "danbi-mx6zg3i9.webp"
+    },
+    {
+      "id": "evavstiti",
+      "title": "초호기 vs 진격의거인",
+      "start": "2026-12-14",
+      "end": "2026-12-20",
+      "reward": 300,
+      "sides": [
+        {
+          "id": "a",
+          "name": "초호기(신지)",
+          "color": "#a269e8",
+          "image": "evavstiti-a-mxlsekga.webp"
+        },
+        {
+          "id": "b",
+          "name": "진격의거인(에렌)",
+          "color": "#8ffe67",
+          "image": "evavstiti-b-mxlsekir.webp"
+        }
+      ],
+      "top": 3,
+      "desc": "재앙이 맞붙는다. 과연 세계를 끝낼 자는 누구인가.",
+      "image": "evavstiti-mxlsejtd.webp"
     }
   ]
 }
