@@ -579,9 +579,7 @@
     const h = KST_H(), scene = el('div', 'mplaza' + (h < 6 || h >= 19 ? ' mplaza--night' : ''));
     const img = new Image(); img.onload = () => { scene.style.backgroundImage = `url("${PLAZA_IMG}")`; scene.classList.add('mplaza--img'); }; img.src = PLAZA_IMG;
     scene.appendChild(el('div', 'mplaza__fx'));
-    const scroll = el('div', 'mplaza__scroll'); scroll.appendChild(scene); wrap.appendChild(scroll);
-    wrap.appendChild(el('p', 'mplaza__hint', '← 옆으로 밀어서 광장을 둘러봐요 →'));
-    requestAnimationFrame(() => { scroll.scrollLeft = (scroll.scrollWidth - scroll.clientWidth) / 2; });   // 분수가 가운데 오게
+    wrap.appendChild(scene);   // 가로로 긴 그림 전체를 화면 폭에 맞춰 한눈에 (2:1)
     const info = el('div', 'card mpinfo'); info.hidden = true;
     if (!folk.length) scene.appendChild(el('p', 'mroom__empty', '아직 광장에 나온 몬스터가 없어요'));
     let sel = null;
@@ -610,7 +608,7 @@
       node.appendChild(el('span', 'mpz__tag', f.u.nickname || '친구'));
       scene.appendChild(node);
       // 처음 자리: 고르게 흩어 놓기
-      const pos = { x: 0.5 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.12) + (Math.random() - 0.5) * 0.04, d: Math.random() };   // 가운데(분수 앞)부터 양옆으로
+      const pos = { x: 0.5 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.11) + (Math.random() - 0.5) * 0.04, d: Math.random() };   // 가운데(분수 앞)부터 양옆으로
       plazaWalk(tok, scene, node, spr, pos, f);
       node.addEventListener('click', () => { pick(f, node); node._happy && node._happy(); });
     });
@@ -626,7 +624,7 @@
     const place = (ms) => {
       node.style.transition = ms ? `left ${ms}ms linear, bottom ${ms}ms linear` : 'none';
       node.style.left = (pos.x * 100) + '%';
-      node.style.bottom = (2 + pos.d * 17) + '%';
+      node.style.bottom = (8 + pos.d * 14) + '%';
       node.style.setProperty('--k', (1 - pos.d * 0.3).toFixed(3));
       node.style.zIndex = String(100 - Math.round(pos.d * 60));
     };
@@ -638,12 +636,12 @@
       if (sleepy()) { setAct(spr, 'sleep'); node.classList.add('mroom__mon--zz'); timer = setTimeout(next, 30000); return; }
       node.classList.remove('mroom__mon--zz');
       if (Math.random() < 0.45) { setAct(spr, 'idle'); timer = setTimeout(next, 1800 + Math.random() * 3500); return; }
-      const w = scene.clientWidth || 680, span = rm() ? 0.12 : 0.3;
+      const w = scene.clientWidth || 340, span = rm() ? 0.15 : 0.4;
       const tx = Math.min(0.93, Math.max(0.07, pos.x + (Math.random() - 0.5) * span));
       const td = Math.min(1, Math.max(0, pos.d + (Math.random() - 0.5) * (rm() ? 0.2 : 0.7)));
-      const dist = Math.hypot((tx - pos.x) * w, (td - pos.d) * 60);
+      const dist = Math.hypot((tx - pos.x) * w, (td - pos.d) * 30);
       if (dist < 12) { timer = setTimeout(next, 800); return; }
-      const ms = Math.round(dist / (rm() ? 12 : 24) * 1000);
+      const ms = Math.round(dist / (rm() ? 7 : 14) * 1000);
       node.classList.toggle('mroom__mon--left', tx < pos.x);
       pos.x = tx; pos.d = td; setAct(spr, 'walk'); place(ms);
       timer = setTimeout(() => { setAct(spr, 'idle'); timer = setTimeout(next, 1000 + Math.random() * 2500); }, ms);
@@ -653,10 +651,10 @@
       clearTimeout(timer);
       const r = node.getBoundingClientRect(), pr = scene.getBoundingClientRect();
       pos.x = (r.left + r.width / 2 - pr.left) / pr.width;
-      pos.d = Math.min(1, Math.max(0, ((pr.bottom - r.bottom) / pr.height * 100 - 2) / 17));
+      pos.d = Math.min(1, Math.max(0, ((pr.bottom - r.bottom) / pr.height * 100 - 8) / 14));
       place(0);
       mood = 'happy'; node.classList.remove('mroom__mon--zz'); setAct(spr, 'happy');
-      const h = el('span', 'mroom__heart', '♥'); h.style.left = (pos.x * 100) + '%'; h.style.bottom = `calc(${2 + pos.d * 17}% + 90px)`; scene.appendChild(h);
+      const h = el('span', 'mroom__heart', '♥'); h.style.left = (pos.x * 100) + '%'; h.style.bottom = `calc(${8 + pos.d * 14}% + 50px)`; scene.appendChild(h);
       setTimeout(() => h.remove(), 1200);
       sfx('click');
       timer = setTimeout(() => { mood = ''; next(); }, 1600);
