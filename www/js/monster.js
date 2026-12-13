@@ -286,9 +286,90 @@
     window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
   }
 
+  // ============ 2단계: 내 방의 몬스터 방 ============
+  // 대문 아래 카드. 함께하는 몬스터가 방 안을 걸어 다니고(걷기·쉬기), 누르면 신나고, 밤(0~6시)엔 자요.
+  // 방 배경은 지금은 기본 방 하나(CSS). 4단계에서 그림 배경을 골드로 팔면 owned 'mr:<id>' → .mroom--<id> 로 바꿔 끼워요
+  let roomTok = 0;
+  const KST_H = () => new Date(Date.now() + 9 * 3600e3).getUTCHours();
+  function setAct(box, act) {
+    const i = box.querySelector('.mspr__img'); if (!i) return;
+    const a = ROWS[act];
+    i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--dur', (a[1] * a[2]) + 'ms');
+    i.style.animation = 'none'; void i.offsetWidth; i.style.animation = '';   // 처음 칸부터 다시
+  }
+  function roomCard(u, mine, goMon) {
+    const tok = ++roomTok;
+    const card = el('div', 'card mroomcard');
+    card.appendChild(el('h2', '', mine ? '내 몬스터 방' : '몬스터 방'));
+    const st = parse(u.owned), m = st.comp && monOf(st.comp);
+    const h = KST_H(), room = el('div', 'mroom mroom--basic' + (h < 6 || h >= 19 ? ' mroom--night' : ''));
+    room.appendChild(el('div', 'mroom__win'));
+    room.appendChild(el('div', 'mroom__rug'));
+    card.appendChild(room);
+    const have = Object.keys(st.mons).length;
+    if (!m) {
+      room.classList.add('mroom--empty');
+      room.appendChild(el('p', 'mroom__empty', mine ? '알을 깨면 몬스터가 여기서 함께 살아요' : '아직 몬스터가 없어요'));
+    } else {
+      const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
+      const mon = el('button', 'mroom__mon'); mon.type = 'button'; mon.setAttribute('aria-label', nameOf(m, s) + ' 쓰다듬기');
+      mon.appendChild(el('i', 'mroom__shadow'));
+      const spr = sprite(m, s, 2, 'idle'); mon.appendChild(spr);
+      room.appendChild(mon);
+      const plate = el('div', 'mroom__plate');
+      plate.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
+      plate.appendChild(el('b', '', nameOf(m, s)));
+      plate.appendChild(el('small', '', `${s}단 · 도감 ${have}/${MONS.length}`));
+      card.appendChild(plate);
+      if (m.art) life(tok, room, mon, spr);
+    }
+    if (mine && goMon) {
+      const b = el('button', 'btn btn--sub btn--wide mroom__go', '🥚 알뽑기 · 도감'); b.type = 'button';
+      b.addEventListener('click', goMon); card.appendChild(b);
+    }
+    return card;
+  }
+  // 걸어 다니기: 쉬기(2~4초) → 아무 곳으로 걷기 → 쉬기 ... (동작 줄이기면 천천히, 걷는 거리도 짧게)
+  function life(tok, room, mon, spr) {
+    const alive = () => tok === roomTok && room.isConnected;
+    const rm = () => document.documentElement.dataset.rm === '1';
+    let x = 0.5, mood = '', timer = 0;
+    const place = (ms) => { mon.style.transition = ms ? `left ${ms}ms linear` : 'none'; mon.style.left = (x * 100) + '%'; };
+    place(0);
+    const sleepy = () => { const h = KST_H(); return h < 6; };
+    function next() {
+      if (!alive()) return;
+      if (mood) return;
+      if (sleepy()) { setAct(spr, 'sleep'); mon.classList.add('mroom__mon--zz'); timer = setTimeout(next, 30000); return; }
+      mon.classList.remove('mroom__mon--zz');
+      if (Math.random() < 0.4) { setAct(spr, 'idle'); timer = setTimeout(next, 2000 + Math.random() * 2500); return; }
+      const w = room.clientWidth || 300, span = rm() ? 0.25 : 0.8;
+      let to = Math.min(0.92, Math.max(0.08, x + (Math.random() - 0.5) * span));
+      if (Math.abs(to - x) < 0.08) to = x < 0.5 ? x + 0.2 : x - 0.2;
+      const ms = Math.round(Math.abs(to - x) * w / (rm() ? 14 : 28) * 1000);
+      mon.classList.toggle('mroom__mon--left', to < x);
+      x = to; setAct(spr, 'walk'); place(ms);
+      timer = setTimeout(() => { setAct(spr, 'idle'); timer = setTimeout(next, 1200 + Math.random() * 2000); }, ms);
+    }
+    mon.addEventListener('click', () => {
+      if (!alive()) return;
+      clearTimeout(timer);
+      const r = mon.getBoundingClientRect(), pr = room.getBoundingClientRect();
+      x = (r.left + r.width / 2 - pr.left) / pr.width; place(0);   // 걷던 자리에서 멈춰요
+      mood = 'happy'; mon.classList.remove('mroom__mon--zz'); setAct(spr, 'happy');
+      const h = el('span', 'mroom__heart', '♥'); h.style.left = (x * 100) + '%'; room.appendChild(h);
+      setTimeout(() => h.remove(), 1200);
+      sfx('click');
+      timer = setTimeout(() => { mood = ''; next(); }, 1600);
+    });
+    timer = setTimeout(next, 600);
+    window.addEventListener('screenchange', function stop() { if (tok !== roomTok || !alive()) { clearTimeout(timer); window.removeEventListener('screenchange', stop); } });
+  }
+
   window.AppMonster = {
     GRADES, MONS, PRICE, PITY, parse, stageOf, nameOf, monOf, gradeOf, sprite,
-    // 친구 방(2단계)에서 쓸 것: owned → 함께하는 몬스터 { m, stage, xp } 또는 null
+    roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
+    // owned → 함께하는 몬스터 { m, stage, xp } 또는 null
     compOf(owned) { const st = parse(owned), m = st.comp && monOf(st.comp); return m ? { m, stage: stageOf(m, st.mons[m.id]), xp: st.mons[m.id] } : null; },
     _debug: { roll, pull, resetAll, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };

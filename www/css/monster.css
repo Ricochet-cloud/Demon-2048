@@ -117,3 +117,38 @@ html[data-rm='1'] .monres--open .monres__out { animation: mshowq .3s forwards; }
 .monres__sub { margin: 0; font-size: 12px; color: var(--lantern); word-break: keep-all; }
 .monres__new { position: absolute; top: 34px; right: 4px; padding: 2px 6px; font-size: 12px; font-weight: 700; color: #fff; background: #e0452c; transform: rotate(12deg); border: 2px solid #2a1d15; }
 .monres__out .btn { margin-top: 8px; }
+
+/* ============ 2단계: 내 방의 몬스터 방 (monster.js roomCard) ============
+   기본 방 = 벽지·창문·나무 바닥 (CSS). 4단계 배경 상점에서 그림 배경을 .mroom--<id> 로 덧입혀요 */
+.mroomwrap h2 { margin: 0 0 10px; font-size: 14px; color: var(--gold); letter-spacing: 2px; }
+.mroom { position: relative; height: 250px; overflow: hidden; border: 2px solid #2a1d15; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3);
+  background-size: cover; background-position: center bottom; image-rendering: pixelated; }
+.mroom--basic { background:
+  linear-gradient(transparent 62%, #2a1d15 62% 63%, transparent 63%),
+  repeating-linear-gradient(90deg, transparent 0 46px, rgba(0, 0, 0, .18) 46px 48px) 0 100% / 100% 37% no-repeat,
+  linear-gradient(transparent 63%, #9a6a42 63%, #7c5233),
+  repeating-linear-gradient(90deg, #e9d3ad 0 14px, #e2c99f 14px 28px); }
+.mroom__win { position: absolute; left: 50%; top: 22px; width: 96px; height: 72px; margin-left: -48px; background:
+  linear-gradient(#2a1d15, #2a1d15) 50% 0 / 4px 100% no-repeat, linear-gradient(#2a1d15, #2a1d15) 0 50% / 100% 4px no-repeat,
+  linear-gradient(#8fd0ff, #d9f1ff); border: 4px solid #6b4a30; box-shadow: 0 4px 0 #4d3628; }
+.mroom--night .mroom__win { background:
+  linear-gradient(#2a1d15, #2a1d15) 50% 0 / 4px 100% no-repeat, linear-gradient(#2a1d15, #2a1d15) 0 50% / 100% 4px no-repeat,
+  radial-gradient(circle at 75% 28%, #fff6c0 0 6px, transparent 7px), linear-gradient(#1b2450, #34407a); }
+.mroom--night::after { content: ''; position: absolute; inset: 0; z-index: 2; background: rgba(20, 24, 60, .28); pointer-events: none; }
+.mroom__rug { position: absolute; left: 18%; right: 18%; bottom: 14px; height: 26px; border-radius: 50%;
+  background: repeating-radial-gradient(ellipse at center, #c8662a 0 6px, #e8a35a 6px 11px); opacity: .85; border: 2px solid #6b3a1a; }
+.mroom__mon { position: absolute; bottom: 6px; left: 50%; width: 224px; height: 224px; margin-left: -112px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mroom__mon .mspr { position: relative; z-index: 1; }
+.mroom__mon--left .mspr { transform: scaleX(-1); }
+.mroom__shadow { position: absolute; left: 50%; bottom: 2px; width: 70px; height: 12px; margin-left: -35px; border-radius: 50%; background: rgba(0, 0, 0, .25); }
+.mroom__mon--zz::after { content: 'z z'; position: absolute; left: 60%; top: 30%; z-index: 2; font-size: 14px; color: #fff; text-shadow: 1px 1px 0 #2a1d15; animation: mzz 2.4s ease-in-out infinite; }
+@keyframes mzz { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+.mroom__heart { position: absolute; bottom: 150px; z-index: 3; margin-left: -6px; font-size: 26px; color: #ff6b8a; text-shadow: 1px 1px 0 #2a1d15; pointer-events: none; animation: mheart 1.2s ease-out forwards; }
+@keyframes mheart { from { opacity: 1; transform: translateY(0) scale(.8); } to { opacity: 0; transform: translateY(-40px) scale(1.3); } }
+html[data-rm='1'] .mroom__heart { animation-duration: 1.6s; }
+.mroom__empty { position: absolute; left: 0; right: 0; bottom: 60px; margin: 0; text-align: center; font-size: 12px; color: var(--paper); text-shadow: 1px 1px 0 #2a1d15; }
+.mroom__plate { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.mroom__plate b { font-size: 15px; color: var(--paper); }
+.mroom__plate small { font-size: 11px; color: var(--lantern); }
+.mroom__go { margin-top: 10px; }
+.mroomwrap p.mroom__adm { margin-top: 8px; font-size: 10px; text-align: center; color: var(--muted); }

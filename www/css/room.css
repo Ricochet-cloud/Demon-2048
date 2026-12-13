@@ -63,4 +63,3 @@
 .roomttl span.more { color: var(--muted); border-style: dashed; }
 .roomgate .cheerrow--room .cheerrow__opts .chip { flex: none; white-space: nowrap; }
 .roomgate.has-set { padding-bottom: 40px; }   /* 세트 효과(아래쪽 장식)가 버튼을 가리지 않게 */
-.roomgate__mon { margin-top: 8px; }

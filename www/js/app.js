@@ -2639,7 +2639,6 @@ function drawEvent(ev, list) {
       const b = el('button', 'btn btn--sub btn--wide roomgate__edit', '✏ 프로필에서 꾸미기 바꾸기'); b.type = 'button';
       b.addEventListener('click', () => back());
       gate.appendChild(b);
-      if (MON_OPEN()) { const mb = el('button', 'btn btn--wide roomgate__mon', '🥚 몬스터 알뽑기 · 도감' + (MON_PUBLIC ? '' : ' (관리자 미리보기)')); mb.type = 'button'; mb.addEventListener('click', () => go('mon')); gate.appendChild(mb); }
       gate.appendChild(el('p', 'roomgate__hint', '친구들은 랭킹에서 내 줄을 눌러 이 방을 구경해요'));
     } else gate.appendChild(cheerRow(u, true));
     if (SETS) SETS.decoUser(gate, u);
@@ -2698,10 +2697,19 @@ function drawEvent(ev, list) {
     tb.hidden = !names.length;
     $('roomClosetCard').hidden = false;
   }
+  // 몬스터 방 (js/monster.js 2단계): 대문과 진열장 사이. 공개 전에는 관리자가 볼 때만 (MON_OPEN)
+  function renderRoomMon(u, mine) {
+    const box = $('roomMonCard'); box.textContent = '';
+    if (!MON_OPEN()) return;
+    const card = window.AppMonster.roomCard(u, mine, () => go('mon'));
+    card.classList.remove('card'); box.appendChild(card);
+    if (!MON_PUBLIC) box.appendChild(el('p', 'mroom__adm', '관리자 미리보기 · 친구들에게는 아직 안 보여요'));
+    box.hidden = false;
+  }
   let roomSeq = 0;
   async function refreshRoom() {
     const seq = ++roomSeq, msg = $('roomMsg');
-    ['roomGate', 'roomShelfCard', 'roomClosetCard'].forEach((id) => { $(id).hidden = true; });
+    ['roomGate', 'roomMonCard', 'roomShelfCard', 'roomClosetCard'].forEach((id) => { $(id).hidden = true; });
     if (C.failed) { msg.textContent = '기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
     if (!C.loaded) { msg.textContent = '불러오는 중이에요...'; return; }
     msg.textContent = '';
@@ -2713,7 +2721,7 @@ function drawEvent(ev, list) {
       if (!u) { msg.textContent = '이 친구의 방을 찾지 못했어요.'; return; }
       const mine = u.uid === C.uid;
       $('roomTitle').textContent = mine ? '내 방' : `${u.nickname || '친구'}님의 방`;
-      renderRoomGate(u, mine); renderRoomShelf(u); renderRoomCloset(u);
+      renderRoomGate(u, mine); renderRoomMon(u, mine); renderRoomShelf(u); renderRoomCloset(u);
     } catch (e) { if (seq === roomSeq) msg.textContent = '방을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'; }
   }
   $('meRoomBtn').addEventListener('click', () => openRoom(C.uid));
