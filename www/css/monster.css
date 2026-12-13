@@ -19,8 +19,7 @@
 html[data-rm='1'] .mspr__img { animation-duration: calc(var(--dur) * 2); }   /* 동작 줄이기: 멈추지 않고 천천히 */
 .mspr--none { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(10px * var(--s)); box-sizing: border-box; }
 .mspr--none small { font-size: 9px; color: var(--muted); }
-.mspr__egg { width: calc(30px * var(--s)); height: calc(38px * var(--s)); margin-bottom: 4px; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
-  background: radial-gradient(circle at 35% 30%, #fff 0 12%, transparent 13%), repeating-linear-gradient(135deg, var(--mg, #ddd) 0 6px, rgba(255, 255, 255, .5) 6px 9px); border: 2px solid #2a1d15; }
+.mspr__egg { width: calc(48px * var(--s)); height: calc(48px * var(--s)); margin-bottom: 2px; background: center / contain no-repeat; opacity: .9; }
 
 /* 함께하는 몬스터 */
 .mcomp { display: flex; align-items: center; gap: 12px; }
@@ -35,11 +34,10 @@ html[data-rm='1'] .mspr__img { animation-duration: calc(var(--dur) * 2); }   /* 
 
 /* 알 뽑기 */
 .mgacha { text-align: center; }
-.mgacha__nest { position: relative; height: 96px; margin: 0 auto 8px; width: 140px; }
+.mgacha__nest { position: relative; height: 104px; margin: 0 auto 8px; width: 140px; }
 .mgacha__nest::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 18px; border-radius: 50%; background: repeating-linear-gradient(80deg, #8a6244 0 4px, #5a4030 4px 7px); border: 2px solid #2a1d15; }
-.mgacha__egg { position: absolute; left: 50%; bottom: 14px; width: 58px; height: 74px; margin-left: -29px; z-index: 1; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
-  background: radial-gradient(circle at 34% 28%, #fff 0 9%, transparent 10%), radial-gradient(circle at 62% 64%, #f5a86a 0 9%, transparent 10%), radial-gradient(circle at 30% 70%, #8fd0ff 0 7%, transparent 8%), #fff3df;
-  border: 3px solid #2a1d15; box-shadow: inset -6px -6px 0 rgba(0, 0, 0, .12); animation: megg 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.mgacha__egg { position: absolute; left: 50%; bottom: 6px; width: 112px; height: 112px; margin-left: -56px; z-index: 1; background: url("../images/monsters/egg-n.webp") center / contain no-repeat;
+  animation: megg 2.6s ease-in-out infinite; transform-origin: 50% 85%; }
 @keyframes megg { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-7deg); } 82% { transform: rotate(6deg); } 88% { transform: rotate(-3deg); } }
 html[data-rm='1'] .mgacha__egg { animation-duration: 5.2s; }
 .mgacha__gold { margin-bottom: 8px; font-size: 12px; color: var(--muted); }
@@ -65,7 +63,8 @@ html[data-rm='1'] .mgacha__egg { animation-duration: 5.2s; }
 .mdex .mspr__img { transform: scale(.62); transform-origin: 0 0; margin-left: calc(50% - 35px); }   /* 칸이 좁아서 도감만 작게 (조금 흐려져도 미리보기라 괜찮아요) */
 .mdex small { display: block; width: 100%; overflow: hidden; font-size: 9px; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
 .mdex:disabled { cursor: default; opacity: .7; }
-.mdex__q { display: block; width: 100%; aspect-ratio: 1; font-size: 26px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; color: var(--mg-d); }
+.mdex__q { display: flex; align-items: flex-end; justify-content: flex-end; width: 100%; aspect-ratio: 1; padding: 0 6px 2px 0; box-sizing: border-box; font-size: 14px; font-weight: 700; line-height: 1; color: var(--mg);
+  background: center 40% / 70% no-repeat; filter: grayscale(.5) brightness(.75); }
 .mdex--got { border-color: var(--mg); }
 .mdex--pick { outline: 2px solid var(--paper); outline-offset: 1px; }
 .mdex__tag { position: absolute; top: 2px; left: 2px; padding: 0 4px; font-size: 8px; color: #1d140e; background: var(--gold); }
@@ -97,13 +96,12 @@ html[data-rm='1'] .mgacha__egg { animation-duration: 5.2s; }
   -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); }
 @keyframes mrays { to { transform: rotate(360deg); } }
 html[data-rm='1'] .monres--open .monres__box::before { animation: none; }
-.monres__egg { position: absolute; left: 50%; top: 50%; width: 88px; height: 112px; margin: -70px 0 0 -44px; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
-  background: radial-gradient(circle at 34% 28%, #fff 0 9%, transparent 10%), radial-gradient(circle at 62% 64%, #f5a86a 0 9%, transparent 10%), radial-gradient(circle at 30% 70%, #8fd0ff 0 7%, transparent 8%), #fff3df;
-  border: 4px solid #2a1d15; animation: mshake .18s linear infinite; }
+.monres__egg { position: absolute; left: 50%; top: 50%; width: 176px; height: 176px; margin: -110px 0 0 -88px; background: center / contain no-repeat; transform-origin: 50% 80%; animation: mshake .18s linear infinite; }
 @keyframes mshake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
 html[data-rm='1'] .monres__egg { animation-duration: .5s; }
-.monres__egg--crack { animation: none; box-shadow: 0 0 30px 8px var(--mg); }
-.monres__egg--crack::after { content: ''; position: absolute; left: 6px; right: 6px; top: 44%; height: 14px; background: #2a1d15;
+.monres__egg--glow { animation: mshake .3s linear infinite; filter: drop-shadow(0 0 14px var(--mg)); }
+.monres__egg--crack { animation: none; filter: drop-shadow(0 0 22px var(--mg)) brightness(1.15); }
+.monres__egg--crack::after { content: ''; position: absolute; left: 30%; right: 30%; top: 48%; height: 12px; background: #2a1d15;
   clip-path: polygon(0 40%, 14% 0, 28% 70%, 42% 10%, 56% 80%, 70% 0, 84% 70%, 100% 30%, 100% 60%, 84% 100%, 70% 30%, 56% 100%, 42% 40%, 28% 100%, 14% 30%, 0 70%); }
 .monres__egg--pop { animation: mpop .35s ease-out forwards; }
 @keyframes mpop { to { transform: scale(1.6); opacity: 0; } }
@@ -152,3 +150,24 @@ html[data-rm='1'] .mroom__heart { animation-duration: 1.6s; }
 .mroom__plate small { font-size: 11px; color: var(--lantern); }
 .mroom__go { margin-top: 10px; }
 .mroomwrap p.mroom__adm { margin-top: 8px; font-size: 10px; text-align: center; color: var(--muted); }
+
+/* ============ 3단계: 진화 연출 (monster.js showEvo, body 에 붙는 막) ============ */
+.mevo { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(10, 6, 4, .92); }
+.mevo__box { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(320px, 86vw); text-align: center; }
+.mevo__say { margin: 0; font-size: 15px; color: var(--paper); text-shadow: 2px 2px 0 #000; word-break: keep-all; }
+.mevo__sub { margin: 0; font-size: 12px; color: var(--mg); }
+.mevo__stage { position: relative; width: 224px; height: 224px; }
+.mevo__stage .mspr { position: absolute; left: 0; top: 0; transition: opacity .25s; }
+.mevo__b { opacity: 0; }
+.mevo--b .mevo__a { opacity: 0; }
+.mevo--b .mevo__b { opacity: 1; }
+.mevo--glow .mevo__stage .mspr { transition: none; filter: brightness(0) invert(1) drop-shadow(0 0 10px var(--mg)); }
+html[data-rm='1'] .mevo--glow .mevo__stage .mspr { transition: opacity .6s; }
+.mevo--flash::after { content: ''; position: absolute; inset: 0; background: #fff; animation: mflash .5s ease-out forwards; pointer-events: none; }
+@keyframes mflash { from { opacity: 1; } to { opacity: 0; } }
+html[data-rm='1'] .mevo--flash::after { background: var(--mg); animation-duration: .8s; }
+.mevo--done .mevo__stage::before { content: ''; position: absolute; left: 50%; top: 50%; width: 360px; height: 360px; margin: -180px 0 0 -180px; z-index: -1;
+  background: repeating-conic-gradient(from 0deg, var(--mg) 0 10deg, transparent 10deg 30deg); opacity: .35; border-radius: 50%; animation: mrays 8s linear infinite;
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); }
+html[data-rm='1'] .mevo--done .mevo__stage::before { animation: none; }
+.mevo .btn { margin-top: 8px; }

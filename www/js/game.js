@@ -246,7 +246,7 @@
     if (!canMove()) {
       over = true; saved.plays = (saved.plays || 0) + 1;
       if (mode === 'challenge') endChallenge();
-      saveGame(); updateHud(); showModal(mode === 'challenge' ? '오늘의 도전 끝' : '게임 오버', false); emit('game2048:over'); emit('game2048:record'); return;
+      saveGame(); updateHud(); showModal(mode === 'challenge' ? '오늘의 도전 끝' : '게임 오버', false); emit('game2048:over'); emit('game2048:record'); if (mode === 'normal') emit('game2048:xp', { score, kind: 'normal' }); return;   // 몬스터 경험치 (monster.js)
     }
     saveGame(); updateHud();
   }
@@ -440,6 +440,7 @@
     recordBest();   // 끝까지 둔 일반 규칙 판이라 최고 점수·최고 타일에 넣어요 (조커가 없는 판이라 (조커사용) 표시도 없어요)
     runNote = (nr ? '최고 점수도 새로 썼어요! ' : '') + '듀얼 점수를 올리는 중이에요. 결과는 듀얼 화면에서 봐요.';
     emit('game2048:duel', { id: duelCtx.id, score });
+    emit('game2048:xp', { score, kind: duelCtx.tn ? 'tourney' : 'duel' });   // 끝까지 둔 일반 규칙 듀얼·토너먼트도 몬스터 경험치
     updateHud();
     showModal('더 못 움직여요', false);
   }

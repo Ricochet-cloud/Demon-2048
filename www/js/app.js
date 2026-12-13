@@ -100,6 +100,7 @@
   // 몬스터 키우기(js/monster.js): 공개할 때 MON_PUBLIC 을 true 로. 그 전에는 관리자만 내 방에서 '몬스터' 로 들어가요
   const MON_PUBLIC = false;
   const MON_OPEN = () => !!window.AppMonster && (MON_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
+  window.MON_OPEN = MON_OPEN;   // monster.js 가 경험치를 줄지 볼 때 써요 (공개 전엔 관리자만 자라요)
 
   function readSaved() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }

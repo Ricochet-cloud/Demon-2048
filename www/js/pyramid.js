@@ -267,6 +267,7 @@
   let tiles = [], stones = new Set();
   let sands = new Map(), sandNext = -1, sandNew = -1;   // 모래 더미 칸 → 남은 수, 다음에 모래가 떨어질 칸
   let moves = 0, maxTile = 0, over = false, locked = false, pend = '', rng = 0;
+  let xpGain = 0;   // 이 판에서 합친 숫자의 합 = 몬스터 경험치 (monster.js, 일반 판 점수와 같은 셈)
   let extra = { secs: 0, moves: 0 }, bless = 0;   // 모래시계 조각으로 늘린 시간·수 · 블랙 매지션의 가호(되돌리기 남은 번)
   let t0 = 0, timer = null;
 
@@ -357,6 +358,7 @@
   function startFloor(n, resume) {
     const f = floorOf(n); if (!f) return;
     fn = n; F = f; if (f.bats) gemProbe();
+    xpGain = 0;
     undo = null;
     stones = new Set((f.stones || []).map(([r, c]) => key(r, c)));
     clearBoard();
@@ -462,7 +464,7 @@
         if (!t) return;
         if (last && last.v === t.v && merged !== last) {
           t.r = last.r; t.c = last.c; dead.push(t);
-          last.v *= 2; grown.push(last); merged = last; moved = true;
+          last.v *= 2; grown.push(last); merged = last; moved = true; xpGain += last.v;
         } else {
           const [tr, tc] = line[slot];
           if (t.r !== tr || t.c !== tc) moved = true;
@@ -657,6 +659,8 @@
     S.clr[fn] = { m: prev && prev.m ? Math.min(prev.m, moves) : moves, at: Date.now(), s: Math.max((prev && prev.s) | 0, star) };
     S.cur = null; save();
     try { window.dispatchEvent(new CustomEvent('pyramid:clear', { detail: { floor: fn, moves, first } })); } catch (e) { /* 무시 */ }
+    try { if (xpGain) window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: xpGain, kind: 'pyramid' } })); } catch (e) { /* 무시 */ }
+    xpGain = 0;
     // 처음 깬 층이면 계정에 남기고 보상을 받아요 (못 남기면 다음에 피라미드에 들어올 때 다시)
     const t = first ? TREASURES.find((k) => k.floor === fn) : null;
     showReward(first ? rewardText(fn) : '', t);
@@ -691,6 +695,8 @@
   function fail(why) {
     if (over) return;
     over = true; stopClock();
+    try { if (xpGain) window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: xpGain, kind: 'pyramid' } })); } catch (e) { /* 무시 */ }
+    xpGain = 0;
     S.cur = null;
     sfx('over');
     // 아직 못 깬 층에서 연속으로 실패하면 잊혀진 파라오가 나타나요 (일반 3번 · 보스 5번)

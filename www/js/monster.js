@@ -14,6 +14,7 @@
   // ============ 설정 ============
   const PRICE = 500;
   const PITY = 30;
+  const XP_CAP = 50000;   // 한 판에서 받을 수 있는 경험치 최대
   // 등급: w = 확률(%), evo = [2단, 3단] 진화 누적 점수, dup = 중복 경험치, back = 3단에서 중복일 때 돌려주는 골드
   const GRADES = [
     { id: 'n', name: '일반', w: 55, evo: [50000, 300000], dup: 10000, back: 100 },
@@ -50,6 +51,7 @@
   const man = (n) => (n >= 10000 ? (n % 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') : n / 10000) + '만' : nf(n));
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   const sfx = (n, a) => { try { if (window.AppSound) window.AppSound.play(n, a); } catch (e) { /* 소리는 없어도 돼요 */ } };
+  const eggSrc = (g) => `./images/monsters/egg-${g}.webp`;   // 등급별 알 그림 (원본 /mnt/project-files/monster/eggs)
   let toastTimer = null;
   function toast(msg) {
     const t = $('toast'); if (!t) return;
@@ -130,7 +132,7 @@
   function sprite(m, stage, sc, act) {
     const box = el('div', 'mspr');
     box.style.setProperty('--s', sc || 1);
-    if (!m.art) { box.classList.add('mspr--none'); box.appendChild(el('span', 'mspr__egg')); box.appendChild(el('small', '', '그림 준비 중')); return box; }
+    if (!m.art) { box.classList.add('mspr--none'); const e = el('span', 'mspr__egg'); e.style.backgroundImage = `url(${eggSrc(m.g)})`; box.appendChild(e); box.appendChild(el('small', '', '그림 준비 중')); return box; }
     const a = ROWS[act || 'idle'];
     const i = el('div', 'mspr__img');
     i.style.backgroundImage = `url(./images/monsters/${m.art}-${stage}.webp)`;
@@ -202,7 +204,7 @@
           b.addEventListener('click', () => { pick = pick === m.id ? '' : m.id; draw(); if (pick) setTimeout(() => { const d = $('monDetail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30); });
         } else {
           b.disabled = true;
-          b.appendChild(el('span', 'mdex__q', '?'));
+          const q = el('span', 'mdex__q', '?'); q.style.backgroundImage = `url(${eggSrc(g.id)})`; b.appendChild(q);
           b.appendChild(el('small', '', g.name));
         }
         box.appendChild(b);
@@ -227,7 +229,7 @@
     });
     box.appendChild(evo);
     box.appendChild(xpBar(m, xp));
-    box.appendChild(el('p', 'mdet__hint', '경험치는 3단계에서 붙어요: 함께하는 몬스터가 판마다 얻은 점수(한 판 최대 5만)만큼 자라요'));
+    box.appendChild(el('p', 'mdet__hint', '함께하는 몬스터만 판마다 얻은 점수만큼 자라요 (일반 판 · 끝까지 둔 듀얼·토너먼트 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'));
     if (st.comp !== m.id) {
       const b = el('button', 'btn btn--wide', '이 몬스터와 함께하기'); b.type = 'button';
       b.addEventListener('click', async () => {
@@ -247,13 +249,16 @@
     const ov = $('monRes'), egg = $('monResEgg'), out = $('monResOut');
     let res = null, err = null;
     const job = pull().then((r) => { res = r; }, (e) => { err = e; });
-    ov.hidden = false; ov.className = 'monres'; out.textContent = ''; egg.className = 'monres__egg';
+    ov.hidden = false; ov.className = 'monres'; out.textContent = ''; egg.className = 'monres__egg'; egg.style.backgroundImage = `url(${eggSrc('n')})`;
     sfx('roll');
     await wait(1100);
     await job;
     if (err) { ov.hidden = true; busy = false; toast(err.user ? err.message : '인터넷 연결이 필요해요. 잠시 뒤에 다시 눌러 주세요.'); draw(); return; }
     const high = HIGH.includes(res.g.id);
-    ov.classList.add('mg-' + res.g.id); egg.classList.add('monres__egg--crack');
+    ov.classList.add('mg-' + res.g.id);
+    // 흔들리던 흰 알이 등급 알로 바뀌어요 (일반이면 그대로) → 금 → 펑
+    if (res.g.id !== 'n') { egg.style.backgroundImage = `url(${eggSrc(res.g.id)})`; egg.classList.add('monres__egg--glow'); sfx(high ? 'bell' : 'click'); await wait(high ? 1000 : 650); }
+    egg.classList.add('monres__egg--crack');
     sfx('smash');
     await wait(520);
     egg.classList.add('monres__egg--pop'); ov.classList.add('monres--open');
@@ -284,6 +289,95 @@
     });
     window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; draw(); } });
     window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
+    window.addEventListener('game2048:xp', onXp);
+    window.addEventListener('cloud:ready', () => setTimeout(() => { flushXp(true); showEvo(); }, 2500));   // 못 올린 경험치·못 본 진화
+  }
+
+  // ============ 3단계: 경험치·진화 ============
+  // 판이 끝나면(game2048:xp — game.js 일반 판 게임 오버·끝까지 둔 일반 규칙 듀얼/토너먼트, pyramid.js 층 판 깸·실패) 그 판 점수만큼
+  // 함께하는 몬스터에게만 경험치 (한 판 최대 XP_CAP). 못 저장하면 기기에 모아 뒀다가 다음에 한꺼번에 (game2048.monxp)
+  // 진화하면 바로 진화 연출 (못 보여 줬으면 game2048.monevo 에 남겨 두고 다음 화면에서)
+  const PEND_KEY = 'game2048.monxp', EVO_KEY = 'game2048.monevo';
+  const uidNow = () => (window.AppCloud && window.AppCloud.uid) || '';
+  const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 공간 없음 */ } };
+  const monOpen = () => { try { return typeof window.MON_OPEN === 'function' && window.MON_OPEN(); } catch (e) { return false; } };
+  function addPending(n) {
+    const p = lsGet(PEND_KEY), uid = uidNow();
+    const cur = p && p.uid === uid ? p.xp | 0 : 0;
+    lsSet(PEND_KEY, { uid, xp: Math.min(9999999, cur + n) });
+  }
+  let flushing = false;
+  async function flushXp(quiet) {
+    if (flushing || !G()) return;
+    const p = lsGet(PEND_KEY), uid = uidNow();
+    if (!p || !p.xp || p.uid !== uid) { if (p && p.uid !== uid) lsSet(PEND_KEY, null); return; }
+    flushing = true;
+    let got = null;
+    try {
+      await G().monTx((cur) => {
+        got = null;
+        const st = parse(cur.owned), m = st.comp && monOf(st.comp);
+        if (!m) return cur;   // 함께하는 몬스터가 없으면 그냥 버려요
+        const before = stageOf(m, st.mons[m.id]);
+        st.mons[m.id] = Math.min(999999999, st.mons[m.id] + p.xp);
+        got = { m, add: p.xp, xp: st.mons[m.id], before, after: stageOf(m, st.mons[m.id]) };
+        cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
+        return cur;
+      });
+      lsSet(PEND_KEY, null);
+    } catch (e) { flushing = false; return; }   // 인터넷이 없으면 다음에 (기기에 남아 있어요)
+    flushing = false;
+    if (!got) return;
+    if (got.after > got.before) { const q = lsGet(EVO_KEY) || []; q.push({ uid, id: got.m.id, from: got.before, to: got.after }); lsSet(EVO_KEY, q); setTimeout(showEvo, 1400); }
+    else if (!quiet) {
+      const g = gradeOf(got.m.g), s = got.after;
+      setTimeout(() => toast(`🥚 ${nameOf(got.m, s)} 경험치 +${man(got.add)}` + (s < 3 ? ` · ${s + 1}단까지 ${man(g.evo[s - 1] - got.xp)}` : '')), 1600);
+    }
+    if (document.querySelector('.screen--mon.active')) draw();
+  }
+  function onXp(e) {
+    const n = Math.min(XP_CAP, Math.max(0, Math.floor((e.detail && e.detail.score) || 0)));
+    if (!n || !monOpen() || !uidNow()) return;
+    addPending(n);
+    flushXp(false);
+  }
+
+  // 진화 연출: "어라...?" → 옛 모습과 새 모습이 하얗게 번갈아 깜빡 → 번쩍 → 새 모습
+  let evoOn = false;
+  async function showEvo() {
+    if (evoOn) return;
+    const q = (lsGet(EVO_KEY) || []).filter((x) => x.uid === uidNow() && monOf(x.id));
+    if (!q.length) { lsSet(EVO_KEY, null); return; }
+    const it = q.shift(); lsSet(EVO_KEY, q.length ? q : null);
+    const m = monOf(it.id), g = gradeOf(m.g), rm = document.documentElement.dataset.rm === '1';
+    evoOn = true;
+    const ov = el('div', 'mevo mg-' + g.id), box = el('div', 'mevo__box');
+    const say = el('p', 'mevo__say', `어라...? ${nameOf(m, it.from)}의 모습이...!`);
+    const stage = el('div', 'mevo__stage');
+    const a = sprite(m, it.from, 2, 'idle'), b = sprite(m, it.to, 2, 'idle');
+    a.classList.add('mevo__a'); b.classList.add('mevo__b');
+    stage.appendChild(a); stage.appendChild(b);
+    box.appendChild(say); box.appendChild(stage); ov.appendChild(box);
+    document.body.appendChild(ov);
+    sfx('roll');
+    await wait(900);
+    ov.classList.add('mevo--glow');
+    if (!rm) {   // 깜빡임이 점점 빨라져요 (동작 줄이기면 깜빡임 없이 천천히 바뀌어요)
+      let t = 260;
+      for (let i = 0; i < 12; i++) { ov.classList.toggle('mevo--b'); await wait(t); t = Math.max(60, t * 0.8); }
+      ov.classList.add('mevo--b');
+    } else { await wait(600); ov.classList.add('mevo--b'); await wait(600); }
+    ov.classList.add('mevo--flash');
+    await wait(rm ? 200 : 380);
+    ov.classList.remove('mevo--glow'); ov.classList.add('mevo--done');
+    const bi = b.querySelector('.mspr__img'); if (bi) setAct(b, 'happy');
+    sfx('hype');
+    say.textContent = `${nameOf(m, it.from)}이(가) ${nameOf(m, it.to)}(으)로 진화했어요!`;
+    box.appendChild(el('p', 'mevo__sub', `${it.to}단 진화${it.to === 3 ? ' · 최종 진화!' : ''}`));
+    const ok = el('button', 'btn btn--wide', '확인'); ok.type = 'button';
+    ok.addEventListener('click', () => { ov.remove(); evoOn = false; if (document.querySelector('.screen--mon.active')) draw(); if (lsGet(EVO_KEY)) setTimeout(showEvo, 300); });
+    box.appendChild(ok);
   }
 
   // ============ 2단계: 내 방의 몬스터 방 ============
@@ -371,7 +465,7 @@
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null
     compOf(owned) { const st = parse(owned), m = st.comp && monOf(st.comp); return m ? { m, stage: stageOf(m, st.mons[m.id]), xp: st.mons[m.id] } : null; },
-    _debug: { roll, pull, resetAll, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { roll, pull, resetAll, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();
