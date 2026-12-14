@@ -589,19 +589,35 @@
     });
     return out.sort((a, b) => (b.me - a.me) || (b.xp - a.xp));
   }
+  // 시간대 조명 (한국 시간): 새벽 5~7 · 낮 7~17 · 노을 17~19 · 밤 19~5
+  const plazaTime = (h) => (h >= 5 && h < 7 ? 'dawn' : h >= 7 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night');
+  // 광장 주민 (계정과 상관없이 늘 있는 몬스터). x·d = 처음 자리, roam = 돌아다니는 폭, say = 누르면 하는 말
+  const NPCS = [
+    { id: 'sweep', art: 'slime64', stage: 1, name: '청소부 슬라임', x: 0.42, d: 0.8, roam: [0.34, 0.62], prop: 'broom',
+      say: ['광장은 내가 지킨다!', '쓱싹쓱싹~', '분수 앞은 늘 반짝반짝', '발밑 조심해요!'] },
+    { id: 'balloon', art: 'puff', stage: 1, name: '풍선 장수', x: 0.9, d: 0.9, roam: [0.87, 0.93], prop: 'balloons',
+      say: ['풍선 하나 어때요?', '오늘은 별 모양이 인기예요', '둥실둥실~', '날아가지 않게 꼭 잡아요!'] },
+    { id: 'cafe', art: 'cupcat', stage: 2, name: '카페 냥', x: 0.2, d: 0.95, roam: [0.17, 0.24], prop: 'steam',
+      say: ['따뜻한 라떼 나왔어요~', '커피바에서 배워 왔지요', '오늘도 2048 한 판?', '냥!'] },
+  ];
+  const BUBBLES = ['♥', '!', '♪', '?!', '♥', '★'];
+
   function plaza(users, me, openRoom, avatar) {
     const tok = ++plazaTok, folk = plazaFolk(users, me);
+    const alive = () => tok === plazaTok && scene.isConnected;
+    const rm = () => document.documentElement.dataset.rm === '1';
     const wrap = el('div', 'mplazawrap');
-    const h = KST_H(), scene = el('div', 'mplaza' + (h < 6 || h >= 19 ? ' mplaza--night' : ''));
+    const h = KST_H(), tm = plazaTime(h);
+    const scene = el('div', 'mplaza mplaza--' + tm + (tm === 'night' ? ' mplaza--night' : ''));
     const img = new Image(); img.onload = () => { scene.style.backgroundImage = `url("${PLAZA_IMG}")`; scene.classList.add('mplaza--img'); }; img.src = PLAZA_IMG;
-    scene.appendChild(el('div', 'mplaza__fx'));
-    wrap.appendChild(scene);   // 가로로 긴 그림 전체를 화면 폭에 맞춰 한눈에 (2:1)
+    scene.appendChild(plazaFx());
+    wrap.appendChild(scene);   // 가로로 긴 그림 전체를 화면 폭 꽉 차게 (2:1)
     const info = el('div', 'card mpinfo'); info.hidden = true;
     if (!folk.length) scene.appendChild(el('p', 'mroom__empty', '아직 광장에 나온 몬스터가 없어요'));
-    let sel = null;
+    const actors = [];
     const pick = (f, node) => {
       scene.querySelectorAll('.mpz--sel').forEach((x) => x.classList.remove('mpz--sel'));
-      node.classList.add('mpz--sel'); sel = f;
+      node.classList.add('mpz--sel');
       info.replaceChildren(); info.hidden = false;
       const g = gradeOf(f.m.g), head = el('div', 'mpinfo__head');
       if (avatar) { try { head.appendChild(avatar(f.u)); } catch (e) { /* 사진 없어도 돼요 */ } }
@@ -614,71 +630,175 @@
       const b = el('button', 'btn btn--sub btn--wide', f.me ? '🏠 내 방 가기' : `🏠 ${f.u.nickname || '친구'}님 방 구경`); b.type = 'button';
       b.addEventListener('click', () => openRoom && openRoom(f.u.uid)); info.appendChild(b);
     };
-    folk.forEach((f, i) => {
-      const node = el('button', 'mpz' + (f.me ? ' mpz--me' : '')); node.type = 'button';
-      node.setAttribute('aria-label', (f.u.nickname || '친구') + '의 ' + nameOf(f.m, f.stage));
-      const body = el('div', 'mpz__body');
-      body.appendChild(el('i', 'mroom__shadow'));
-      const spr = sprite(f.m, f.stage, 1, 'idle'); body.appendChild(spr);
-      node.appendChild(body);
-      node.appendChild(el('span', 'mpz__tag', f.u.nickname || '친구'));
-      scene.appendChild(node);
-      // 처음 자리: 고르게 흩어 놓기
-      const pos = { x: 0.5 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.11) + (Math.random() - 0.5) * 0.04, d: Math.random() };   // 가운데(분수 앞)부터 양옆으로
-      plazaWalk(tok, scene, node, spr, pos, f);
-      node.addEventListener('click', () => { pick(f, node); node._happy && node._happy(); });
+    // 주민
+    NPCS.forEach((n) => {
+      const m = { id: n.id, g: 'n', art: n.art, names: [n.name] };
+      const a = plazaActor(scene, alive, rm, m, n.stage, 'mpz mpz--npc mpz--' + n.id, n.name, { x: n.x, d: n.d }, n.roam);
+      if (n.prop) a.node.querySelector('.mpz__body').appendChild(el('i', 'mpz__prop mpz__prop--' + n.prop));
+      a.node.setAttribute('aria-label', '광장 주민 ' + n.name);
+      a.node.addEventListener('click', () => { a.say(n.say[Math.floor(Math.random() * n.say.length)], 'line', 2400); a.happy(); });
+      actors.push(a);
     });
+    // 친구들의 몬스터
+    folk.forEach((f, i) => {
+      const pos = { x: 0.5 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.11) + (Math.random() - 0.5) * 0.04, d: Math.random() * 0.8 };   // 가운데(분수 앞)부터 양옆으로
+      const a = plazaActor(scene, alive, rm, f.m, f.stage, 'mpz' + (f.me ? ' mpz--me' : ''), f.u.nickname || '친구', pos, null);
+      a.node.setAttribute('aria-label', (f.u.nickname || '친구') + '의 ' + nameOf(f.m, f.stage));
+      a.node.addEventListener('click', () => { pick(f, a.node); a.happy(); });
+      a.friend = true;
+      actors.push(a);
+    });
+    plazaSocial(actors, alive);
+    actors.forEach((a) => a.start());
     wrap.appendChild(info);
     wrap.appendChild(plazaBoard(folk));
     return wrap;
   }
-  // 걸어 다니기: 앞뒤(d: 0 앞 ~ 1 뒤)로도 움직여요. 뒤로 갈수록 작고 위쪽에 (광장 그림의 돌바닥 = 장면 아래 약 25%)
-  function plazaWalk(tok, scene, node, spr, pos, f) {
-    const alive = () => tok === plazaTok && scene.isConnected;
-    const rm = () => document.documentElement.dataset.rm === '1';
-    let timer = 0, mood = '';
+
+  // 배경 움직임: 분수 반짝임 · 가로등 · 별똥별 · 반딧불 (그림 위 % 자리, 동작 줄이기면 조용히)
+  function plazaFx() {
+    const fx = el('div', 'mplaza__fx');
+    fx.appendChild(el('i', 'mpfx-fount'));
+    [[2, 33], [14, 50], [33, 54], [66, 54], [88.5, 43], [98, 45], [11.5, 64]].forEach(([x, y], i) => {
+      const l = el('i', 'mpfx-lamp'); l.style.left = x + '%'; l.style.top = y + '%'; l.style.animationDelay = (-i * 0.7) + 's'; fx.appendChild(l);
+    });
+    for (let i = 0; i < 3; i++) { const s = el('i', 'mpfx-star'); s.style.left = (25 + i * 24) + '%'; s.style.top = (4 + (i % 2) * 9) + '%'; s.style.animationDelay = (i * 2.7 + 1) + 's'; fx.appendChild(s); }
+    for (let i = 0; i < 12; i++) {
+      const f = el('i', 'mpfx-fly'); f.style.left = (4 + Math.random() * 92) + '%'; f.style.top = (58 + Math.random() * 36) + '%';
+      f.style.animationDelay = (-Math.random() * 6) + 's'; f.style.animationDuration = (5 + Math.random() * 4) + 's'; fx.appendChild(f);
+    }
+    return fx;
+  }
+
+  // 광장에서 움직이는 하나 (친구 몬스터 · 주민). roam = [왼쪽, 오른쪽] 주민이 머무는 폭
+  function plazaActor(scene, alive, rm, m, stage, cls, tag, pos, roam) {
+    const node = el('button', cls); node.type = 'button';
+    const body = el('div', 'mpz__body');
+    body.appendChild(el('i', 'mroom__shadow'));
+    const spr = sprite(m, stage, 1, 'idle'); body.appendChild(spr);
+    node.appendChild(body);
+    node.appendChild(el('span', 'mpz__tag', tag));
+    node.style.setProperty('--h', [46, 76, 100][stage - 1] || 46);   // 말풍선 높이 (단계별 키)
+    scene.appendChild(node);
+    const a = { node, spr, pos, m, hold: false, timer: 0, walking: false };
     const place = (ms) => {
       node.style.transition = ms ? `left ${ms}ms linear, bottom ${ms}ms linear` : 'none';
       node.style.left = (pos.x * 100) + '%';
-      node.style.bottom = (8 + pos.d * 14) + '%';
-      node.style.setProperty('--k', (1 - pos.d * 0.3).toFixed(3));
+      node.style.bottom = (10 + pos.d * 14) + '%';
+      node.style.setProperty('--k', (1 - pos.d * 0.28).toFixed(3));
       node.style.zIndex = String(100 - Math.round(pos.d * 60));
     };
     place(0);
-    if (!f.m.art) return;
     const sleepy = () => KST_H() < 6;
-    function next() {
-      if (!alive() || mood) return;
-      if (sleepy()) { setAct(spr, 'sleep'); node.classList.add('mroom__mon--zz'); timer = setTimeout(next, 30000); return; }
+    const clear = () => { clearTimeout(a.timer); a.timer = 0; };
+    // 걷는 중에 멈추면 지금 보이는 자리로 맞춰요
+    a.freeze = () => {
+      clear();
+      if (a.walking) {
+        const r = node.getBoundingClientRect(), pr = scene.getBoundingClientRect();
+        if (pr.width) { pos.x = (r.left + r.width / 2 - pr.left) / pr.width; pos.d = Math.min(1, Math.max(0, ((pr.bottom - r.bottom) / pr.height * 100 - 10) / 14)); }
+        a.walking = false;
+      }
+      place(0); setAct(spr, 'idle');
+    };
+    a.face = (left) => node.classList.toggle('mroom__mon--left', !!left);
+    a.walkTo = (tx, td, cb, msFix) => {
+      clear();
+      const w = scene.clientWidth || 340;
+      const dist = Math.hypot((tx - pos.x) * w, (td - pos.d) * 30);
+      const ms = msFix || Math.max(300, Math.round(dist / (rm() ? 8 : 16) * 1000));
+      if (Math.abs(tx - pos.x) > 0.004) a.face(tx < pos.x);
+      pos.x = tx; pos.d = td; a.walking = true; setAct(spr, 'walk'); place(ms);
+      a.timer = setTimeout(() => { a.walking = false; setAct(spr, 'idle'); if (cb) cb(); }, ms);
+      return ms;
+    };
+    a.say = (txt, kind, ms) => {
+      const b = el('span', 'mpz__say mpz__say--' + (kind || 'emo'), txt);
+      node.appendChild(b); setTimeout(() => b.remove(), ms || 1600);
+    };
+    a.happy = () => {
+      if (!alive()) return;
+      a.freeze(); a.hold = true; node.classList.remove('mroom__mon--zz'); setAct(spr, 'happy');
+      sfx('click');
+      a.timer = setTimeout(() => { a.hold = false; a.next(); }, 1600);
+    };
+    a.next = () => {
+      if (!alive() || a.hold) return;
+      if (sleepy()) { setAct(spr, 'sleep'); node.classList.add('mroom__mon--zz'); a.timer = setTimeout(a.next, 30000); return; }
       node.classList.remove('mroom__mon--zz');
-      if (Math.random() < 0.45) { setAct(spr, 'idle'); timer = setTimeout(next, 1800 + Math.random() * 3500); return; }
-      const w = scene.clientWidth || 340, span = rm() ? 0.15 : 0.4;
+      const r = Math.random();
+      if (r < 0.4) { setAct(spr, 'idle'); a.timer = setTimeout(a.next, 1500 + Math.random() * 3000); return; }
+      if (roam) {   // 주민은 자기 자리 근처만
+        const tx = roam[0] + Math.random() * (roam[1] - roam[0]);
+        a.walkTo(tx, pos.d, () => { a.timer = setTimeout(a.next, 1200 + Math.random() * 2500); }, roam[1] - roam[0] < 0.15 ? 0 : Math.round(Math.abs(tx - pos.x) * (scene.clientWidth || 340) / 9 * 1000));
+        return;
+      }
+      if (r < 0.5 && a.fountain) { a.fountain(); return; }
+      if (r < 0.62 && a.visit) { a.visit(); return; }
+      const span = rm() ? 0.18 : 0.4;
       const tx = Math.min(0.93, Math.max(0.07, pos.x + (Math.random() - 0.5) * span));
       const td = Math.min(1, Math.max(0, pos.d + (Math.random() - 0.5) * (rm() ? 0.2 : 0.7)));
-      const dist = Math.hypot((tx - pos.x) * w, (td - pos.d) * 30);
-      if (dist < 12) { timer = setTimeout(next, 800); return; }
-      const ms = Math.round(dist / (rm() ? 7 : 14) * 1000);
-      node.classList.toggle('mroom__mon--left', tx < pos.x);
-      pos.x = tx; pos.d = td; setAct(spr, 'walk'); place(ms);
-      timer = setTimeout(() => { setAct(spr, 'idle'); timer = setTimeout(next, 1000 + Math.random() * 2500); }, ms);
-    }
-    node._happy = () => {
-      if (!alive()) return;
-      clearTimeout(timer);
-      const r = node.getBoundingClientRect(), pr = scene.getBoundingClientRect();
-      pos.x = (r.left + r.width / 2 - pr.left) / pr.width;
-      pos.d = Math.min(1, Math.max(0, ((pr.bottom - r.bottom) / pr.height * 100 - 8) / 14));
-      place(0);
-      mood = 'happy'; node.classList.remove('mroom__mon--zz'); setAct(spr, 'happy');
-      const h = el('span', 'mroom__heart', '♥'); h.style.left = (pos.x * 100) + '%'; h.style.bottom = `calc(${8 + pos.d * 14}% + 50px)`; scene.appendChild(h);
-      setTimeout(() => h.remove(), 1200);
-      sfx('click');
-      timer = setTimeout(() => { mood = ''; next(); }, 1600);
+      a.walkTo(tx, td, () => { a.timer = setTimeout(a.next, 800 + Math.random() * 2200); });
     };
-    timer = setTimeout(next, 400 + Math.random() * 1500);
-    window.addEventListener('screenchange', function stop() { if (!alive()) { clearTimeout(timer); window.removeEventListener('screenchange', stop); } });
+    a.start = () => { a.timer = setTimeout(a.next, 400 + Math.random() * 1500); };
+    window.addEventListener('screenchange', function stop() { if (!alive()) { clear(); window.removeEventListener('screenchange', stop); } });
+    return a;
   }
-  // 자랑 게시판: 도감 왕 · 최고 등급 · 경험치 왕 (각 3등까지)
+
+  // 몬스터끼리: 친구 몬스터가 다른 몬스터에게 놀러 가서 인사(하트·! 말풍선) → 가끔 같이 걷기, 분수에서 물 마시기
+  function plazaSocial(actors, alive) {
+    const free = (a) => alive() && !a.hold && KST_H() >= 6;
+    const greet = (a, b) => {
+      a.freeze(); b.freeze(); a.hold = b.hold = true;
+      a.face(b.pos.x < a.pos.x); b.face(a.pos.x < b.pos.x);
+      setAct(a.spr, 'happy'); setAct(b.spr, 'happy');
+      a.say(BUBBLES[Math.floor(Math.random() * BUBBLES.length)]);
+      setTimeout(() => { if (alive()) b.say(BUBBLES[Math.floor(Math.random() * BUBBLES.length)]); }, 450);
+      a.timer = setTimeout(() => {
+        if (!alive()) return;
+        const go = !b.npc && Math.random() < 0.45;
+        if (!go) { setAct(a.spr, 'idle'); setAct(b.spr, 'idle'); a.hold = b.hold = false; a.timer = setTimeout(a.next, 900); b.timer = setTimeout(b.next, 1500); return; }
+        // 같이 걷기: 나란히 같은 시간에 도착
+        const dir = Math.random() < 0.5 ? -1 : 1, base = Math.min(0.88, Math.max(0.12, (a.pos.x + b.pos.x) / 2 + dir * (0.15 + Math.random() * 0.15)));
+        const td = Math.min(1, Math.max(0, a.pos.d + (Math.random() - 0.5) * 0.3));
+        const lead = a.pos.x < b.pos.x === (dir > 0) ? b : a, back = lead === a ? b : a;
+        const ms = Math.round(Math.abs(base - (a.pos.x + b.pos.x) / 2) * 340 / 14 * 1000) + 600;
+        lead.walkTo(base + dir * 0.035, td, () => { lead.hold = false; lead.timer = setTimeout(lead.next, 1200); }, ms);
+        back.walkTo(base - dir * 0.035, Math.min(1, td + 0.05), () => { back.say('♪'); back.hold = false; back.timer = setTimeout(back.next, 1800); }, ms);
+      }, 1700);
+    };
+    actors.forEach((a) => {
+      a.npc = !a.friend;
+      if (!a.friend) return;
+      a.visit = () => {   // 다른 몬스터 옆으로 가서 인사
+        const others = actors.filter((b) => b !== a && free(b));
+        if (!others.length) { a.timer = setTimeout(a.next, 1500); return; }
+        const b = others[Math.floor(Math.random() * others.length)];
+        const side = a.pos.x < b.pos.x ? -1 : 1;
+        a.walkTo(Math.min(0.95, Math.max(0.05, b.pos.x + side * 0.06)), b.pos.d, () => {
+          if (free(b) && !b.walking && Math.abs(a.pos.x - b.pos.x) < 0.12) greet(a, b);
+          else a.timer = setTimeout(a.next, 1000);
+        });
+      };
+      a.fountain = () => {   // 분수 앞에서 물 마시기
+        const tx = 0.43 + Math.random() * 0.14;
+        a.walkTo(tx, 1, () => {
+          a.hold = true; a.face(false); setAct(a.spr, 'happy'); a.say('💧', 'emo', 1500);
+          a.timer = setTimeout(() => { setAct(a.spr, 'idle'); a.say('…!', 'emo', 1000); a.timer = setTimeout(() => { a.hold = false; a.next(); }, 1100); }, 1500);
+        });
+      };
+    });
+    // 우연히 가까이 선 두 마리도 인사 (서로 30초에 한 번)
+    const met = {};
+    const iv = setInterval(() => {
+      if (!alive()) { clearInterval(iv); return; }
+      const idle = actors.filter((x) => free(x) && !x.walking && x.friend);
+      for (let i = 0; i < idle.length; i++) for (let j = i + 1; j < idle.length; j++) {
+        const a = idle[i], b = idle[j], k = actors.indexOf(a) + ':' + actors.indexOf(b);
+        if (Math.abs(a.pos.x - b.pos.x) < 0.08 && Math.abs(a.pos.d - b.pos.d) < 0.35 && Date.now() - (met[k] || 0) > 30000) { met[k] = Date.now(); greet(a, b); return; }
+      }
+    }, 1500);
+  }
   function plazaBoard(folk) {
     const card = el('div', 'card mpboard');
     card.appendChild(el('h2', '', '📜 광장 자랑 게시판'));
