@@ -26,7 +26,7 @@
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
   // 몬스터 목록 21마리 (일반 7 · 고급 6 · 희귀 4 · 영웅 2 · 전설 2). names = 1·2·3단 이름, art = 그림 이름
   // 그림: 직접 뽑은 3단 진화 그림(한 장에 1·2·3단) → 단계별로 잘라 도트로 줄이고(1단 키 40·2단 70·3단 최대 95, 폭 104 이하) dot-rig v2.6 whole 로 구움
-  // 시트는 모두 오른쪽을 보게 맞춰 둠(걸을 때 왼쪽으로 가면 CSS 가 뒤집어요). 왼쪽을 보던 그림(퍼프 2·3단, 해골 2단, 버섯 2단, 임프 1단, 드래곤 1~3단, 수호자 2단, 은하 고래, 메카 3단)은 칸마다 좌우 반전
+  // 시트는 모두 오른쪽을 보게 맞춰 둠(걸을 때 왼쪽으로 가면 CSS 가 뒤집어요). 왼쪽을 보던 그림(퍼프 1~3단, 펭귄 1단, 불새 1단, 해골 2단, 버섯 2단, 임프 1단, 드래곤 1~3단, 수호자 2단, 은하 고래, 메카 3단)은 칸마다 좌우 반전
   // id 는 계정에 저장돼요: 한 번 정하면 바꾸지 말 것 (목록에서 빠진 id 는 계정에서 조용히 사라져요)
   const MONS = [
     { id: 'slime64', g: 'n', names: ['민트 64 슬라임', '망토 64 슬라임', '왕관 64 슬라임'] },
@@ -97,6 +97,7 @@
   }
 
   const CELL = 112;
+  const ART_V = 2;   // 몬스터 그림을 고치면 올리기 (아이폰 앱이 옛 그림을 계속 쓰지 않게)
   const ROWS = { idle: [0, 6, 170], walk: [1, 8, 100], happy: [2, 8, 90], sleep: [3, 4, 380] };
 
   // ============ 도우미 ============
@@ -192,7 +193,7 @@
     if (!m.art) { box.classList.add('mspr--none'); const e = el('span', 'mspr__egg'); e.style.backgroundImage = `url(${eggSrc(m.g)})`; box.appendChild(e); box.appendChild(el('small', '', '그림 준비 중')); return box; }
     const a = ROWS[act || 'idle'];
     const i = el('div', 'mspr__img');
-    i.style.backgroundImage = `url(./images/monsters/${m.art}-${stage}.webp)`;
+    i.style.backgroundImage = `url(./images/monsters/${m.art}-${stage}.webp?v=${ART_V})`;
     i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--dur', (a[1] * a[2]) + 'ms');
     box.appendChild(i);
     return box;
