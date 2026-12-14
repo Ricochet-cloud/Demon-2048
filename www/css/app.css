@@ -646,12 +646,21 @@ html[data-rm='1'] .rk::after { animation: none; left: 38%; opacity: .45; }
 .idea__txt b small { margin-left: 6px; color: var(--muted); font-size: 10px; }
 .idea--me .idea__txt b { color: var(--lantern); }
 .idea__del { flex: none; padding: 4px 8px; font: 700 10px 'Galmuri', sans-serif; color: var(--muted); background: transparent; border: 1px solid rgba(240, 185, 90, .3); cursor: pointer; }
-/* 배팅 이벤트: 다음 대결 아이디어 댓글 (점수 카드와 응원단 카드 사이) */
-.evideas h2 { margin-bottom: 6px; }
-.evideas .evideas__note { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
-.evideas .idea:first-child { border-top: 0; }
-.evideas .idea .avatar { width: 30px; height: 30px; font-size: 13px; }
-.evideas__more { display: block; width: 100%; margin-top: 6px; min-height: 34px; font-size: 12px; }
+/* 배팅 이벤트 댓글 (점수 카드와 응원단 카드 사이): 한 줄 채팅처럼, 목록은 정해진 높이 안에서 스크롤 */
+.evideas__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.evideas__head h2 { margin: 0; }
+.evideas__cnt { font-size: 11px; color: var(--muted); }
+.evideas__form .field { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+.evideas__form .btn { min-height: 36px; padding: 0 10px; font-size: 13px; }
+.evideas__list { margin-top: 8px; max-height: 150px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-top: 1px solid rgba(240, 185, 90, .2); }
+.evideas .idea__none { margin: 0; padding: 12px 0; font-size: 12px; text-align: center; }
+.evcmt { display: flex; align-items: flex-start; gap: 7px; padding: 5px 0; border-bottom: 1px dashed rgba(240, 185, 90, .14); }
+.evcmt .avatar { width: 22px; height: 22px; font-size: 10px; flex: none; margin-top: 1px; }
+.evcmt__txt { flex: 1; min-width: 0; margin: 0; font-size: 12px; line-height: 1.45; color: var(--paper); word-break: break-all; }
+.evcmt__who { margin-right: 6px; font-weight: 400; color: var(--gold); }
+.evcmt--me .evcmt__who { color: var(--lantern); }
+.evcmt__ago { margin-left: 6px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.evcmt__del { flex: none; width: 22px; height: 22px; padding: 0; font: 10px 'Galmuri', sans-serif; color: var(--muted); background: transparent; border: 1px solid rgba(240, 185, 90, .25); cursor: pointer; }
 
 /* 홈 맨 위 공지 배너 (흘러가는 글씨) */
 .notice { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; background: rgba(59, 42, 31, .88); border-bottom: 1px solid rgba(240, 185, 90, .5); box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }

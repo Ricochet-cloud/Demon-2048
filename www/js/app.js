@@ -1546,8 +1546,8 @@ function drawEvent(ev, list, ideaList) {
     card.appendChild(act);
     body.appendChild(card);
 
-    // 다음 대결 아이디어 댓글 (점수 카드와 응원단 카드 사이, 블라인드여도 보여요)
-    const ideaBox = el('div', 'card ideas evideas'); ideaBox.id = 'evIdeas';
+    // 이벤트 댓글 (점수 카드와 응원단 카드 사이, 블라인드여도 보여요)
+    const ideaBox = el('div', 'card evideas'); ideaBox.id = 'evIdeas';
     body.appendChild(ideaBox); drawEvIdeas(ideaBox, ideaList, list);
 
     // 응원단: 편마다 누가 얼마나 모았는지 (골드 걸기는 끝난 뒤에 공개)
@@ -1576,37 +1576,38 @@ function drawEvent(ev, list, ideaList) {
     teams.appendChild(cols); body.appendChild(teams);
   }
 
-  // 다음 대결 아이디어: 입력 한 칸 + 댓글 목록 (최근 것부터, 처음엔 5개만 보이고 '더 보기')
-  let evIdeasAll = false;
+  // 이벤트 댓글: 다음 대결 아이디어나 그냥 한마디 (입력 한 칸 + 정해진 높이 안에서 스크롤되는 한 줄 댓글, 최근 30개)
   function drawEvIdeas(box, ideaList, users) {
     box.textContent = '';
-    box.appendChild(el('h2', null, '다음 대결 아이디어'));
-    box.appendChild(el('p', 'evideas__note', `다음 배팅 이벤트로 붙여 보고 싶은 대결을 자유롭게 남겨 주세요 (하루 ${B.ideaPerDay}개)`));
+    const day = G.dayKey(), mineToday = ideaList ? ideaList.filter((i) => i.uid === C.uid && i.id.includes('_' + day + '_')).length : 0;
+    const head = el('div', 'evideas__head');
+    head.appendChild(el('h2', null, '댓글'));
+    if (ideaList) head.appendChild(el('small', 'evideas__cnt', `오늘 ${mineToday} / ${B.ideaPerDay}`));
+    box.appendChild(head);
     if (!ideaList) { box.appendChild(el('p', 'idea__none', '댓글을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요')); return; }
-    const day = G.dayKey(), mineToday = ideaList.filter((i) => i.uid === C.uid && i.id.includes('_' + day + '_')).length;
     const form = el('form', 'ideaform evideas__form'); form.noValidate = true;
-    const inp = el('input', 'field'); inp.type = 'text'; inp.maxLength = B.ideaMax; inp.placeholder = '예) 고양이 vs 강아지'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', '다음 대결 아이디어');
+    const inp = el('input', 'field'); inp.type = 'text'; inp.maxLength = B.ideaMax; inp.placeholder = '한마디나 다음 대결 아이디어'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', '댓글');
     const btn = el('button', 'btn', '남기기'); btn.type = 'submit';
     form.appendChild(inp); form.appendChild(btn); box.appendChild(form);
-    box.appendChild(el('p', 'idea__cnt', `오늘 ${mineToday} / ${B.ideaPerDay}`));
     form.addEventListener('submit', async (e) => {
       e.preventDefault(); btn.disabled = true;
       try { await B.addIdea(inp.value, day, ideaList); inp.value = ''; toastMsg('남겼어요!'); await refreshEvIdeas(); }
       catch (err) { toastMsg(err.user ? err.message : '올리지 못했어요.'); btn.disabled = false; }
     });
-    const listEl = el('div', 'ideas__list evideas__list');
-    if (!ideaList.length) listEl.appendChild(el('p', 'idea__none', '아직 아이디어가 없어요. 첫 번째로 남겨 보세요!'));
+    const listEl = el('div', 'evideas__list');
+    if (!ideaList.length) listEl.appendChild(el('p', 'idea__none', '아직 조용해요. 첫 댓글을 남겨 보세요!'));
     const admin = !!(window.AppAdmin && window.AppAdmin.isAdmin());
-    const SHOW = 5, rows = evIdeasAll ? ideaList : ideaList.slice(0, SHOW);
-    rows.forEach((i) => {
+    ideaList.forEach((i) => {
       const u = (users || []).find((x) => x.uid === i.uid) || {};
-      const row = el('div', 'idea' + (i.uid === C.uid ? ' idea--me' : ''));
+      const row = el('div', 'evcmt' + (i.uid === C.uid ? ' evcmt--me' : ''));
       row.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
-      const tx = el('div', 'idea__txt');
-      const who = el('b', null); who.appendChild(nameLine(u, 'pname--bare', true)); who.appendChild(el('small', null, ago(i.at))); tx.appendChild(who);
-      tx.appendChild(el('span', null, i.text)); row.appendChild(tx);
+      const tx = el('p', 'evcmt__txt');
+      const who = el('b', 'evcmt__who'); who.appendChild(nameLine(u, 'pname--bare', true)); tx.appendChild(who);
+      tx.appendChild(el('span', null, i.text));
+      tx.appendChild(el('small', 'evcmt__ago', ago(i.at)));
+      row.appendChild(tx);
       if (i.uid === C.uid || admin) {
-        const d = el('button', 'idea__del', '삭제'); d.type = 'button'; d.setAttribute('aria-label', i.uid === C.uid ? '내 댓글 지우기' : '댓글 지우기(관리자)');
+        const d = el('button', 'evcmt__del', '✕'); d.type = 'button'; d.setAttribute('aria-label', i.uid === C.uid ? '내 댓글 지우기' : '댓글 지우기(관리자)');
         d.addEventListener('click', async () => {
           if (!window.confirm(i.uid === C.uid ? '이 댓글을 지울까요?' : '관리자로 이 댓글을 지울까요?')) return;
           d.disabled = true;
@@ -1618,11 +1619,6 @@ function drawEvent(ev, list, ideaList) {
       listEl.appendChild(row);
     });
     box.appendChild(listEl);
-    if (ideaList.length > SHOW) {
-      const more = el('button', 'btn btn--sub evideas__more', evIdeasAll ? '접기' : `더 보기 (${ideaList.length - SHOW}개 더)`); more.type = 'button';
-      more.addEventListener('click', () => { evIdeasAll = !evIdeasAll; drawEvIdeas(box, ideaList, users); });
-      box.appendChild(more);
-    }
   }
   async function refreshEvIdeas() {
     const box = $('evIdeas'); if (!box) return;
