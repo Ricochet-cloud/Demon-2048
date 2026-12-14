@@ -141,7 +141,7 @@ html[data-rm='1'] .monres--open .monres__out { animation: mshowq .3s forwards; }
   background: repeating-radial-gradient(ellipse at center, #c8662a 0 6px, #e8a35a 6px 11px); opacity: .85; border: 2px solid #6b3a1a; }
 .mroom__mon { position: absolute; bottom: 6px; left: 50%; width: 224px; height: 224px; margin-left: -112px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mroom__mon .mspr { position: relative; z-index: 1; }
-.mroom__mon--left .mspr { transform: scaleX(-1); }
+.mroom__mon--left > .mspr { transform: scaleX(-1); }   /* 방: 바로 아래 그림만 (광장 .mpz 는 .mpz__body 를 뒤집어요 — 둘 다 뒤집히면 다시 오른쪽을 봐요) */
 .mroom__shadow { position: absolute; left: 50%; bottom: 2px; width: 70px; height: 12px; margin-left: -35px; border-radius: 50%; background: rgba(0, 0, 0, .25); }
 .mroom__mon--zz::after { content: 'z z'; position: absolute; left: 60%; top: 30%; z-index: 2; font-size: 14px; color: #fff; text-shadow: 1px 1px 0 #2a1d15; animation: mzz 2.4s ease-in-out infinite; }
 @keyframes mzz { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
