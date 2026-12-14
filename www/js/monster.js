@@ -776,7 +776,7 @@
     scene.appendChild(node);
     const a = { node, spr, pos, m, hold: false, timer: 0, walking: false };
     const place = (ms) => {
-      node.style.transition = ms ? `left ${ms}ms linear, bottom ${ms}ms linear` : 'none';
+      node.style.transition = ms ? `left ${ms}ms linear, bottom ${ms}ms linear, transform ${ms}ms linear` : 'none';   // 크기(앞뒤 원근 --k)도 걸으면서 천천히 (안 그러면 걷기 시작할 때 크기가 툭 바뀌어요)
       node.style.left = (pos.x * 100) + '%';
       node.style.bottom = (10 + pos.d * 14) + '%';
       node.style.setProperty('--k', (1 - pos.d * 0.28).toFixed(3));
