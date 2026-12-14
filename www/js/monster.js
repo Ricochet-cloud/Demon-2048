@@ -602,6 +602,56 @@
   ];
   const BUBBLES = ['♥', '!', '♪', '?!', '♥', '★'];
 
+  // 광장 소식: 지난번 광장에 왔을 때 친구들 몬스터 기록(이 기기에 저장)과 비교해서 그사이 생긴 일을 한 줄씩 (규칙 변경 없음)
+  const NEWS_KEY = 'game2048.plazaSnap';
+  const hasJong = (w) => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0; };
+  const josa = (w, a, b) => w + (hasJong(w) ? a : b);
+  const roJ = (w) => { const c = String(w).charCodeAt(String(w).length - 1); const j = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };
+  function plazaNews(folk, me) {
+    // { prev, cur }: 광장을 다시 그려도(같은 방문) 소식이 사라지지 않게, 10분 넘게 지나 다시 오면 그때 cur 를 prev 로
+    const key = NEWS_KEY + '.' + (me || 'guest'), sv = lsGet(key) || {}, now = { at: Date.now(), u: {} };
+    folk.forEach((f) => { now.u[f.u.uid] = { c: f.m.id, m: Object.assign({}, f.mons) }; });
+    const fresh = !sv.cur || Date.now() - sv.cur.at > 10 * 60000;
+    const old = fresh ? sv.cur : sv.prev;
+    lsSet(key, { prev: old || null, cur: now });
+    if (!old || !old.u) return { first: true, list: [] };
+    const list = [];
+    folk.forEach((f) => {
+      if (f.me) return;
+      const nick = f.u.nickname || '친구', was = old.u[f.u.uid];
+      if (!was) { list.push({ p: 1, t: `👋 ${nick}님의 몬스터가 광장에 처음 나왔어요` }); return; }
+      let fresh = 0;
+      Object.keys(f.mons).forEach((id) => {
+        const m = monOf(id); if (!m) return;
+        const xp = f.mons[id], before = was.m ? was.m[id] : undefined;
+        if (before === undefined) {
+          fresh++;
+          if (m.g === 'l' || m.g === 'h') list.push({ p: 4, t: `🌟 ${nick}님이 ${gradeOf(m.g).name} ${josa('「' + nameOf(m, 1) + '」', '을', '를')} 데려왔어요` });
+          return;
+        }
+        const s0 = stageOf(m, before), s1 = stageOf(m, xp);
+        if (s1 > s0) list.push({ p: 3 + (s1 === 3 ? 1 : 0), t: `🎉 ${nick}님의 몬스터가 ${s1}단 ${roJ('「' + nameOf(m, s1) + '」')} 진화했어요` });
+      });
+      if (fresh) list.push({ p: 2, t: `🥚 ${nick}님이 새 몬스터 ${fresh}마리를 얻었어요` });
+      if (was.c && was.c !== f.m.id) list.push({ p: 1, t: `🤝 ${nick}님의 새 단짝은 ${josa('「' + nameOf(f.m, f.stage) + '」', '이에요', '예요')}` });
+    });
+    return { first: false, since: old.at, list: list.sort((a, b) => b.p - a.p).slice(0, 8).map((x) => x.t) };
+  }
+  function plazaNewsEl(news, rm) {
+    const box = el('div', 'mpnews');
+    box.appendChild(el('b', 'mpnews__t', '📰 광장 소식'));
+    const line = el('div', 'mpnews__line'); box.appendChild(line);
+    const ago = (t) => { const m = Math.floor((Date.now() - t) / 60000); return m < 60 ? `${Math.max(1, m)}분` : m < 1440 ? `${Math.floor(m / 60)}시간` : `${Math.floor(m / 1440)}일`; };
+    if (news.first) { line.appendChild(el('span', 'mpnews__it', '다음에 광장에 오면 그사이 친구들 소식을 알려 드려요')); return box; }
+    if (!news.list.length) { line.appendChild(el('span', 'mpnews__it', `지난 방문(${ago(news.since)} 전) 뒤로 새 소식이 없어요`)); return box; }
+    box.appendChild(el('small', 'mpnews__n', `${ago(news.since)} 동안 ${news.list.length}개`));
+    if (rm() || news.list.length === 1) { news.list.forEach((t) => line.appendChild(el('span', 'mpnews__it', t))); box.classList.add('mpnews--all'); return box; }
+    let i = 0;
+    const show = () => { const s = el('span', 'mpnews__it mpnews__it--in', news.list[i % news.list.length]); line.replaceChildren(s); i++; };
+    show();
+    const iv = setInterval(() => { if (!box.isConnected) { clearInterval(iv); return; } show(); }, 3600);
+    return box;
+  }
   function plaza(users, me, openRoom, avatar) {
     const tok = ++plazaTok, folk = plazaFolk(users, me);
     const alive = () => tok === plazaTok && scene.isConnected;
@@ -611,7 +661,34 @@
     const scene = el('div', 'mplaza mplaza--' + tm + (tm === 'night' ? ' mplaza--night' : ''));
     const img = new Image(); img.onload = () => { scene.style.backgroundImage = `url("${PLAZA_IMG}")`; scene.classList.add('mplaza--img'); }; img.src = PLAZA_IMG;
     scene.appendChild(plazaFx());
-    wrap.appendChild(scene);   // 가로로 긴 그림 전체를 화면 폭 꽉 차게 (2:1)
+    // 가로로 긴 그림 전체를 화면 폭 꽉 차게 (2:1). '크게 보기'면 전체 화면 창에서 키워서 좌우로 밀어 보기
+    const vp = el('div', 'mplaza-vp'); vp.appendChild(scene); wrap.appendChild(vp);
+    const zoomFit = () => { scene.style.setProperty('--z', Math.max(1, (scene.clientWidth || 390) / 390).toFixed(3)); };
+    const bigBtn = el('button', 'mplaza__big', '🔍 크게 보기'); bigBtn.type = 'button'; vp.appendChild(bigBtn);
+    let ov = null;
+    const closeBig = () => {
+      if (!ov) return;
+      vp.classList.remove('mplaza-vp--big'); wrap.insertBefore(vp, wrap.firstChild); ov.remove(); ov = null;
+      document.documentElement.classList.remove('mplaza-open'); zoomFit();
+    };
+    bigBtn.addEventListener('click', () => {
+      if (ov) { closeBig(); return; }
+      ov = el('div', 'mplaza-ov');
+      const bar = el('div', 'mplaza-ov__bar'); bar.appendChild(el('b', '', '몬스터 광장'));
+      const x = el('button', 'mplaza-ov__x', '✕ 닫기'); x.type = 'button'; x.addEventListener('click', closeBig); bar.appendChild(x);
+      ov.appendChild(bar); vp.classList.add('mplaza-vp--big'); ov.appendChild(vp);
+      ov.appendChild(el('p', 'mplaza-ov__hint', '← 손가락으로 좌우로 밀어 보세요 →'));
+      document.body.appendChild(ov); document.documentElement.classList.add('mplaza-open');
+      zoomFit();
+      // 처음엔 내 몬스터(없으면 분수) 쪽을 가운데로
+      const meNode = scene.querySelector('.mpz--me'), cx = meNode ? parseFloat(meNode.style.left) / 100 : 0.5;
+      vp.scrollLeft = Math.max(0, cx * scene.clientWidth - vp.clientWidth / 2);
+      sfx('click');
+    });
+    window.addEventListener('screenchange', function off() { closeBig(); if (!alive()) window.removeEventListener('screenchange', off); });
+    requestAnimationFrame(zoomFit);
+    window.addEventListener('resize', function rz() { if (!alive()) { window.removeEventListener('resize', rz); return; } zoomFit(); });
+    wrap.appendChild(plazaNewsEl(plazaNews(folk, me), rm));
     const info = el('div', 'card mpinfo'); info.hidden = true;
     if (!folk.length) scene.appendChild(el('p', 'mroom__empty', '아직 광장에 나온 몬스터가 없어요'));
     const actors = [];
@@ -706,7 +783,7 @@
       clear();
       const w = scene.clientWidth || 340;
       const dist = Math.hypot((tx - pos.x) * w, (td - pos.d) * 30);
-      const ms = msFix || Math.max(300, Math.round(dist / (rm() ? 8 : 16) * 1000));
+      const ms = msFix || Math.max(300, Math.round(dist / (rm() ? 8 : 16) / (parseFloat(scene.style.getPropertyValue('--z')) || 1) * 1000));
       if (Math.abs(tx - pos.x) > 0.004) a.face(tx < pos.x);
       pos.x = tx; pos.d = td; a.walking = true; setAct(spr, 'walk'); place(ms);
       a.timer = setTimeout(() => { a.walking = false; setAct(spr, 'idle'); if (cb) cb(); }, ms);

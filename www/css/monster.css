@@ -201,7 +201,19 @@ html[data-rm='1'] .mevo--done .mevo__stage::before { animation: none; }
     linear-gradient(180deg, #120c2e 0%, #2b1856 28%, #6b3f9a 44%, #e58fb3 52%, #ffd59a 57%, #9fe3c9 61%, #5a4a77 62%); }
 .mplaza--img { background-position: center bottom; background-size: 100% 100%; background-repeat: no-repeat; }
 /* 화면 폭 꽉 차게 (.wrap 의 양옆 16px 여백까지) */
-#plazaBox .mplaza { width: calc(100% + 32px); margin: -16px -16px 0; border-width: 0 0 2px; }
+#plazaBox .mplaza-vp { position: relative; margin: -16px -16px 0; }
+#plazaBox .mplaza { border-width: 0 0 2px; }
+/* 크게 보기: 전체 화면 창에서 광장을 키워 좌우로 밀어 보기 (--z = 몬스터·이름표도 같이 키우는 배율) */
+.mplaza__big { position: absolute; right: 8px; top: 8px; z-index: 170; padding: 4px 9px; font: 700 11px 'Galmuri', sans-serif; color: #fff; background: rgba(20, 10, 40, .7); border: 1px solid rgba(255, 255, 255, .45); border-radius: 12px; cursor: pointer; }
+.mplaza-vp--big .mplaza__big { display: none; }
+html.mplaza-open, html.mplaza-open body { overflow: hidden; }
+.mplaza-ov { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 40%, #2b1856, #0d0720 75%); }
+.mplaza-ov__bar { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--sat, 0px) + 10px) 14px 10px; color: var(--gold); font-size: 15px; }
+.mplaza-ov__x { padding: 6px 12px; font: 700 13px 'Galmuri', sans-serif; color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .4); cursor: pointer; }
+.mplaza-vp--big { flex: none; height: min(68dvh, 500px); margin: auto 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior: contain; }
+.mplaza-vp--big::-webkit-scrollbar { display: none; }
+.mplaza-vp--big .mplaza { width: auto; height: 100%; aspect-ratio: 2 / 1; border: 0; }
+.mplaza-ov__hint { margin: 0 0 calc(env(safe-area-inset-bottom, 0px) + 18px); font-size: 12px; text-align: center; color: #e6d6ff; }
 #plazaMsg:empty { display: none; }
 /* 시간대 조명 (한국 시간): 새벽 분홍 · 낮 살짝 밝게 · 노을 주황 · 밤 푸르게 */
 .mplaza::after { content: ''; position: absolute; inset: 0; z-index: 150; pointer-events: none; }
@@ -218,11 +230,11 @@ html[data-rm='1'] .mevo--done .mevo__stage::before { animation: none; }
     radial-gradient(ellipse 60% 40% at 50% 70%, rgba(140, 220, 255, .22), transparent 70%);
   animation: mpfxFount 1.6s steps(4) infinite; }
 @keyframes mpfxFount { 0% { opacity: .5; background-position: 0 0; } 50% { opacity: 1; background-position: 0 -3px; } 100% { opacity: .5; background-position: 0 0; } }
-.mpfx-lamp { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 140, .75), rgba(255, 190, 90, .25) 45%, transparent 70%);
+.mpfx-lamp { position: absolute; width: calc(22px * var(--z, 1)); height: calc(22px * var(--z, 1)); translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 140, .75), rgba(255, 190, 90, .25) 45%, transparent 70%);
   animation: mpfxLamp 3.2s ease-in-out infinite; }
 @keyframes mpfxLamp { 0%, 100% { opacity: .55; } 40% { opacity: 1; } 55% { opacity: .75; } 70% { opacity: .95; } }
 .mplaza--day .mpfx-lamp { opacity: .25; animation: none; }
-.mpfx-star { position: absolute; width: 46px; height: 2px; background: linear-gradient(90deg, transparent, #fff 80%, #fff); border-radius: 2px; opacity: 0; transform: rotate(-24deg);
+.mpfx-star { position: absolute; width: calc(46px * var(--z, 1)); height: 2px; background: linear-gradient(90deg, transparent, #fff 80%, #fff); border-radius: 2px; opacity: 0; transform: rotate(-24deg);
   animation: mpfxStar 9s linear infinite; }
 @keyframes mpfxStar { 0% { opacity: 0; translate: 0 0; } 2% { opacity: 1; } 9% { opacity: 0; translate: 90px 40px; } 100% { opacity: 0; translate: 90px 40px; } }
 .mpfx-fly { position: absolute; z-index: 160; width: 3px; height: 3px; border-radius: 50%; background: #f4ff9a; box-shadow: 0 0 5px 2px rgba(220, 255, 120, .6); opacity: 0;
@@ -233,7 +245,7 @@ html[data-rm='1'] .mpfx-fount, html[data-rm='1'] .mpfx-lamp { animation: none; o
 html[data-rm='1'] .mpfx-star { display: none; }
 html[data-rm='1'] .mpfx-fly { animation: none; opacity: .6; }
 .mpz { position: absolute; left: 50%; bottom: 10%; width: 112px; height: 112px; margin-left: -56px; padding: 0; border: 0; background: none; cursor: pointer;
-  transform: scale(calc(var(--k, 1) * .7)); transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
+  transform: scale(calc(var(--k, 1) * .7 * var(--z, 1))); transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
 .mpz__body { position: relative; width: 112px; height: 112px; }
 .mpz__body .mspr { position: relative; z-index: 1; }
 .mpz.mroom__mon--left .mpz__body { transform: scaleX(-1); }   /* 그림·소품 같이 뒤집기 */
@@ -354,3 +366,12 @@ html[data-rm='1'] .mppod__crown { animation: none; }
 html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity: .7; }
 .mplaza__go { display: block; width: 100%; margin-top: 12px; }
 .mplaza .mroom__empty { top: 6%; bottom: auto; z-index: 160; }
+/* 광장 소식 한 줄 (지난 방문과 비교) */
+.mpnews { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0 0; padding: 7px 10px; background: linear-gradient(180deg, #fff6dc, #f1dfb2); border: 2px solid #2a1810; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); color: #3b2a1a; }
+.mpnews__t { flex: none; font-size: 12px; color: #8a3b12; }
+.mpnews__n { flex: none; margin-left: auto; font-size: 9px; color: #8a6a40; }
+.mpnews__line { flex: 1 0 100%; min-height: 16px; overflow: hidden; }
+.mpnews__it { display: block; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mpnews--all .mpnews__it { white-space: normal; margin: 2px 0; }
+.mpnews__it--in { animation: mpnewsIn .4s ease-out; }
+@keyframes mpnewsIn { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
