@@ -585,7 +585,7 @@
         const t = { m: x, stage: stageOf(x, st.mons[id]), gi: gIdx(x.g), xp: st.mons[id] };
         if (!top || t.gi > top.gi || (t.gi === top.gi && (t.stage > top.stage || (t.stage === top.stage && t.xp > top.xp)))) top = t;
       });
-      out.push({ u, m, xp: st.mons[m.id], stage: stageOf(m, st.mons[m.id]), dex: Object.keys(st.mons).length, top, me: u.uid === me });
+      out.push({ u, m, xp: st.mons[m.id], stage: stageOf(m, st.mons[m.id]), dex: Object.keys(st.mons).length, top, mons: st.mons, me: u.uid === me });
     });
     return out.sort((a, b) => (b.me - a.me) || (b.xp - a.xp));
   }
@@ -651,7 +651,7 @@
     plazaSocial(actors, alive);
     actors.forEach((a) => a.start());
     wrap.appendChild(info);
-    wrap.appendChild(plazaBoard(folk));
+    wrap.appendChild(plazaBoard(folk, avatar));
     return wrap;
   }
 
@@ -799,28 +799,100 @@
       }
     }, 1500);
   }
-  function plazaBoard(folk) {
-    const card = el('div', 'card mpboard');
-    card.appendChild(el('h2', '', '📜 광장 자랑 게시판'));
-    const cols = [
-      { t: '📖 도감 왕', sort: (a, b) => b.dex - a.dex, v: (f) => `${f.dex}/${MONS.length}` },
-      { t: '👑 최고 등급', sort: (a, b) => (b.top.gi - a.top.gi) || (b.top.stage - a.top.stage) || (b.top.xp - a.top.xp), v: (f) => `${gradeOf(f.top.m.g).name} ${nameOf(f.top.m, f.top.stage)}` },
-      { t: '⭐ 경험치 왕', sort: (a, b) => b.xp - a.xp, v: (f) => man(f.xp) + '점' },
-    ];
-    const grid = el('div', 'mpboard__grid');
-    cols.forEach((c) => {
-      const col = el('div', 'mpboard__col'); col.appendChild(el('h3', '', c.t));
-      const list = folk.filter((f) => f.top).slice().sort(c.sort).slice(0, 3);
-      if (!list.length) col.appendChild(el('p', 'mpboard__none', '아직 없어요'));
-      list.forEach((f, i) => {
-        const row = el('div', 'mpboard__row' + (f.me ? ' mpboard__row--me' : ''));
-        row.appendChild(el('i', '', ['🥇', '🥈', '🥉'][i]));
-        const t = el('span'); t.appendChild(el('b', '', f.u.nickname || '친구')); t.appendChild(el('small', '', c.v(f))); row.appendChild(t);
-        col.appendChild(row);
+  // 광장 자랑 게시판: 명예의 전당 띠 → 탭(도감·최고 등급·경험치) → 1·2·3위 시상대 → 친구 전체 순위표(양피지)
+  const MINI_K = [0.62, 0.46, 0.36];   // 작은 몬스터 그림 배율 (단계별로 비슷한 크기가 되게)
+  function miniMon(m, stage, act) {
+    const box = el('span', 'mpb__mon');
+    const s = sprite(m, stage, 1, act || 'idle'); s.style.setProperty('--mk', MINI_K[stage - 1] || 0.5);
+    box.appendChild(s); return box;
+  }
+  function plazaBoard(folk, avatar) {
+    const card = el('div', 'mpboard');
+    const head = el('div', 'mpboard__head'); head.appendChild(el('h2', '', '📜 광장 자랑 게시판')); card.appendChild(head);
+    // 명예의 전당: 영웅·전설을 가졌거나 3단까지 키운 몬스터
+    const fame = [];
+    folk.forEach((f) => {
+      Object.keys(f.mons || {}).forEach((id) => {
+        const m = monOf(id); if (!m) return;
+        const st = stageOf(m, f.mons[id]);
+        if (m.g === 'l' || m.g === 'h' || st === 3) fame.push({ f, m, st, gi: gIdx(m.g) });
       });
-      grid.appendChild(col);
     });
-    card.appendChild(grid);
+    fame.sort((a, b) => (b.gi - a.gi) || (b.st - a.st));
+    const hall = el('div', 'mphall');
+    hall.appendChild(el('b', 'mphall__t', '🏛 명예의 전당'));
+    const track = el('div', 'mphall__track'), line = el('div', 'mphall__line');
+    if (!fame.length) line.appendChild(el('span', 'mphall__none', '아직 비어 있어요 · 영웅·전설 몬스터나 3단 진화를 기다려요'));
+    fame.slice(0, 12).forEach((x) => {
+      const it = el('span', 'mphall__it');
+      it.appendChild(miniMon(x.m, x.st));
+      const g = gradeOf(x.m.g);
+      it.appendChild(el('em', 'mgrade mg-' + g.id, x.st === 3 && x.m.g !== 'l' && x.m.g !== 'h' ? '3단' : g.name));
+      it.appendChild(document.createTextNode(`${x.f.u.nickname || '친구'}의 ${nameOf(x.m, x.st)}`));
+      line.appendChild(it);
+    });
+    track.appendChild(line);
+    if (fame.length > 1) { const dup = line.cloneNode(true); dup.setAttribute('aria-hidden', 'true'); track.appendChild(dup); track.classList.add('mphall__track--run'); track.style.setProperty('--dur', Math.max(14, fame.length * 6) + 's'); }
+    hall.appendChild(track); card.appendChild(hall);
+    // 탭
+    const CATS = [
+      { id: 'xp', t: '⭐ 경험치 왕', sort: (a, b) => b.xp - a.xp, mon: (f) => [f.m, f.stage], v: (f) => man(f.xp) + '점',
+        bar: (f) => xpBar(f.m, f.xp) },
+      { id: 'dex', t: '📖 도감 왕', sort: (a, b) => (b.dex - a.dex) || (b.xp - a.xp), mon: (f) => [f.m, f.stage], v: (f) => `${f.dex} / ${MONS.length}마리`,
+        bar: (f) => { const w = el('div', 'mxp'); const i = el('i'); i.style.width = Math.round(f.dex / MONS.length * 100) + '%'; w.appendChild(i); w.appendChild(el('em', '', f.dex >= MONS.length ? '도감 완성!' : `${MONS.length - f.dex}마리 남음`)); return w; } },
+      { id: 'top', t: '👑 최고 등급', sort: (a, b) => (b.top.gi - a.top.gi) || (b.top.stage - a.top.stage) || (b.top.xp - a.top.xp), mon: (f) => [f.top.m, f.top.stage],
+        v: (f) => nameOf(f.top.m, f.top.stage), chip: (f) => gradeOf(f.top.m.g) },
+    ];
+    let cat = CATS[0];
+    const tabs = el('div', 'mpboard__tabs'), body = el('div', 'mpboard__body');
+    CATS.forEach((c) => {
+      const b = el('button', 'mpboard__tab', c.t); b.type = 'button';
+      b.addEventListener('click', () => { cat = c; draw(); sfx('click'); });
+      c.btn = b; tabs.appendChild(b);
+    });
+    card.appendChild(tabs); card.appendChild(body);
+    const av = (u, cls) => { const w = el('span', 'mpb__av ' + (cls || '')); if (avatar) { try { w.appendChild(avatar(u)); } catch (e) { /* 사진 없어도 돼요 */ } } return w; };
+    function draw() {
+      CATS.forEach((c) => c.btn.classList.toggle('on', c === cat));
+      body.replaceChildren();
+      const list = folk.filter((f) => f.top).slice().sort(cat.sort);
+      if (!list.length) { body.appendChild(el('p', 'mpboard__none', '아직 광장에 나온 몬스터가 없어요')); return; }
+      // 시상대 (2 · 1 · 3 순서)
+      const pod = el('div', 'mppod');
+      [1, 0, 2].forEach((i) => {
+        const f = list[i], col = el('div', 'mppod__col mppod__col--' + (i + 1));
+        if (f) {
+          if (i === 0) col.appendChild(el('span', 'mppod__crown', '👑'));
+          const [m, st] = cat.mon(f);
+          col.appendChild(miniMon(m, st, i === 0 ? 'happy' : 'idle'));
+          col.appendChild(av(f.u, 'mpb__av--pod'));
+          col.appendChild(el('b', 'mppod__name' + (f.me ? ' mppod__name--me' : ''), f.u.nickname || '친구'));
+          const v = el('small', 'mppod__v');
+          if (cat.chip) { const g = cat.chip(f); v.appendChild(el('em', 'mgrade mg-' + g.id, g.name)); }
+          v.appendChild(document.createTextNode(cat.v(f))); col.appendChild(v);
+        }
+        col.appendChild(el('i', 'mppod__step', String(i + 1)));
+        pod.appendChild(col);
+      });
+      body.appendChild(pod);
+      // 친구 전체 순위표 (양피지)
+      const paper = el('div', 'mppaper');
+      list.forEach((f, i) => {
+        const row = el('div', 'mprow' + (f.me ? ' mprow--me' : ''));
+        row.appendChild(el('i', 'mprow__n', String(i + 1)));
+        row.appendChild(av(f.u));
+        const t = el('div', 'mprow__t');
+        const top = el('div', 'mprow__top'); top.appendChild(el('b', '', (f.u.nickname || '친구') + (f.me ? ' (나)' : '')));
+        const v = el('small', ''); if (cat.chip) { const g = cat.chip(f); v.appendChild(el('em', 'mgrade mg-' + g.id, g.name)); } v.appendChild(document.createTextNode(cat.v(f)));
+        top.appendChild(v); t.appendChild(top);
+        if (cat.bar) t.appendChild(cat.bar(f));
+        row.appendChild(t);
+        const [m, st] = cat.mon(f); row.appendChild(miniMon(m, st));
+        paper.appendChild(row);
+      });
+      body.appendChild(paper);
+    }
+    draw();
     return card;
   }
 
