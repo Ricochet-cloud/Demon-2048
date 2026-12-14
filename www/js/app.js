@@ -97,8 +97,8 @@
   const PYR_PUBLIC = true;
   window.PYR_PUBLIC = PYR_PUBLIC;   // 커피바(cafe.js)가 모카 귀환을 공개 뒤에만 하려고 봐요
   const PYR_OPEN = () => PYR_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin());   // 기능 스위치 (관리자 화면, admin.js)
-  // 몬스터 키우기(js/monster.js): 공개할 때 MON_PUBLIC 을 true 로. 그 전에는 관리자만 내 방에서 '몬스터' 로 들어가요
-  const MON_PUBLIC = false;
+  // 몬스터 키우기(js/monster.js): 12/14 공개. false 로 돌리면 다시 관리자만 보여요
+  const MON_PUBLIC = true;
   const MON_OPEN = () => !!window.AppMonster && (MON_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
   window.MON_OPEN = MON_OPEN;   // monster.js 가 경험치를 줄지 볼 때 써요 (공개 전엔 관리자만 자라요)
 

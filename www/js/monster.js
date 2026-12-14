@@ -1,5 +1,5 @@
 // 내 방 몬스터 키우기 — 1단계: 알뽑기 + 도감 (css/monster.css, 화면 #mon)
-// - 아직 공개 전이라 관리자 계정에서만 보여요 (app.js MON_PUBLIC). 공개할 때 MON_PUBLIC 을 true 로
+// - 12/14 공개 (app.js MON_PUBLIC). '내 몬스터 기록 지우기'는 관리자에게만 보여요
 // - 확률은 사람마다 같고 몬스터 등급으로만 정해요. 30번 안에 영웅 이상이 안 나오면 30번째는 영웅 이상 확정 (영웅 이상이 나오면 다시 0부터)
 // - 첫 알은 무료, 그 뒤로 한 번에 500골드
 // - 계정에 저장 (규칙 변경 없음, game2048_users 의 owned 안에 짧은 표시로):
@@ -337,16 +337,18 @@
   function bind() {
     if (!$('monScreen')) return;
     $('monPullBtn').addEventListener('click', doPull);
+    const isAdm = () => !!(window.AppAdmin && window.AppAdmin.isAdmin());
     if ($('monBgBtn')) $('monBgBtn').addEventListener('click', bgAct);
     $('monRes').addEventListener('click', (e) => { if (e.target === $('monRes') && !busy) $('monRes').hidden = true; });
     let armed = 0;
     $('monReset').addEventListener('click', async () => {
+      if (!isAdm()) return;
       if (Date.now() - armed > 4000) { armed = Date.now(); toast('한 번 더 누르면 내 몬스터·뽑기 기록을 모두 지워요 (시험용)'); return; }
       armed = 0;
       try { await resetAll(); pick = ''; toast('몬스터 기록을 지웠어요. 첫 알은 다시 무료예요'); } catch (e) { toast('지우지 못했어요.'); }
       draw();
     });
-    window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; bgPick = null; bgArm = ''; draw(); } });
+    window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; document.querySelectorAll('.mon-admin').forEach((x) => { x.hidden = !isAdm(); }); bgPick = null; bgArm = ''; draw(); } });
     window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
     window.addEventListener('game2048:xp', onXp);
     window.addEventListener('cloud:ready', () => setTimeout(() => { flushXp(true); showEvo(); }, 2500));   // 못 올린 경험치·못 본 진화

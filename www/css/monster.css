@@ -252,3 +252,4 @@ html[data-rm='1'] .mplaza__fx { animation: none; opacity: .7; }
   animation: mpzbtn 2.6s ease-in-out infinite; }
 @keyframes mpzbtn { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity: .7; }
+.mplaza__go { display: block; width: 100%; margin-top: 12px; }
