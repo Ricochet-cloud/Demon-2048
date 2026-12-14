@@ -18,6 +18,7 @@
 //   · 진 편은 건 골드의 절반을 돌려받아요. 골드가 새로 생기지 않아요
 //   · 무승부이거나 한쪽에만 걸었으면 전부 돌려받아요 (참가자 2명 미만도 같아요)
 //   · 편을 고르고 골드를 걸기 전에는 편별 점수·인원·건 골드를 숨겨요 (블라인드, 건 뒤에는 보여요)
+// - 다음 대결 아이디어 댓글(12/14~): game2048_ev_ideas 컬렉션, 점수 카드와 응원단 카드 사이에 보여요 (하루 3개·50자, 내 것·관리자만 지워요)
 // - 서버 없이 앱이 계산하는 방식이라 기술적으로는 조작이 가능해요 (친구끼리 쓰는 용도)
 (() => {
   'use strict';
@@ -314,6 +315,23 @@
     return { w, l, streak, best };
   }
 
-  window.AppBetting = { settle, stats, full, MAX_GAP, load, current, phase, leftText, period, tally, mine, join, claimOld, flush, startsAt, endsAt,
+  // ---------- 다음 대결 아이디어 (댓글) ----------
+  // 이벤트마다 따로가 아니라 한 줄로 이어져요 (끝난 이벤트 화면에서도, 다음 이벤트에서도 그대로 보여요). 최근 30개만 보여요
+  const IDEA_MAX = 50, IDEA_PER_DAY = 3, IDEA_SHOW = 30;
+  const cleanIdea = (s) => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').trim();
+  async function ideas() { return C.loadEvIdeas(IDEA_SHOW); }
+  // day: 오늘 키(gold.js dayKey). 오늘 올린 게 3개면 못 올려요
+  async function addIdea(text, day, list) {
+    if (!C.enabled) throw userError('로그인하면 남길 수 있어요.');
+    const t = cleanIdea(text);
+    if (!t) throw userError('아이디어를 적어 주세요.');
+    if ([...t].length > IDEA_MAX) throw userError(`${IDEA_MAX}글자까지 쓸 수 있어요.`);
+    const used = new Set((list || []).filter((i) => i.uid === C.uid && i.id.includes('_' + day + '_')).map((i) => i.id.split('_').pop()));
+    const n = [1, 2, 3].find((k) => !used.has(String(k)));
+    if (!n) throw userError(`하루에 ${IDEA_PER_DAY}개까지 남길 수 있어요.`);
+    try { await C.addEvIdea(t, day, n); } catch (e) { console.warn('이벤트 아이디어 저장 실패', e); throw userError('올리지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+  }
+
+  window.AppBetting = { ideas, addIdea, ideaMax: IDEA_MAX, ideaPerDay: IDEA_PER_DAY, settle, stats, full, MAX_GAP, load, current, phase, leftText, period, tally, mine, join, claimOld, flush, startsAt, endsAt,
     get list() { return events; }, get ready() { return loadedOnce; } };
 })();

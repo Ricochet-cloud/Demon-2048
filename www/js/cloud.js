@@ -156,6 +156,15 @@
       await store().collection('game2048_cafe_board').doc(`${A.user.uid}_${day}_${n}`).set({ uid: A.user.uid, text: String(text).slice(0, 30), at: firebase.firestore.FieldValue.serverTimestamp() });
     },
     async removeBoard(id) { await store().collection('game2048_cafe_board').doc(id).delete(); },
+    // 배팅 이벤트 화면 '다음 대결 아이디어' 댓글 (game2048_ev_ideas): 하루 3개까지(문서 id 가 내uid_날짜_번호), 50자, 내 것만 지워요 (관리자는 다 지워요)
+    async loadEvIdeas(n) {
+      const qs = await store().collection('game2048_ev_ideas').orderBy('at', 'desc').limit(n || 30).get();
+      return qs.docs.map((d) => { const v = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, uid: v.uid, text: v.text, at: v.at }; });
+    },
+    async addEvIdea(text, day, n) {
+      await store().collection('game2048_ev_ideas').doc(`${A.user.uid}_${day}_${n}`).set({ uid: A.user.uid, text: String(text).slice(0, 50), at: firebase.firestore.FieldValue.serverTimestamp() });
+    },
+    async removeEvIdea(id) { await store().collection('game2048_ev_ideas').doc(id).delete(); },
     // 내 문서를 읽고 고치는 트랜잭션 (골드 받기·구매처럼 한 번만 반영돼야 할 때 써요)
     async tx(fn) { const r = await store().runTransaction((t) => fn(t, mine())); allCache.t = 0; return r; },
     // 모두의 문서를 읽어요. 읽기 횟수를 아끼려고 60초 안에는 같은 결과를 같이 써요 (동시에 여러 곳에서 불러도 한 번만 읽어요).
