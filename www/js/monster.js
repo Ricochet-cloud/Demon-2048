@@ -15,14 +15,18 @@
   const PRICE = 500;
   const PITY = 30;
   const XP_CAP = 50000;   // 한 판에서 받을 수 있는 경험치 최대
-  // 등급: w = 확률(%), evo = [2단, 3단] 진화 누적 점수, dup = 중복 경험치, back = 3단에서 중복일 때 돌려주는 골드
+  // 등급: w = 확률(%), evo = [2단, 3단] 진화 누적 점수, dup = 중복 경험치, pw = 3단이 됐을 때 기본 전투력
   const GRADES = [   // 12/14 출시 직후 진화 점수·중복 경험치를 2배로 (2만 점 판 기준 일반 3단 약 30판, 전설 약 90판)
-    { id: 'n', name: '일반', w: 55, evo: [100000, 600000], dup: 20000, back: 100 },
-    { id: 'a', name: '고급', w: 27, evo: [120000, 720000], dup: 30000, back: 150 },
-    { id: 'r', name: '희귀', w: 12, evo: [150000, 900000], dup: 40000, back: 250 },
-    { id: 'h', name: '영웅', w: 5, evo: [200000, 1200000], dup: 80000, back: 500 },
-    { id: 'l', name: '전설', w: 1, evo: [300000, 1800000], dup: 160000, back: 1000 }
+    { id: 'n', name: '일반', w: 55, evo: [100000, 600000], dup: 20000, pw: 100 },
+    { id: 'a', name: '고급', w: 27, evo: [120000, 720000], dup: 30000, pw: 110 },
+    { id: 'r', name: '희귀', w: 12, evo: [150000, 900000], dup: 40000, pw: 120 },
+    { id: 'h', name: '영웅', w: 5, evo: [200000, 1200000], dup: 80000, pw: 135 },
+    { id: 'l', name: '전설', w: 1, evo: [300000, 1800000], dup: 160000, pw: 150 }
   ];
+  // 전투력 (12/14): 3단이 되면 생겨요. 전투력 = 등급 기본값(pw) + 훈련치 (3단 뒤에 받은 경험치 TRAIN 점마다 +1)
+  // 등급 차이는 작게 두고 많이 키운 몬스터가 강해지게. 3단에서 또 뽑으면(중복) 골드 대신 전투력 +DUP_POW (경험치로 넣어요)
+  // 따로 저장하지 않고 'mn:<id>:<경험치>' 에서 계산해요 (규칙 변경 없음). 나중에 배틀은 이 숫자 + 성향·운으로
+  const TRAIN = 10000, DUP_POW = 20;
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
   // 몬스터 목록 21마리 (일반 7 · 고급 6 · 희귀 4 · 영웅 2 · 전설 2). names = 1·2·3단 이름, art = 그림 이름
   // 그림: 직접 뽑은 3단 진화 그림(한 장에 1·2·3단) → 단계별로 잘라 도트로 줄이고(1단 키 40·2단 70·3단 최대 95, 폭 104 이하) dot-rig v2.6 whole 로 구움
@@ -138,6 +142,9 @@
     return list;
   }
   const stageOf = (m, xp) => { const g = gradeOf(m.g); return xp >= g.evo[1] ? 3 : xp >= g.evo[0] ? 2 : 1; };
+  // 전투력 (3단 전이면 0)
+  const powerOf = (m, xp) => { const g = gradeOf(m.g); return xp >= g.evo[1] ? g.pw + Math.floor((xp - g.evo[1]) / TRAIN) : 0; };
+  const powTxt = (m, xp) => { const p = powerOf(m, xp); return p ? ` · ⚔️ ${nf(p)}` : ''; };
   const nameOf = (m, stage) => m.names[Math.min(stage, m.names.length) - 1] || m.names[0];
   const mine = () => parse(G() ? G().ownedList() : []);
 
@@ -158,17 +165,17 @@
       const st = parse(cur.owned), free = st.pulls === 0;
       if (!free && (cur.gold || 0) < PRICE) throw Object.assign(new Error('골드가 모자라요. 한 번에 ' + PRICE + '골드예요.'), { user: true });
       const r = roll(st.pity), id = r.m.id, had = id in st.mons;
-      let gold = (cur.gold || 0) - (free ? 0 : PRICE), back = 0, add = 0;
+      let gold = (cur.gold || 0) - (free ? 0 : PRICE), pow = 0, add = 0;
       const before = had ? stageOf(r.m, st.mons[id]) : 0;
       if (!had) st.mons[id] = 0;
-      else if (before === 3) { back = r.g.back; gold += back; }
+      else if (before === 3) { pow = DUP_POW; st.mons[id] = Math.min(999999999, st.mons[id] + DUP_POW * TRAIN); }
       else { add = r.g.dup; st.mons[id] += add; }
       st.pity = HIGH.includes(r.g.id) ? 0 : st.pity + 1;
       st.pulls += 1;
       if (!st.comp) st.comp = id;   // 처음 뽑은 몬스터가 자동으로 함께해요
       cur.gold = gold;
       cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
-      res = { id, m: r.m, g: r.g, isNew: !had, free, back, add, before, after: stageOf(r.m, st.mons[id]), pityHit: r.pityHit, comp: st.comp === id && !had && st.pulls === 1 };
+      res = { id, xp: st.mons[id], m: r.m, g: r.g, isNew: !had, free, pow, add, before, after: stageOf(r.m, st.mons[id]), pityHit: r.pityHit, comp: st.comp === id && !had && st.pulls === 1 };
       return cur;
     });
     return res;
@@ -243,8 +250,15 @@
   function xpBar(m, xp) {
     const g = gradeOf(m.g), s = stageOf(m, xp), wrap = el('div', 'mxp');
     const lo = s === 1 ? 0 : g.evo[s - 2], hi = s === 3 ? g.evo[1] : g.evo[s - 1];
-    const bar = el('i'); bar.style.width = (s === 3 ? 100 : Math.round((xp - lo) / (hi - lo) * 100)) + '%'; wrap.appendChild(bar);
-    wrap.appendChild(el('em', '', s === 3 ? '최종 진화!' : `${s + 1}단까지 ${man(hi - xp)}점`));
+    if (s === 3) {   // 3단: 다음 전투력 +1 까지 (훈련)
+      wrap.classList.add('mxp--pow');
+      const t = (xp - g.evo[1]) % TRAIN;
+      const bar = el('i'); bar.style.width = Math.round(t / TRAIN * 100) + '%'; wrap.appendChild(bar);
+      wrap.appendChild(el('em', '', `⚔️ ${nf(powerOf(m, xp))} · +1까지 ${man(TRAIN - t)}`));
+      return wrap;
+    }
+    const bar = el('i'); bar.style.width = Math.round((xp - lo) / (hi - lo) * 100) + '%'; wrap.appendChild(bar);
+    wrap.appendChild(el('em', '', `${s + 1}단까지 ${man(hi - xp)}점`));
     return wrap;
   }
   function drawDex(st) {
@@ -288,7 +302,8 @@
     });
     box.appendChild(evo);
     box.appendChild(xpBar(m, xp));
-    box.appendChild(el('p', 'mdet__hint', '함께하는 몬스터만 판마다 얻은 점수만큼 자라요 (일반 판 · 끝까지 둔 듀얼·토너먼트 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'));
+    box.appendChild(el('p', 'mdet__hint', '함께하는 몬스터만 판마다 얻은 점수만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
+      + (s === 3 ? ` · 3단 뒤로는 ${man(TRAIN)}점마다 전투력 +1, 또 뽑으면 +${DUP_POW}` : ` · 3단이 되면 전투력 ${gradeOf(m.g).pw}부터 시작해요`)));
     if (st.comp !== m.id) {
       const b = el('button', 'btn btn--wide', '이 몬스터와 함께하기'); b.type = 'button';
       b.addEventListener('click', async () => {
@@ -326,7 +341,7 @@
     out.appendChild(sprite(res.m, res.after, 2, 'happy'));
     out.appendChild(el('b', 'monres__name', nameOf(res.m, res.after)));
     out.appendChild(el('p', 'monres__sub', res.isNew ? '새 몬스터! 도감에 올렸어요' + (res.comp ? ' · 함께하는 몬스터가 됐어요' : '')
-      : res.back ? `이미 3단이라 ${nf(res.back)}골드를 돌려받았어요`
+      : res.pow ? `이미 3단이라 전투력 +${res.pow}! (⚔️ ${powerOf(res.m, res.xp)})`
         : `중복! 경험치 +${man(res.add)}` + (res.after > res.before ? ` → ${res.after}단으로 진화!` : '')));
     if (res.isNew) out.appendChild(el('span', 'monres__new', 'NEW'));
     const ok = el('button', 'btn btn--wide', '확인'); ok.type = 'button';
@@ -394,7 +409,7 @@
     if (got.after > got.before) { const q = lsGet(EVO_KEY) || []; q.push({ uid, id: got.m.id, from: got.before, to: got.after }); lsSet(EVO_KEY, q); setTimeout(showEvo, 1400); }
     else if (!quiet) {
       const g = gradeOf(got.m.g), s = got.after;
-      setTimeout(() => toast(`🥚 ${nameOf(got.m, s)} 경험치 +${man(got.add)}` + (s < 3 ? ` · ${s + 1}단까지 ${man(g.evo[s - 1] - got.xp)}` : '')), 1600);
+      setTimeout(() => toast(`🥚 ${nameOf(got.m, s)} 경험치 +${man(got.add)}` + (s < 3 ? ` · ${s + 1}단까지 ${man(g.evo[s - 1] - got.xp)}` : ` · ⚔️ 전투력 ${nf(powerOf(got.m, got.xp))}`)), 1600);
     }
     if (document.querySelector('.screen--mon.active')) draw();
   }
@@ -436,7 +451,7 @@
     const bi = b.querySelector('.mspr__img'); if (bi) setAct(b, 'happy');
     sfx('hype');
     say.textContent = `${nameOf(m, it.from)}이(가) ${nameOf(m, it.to)}(으)로 진화했어요!`;
-    box.appendChild(el('p', 'mevo__sub', `${it.to}단 진화${it.to === 3 ? ' · 최종 진화!' : ''}`));
+    box.appendChild(el('p', 'mevo__sub', `${it.to}단 진화${it.to === 3 ? ` · 최종 진화! ⚔️ 전투력 ${gradeOf(m.g).pw} 생겼어요` : ''}`));
     const ok = el('button', 'btn btn--wide', '확인'); ok.type = 'button';
     ok.addEventListener('click', () => { ov.remove(); evoOn = false; if (document.querySelector('.screen--mon.active')) draw(); if (lsGet(EVO_KEY)) setTimeout(showEvo, 300); });
     box.appendChild(ok);
@@ -479,7 +494,7 @@
       const plate = el('div', 'mroom__plate');
       plate.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
       plate.appendChild(el('b', '', nameOf(m, s)));
-      plate.appendChild(el('small', '', `${s}단 · 도감 ${have}/${MONS.length}`));
+      plate.appendChild(el('small', '', `${s}단${powTxt(m, xp)} · 도감 ${have}/${MONS.length}`));
       card.appendChild(plate);
       if (m.art) life(tok, room, mon, spr);
     }
@@ -585,7 +600,9 @@
         const t = { m: x, stage: stageOf(x, st.mons[id]), gi: gIdx(x.g), xp: st.mons[id] };
         if (!top || t.gi > top.gi || (t.gi === top.gi && (t.stage > top.stage || (t.stage === top.stage && t.xp > top.xp)))) top = t;
       });
-      out.push({ u, m, xp: st.mons[m.id], stage: stageOf(m, st.mons[m.id]), dex: Object.keys(st.mons).length, top, mons: st.mons, me: u.uid === me });
+      let pow = null;   // 가장 센 3단 몬스터
+      Object.keys(st.mons).forEach((id) => { const x = monOf(id), p = x ? powerOf(x, st.mons[id]) : 0; if (p && (!pow || p > pow.p)) pow = { m: x, p }; });
+      out.push({ u, m, xp: st.mons[m.id], pow, stage: stageOf(m, st.mons[m.id]), dex: Object.keys(st.mons).length, top, mons: st.mons, me: u.uid === me });
     });
     return out.sort((a, b) => (b.me - a.me) || (b.xp - a.xp));
   }
@@ -701,7 +718,7 @@
       const t = el('div', 'mpinfo__t');
       t.appendChild(el('small', '', (f.u.nickname || '친구') + (f.me ? ' (나)' : '') + '의 몬스터'));
       const nm = el('b'); nm.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); nm.appendChild(document.createTextNode(' ' + nameOf(f.m, f.stage))); t.appendChild(nm);
-      t.appendChild(el('em', '', `${f.stage}단 · 경험치 ${nf(f.xp)} · 도감 ${f.dex}/${MONS.length}`));
+      t.appendChild(el('em', '', `${f.stage}단 · 경험치 ${nf(f.xp)}${powTxt(f.m, f.xp)} · 도감 ${f.dex}/${MONS.length}`));
       head.appendChild(t); info.appendChild(head);
       info.appendChild(xpBar(f.m, f.xp));
       const b = el('button', 'btn btn--sub btn--wide', f.me ? '🏠 내 방 가기' : `🏠 ${f.u.nickname || '친구'}님 방 구경`); b.type = 'button';
@@ -919,6 +936,9 @@
         bar: (f) => { const w = el('div', 'mxp'); const i = el('i'); i.style.width = Math.round(f.dex / MONS.length * 100) + '%'; w.appendChild(i); w.appendChild(el('em', '', f.dex >= MONS.length ? '도감 완성!' : `${MONS.length - f.dex}마리 남음`)); return w; } },
       { id: 'top', t: '👑 최고 등급', sort: (a, b) => (b.top.gi - a.top.gi) || (b.top.stage - a.top.stage) || (b.top.xp - a.top.xp), mon: (f) => [f.top.m, f.top.stage],
         v: (f) => nameOf(f.top.m, f.top.stage), chip: (f) => gradeOf(f.top.m.g) },
+      { id: 'pow', t: '⚔️ 전투력 왕', only: (f) => f.pow, none: '아직 3단까지 키운 몬스터가 없어요. 3단이 되면 전투력이 생겨요!',
+        sort: (a, b) => b.pow.p - a.pow.p, mon: (f) => [f.pow.m, 3], v: (f) => '⚔️ ' + nf(f.pow.p), chip: (f) => gradeOf(f.pow.m.g),
+        bar: (f) => { const w = el('div', 'mxp mxp--pow'); w.appendChild(el('em', '', nameOf(f.pow.m, 3))); return w; } },
     ];
     let cat = CATS[0];
     const tabs = el('div', 'mpboard__tabs'), body = el('div', 'mpboard__body');
@@ -932,8 +952,8 @@
     function draw() {
       CATS.forEach((c) => c.btn.classList.toggle('on', c === cat));
       body.replaceChildren();
-      const list = folk.filter((f) => f.top).slice().sort(cat.sort);
-      if (!list.length) { body.appendChild(el('p', 'mpboard__none', '아직 광장에 나온 몬스터가 없어요')); return; }
+      const list = folk.filter((f) => f.top && (!cat.only || cat.only(f))).slice().sort(cat.sort);
+      if (!list.length) { body.appendChild(el('p', 'mpboard__none', (folk.length && cat.none) || '아직 광장에 나온 몬스터가 없어요')); return; }
       // 시상대 (2 · 1 · 3 순서)
       const pod = el('div', 'mppod');
       [1, 0, 2].forEach((i) => {
