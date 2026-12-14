@@ -246,7 +246,8 @@
     if (!canMove()) {
       over = true; saved.plays = (saved.plays || 0) + 1;
       if (mode === 'challenge') endChallenge();
-      saveGame(); updateHud(); showModal(mode === 'challenge' ? '오늘의 도전 끝' : '게임 오버', false); emit('game2048:over'); emit('game2048:record'); if (mode === 'normal') emit('game2048:xp', { score, kind: 'normal' }); return;   // 몬스터 경험치 (monster.js)
+      saveGame(); updateHud(); showModal(mode === 'challenge' ? '오늘의 도전 끝' : '게임 오버', false); emit('game2048:over'); emit('game2048:record'); emit('game2048:xp', { score, kind: mode });   // 몬스터 경험치 (monster.js) — 일반 판·오늘의 도전 모두
+      return;
     }
     saveGame(); updateHud();
   }
@@ -465,6 +466,7 @@
     if (duelCtx) {   // 듀얼 판: 주간 기록·최고 타일에는 넣지 않고 듀얼로만 보내요
       runNote = '듀얼 점수를 올리는 중이에요. 결과는 듀얼 화면에서 봐요.';
       emit('game2048:duel', { id: duelCtx.id, score });
+      emit('game2048:xp', { score, kind: duelCtx.tn ? 'tourney' : 'duel' });   // 타임어택·수 제한 규칙 듀얼·토너먼트도 몬스터 경험치
       emit('game2048:run', { kind: RUN_KIND[mode], duel: true, tn: !!duelCtx.tn, score });   // 오늘 미션 '타임어택이나 수 제한 한 판'은 듀얼·토너먼트 판도 쳐요 (주간 기록에는 안 넣어요)
       updateHud();
       showModal(mode === 'timeattack' ? (Date.now() - runStart >= RUN_SECONDS * 1000 ? '시간 끝!' : '더 못 움직여요') : (runMoves >= RUN_MOVES ? '수를 다 썼어요!' : '더 못 움직여요'), false);
@@ -573,7 +575,10 @@
 
     document.querySelectorAll('#jokers [data-joker]').forEach((b) => b.addEventListener('click', () => useJoker(b.dataset.joker)));
     window.addEventListener('gold:change', updateJokers);
-    $('restartBtn').addEventListener('click', newGame);
+    $('restartBtn').addEventListener('click', () => {   // 하던 판을 그만두고 새 판: 그때까지 점수만큼 몬스터 경험치 (끝난 판은 이미 받았어요)
+      if (mode === 'normal' && !duelCtx && !over && score > 0) emit('game2048:xp', { score, kind: 'quit' });
+      newGame();
+    });
     $('againBtn').addEventListener('click', () => { if (mode === 'challenge' || duelCtx) { $('modal').classList.remove('show'); emit('game2048:exit'); } else newGame(); });
     $('continueBtn').addEventListener('click', () => $('modal').classList.remove('show'));
   }
@@ -654,6 +659,7 @@
     leaveDuel() {
       if (!duelCtx) return null;
       const r = over ? null : { id: duelCtx.id, score };
+      if (r && score > 0) emit('game2048:xp', { score, kind: duelCtx.tn ? 'tourney' : 'duel' });   // 도중에 나가도 그 점수로 끝나니 경험치도 그만큼
       try { localStorage.removeItem('game2048.duelLive'); } catch (e) { /* 무시 */ }
       over = true; stopClock(); duelCtx = null;
       return r;
