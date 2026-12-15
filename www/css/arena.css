@@ -307,3 +307,70 @@ html[data-rm='1'] .artut__gauge i { animation: none; }
 .arpz__lock b { font: 700 46px 'Galmuri', sans-serif; color: #ffcf4a; text-shadow: 3px 3px 0 #000; animation: arTick 1s steps(1) infinite; }
 @keyframes arTick { 0% { transform: scale(1.15); } 30% { transform: none; } }
 html[data-rm='1'] .arpz__lock b { animation: none; }
+
+/* ============ 배틀 느낌 (12/15) ============ */
+/* 머리 위 체력바 + 노란 잔상 (맨 위 체력바도 잔상) */
+.arb__hb { position: absolute; left: 50%; bottom: 84%; width: 74px; height: 7px; margin-left: -37px; z-index: 3; background: #1c120d; border: 1px solid #000; box-shadow: 0 1px 0 rgba(255, 255, 255, .2); }
+.arb__hb i, .arb__hb em, .arbar__hp em { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
+.arb__hb i { width: 100%; background: #5fbf5a; transition: width .25s; }
+.arb__hb i.mid { background: #e2bb1f; } .arb__hb i.lo { background: #e0452c; }
+.arb__hb em, .arbar__hp em { width: 100%; background: #ffe58a; transition: width .6s ease-in .35s; }
+.arbar__hp { position: relative; }
+.arbar__hp i { position: relative; }
+.arbar--foe .arbar__hp em { left: auto; right: 0; }
+.arb__mon--foe .arb__hb { transform: none; }
+/* 상대 공격 예고 */
+.arb__warn { position: absolute; left: 50%; bottom: calc(84% + 10px); margin-left: -10px; z-index: 4; font-size: 22px; font-style: normal; opacity: 0; transform: scale(.4); transition: opacity .12s, transform .12s; filter: drop-shadow(0 0 6px #ff3a2a); }
+.arb__mon.warn .arb__warn { opacity: 1; transform: scale(1); animation: arWarn .3s steps(2) infinite; }
+@keyframes arWarn { 50% { transform: scale(1.25); } }
+.arpz--warn { border-color: #ff3a2a; animation: arWarnB .25s steps(2) infinite; }
+@keyframes arWarnB { 50% { box-shadow: 0 0 0 3px #ff3a2a, 0 0 18px rgba(255, 60, 40, .8); } }
+.arpz--hit { animation: arBoardHit .38s ease-out; }
+@keyframes arBoardHit { 20% { transform: translate(-6px, 3px); } 40% { transform: translate(6px, -2px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(2px, 0); } }
+.arb__vig { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0; box-shadow: inset 0 0 70px 18px rgba(230, 30, 20, .75); }
+.arb__vig.on { animation: arVig .5s ease-out; }
+@keyframes arVig { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* 날아가는 목표 타일 */
+.arpz__fly { position: fixed; z-index: 70; display: grid; place-items: center; pointer-events: none; font: 700 20px 'Galmuri', sans-serif; color: #fff; background: #f65e3b; box-shadow: 0 0 0 3px #fff36b, 0 0 20px #ffcf4a; }
+.arpz__fly[data-v='32'] { background: #f67c5f; } .arpz__fly[data-v='128'] { background: #edcf72; }
+.arb__mon.charge .mspr { animation: arCharge .35s ease-out; }
+@keyframes arCharge { 0% { filter: brightness(2.4) drop-shadow(0 0 10px #fff36b); } 100% { filter: none; } }
+/* 콤보 */
+.arb__combo { position: absolute; right: -6px; top: -14px; z-index: 6; padding: 2px 8px; font: 700 14px 'Galmuri', sans-serif; color: #2a1d14; background: #ffcf4a; border: 2px solid #2a1008; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); transform: rotate(6deg); opacity: 0; pointer-events: none; }
+.arb__combo.on { opacity: 1; animation: arCombo .35s ease-out; }
+.arb__combo.max { color: #fff; background: linear-gradient(90deg, #ff4a6a, #ffb34a, #ffe34a, #5fe07a, #4ac8ff, #b07aff); }
+@keyframes arCombo { 0% { transform: rotate(6deg) scale(1.8); } 100% { transform: rotate(6deg) scale(1); } }
+/* 시작: 양쪽에서 걸어 들어오기 + 3·2·1·FIGHT! */
+.arb__mon--me.enter { transform: translateX(-140%); }
+.arb__mon--foe.enter { transform: translateX(140%); }
+.arb__mon--me, .arb__mon--foe { transition: transform .6s ease-out; }
+.arb__mon--me.enter.arb__mon, .arb__mon--foe.enter.arb__mon { transition: none; }
+.arb__cd { position: absolute; left: 0; right: 0; top: 30%; z-index: 7; text-align: center; font: 700 54px 'Galmuri', sans-serif; color: #fff; text-shadow: 4px 4px 0 #000, 0 0 16px rgba(255, 200, 80, .8); animation: arCd .75s ease-out forwards; }
+.arb__cd--go { color: #ffcf4a; font-size: 48px; text-shadow: 4px 4px 0 #6a1a08, 0 0 22px #ff6a2a; }
+@keyframes arCd { 0% { transform: scale(2.2); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(.9); opacity: 0; } }
+/* 살아 있는 무대: 몬스터가 조금씩 들썩, 체력 낮으면 헐떡 */
+.arb__mon .mspr { animation: arSway 2.6s ease-in-out infinite; }
+.arb__mon--foe .mspr { animation-name: arSwayL; animation-delay: -1.3s; }
+@keyframes arSway { 0%, 100% { translate: 0 0; } 50% { translate: 5px -2px; } }
+@keyframes arSwayL { 0%, 100% { translate: 0 0; } 50% { translate: -5px -2px; } }
+.arb__mon.pant .mspr { animation-duration: .7s; filter: drop-shadow(0 0 4px rgba(255, 60, 40, .7)); }
+.arb__stage::after { content: ''; position: absolute; inset: 0 0 55% 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(2px 2px at 12% 40%, #fff6c0, transparent), radial-gradient(2px 2px at 27% 55%, #fff, transparent), radial-gradient(2px 2px at 44% 48%, #ffe0a0, transparent),
+    radial-gradient(2px 2px at 61% 52%, #fff, transparent), radial-gradient(2px 2px at 78% 44%, #fff6c0, transparent), radial-gradient(2px 2px at 91% 58%, #ffe0a0, transparent);
+  animation: arCrowd 1.4s steps(2) infinite; }
+@keyframes arCrowd { 50% { opacity: .2; } }
+.arb__stage--last { box-shadow: 0 0 0 2px #ff3a2a; animation: arLast 1s ease-in-out infinite; }
+@keyframes arLast { 50% { box-shadow: 0 0 0 2px #ff3a2a, 0 0 16px rgba(255, 50, 30, .7); } }
+.arb__goal-r b.lo { animation: arTick 1s steps(1) infinite; display: inline-block; }
+/* 끝: K.O.! / TIME UP! */
+.arb__ko { position: absolute; left: 0; right: 0; top: 28%; z-index: 9; text-align: center; font: 700 56px 'Galmuri', sans-serif; color: #ff3a2a; text-shadow: 4px 4px 0 #2a0604, -2px -2px 0 #fff3a0; animation: arKo 1.4s ease-out forwards; }
+.arb__ko--time { color: #ffcf4a; font-size: 44px; text-shadow: 4px 4px 0 #3a1a04; }
+@keyframes arKo { 0% { transform: scale(3); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.05); opacity: 1; } }
+.arb__stage--end .arb__mon .mspr { animation-play-state: paused; }
+.arb__mon.down { transition: transform .9s ease-in, opacity .9s; opacity: .45; filter: grayscale(1); }
+.arb__mon--me.down { transform: rotate(-80deg) translateY(20px); transform-origin: 30% 100%; }
+.arb__mon--foe.down { transform: rotate(80deg) translateY(20px); transform-origin: 70% 100%; }
+html[data-rm='1'] .arb__mon .mspr, html[data-rm='1'] .arb__stage::after, html[data-rm='1'] .arb__stage--last, html[data-rm='1'] .arb__goal-r b.lo,
+html[data-rm='1'] .arpz--warn, html[data-rm='1'] .arb__mon.warn .arb__warn, html[data-rm='1'] .arb__cd, html[data-rm='1'] .arb__ko, html[data-rm='1'] .arb__combo.on { animation: none; }
+html[data-rm='1'] .arb__mon--me.enter, html[data-rm='1'] .arb__mon--foe.enter { transform: none; }
+html[data-rm='1'] .arb__mon.down { transition: none; transform: none; }

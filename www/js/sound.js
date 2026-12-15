@@ -9,8 +9,8 @@
   const KEY = 'game2048.sound.v1';
   const LIST = (window.CAFE_TRACKS && window.CAFE_TRACKS.length) ? window.CAFE_TRACKS : [{ file: './audio/bgm-cafe.mp3', name: '카페' }];
   // 화면 전용 곡: 이 화면에 있는 동안은 커피바에서 고른 곡 대신 이 곡을 한 곡 반복해요 (나오면 고른 곡으로 돌아가요)
-  const SCENE_OF = { pyramid: 'pyramid', pyrplay: 'pyramid' };
-  const SCENES = { pyramid: { file: './audio/pyramid.mp3', name: '무한의 피라미드' } };
+  const SCENE_OF = { pyramid: 'pyramid', pyrplay: 'pyramid', arena: 'arena' };
+  const SCENES = { pyramid: { file: './audio/pyramid.mp3', name: '무한의 피라미드' }, arena: { file: './audio/arena.mp3', name: '몬스터 결투장' } };   // arena: 사용자가 준 곡(4:48, 96kbps·음량 맞춤)
   let scene = '';
   const MODES = ['one', 'all', 'shuffle'];          // 한 곡 반복 · 전체 반복 · 섞어서
   const XF = 3;                                      // 곡 사이 겹치는 시간(초)

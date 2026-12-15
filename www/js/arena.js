@@ -182,7 +182,8 @@
     return 0;
   }
   // 퍼즐 하나 만들기. lv 0 쉬움 · 1 보통 · 2 어려움
-  const LV = [{ T: 32, sp: [2, 3], dec: 1, mm: [1, 3] }, { T: 64, sp: [3, 4], dec: 2, mm: [2, 4] }, { T: 128, sp: [4, 5], dec: 3, mm: [3, 6] }];
+  // 목표 타일은 32·64·128 세 가지만 (12/15 사용자: 그 이상은 안 나오게, 128 도 충분히 어려움)
+  const LV = [{ T: 32, sp: [2, 3], dec: 1, mm: [1, 3] }, { T: 64, sp: [3, 4], dec: 2, mm: [2, 4] }, { T: 128, sp: [4, 5], dec: 3, mm: [3, 5] }];
   function makePuzzle(lv, rnd) {
     rnd = rnd || Math.random;
     const L = LV[Math.max(0, Math.min(2, lv))];
@@ -224,10 +225,14 @@
       idx: i, me: fighterState(me), foe: fighterState(foe), t0: Date.now(), end: 0, over: false, revived: false,
       combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 }
     };
+    // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
+    const intro = reduce() ? 1500 : 3000;
+    B.goAt = B.t0 + intro; B.t0 = B.goAt;
     B.end = B.t0 + BAL.time;
-    B.foe.nextAt = B.t0 + 2500 + foe.bot.iv * 0.6;
+    B.foe.nextAt = B.t0 + 1500 + foe.bot.iv * 0.4;
     buildBattle();
     nextPuzzle();
+    countdown();
     B.tick = setInterval(loop, 100);
     document.documentElement.classList.add('arena-lock');
   }
@@ -273,6 +278,7 @@
   function onMove(dir) {
     if (!B || B.over) return;
     const now = Date.now();
+    if (now < B.goAt) return;
     if (now < B.lockUntil) { floatTxt('me', B.vined && now < B.vined ? '덩굴에 묶였어요!' : '잠깐!', '#9be08b'); return; }
     const r = moveBoard(dir); if (!r) return;
     B.board = r.nb; B.moves++;
@@ -289,8 +295,10 @@
     B.solved++;
     const k = (fast ? BAL.fastMul : 1) * (1 + BAL.combo * Math.min(B.combo, BAL.comboMax));
     B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);
-    attack(B.me, B.foe, k, { fast, combo: B.combo });
-    if (!B.over) setTimeout(() => { if (B && !B.over) nextPuzzle(); }, 280);
+    drawCombo();
+    const my = B;
+    flyTile().then(() => { if (B === my && !my.over) attack(my.me, my.foe, k, { fast, combo: my.combo }); });
+    setTimeout(() => { if (B === my && !my.over) nextPuzzle(); }, 280);
   }
 
   // a 가 b 를 때려요. k = 배수
@@ -350,10 +358,15 @@
   function loop() {
     if (!B || B.over) return;
     const now = Date.now();
+    if (now < B.goAt) return;
+    // 봇 공격 예고 (1초 전): 머리 위 ❗ + 판 테두리 빨갛게
+    const warn = B.foe.nextAt - now <= 1000;
+    if (warn !== !!B.warned) { B.warned = warn; const f = $('arbFoe'), bd = $('arbBoard'); if (f) f.classList.toggle('warn', warn); if (bd) bd.classList.toggle('arpz--warn', warn); }
     // 봇 공격
     if (now >= B.foe.nextAt) {
       B.botN++;
       attack(B.foe, B.me, 1);
+      hitMe();
       if (B.over) return;
       gain(B.foe, BAL.botGauge);
       if (B.foe.gauge >= 100 && B.foe.skill) setTimeout(() => useSkill(B.foe), 600);
@@ -388,22 +401,80 @@
     if (B.over) return;
     const b = B; stop();
     b.over = true;
-    sfx(win ? 'win' : 'over');
+    const ko = b.me.hp <= 0 || b.foe.hp <= 0, quit = !win && !ko && Date.now() < b.end;
+    if (!quit) koFx(b, win, ko);
+    const wait = new Promise((r) => setTimeout(r, quit ? 0 : reduce() ? 700 : 1500));
     let got = null;
     if (win) { try { got = await claimWin(b.idx + 1); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
+    await wait;
+    if (B !== b) return;   // 그사이 나갔으면 결과는 안 띄워요
+    sfx(win ? 'win' : 'over');
     showResult(b, win, got);
   }
 
   // ============ 배틀 화면 ============
+  // 머리 위 작은 체력바 (노란 잔상이 늦게 따라 줄어요)
+  function headBar(side) {
+    const w = el('div', 'arb__hb'); const tr = el('em'); tr.id = 'arbTr-' + side; const i = el('i'); i.id = 'arbHb-' + side;
+    w.appendChild(tr); w.appendChild(i); return w;
+  }
+  // 3 · 2 · 1 · FIGHT!
+  function countdown() {
+    const fx = $('arbFx'); if (!fx) return;
+    const my = B, step = reduce() ? 500 : 750;
+    ['3', '2', '1', 'FIGHT!'].forEach((t, i) => setTimeout(() => {
+      if (B !== my || my.over) return;
+      const d = el('div', 'arb__cd' + (i === 3 ? ' arb__cd--go' : ''), t); fx.appendChild(d); setTimeout(() => d.remove(), 900);
+      sfx(i === 3 ? 'hype' : 'click');
+      if (i === 3) { const a = $('arbMe'), b = $('arbFoe'); if (a) a.classList.remove('enter'); if (b) b.classList.remove('enter'); }
+    }, i * step));
+  }
+  // 콤보 숫자 (판 오른쪽 위)
+  function drawCombo() {
+    const c = $('arbCombo'); if (!c || !B) return;
+    if (B.combo < 2) { c.className = 'arb__combo'; c.textContent = ''; return; }
+    c.textContent = `${B.combo} 콤보!`; c.className = 'arb__combo'; void c.offsetWidth; c.className = 'arb__combo on' + (B.combo >= 5 ? ' max' : '');
+  }
+  // 완성한 목표 타일이 판에서 내 몬스터에게 날아가요 → 그다음에 공격
+  function flyTile() {
+    return new Promise((done) => {
+      const box = $('arbBoard'), me = $('arbMe');
+      const t = box && box.querySelector('.arpz__t--goal');
+      if (!t || !me || reduce() || !t.animate) { done(); return; }
+      const a = t.getBoundingClientRect(), b = me.getBoundingClientRect();
+      const f = el('div', 'arpz__fly', t.textContent); f.dataset.v = t.dataset.v;
+      Object.assign(f.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+      document.body.appendChild(f);
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height * 0.55 - (a.top + a.height / 2);
+      const an = f.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 60}px) scale(1.15)`, opacity: 1, offset: 0.55 }, { transform: `translate(${dx}px, ${dy}px) scale(.25)`, opacity: 0.3 }], { duration: 380, easing: 'ease-in' });
+      an.onfinish = () => { f.remove(); me.classList.remove('charge'); void me.offsetWidth; me.classList.add('charge'); done(); };
+    });
+  }
+  // 내가 맞았을 때: 판 흔들림 + 화면 가장자리 빨갛게
+  function hitMe() {
+    if (reduce()) return;
+    const bd = $('arbBoard'), v = $('arbVig');
+    if (bd) { bd.classList.remove('arpz--hit'); void bd.offsetWidth; bd.classList.add('arpz--hit'); }
+    if (v) { v.classList.remove('on'); void v.offsetWidth; v.classList.add('on'); }
+  }
+  // 끝: K.O.! 또는 TIME UP! + 진 몬스터 쓰러짐
+  function koFx(b, win, ko) {
+    const fx = $('arbFx'), st = $('arbStage'); if (!fx) return;
+    const loser = $(win ? 'arbFoe' : 'arbMe');
+    if (loser && ko) loser.classList.add('down');
+    if (st) st.classList.add('arb__stage--end');
+    fx.appendChild(el('div', 'arb__ko' + (ko ? '' : ' arb__ko--time'), ko ? 'K.O.!' : 'TIME UP!'));
+    sfx(ko ? 'boom' : 'bell');
+  }
   function buildBattle() {
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     const bossBg = B.foe.bot.boss;
     const head = el('div', 'arb__head');
     head.appendChild(barEl('me')); head.appendChild(el('div', 'arb__vs', 'VS')); head.appendChild(barEl('foe'));
     box.appendChild(head);
-    const stage = el('div', 'arb__stage' + (bossBg ? ' arb__stage--summit' : ''));
-    const me = el('div', 'arb__mon arb__mon--me'); me.id = 'arbMe'; me.appendChild(M().sprite(B.me.m, B.me.stage, 1.05, 'idle'));
-    const foe = el('div', 'arb__mon arb__mon--foe'); foe.id = 'arbFoe'; foe.appendChild(M().sprite(B.foe.m, B.foe.stage, 1.05, 'idle'));
+    const stage = el('div', 'arb__stage' + (bossBg ? ' arb__stage--summit' : '')); stage.id = 'arbStage';
+    const me = el('div', 'arb__mon arb__mon--me enter'); me.id = 'arbMe'; me.appendChild(headBar('me')); me.appendChild(M().sprite(B.me.m, B.me.stage, 1.05, 'idle'));
+    const foe = el('div', 'arb__mon arb__mon--foe enter'); foe.id = 'arbFoe'; foe.appendChild(headBar('foe')); foe.appendChild(el('b', 'arb__warn', '❗')); foe.appendChild(M().sprite(B.foe.m, B.foe.stage, 1.05, 'idle'));
     const face = el('img', 'arb__face'); face.src = botImg(B.foe.bot); face.alt = '';
     const bub = el('div', 'arb__say'); bub.id = 'arbSay';
     stage.appendChild(face); stage.appendChild(bub); stage.appendChild(me); stage.appendChild(foe);
@@ -412,7 +483,9 @@
     const goal = el('div', 'arb__goal'); goal.id = 'arbGoal'; box.appendChild(goal);
     const board = el('div', 'arpz'); board.id = 'arbBoard';
     for (let i = 0; i < 16; i++) board.appendChild(el('i', 'arpz__cell'));
+    const combo = el('div', 'arb__combo'); combo.id = 'arbCombo'; board.appendChild(combo);
     box.appendChild(board);
+    const vig = el('div', 'arb__vig'); vig.id = 'arbVig'; box.appendChild(vig);
     const foot = el('div', 'arb__foot');
     const reset = el('button', 'btn btn--sub arb__reset', '↻ 다시'); reset.type = 'button'; reset.addEventListener('click', () => { if (B && !B.over && B.moves) resetPuzzle(false); });
     const sk = el('button', 'arb__skill'); sk.type = 'button'; sk.id = 'arbSkill';
@@ -431,7 +504,7 @@
     const ti = el('img', 'arbar__type'); ti.src = typeImg(f.type); ti.alt = TYPES[f.type].name; top.appendChild(ti);
     top.appendChild(el('b', '', side === 'foe' ? f.bot.name : f.name));
     w.appendChild(top);
-    const hp = el('div', 'arbar__hp'); const i = el('i'); i.id = 'arbHp-' + side; hp.appendChild(i); w.appendChild(hp);
+    const hp = el('div', 'arbar__hp'); const tr = el('em'); tr.id = 'arbTr2-' + side; hp.appendChild(tr); const i = el('i'); i.id = 'arbHp-' + side; hp.appendChild(i); w.appendChild(hp);
     const sub = el('div', 'arbar__sub'); sub.id = 'arbSub-' + side; w.appendChild(sub);
     const g = el('div', 'arbar__gauge'); const gi = el('i'); gi.id = 'arbG-' + side; g.appendChild(gi); w.appendChild(g);
     return w;
@@ -443,6 +516,11 @@
       if (!hp) return;
       const r = f.hp / f.max;
       hp.style.width = (r * 100) + '%'; hp.className = r < 0.25 ? 'lo' : r < 0.5 ? 'mid' : '';
+      const hb = $('arbHb-' + s), tr = $('arbTr-' + s), tr2 = $('arbTr2-' + s), mon = $(s === 'me' ? 'arbMe' : 'arbFoe');
+      if (hb) { hb.style.width = (r * 100) + '%'; hb.className = r < 0.25 ? 'lo' : r < 0.5 ? 'mid' : ''; }
+      if (tr) tr.style.width = (r * 100) + '%';
+      if (tr2) tr2.style.width = (r * 100) + '%';
+      if (mon) mon.classList.toggle('pant', r > 0 && r < 0.3);
       g.style.width = (f.skill ? f.gauge : 0) + '%';
       const fx = [];
       if (f.fx.shield) fx.push('💧방패'); if (f.fx.block) fx.push('⚡막기'); if (f.fx.double) fx.push('🔥×2'); if (f.fx.bless) fx.push('✨×1.5'); if (f.fx.vamp) fx.push('🌑흡혈'); if (f.fx.star) fx.push('🌌별자리');
@@ -462,7 +540,8 @@
     const left = Math.max(0, B.end - Date.now());
     const sec = Math.ceil(left / 1000);
     g.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    g.classList.toggle('lo', sec <= 10);
+    g.classList.toggle('lo', sec <= 10 && Date.now() >= B.goAt);
+    const st = $('arbStage'); if (st) st.classList.toggle('arb__stage--last', sec <= 10 && Date.now() >= B.goAt);
     const nx = $('arbNext');
     if (nx) { const t = Math.max(0, B.foe.nextAt - Date.now()); nx.textContent = `다음 공격 ${(t / 1000).toFixed(1)}초`; }
   }
