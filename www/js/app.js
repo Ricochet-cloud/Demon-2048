@@ -102,7 +102,7 @@
   const MON_OPEN = () => !!window.AppMonster && (MON_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
   window.MON_OPEN = MON_OPEN;   // monster.js 가 경험치를 줄지 볼 때 써요 (공개 전엔 관리자만 자라요)
   // 몬스터 결투장(js/arena.js): 1단계 챔피언 로드. 공개할 때 true 로
-  const ARENA_PUBLIC = false;
+  const ARENA_PUBLIC = true;   // 12/15 공개
   const ARENA_OPEN = () => MON_OPEN() && !!window.AppArena && (ARENA_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
   window.ARENA_OPEN = ARENA_OPEN;   // monster.js 광장 게시판 '⚔️ 결투왕' 탭을 보일지 볼 때
 
