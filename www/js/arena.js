@@ -469,6 +469,7 @@
   function buildBattle() {
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     const bossBg = B.foe.bot.boss;
+    box.classList.toggle('arb--boss', !!bossBg);
     const head = el('div', 'arb__head');
     head.appendChild(barEl('me')); head.appendChild(el('div', 'arb__vs', 'VS')); head.appendChild(barEl('foe'));
     box.appendChild(head);
