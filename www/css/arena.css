@@ -446,7 +446,33 @@ span.arres__face { display: block; overflow: hidden; }
 .arraid__go { background: linear-gradient(#ff7ad0, #c8288a) !important; }
 /* 배틀 안 */
 .arb--raid .arb__stage::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 78% 90%, rgba(255, 60, 190, .45), rgba(255, 60, 190, 0) 55%); }
-.arb--raid .arb__mon--foe { right: -2%; bottom: -2%; }
+.arb--raid .arb__stage { height: clamp(165px, 28vh, 260px); }
+.arb--raid .arb__mon--foe { right: auto; left: 50%; bottom: 30%; translate: -50% 0; }
+.arb--raid .arb__mon--foe .mspr { animation-name: arRaidBob; }
+@keyframes arRaidBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.arb--raid .arb__mon--foe.enter { transform: translateY(-120%); }
+/* 아래 줄: 나 + 같이 있는 친구들 */
+.arb__party { position: absolute; left: 0; right: 0; bottom: 2px; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 0; }
+.arb__party .arb__mon { position: relative; left: auto; right: auto; bottom: auto; }
+.arb__party .arb__mon--me .arb__hb { display: none; }
+.arb__party .mspr { margin: 0 -8px; }
+.arb__party > * + * { margin-left: 4px; }
+.arb__pal { position: relative; animation: arPalIn .5s ease-out; }
+@keyframes arPalIn { 0% { transform: translateY(30px); opacity: 0; } }
+.arb__pal.hop, .arb--raid .arb__mon--me.hit-go { animation: arHop .36s ease-out; }
+@keyframes arHop { 40% { transform: translateY(-14px); } }
+.arb__tag { position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); z-index: 2; max-width: 64px; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: rgba(0, 0, 0, .7); border: 1px solid rgba(255, 255, 255, .35); font: 700 9px/13px 'Galmuri', sans-serif; color: #fff; }
+.arb__tag--me { background: #ffcf4a; color: #2a1404; border-color: #000; }
+.arb__palshot { position: absolute; width: 24px; height: 24px; z-index: 5; filter: drop-shadow(0 0 5px #fff); }
+/* 내 공격도 아래에서 위로 */
+.arb--raid .arb__shot--me { left: calc(50% - 17px); bottom: 14%; animation-name: arShotUp; }
+@keyframes arShotUp { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-80px) scale(1.1) rotate(540deg); opacity: 1; } }
+.arb--raid .arx--foe { right: auto; left: 50%; bottom: 46%; }
+.arb--raid .arb__num--foe { right: auto; left: 58%; top: calc(6% + var(--dy, 0px)); }
+.arb--raid .arb__num--me { left: 50%; top: calc(55% + var(--dy, 0px)); }
+.arraid__stat--now { color: #ffcf4a; }
+html[data-rm='1'] .arb__pal, html[data-rm='1'] .arb__pal.hop, html[data-rm='1'] .arb--raid .arb__mon--foe .mspr { animation: none; }
 .arb--raid .arb__mon--foe .arb__hb, .arb--raid .arb__mon--foe .arb__warn { display: none; }
 .arb--raid .arbar--foe .arbar__hp i { background: linear-gradient(#ff8ad9, #e0329f); }
 .arb--raid .arbar--foe .arbar__gauge { visibility: hidden; }
