@@ -292,3 +292,8 @@ html[data-rm='1'] .arres__rays, html[data-rm='1'] .arres__coin, html[data-rm='1'
 .artut__nav { display: flex; gap: 6px; margin-top: 10px; }
 .artut__nav .btn { flex: 1; }
 html[data-rm='1'] .artut__gauge i { animation: none; }
+
+/* 입구 화면 배경: 챔피언 라운지 (사용자 그림, 원본 /mnt/project-files/monster/arena/art/lounge-original.png). 카드는 짙은 반투명 */
+.screen--arena { --bg-img: url("../images/arena/lounge.webp"); --veil: .32; }
+.screen--arena .card { background: rgba(48, 22, 16, .8); border-color: #ffb35a; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.screen--arena .topbar { background: linear-gradient(180deg, rgba(30, 10, 8, .85), rgba(30, 10, 8, .55)); }
