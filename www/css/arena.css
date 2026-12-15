@@ -428,3 +428,34 @@ span.arres__face { display: block; overflow: hidden; }
 .arfr .arfr__rev, .arfr .arfr__go { flex: none; width: auto; min-width: 0; margin: 0; }
 .arfr .arfr__rev { padding: 5px 9px; font-size: 11px; }
 .arfr__nt b { color: #ffcf4a; }
+
+/* ============ 폭주 몬스터 ============ */
+.artabs button { font-size: 12px; padding: 9px 4px; }
+.arraid__scene { position: relative; height: 170px; margin: 4px 0 8px; overflow: hidden; border: 2px solid #000;
+  background: radial-gradient(ellipse at 50% 85%, rgba(255, 79, 200, .55), rgba(255, 79, 200, 0) 60%), url("../images/arena/stage.webp") 50% 70% / cover no-repeat, #2b1856; }
+.arraid__mon { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); }
+.arraid__mon .mspr, .arb--raid .arb__mon--foe .mspr { filter: sepia(.9) saturate(2.4) hue-rotate(275deg) brightness(1.08) drop-shadow(0 0 3px #ff4fc8) drop-shadow(0 0 9px rgba(255, 79, 200, .8)); }
+.arraid__mon::before, .arb--raid .arb__mon--foe::before { content: ''; position: absolute; left: 50%; bottom: -4px; width: 120%; height: 60%; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 90, 210, .6), rgba(255, 90, 210, 0) 70%); animation: arRaidAura 1.2s ease-in-out infinite; pointer-events: none; }
+@keyframes arRaidAura { 50% { opacity: .45; transform: translateX(-50%) scale(1.15); } }
+.arraid__name { justify-content: center; }
+.arraid__hp { position: relative; height: 16px; margin: 6px 0; background: #1a0a14; border: 2px solid #000; }
+.arraid__hp i { display: block; height: 100%; background: linear-gradient(#ff8ad9, #e0329f); transition: width .4s; }
+.arraid__hp em { position: absolute; inset: 0; text-align: center; font: 700 10px/12px 'Galmuri', sans-serif; font-style: normal; color: #fff; text-shadow: 1px 1px 0 #000; }
+.arraid__stat { font-size: 12px; text-align: center; color: #ffb8e8; margin: 4px 0; }
+.arraid__go { background: linear-gradient(#ff7ad0, #c8288a) !important; }
+/* 배틀 안 */
+.arb--raid .arb__stage::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 78% 90%, rgba(255, 60, 190, .45), rgba(255, 60, 190, 0) 55%); }
+.arb--raid .arb__mon--foe { right: -2%; bottom: -2%; }
+.arb--raid .arb__mon--foe .arb__hb, .arb--raid .arb__mon--foe .arb__warn { display: none; }
+.arb--raid .arbar--foe .arbar__hp i { background: linear-gradient(#ff8ad9, #e0329f); }
+.arb--raid .arbar--foe .arbar__gauge { visibility: hidden; }
+.arb__mon--foe.asleep .mspr { filter: grayscale(.2) brightness(.9) !important; }
+.arb__mon--foe.asleep::before { display: none; }
+.arb__face.pop { animation: arFacePop .4s ease-out; }
+@keyframes arFacePop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } }
+.arb__raidko { position: absolute; left: 0; right: 0; top: 20%; z-index: 9; display: flex; flex-direction: column; align-items: center; gap: 4px; animation: arRaidKo .5s ease-out; }
+.arb__raidko b { font: 700 34px 'Galmuri', sans-serif; color: #ffd6f2; text-shadow: 3px 3px 0 #6a0a4a, 0 0 12px #ff4fc8; }
+.arb__raidko span { padding: 3px 12px; background: rgba(0, 0, 0, .65); border: 2px solid #ff8ad9; font: 700 15px 'Galmuri', sans-serif; color: #fff; }
+@keyframes arRaidKo { 0% { transform: scale(1.6); opacity: 0; } }
+html[data-rm='1'] .arraid__mon::before, html[data-rm='1'] .arb--raid .arb__mon--foe::before, html[data-rm='1'] .arb__face.pop, html[data-rm='1'] .arb__raidko { animation: none; }

@@ -15,6 +15,9 @@
 //   · 저장: game2048_arena_def/{uid} 방어 기록, game2048_arena_logs/{자동} 결투 한 판 기록 (규칙 추가 필요)
 //   · 결투 점수(Elo, 처음 1000, K=24)는 따로 저장하지 않고 이번 시즌(매달) 결투 기록을 시간순으로 다시 계산해요 (듀얼과 같은 방법)
 //   · 하루 5번, 같은 친구에게 하루 2번(한국 시간 오전 6시에 바뀜), 이기면 20골드·지면 5골드
+// - 폭주 몬스터(12/15): 친구 모두가 같은 1단 몬스터(커지고 분홍빛) 하나를 퍼즐로 때려 잠재우는 연습장. 반격·시간 제한·보상 없음
+//   · 공유 문서 game2048_arena_raid/cur { i 몇 번째 몬스터, hp, max, last 막타 uid, lastAt } — 트랜잭션으로 깎고, 0 이 되면 막타 친 사람이 다음 몬스터로 넘겨요
+//   · 누가 얼마나 때렸는지는 저장하지 않아요. 잠들면 막타 친 사람만 크게 띄우고 3초 뒤 다음 몬스터. 챔피언들이 가끔 응원해요
 // - 공개 전에는 관리자만 (app.js ARENA_PUBLIC)
 (() => {
   'use strict';
@@ -328,6 +331,12 @@
     if (b.fx.block) { b.fx.block = false; anim(who, tgt, t, 0, '막았다!'); return; }
     if (b.fx.shield) { dmg *= 0.5; b.fx.shield = false; }
     dmg = Math.max(1, Math.round(dmg));
+    if (B.raid && b === B.foe) {   // 폭주 몬스터: 체력은 공유 문서에서 깎아요 (화면 체력은 문서가 바뀌면 따라와요)
+      raidHit(dmg);
+      anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2);
+      if ((o.combo || 0) >= 3 && o.combo % 3 === 0) cheer('combo');
+      return;
+    }
     b.hp = Math.max(0, b.hp - dmg);
     if (a.fx.vamp) { heal(a, Math.round(dmg / 2)); a.fx.vamp = false; }
     if ((a.fx.photoUntil || 0) > now) heal(a, Math.round(a.max * 0.05));
@@ -376,8 +385,10 @@
     // 봇 공격 예고 (1초 전): 머리 위 ❗ + 판 테두리 빨갛게
     const warn = B.foe.nextAt - now <= 1000;
     if (warn !== !!B.warned) { B.warned = warn; const f = $('arbFoe'), bd = $('arbBoard'); if (f) f.classList.toggle('warn', warn); if (bd) bd.classList.toggle('arpz--warn', warn); }
+    // 폭주 몬스터: 반격 없음, 가끔 챔피언 응원
+    if (B.raid) { if (now >= B.cheerAt) cheer(); }
     // 친구 고스트: 기록된 시각에 기록된 세기로 공격, 기록된 시각에 기술
-    if (B.ghost) { ghostTick(now); if (B.over) return; }
+    else if (B.ghost) { ghostTick(now); if (B.over) return; }
     // 봇 공격
     else if (now >= B.foe.nextAt) {
       B.botN++;
@@ -395,6 +406,7 @@
       const f = B[s];
       if ((f.fx.burnUntil || 0) > now && now - B.burnTick[s] >= 1000) {
         B.burnTick[s] = now; const n = Math.max(1, Math.round(f.fx.burnBy.atk * 0.3));
+        if (B.raid && s === 'foe') { raidHit(n); floatTxt(s, '-' + n + ' 🔥', '#ff8a4a'); return; }
         f.hp = Math.max(0, f.hp - n); floatTxt(s, '-' + n + ' 🔥', '#ff8a4a'); drawBars(); checkEnd();
       }
     });
@@ -404,7 +416,7 @@
     drawTime();
   }
   function checkEnd() {
-    if (!B || B.over) return;
+    if (!B || B.over || B.raid) return;
     if (B.foe.hp <= 0 && B.foe.bot.boss && !B.revived) {
       B.revived = true; B.foe.hp = Math.round(B.foe.max * 0.5);
       floatTxt('foe', '다시 일어났다!', '#ffcf4a', true); say(B.foe.bot.rev || '아직이다!'); drawBars(); return;
@@ -491,12 +503,13 @@
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
+    box.classList.toggle('arb--raid', !!B.raid);
     const head = el('div', 'arb__head');
     head.appendChild(barEl('me')); head.appendChild(el('div', 'arb__vs', 'VS')); head.appendChild(barEl('foe'));
     box.appendChild(head);
     const stage = el('div', 'arb__stage' + (bossBg ? ' arb__stage--summit' : '')); stage.id = 'arbStage';
     const me = el('div', 'arb__mon arb__mon--me enter'); me.id = 'arbMe'; me.appendChild(headBar('me')); me.appendChild(M().sprite(B.me.m, B.me.stage, 1.05, 'idle'));
-    const foe = el('div', 'arb__mon arb__mon--foe enter'); foe.id = 'arbFoe'; foe.appendChild(headBar('foe')); foe.appendChild(el('b', 'arb__warn', '❗')); foe.appendChild(M().sprite(B.foe.m, B.foe.stage, 1.05, 'idle'));
+    const foe = el('div', 'arb__mon arb__mon--foe enter'); foe.id = 'arbFoe'; foe.appendChild(headBar('foe')); foe.appendChild(el('b', 'arb__warn', '❗')); foe.appendChild(M().sprite(B.foe.m, B.foe.stage, B.raid ? RAID.scale : 1.05, 'idle'));
     const face = faceEl(B.foe.bot, 'arb__face');
     const bub = el('div', 'arb__say'); bub.id = 'arbSay';
     stage.appendChild(face); stage.appendChild(bub); stage.appendChild(me); stage.appendChild(foe);
@@ -512,8 +525,8 @@
     const reset = el('button', 'btn btn--sub arb__reset', '↻ 다시'); reset.type = 'button'; reset.addEventListener('click', () => { if (B && !B.over && B.moves) resetPuzzle(false); });
     const sk = el('button', 'arb__skill'); sk.type = 'button'; sk.id = 'arbSkill';
     sk.addEventListener('click', () => useSkill(B.me));
-    const quit = el('button', 'btn btn--sub arb__quit', '포기'); quit.type = 'button';
-    quit.addEventListener('click', () => { if (B && !B.over) finish(false); });
+    const quit = el('button', 'btn btn--sub arb__quit', B.raid ? '나가기' : '포기'); quit.type = 'button';
+    quit.addEventListener('click', () => { if (B && B.raid) close(); else if (B && !B.over) finish(false); });
     foot.appendChild(reset); foot.appendChild(sk); foot.appendChild(quit);
     box.appendChild(foot);
     bindSwipe(board);
@@ -559,6 +572,7 @@
   }
   function drawTime() {
     const g = $('arbTime'); if (!g || !B) return;
+    if (B.raid) { g.textContent = '∞'; const nx = $('arbNext'); if (nx) nx.textContent = '반격 없음 · 편하게 연습'; return; }
     const left = Math.max(0, B.end - Date.now());
     const sec = Math.ceil(left / 1000);
     g.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -1055,14 +1069,166 @@
   // 입구 탭: 챔피언 로드 / 친구 결투
   let tab = 'road';
   function setTab(t) {
-    tab = t === 'fr' ? 'fr' : 'road';
+    tab = t === 'fr' || t === 'raid' ? t : 'road';
     document.querySelectorAll('[data-artab]').forEach((b) => b.classList.toggle('on', b.dataset.artab === tab));
     const rc = $('arRoadCard'), fc = $('arFrCard');
     if (rc) rc.hidden = tab !== 'road';
     if (fc) fc.hidden = tab !== 'fr';
+    const xc = $('arRaidCard'); if (xc) xc.hidden = tab !== 'raid';
     if (tab === 'fr') renderFriends();
+    if (tab === 'raid') { raidListen(); drawRaidCard(); } else if (!(B && B.raid)) raidStop();
   }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-artab]'); if (b) { setTab(b.dataset.artab); sfx('click'); } });
+
+  // ============ 폭주 몬스터 (친구 모두가 함께 잠재우기) ============
+  const RAID_COL = 'game2048_arena_raid', RAID_ID = 'cur';
+  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4 };   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
+  // 챔피언 응원 [BOTS 번호, 한마디] (이 게임에서 새로 쓴 대사)
+  const CHEER = {
+    any: [[9, '좋아, 그 기세야!'], [0, '야, 그것밖에 안 돼? 더 세게!'], [5, '하하! 힘내라, 젊은이!'], [7, '무대는 아직 안 끝났어!'], [8, '땀 흘린 만큼 강해져!'],
+      [10, '계산은 정확하게, 천천히.'], [11, '…좋아.'], [12, '저 아이, 괴로워 보여. 얼른 재워 주자.'], [13, '……!'], [3, '우아하게 한 방!'], [4, '퍼즐 하나하나에 집중해.'], [2, '단단하게 밀어붙여!'], [1, '용의 기세로!']],
+    combo: [[6, '콤보다! 대단해!'], [9, '이어서 간다! 멈추지 마!'], [8, '좋은 리듬이야!']],
+    half: [[9, '절반 남았어! 다 같이!'], [5, '허허, 이제 반이다!']],
+    kill: [[12, '편히 자렴…'], [9, '잠재웠다! 최고야!'], [6, '쿨쿨 잔다! 와아!']]
+  };
+  const RAID_SAY = { hi: '크아아앙!!', low: '크르르…', win: '', lose: '' };
+  let RS = { d: null, unsub: null, err: null, names: null };
+  const raidRef = () => fsx().collection(RAID_COL).doc(RAID_ID);
+  // 몬스터 순서: 도감 순서를 고정된 수로 섞어서 차례로 (몬스터가 늘면 순서도 바뀌어요)
+  function raidMon(i) {
+    const ids = M().MONS.map((m) => m.id);
+    const ord = ids.slice().sort((a, b) => hashOf(a) - hashOf(b));
+    return M().monOf(ord[((i % ord.length) + ord.length) % ord.length]);
+  }
+  function hashOf(t) { let h = 2048; for (const ch of t) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h; }
+  function raidFighter(d) {
+    const m = raidMon(d.i), A = M(), t = typeOf(m.id);
+    return { bot: { raid: true, tile: '1024', name: '폭주 ' + A.nameOf(m, 1), say: RAID_SAY }, idx: -1, m, stage: 1, name: '폭주 ' + A.nameOf(m, 1), type: t, pow: 100, skill: null };
+  }
+  function raidListen() {
+    if (RS.unsub || !cloudOn()) return;
+    if (!RS.names) window.AppCloud.loadAll().then((l) => { RS.names = new Map(l.map((u) => [u.uid, u])); drawRaidCard(); }).catch(() => { /* 이름은 없어도 돼요 */ });
+    try {
+      RS.unsub = raidRef().onSnapshot((x) => {
+        const prev = RS.d; RS.err = null;
+        if (!x.exists) { RS.d = null; raidCreate(); drawRaidCard(); return; }
+        RS.d = x.data(); onRaidDoc(prev, RS.d);
+      }, (e) => { console.warn('폭주 몬스터 불러오기 실패', e); RS.err = e; RS.unsub = null; drawRaidCard(); });
+    } catch (e) { RS.err = e; }
+  }
+  function raidStop() { if (RS.unsub) { try { RS.unsub(); } catch (e) { /* 무시 */ } } RS.unsub = null; }
+  async function raidCreate() {
+    try {
+      await fsx().runTransaction(async (t) => {
+        const x = await t.get(raidRef()); if (x.exists) return;
+        t.set(raidRef(), { i: 0, hp: RAID.hp, max: RAID.hp, last: '', lastAt: 0 });
+      });
+    } catch (e) { console.warn('폭주 몬스터 만들기 실패', e); }
+  }
+  // 한 대 때리기: 트랜잭션으로 깎고, 0 이하면 내가 막타 → 다음 몬스터로
+  let hitQ = Promise.resolve();
+  function raidHit(dmg) {
+    dmg = Math.max(1, Math.min(RAID.cap, Math.round(dmg)));
+    hitQ = hitQ.then(() => fsx().runTransaction(async (t) => {
+      const x = await t.get(raidRef()); if (!x.exists) return;
+      const d = x.data(), nhp = d.hp - dmg;
+      if (nhp > 0) t.update(raidRef(), { hp: nhp });
+      else t.update(raidRef(), { i: d.i + 1, hp: RAID.hp, max: RAID.hp, last: myUid(), lastAt: Date.now() });
+    })).catch((e) => { console.warn('폭주 몬스터 때리기 실패', e); toast('공격이 전해지지 않았어요. 인터넷 연결을 확인해 주세요.'); });
+    return hitQ;
+  }
+  const nameOfUid = (uid) => (uid === myUid() ? '내가' : `${nick(RS.names && RS.names.get(uid))}님이`);
+  function onRaidDoc(prev, d) {
+    drawRaidCard();
+    if (!B || !B.raid || B.over) return;
+    if (d.i !== B.raidI) { raidSleep(d); return; }
+    if (B.sleeping) return;
+    const was = B.foe.hp;
+    B.foe.hp = Math.max(0, d.hp); B.foe.max = d.max;
+    if (was > d.hp && !B.saidHalf && d.hp / d.max <= 0.5) { B.saidHalf = true; cheer('half'); }
+    drawBars();
+  }
+  // 잠들었어요: 💤 + 막타 친 사람 → 3초 뒤 다음 몬스터가 폭주하며 등장
+  function raidSleep(d) {
+    const my = B; B.raidI = d.i; B.sleeping = true; B.saidHalf = false;
+    B.foe.hp = 0; drawBars();
+    const foe = $('arbFoe'), fx = $('arbFx');
+    if (foe) { const sp = foe.querySelector('.mspr'); if (sp) sp.replaceWith(M().sprite(B.foe.m, 1, RAID.scale, 'sleep')); foe.classList.add('asleep'); }
+    if (fx) {
+      const k = el('div', 'arb__raidko');
+      k.appendChild(el('b', '', '💤 잠재웠다!'));
+      k.appendChild(el('span', '', `${nameOfUid(d.last)} 막타!`));
+      fx.appendChild(k); setTimeout(() => k.remove(), RAID.sleepMs);
+    }
+    sfx(d.last === myUid() ? 'record' : 'bell');
+    cheer('kill');
+    B.lockUntil = Math.max(B.lockUntil, Date.now() + RAID.sleepMs); B.lockWhy = '다음 몬스터가 와요';
+    setTimeout(() => {
+      if (B !== my || my.over) return;
+      const nd = RS.d || d;
+      B.raidI = nd.i; B.sleeping = false;
+      const f = raidFighter(nd);
+      B.foe = Object.assign(fighterState(f), { hp: nd.hp, max: nd.max, nextAt: Infinity });
+      const old = $('arbFoe');
+      if (old) {
+        const nf2 = el('div', 'arb__mon arb__mon--foe enter'); nf2.id = 'arbFoe'; nf2.appendChild(headBar('foe')); nf2.appendChild(M().sprite(f.m, 1, RAID.scale, 'idle'));
+        old.replaceWith(nf2); setTimeout(() => nf2.classList.remove('enter'), 60);
+      }
+      const ob = document.querySelector('#arBattle .arbar--foe'); if (ob) ob.replaceWith(barEl('foe'));
+      drawBars(); say(RAID_SAY.hi); sfx('hype');
+    }, RAID.sleepMs);
+  }
+  // 챔피언 응원: 얼굴을 바꾸고 말풍선
+  function cheer(kind) {
+    if (!B || !B.raid) return;
+    const now = Date.now();
+    if (!kind && now < B.cheerAt) return;
+    if (kind === 'combo' && now - (B.lastCheer || 0) < 6000) return;
+    const list = CHEER[kind || 'any'], [bi, line] = list[Math.floor(Math.random() * list.length)];
+    const face = $('arBattle') && $('arBattle').querySelector('.arb__face');
+    if (face && face.tagName === 'IMG') { face.src = botImg(BOTS[bi]); face.classList.remove('pop'); void face.offsetWidth; face.classList.add('pop'); }
+    say(`${BOTS[bi].name}: ${line}`);
+    B.lastCheer = now; B.cheerAt = now + 18000 + Math.random() * 10000;
+  }
+  function startRaid() {
+    const me = myFighter(); if (!me) { toast('함께하는 몬스터가 있어야 해요'); return; }
+    const d = RS.d; if (!d) { toast('폭주 몬스터를 불러오는 중이에요'); return; }
+    raidListen();
+    const foe = raidFighter(d);
+    stop();
+    B = {
+      idx: -1, me: fighterState(me), foe: Object.assign(fighterState(foe), { hp: d.hp, max: d.max }), t0: Date.now(), end: Infinity, over: false, revived: false,
+      combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
+      ghost: null, rec: null, raid: true, raidI: d.i, saidHalf: d.hp / d.max <= 0.5
+    };
+    const intro = reduce() ? 1500 : 3000;
+    B.goAt = B.t0 + intro; B.t0 = B.goAt; B.foe.nextAt = Infinity; B.cheerAt = B.goAt + 6000;
+    buildBattle();
+    nextPuzzle();
+    countdown();
+    B.tick = setInterval(loop, 100);
+    document.documentElement.classList.add('arena-lock');
+  }
+  // 입구 '💗 폭주 몬스터' 탭 카드
+  function drawRaidCard() {
+    const box = $('arRaid'); if (!box || tab !== 'raid') return;
+    box.textContent = '';
+    if (!cloudOn()) { box.appendChild(el('p', 'foot', '로그인하면 함께할 수 있어요.')); return; }
+    if (RS.err) { box.appendChild(el('p', 'foot', '폭주 몬스터를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.')); return; }
+    const d = RS.d; if (!d) { box.appendChild(el('p', 'foot', '불러오는 중이에요...')); return; }
+    const m = raidMon(d.i), t = typeOf(m.id);
+    const sc = el('div', 'arraid__scene');
+    const mon = el('div', 'arraid__mon'); mon.appendChild(M().sprite(m, 1, 2.2, 'idle')); sc.appendChild(mon);
+    box.appendChild(sc);
+    const nm = el('div', 'armine__name arraid__name'); nm.appendChild(el('b', '', '폭주 ' + M().nameOf(m, 1))); nm.appendChild(typeTag(t, true)); box.appendChild(nm);
+    const hp = el('div', 'arraid__hp'); const hi = el('i'); hi.style.width = Math.max(0, d.hp / d.max * 100) + '%'; hp.appendChild(hi); hp.appendChild(el('em', '', `${nf(Math.max(0, d.hp))} / ${nf(d.max)}`)); box.appendChild(hp);
+    const me = myFighter();
+    if (me) box.appendChild(el('p', 'ardet__mu', `상성: 내 공격 ${me.type === 'cosmic' ? '공격마다 운' : '×' + mult(me.type, t)} · 반격 없음`));
+    box.appendChild(el('p', 'arraid__stat', `지금까지 잠재운 몬스터 ${nf(d.i)}마리` + (d.last ? ` · 마지막 막타 ${d.last === myUid() ? '나' : nick(RS.names && RS.names.get(d.last))}` : '')));
+    const go = el('button', 'btn btn--wide arraid__go', '💗 잠재우러 가기'); go.type = 'button'; go.disabled = !me;
+    go.addEventListener('click', startRaid); box.appendChild(go);
+    box.appendChild(el('p', 'foot', '1단 몬스터가 커다랗게 폭주했어요! 친구들과 같이 퍼즐을 풀어 때리면 잠들어요. 반격도 시간 제한도 없으니 편하게 퍼즐 연습을 해요. 누가 얼마나 때렸는지는 남지 않고, 막타 친 사람만 크게 떠요.'));
+  }
 
   // ============ 입구 화면 ============
   let pickIdx = -1;
@@ -1215,7 +1381,7 @@
   }
   function closeTutQuiet() { const box = $('arTut'); if (box) { box.hidden = true; box.textContent = ''; } }
 
-  window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena') closeTutQuiet(); if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
+  window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena') { closeTutQuiet(); raidStop(); } if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#arTutBtn')) openTut(); });
   document.addEventListener('click', (e) => { if (e.target.id === 'arReset') resetMine().then(() => { toast('결투장 진행을 지웠어요'); renderLobby(); }); });
 
@@ -1224,6 +1390,6 @@
     openTut,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { makePuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { makePuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
