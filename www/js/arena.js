@@ -152,6 +152,7 @@
     });
     return got;
   }
+  const champXp = (n) => 3000 + (n - 1) * 1500;   // 그린 3천 … 레드 2만 2천5백
   async function resetMine() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !MAC_RE.test(String(x)) && !MAW_RE.test(String(x))); return cur; }); }
 
   // ============ 퍼즐 ============
@@ -442,6 +443,8 @@
       try { got = await postLog(b, win); } catch (e) { console.warn('결투 기록 저장 실패', e); got = { err: '결투 기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.' }; }
     } else {
       if (win) { try { got = await claimWin(b.idx + 1); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
+      // 챔피언을 이기면 함께하는 몬스터 경험치 (골드를 받는 판만 — 첫 격파·이번 주 진행. 같은 챔피언 되풀이는 없어요)
+      if (got && got.gold > 0) { got.xp = champXp(b.idx + 1); try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: got.xp, kind: 'arena' } })); } catch (e) { /* 무시 */ } }
       if (!quit) { try { b.defSaved = await saveDef(b); } catch (e) { console.warn('방어 기록 저장 실패', e); } }
     }
     await wait;
@@ -756,6 +759,7 @@
       else if (got && got.gold) {
         const coin = el('span', 'arres__coin', '🪙'); rw.appendChild(coin);
         const num = el('b', '', '+0'); rw.appendChild(num); rw.appendChild(el('small', '', got.first ? `${b.foe.bot.name} 첫 격파!` : '이번 주 진행 보상'));
+        if (got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 내 몬스터 경험치 +${nf(got.xp)}`));
         countUp(num, got.gold, rm);
       } else rw.appendChild(el('p', '', '이번 주 보상은 이미 받았어요'));
       card.appendChild(rw);
