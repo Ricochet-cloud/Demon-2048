@@ -486,3 +486,4 @@ html[data-rm='1'] .arb__pal, html[data-rm='1'] .arb__pal.hop, html[data-rm='1'] 
 @keyframes arRaidKo { 0% { transform: scale(1.6); opacity: 0; } }
 html[data-rm='1'] .arraid__mon::before, html[data-rm='1'] .arb--raid .arb__mon--foe::before, html[data-rm='1'] .arb__face.pop, html[data-rm='1'] .arb__raidko { animation: none; }
 .mplaza__nav > .mplaza__arena { margin: 0; min-height: 64px; }
+.arb__raidko em { padding: 2px 10px; background: rgba(40, 20, 0, .75); border: 1px solid #ffcf4a; font: 700 12px 'Galmuri', sans-serif; font-style: normal; color: #ffcf4a; }

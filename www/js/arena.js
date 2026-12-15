@@ -1086,7 +1086,7 @@
 
   // ============ 폭주 몬스터 (친구 모두가 함께 잠재우기) ============
   const RAID_COL = 'game2048_arena_raid', RAID_ID = 'cur';
-  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, party: [0.62, 0.5], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구), seenMs 안에 신호가 온 친구만 보여요   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
+  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, killXp: 30000, party: [0.62, 0.5], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구), seenMs 안에 신호가 온 친구만 보여요   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
   // 챔피언 응원 [BOTS 번호, 한마디] (이 게임에서 새로 쓴 대사)
   const CHEER = {
     any: [[9, '좋아, 그 기세야!'], [0, '야, 그것밖에 안 돼? 더 세게!'], [5, '하하! 힘내라, 젊은이!'], [7, '무대는 아직 안 끝났어!'], [8, '땀 흘린 만큼 강해져!'],
@@ -1189,12 +1189,18 @@
   let hitQ = Promise.resolve();
   function raidHit(dmg) {
     dmg = Math.max(1, Math.min(RAID.cap, Math.round(dmg)));
+    let killed = false;
     hitQ = hitQ.then(() => fsx().runTransaction(async (t) => {
+      killed = false;
       const x = await t.get(raidRef()); if (!x.exists) return;
       const d = x.data(), nhp = d.hp - dmg;
+      killed = nhp <= 0;
       if (nhp > 0) t.update(raidRef(), { hp: nhp, h: myUid() });   // h = 방금 때린 사람 (친구 화면에서 그 몬스터가 공격하는 모습만, 기록은 안 남겨요)
       else t.update(raidRef(), { i: d.i + 1, hp: RAID.hp, max: RAID.hp, last: myUid(), lastAt: Date.now(), h: myUid() });
-    })).catch((e) => { console.warn('폭주 몬스터 때리기 실패', e); toast('공격이 전해지지 않았어요. 인터넷 연결을 확인해 주세요.'); });
+    })).then(() => {
+      // 막타 보상: 함께하는 몬스터 경험치 (monster.js 가 받아요. 일반 판 한 판 최대와 같은 양까지)
+      if (killed) try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: RAID.killXp, kind: 'raid' } })); } catch (e) { /* 무시 */ }
+    }).catch((e) => { console.warn('폭주 몬스터 때리기 실패', e); toast('공격이 전해지지 않았어요. 인터넷 연결을 확인해 주세요.'); });
     return hitQ;
   }
   const nameOfUid = (uid) => (uid === myUid() ? '내가' : `${nick(RS.names && RS.names.get(uid))}님이`);
@@ -1219,6 +1225,7 @@
       const k = el('div', 'arb__raidko');
       k.appendChild(el('b', '', '💤 잠재웠다!'));
       k.appendChild(el('span', '', `${nameOfUid(d.last)} 막타!`));
+      if (d.last === myUid()) k.appendChild(el('em', '', `⭐ 내 몬스터 경험치 +${nf(RAID.killXp)}`));
       fx.appendChild(k); setTimeout(() => k.remove(), RAID.sleepMs);
     }
     sfx(d.last === myUid() ? 'record' : 'bell');
@@ -1291,7 +1298,7 @@
     box.appendChild(el('p', 'arraid__stat', `지금까지 잠재운 몬스터 ${nf(d.i)}마리` + (d.last ? ` · 마지막 막타 ${d.last === myUid() ? '나' : nick(RS.names && RS.names.get(d.last))}` : '')));
     const go = el('button', 'btn btn--wide arraid__go', '💗 잠재우러 가기'); go.type = 'button'; go.disabled = !me;
     go.addEventListener('click', startRaid); box.appendChild(go);
-    box.appendChild(el('p', 'foot', '1단 몬스터가 커다랗게 폭주했어요! 친구들과 같이 퍼즐을 풀어 때리면 잠들어요. 반격도 시간 제한도 없으니 편하게 퍼즐 연습을 해요. 누가 얼마나 때렸는지는 남지 않고, 막타 친 사람만 크게 떠요.'));
+    box.appendChild(el('p', 'foot', `1단 몬스터가 커다랗게 폭주했어요! 친구들과 같이 퍼즐을 풀어 때리면 잠들어요. 반격도 시간 제한도 없으니 편하게 퍼즐 연습을 해요. 누가 얼마나 때렸는지는 남지 않아요. 막타 친 사람만 크게 뜨고, 그 사람의 함께하는 몬스터가 경험치 ${nf(RAID.killXp)}을 받아요.`));
   }
 
   // ============ 입구 화면 ============
