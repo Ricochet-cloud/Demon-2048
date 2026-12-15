@@ -33,7 +33,7 @@
   const BEATS = { water: 'fire', fire: 'grass', grass: 'elec', elec: 'water', light: 'dark', dark: 'light' };
   const mult = (a, b) => (b === 'cosmic' || a === 'cosmic' ? 1 : BEATS[a] === b ? 1.5 : BEATS[b] === a ? 0.75 : 1);
   const strongVs = (b) => (b === 'cosmic' ? SIX[Math.floor(Math.random() * 6)] : Object.keys(BEATS).find((k) => BEATS[k] === b));
-  // 몬스터 21마리의 타입 (id 는 monster.js MONS)
+  // 몬스터 35마리의 타입 (id 는 monster.js MONS)
   const MON_TYPE = {
     firemonkey: 'fire', phoenix: 'fire', dragon: 'fire', cupcat: 'fire',
     droplet: 'water', penguin: 'water', slime64: 'water',
@@ -41,7 +41,11 @@
     wolf: 'elec', robot: 'elec', golem: 'elec',
     skull: 'dark', ghostdoll: 'dark', imp: 'dark', fox: 'dark',
     seraph: 'light', princess: 'light',
-    starwhale: 'cosmic', puff: 'cosmic'
+    starwhale: 'cosmic', puff: 'cosmic',
+    // 12/15 추가 14마리
+    mud: 'grass', butterfly: 'grass', mermaid: 'water', bunny: 'fire', ranger: 'fire',
+    grandpa: 'elec', gangster: 'elec', ronin: 'elec', wildboy: 'light', creator: 'light',
+    succubus: 'dark', pierrot: 'dark', flylord: 'dark', sage: 'cosmic'
   };
   const typeOf = (id) => MON_TYPE[id] || 'cosmic';
   const SKILLS = {
