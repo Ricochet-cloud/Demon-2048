@@ -45,6 +45,7 @@
   <link rel="stylesheet" href="./css/pyramid.css">
   <link rel="stylesheet" href="./css/room.css">
   <link rel="stylesheet" href="./css/monster.css">
+  <link rel="stylesheet" href="./css/arena.css">
 </head>
 <body>
 
@@ -809,6 +810,7 @@
       <p class="foot" id="plazaMsg"></p>
       <div id="plazaBox"></div>
       <button class="btn mplaza__go" data-go="mon">🥚 알뽑기 · 도감 · 방 배경</button>
+      <button class="mplaza__arena" data-go="arena" id="plazaArenaBtn" hidden><span>⚔️ 몬스터 결투장</span></button>
     </div>
   </section>
 
@@ -834,6 +836,28 @@
       </div>
       <p class="form-err" id="roomMsg" role="status"></p>
     </div>
+  </section>
+
+  <!-- 몬스터 결투장 (js/arena.js, css/arena.css) — 1단계 챔피언 로드(봇). 공개 전에는 관리자만 (app.js ARENA_PUBLIC) -->
+  <section class="screen screen--arena" data-screen="arena" id="arenaScreen">
+    <div class="topbar">
+      <button class="topbar__back" data-back>뒤로</button>
+      <div class="topbar__title">몬스터 결투장</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap">
+      <div class="argate"><span>몬스터 결투장</span></div>
+      <div class="card armine" id="arMine"></div>
+      <div class="card">
+        <h2>챔피언 로드 <small id="arWeek"></small></h2>
+        <div class="arroad" id="arRoad"></div>
+        <div class="ardet" id="arDet"></div>
+        <p class="foot">퍼즐을 풀면 내 몬스터가 공격해요. 빨리 풀면 1.5배, 이어서 풀면 콤보! 매주 월요일 오전 6시에 처음부터 다시 열려요.</p>
+      </div>
+      <div class="card"><h2>타입 상성</h2><div class="archart" id="arChart"></div></div>
+      <p class="mroom__adm" id="arAdm" hidden>관리자 미리보기 · 친구들에게는 아직 안 보여요 · <button type="button" class="linkbtn" id="arReset">결투장 진행 지우기</button></p>
+    </div>
+    <div class="arb" id="arBattle" hidden></div>
   </section>
 
   <!-- 몬스터 키우기 — 알뽑기 + 도감 (js/monster.js, css/monster.css). 공개 전에는 관리자만 (app.js MON_PUBLIC) -->
@@ -1395,6 +1419,7 @@
   <script src="./js/challenge.js"></script>
   <script src="./js/pyramid.js"></script>
   <script src="./js/monster.js"></script>
+  <script src="./js/arena.js"></script>
   <script src="./js/xmas.js"></script>
   <script src="./js/record-fx.js"></script>
   <script src="./js/admin.js"></script>

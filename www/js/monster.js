@@ -994,7 +994,7 @@
   }
 
   window.AppMonster = {
-    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, sprite,
+    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, sprite, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
     plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null

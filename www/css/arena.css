@@ -1,0 +1,155 @@
+/* 몬스터 결투장 (js/arena.js) — 1단계 챔피언 로드 */
+
+/* 광장 아래 입구 버튼: 결투장 입구 그림 */
+.mplaza__arena { display: flex; align-items: center; width: 100%; min-height: 76px; margin-top: 10px; padding: 0 16px; cursor: pointer;
+  font: 700 16px 'Galmuri', sans-serif; color: #fff; text-shadow: 2px 2px 0 #2a0c06, 0 0 8px rgba(255, 120, 40, .8);
+  background: linear-gradient(90deg, rgba(30, 8, 10, .85), rgba(30, 8, 10, .35) 45%, rgba(30, 8, 10, 0) 70%), url("../images/arena/gate.webp") 50% 60% / cover no-repeat, #3a1410;
+  border: 2px solid #ffb35a; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .4), 0 4px 0 rgba(0, 0, 0, .5), 0 0 14px rgba(255, 140, 50, .35); }
+
+/* 입구 배너 */
+.argate { position: relative; height: 0; padding-bottom: 33.3%; margin-bottom: 12px; overflow: hidden; border: 2px solid #ffb35a;
+  background: url("../images/arena/gate.webp") center / cover no-repeat, #2a1410; box-shadow: 0 4px 0 rgba(0, 0, 0, .5); }
+.argate span { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 700 18px 'Galmuri', sans-serif; color: #ffe08a;
+  text-shadow: 2px 2px 0 #4a1206, -1px -1px 0 #4a1206, 0 0 10px rgba(255, 120, 30, .9); }
+
+/* 타입 표시 */
+.artype { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 2px; font-size: 11px; color: #fff; vertical-align: middle;
+  background: color-mix(in srgb, var(--tc) 55%, #1d120c); border: 1px solid var(--tc); border-radius: 10px; white-space: nowrap; }
+.artype img { width: 18px; height: 18px; }
+.artype b { font-weight: 400; }
+.artype--s { font-size: 10px; padding-right: 5px; }
+.artype--s img { width: 15px; height: 15px; }
+
+/* 내 몬스터 */
+.armine { display: flex; align-items: center; gap: 10px; }
+.armine__spr { flex: none; width: 100px; display: flex; justify-content: center; }
+.armine__info { flex: 1; min-width: 0; }
+.armine__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 14px; color: var(--text, #f6ead8); }
+.armine__info p { line-height: 1.55; }
+.armine__sk { color: #ffd97a !important; }
+
+/* 챔피언 로드 */
+.arroad { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.arroad__b { position: relative; padding: 0 0 2px; cursor: pointer; background: rgba(0, 0, 0, .25); border: 2px solid #5a4330; font: 400 9px 'Galmuri', sans-serif; color: var(--muted); }
+.arroad__b img:first-child { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; image-rendering: auto; }
+.arroad__b span { display: block; margin-top: 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.arroad__ty { position: absolute; top: -5px; right: -5px; width: 17px; height: 17px; }
+.arroad__b--ok { border-color: #5fbf5a; }
+.arroad__b--ok span { color: #9be08b; }
+.arroad__b--now { border-color: #ffcf4a; box-shadow: 0 0 8px rgba(255, 207, 74, .7); color: #ffe08a; }
+.arroad__b--lock img:first-child { filter: grayscale(1) brightness(.3); }
+.arroad__b--lock .arroad__ty { opacity: .35; }
+.arroad__b.on { outline: 2px solid #fff; outline-offset: 1px; }
+.ardet { margin-top: 10px; padding: 10px; background: rgba(0, 0, 0, .22); border: 2px dashed rgba(240, 185, 90, .35); }
+.ardet__top { display: flex; align-items: center; gap: 8px; }
+.ardet__face { flex: none; width: 56px; height: 56px; border: 2px solid #ffcf4a; }
+.ardet__spr { flex: none; width: 84px; height: 84px; display: flex; justify-content: center; }
+.ardet__info { flex: 1; min-width: 0; }
+.ardet__info p { font-size: 11px; line-height: 1.5; }
+.ardet__mu, .ardet__rw { margin-top: 6px !important; text-align: center; }
+.ardet__rw { color: #ffd97a !important; }
+.ardet__go { margin-top: 8px; }
+
+/* 상성표 */
+.archart__ring { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 8px; }
+.archart__arr { color: #ffcf4a; font-size: 13px; }
+.archart__ring small { font-size: 10px; color: var(--muted); }
+.archart .foot { margin-top: 4px; }
+
+/* ============ 배틀 ============ */
+html.arena-lock, html.arena-lock body { overflow: hidden; touch-action: none; }
+.arb { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: #1c120d;
+  padding: calc(var(--sat, env(safe-area-inset-top)) + 6px) 10px calc(env(safe-area-inset-bottom) + 8px); user-select: none; -webkit-user-select: none; }
+.arb[hidden] { display: none; }
+.arb__head { display: flex; align-items: stretch; gap: 6px; max-width: 480px; width: 100%; margin: 0 auto 6px; }
+.arb__vs { align-self: center; font: 700 13px 'Galmuri', sans-serif; color: #ff6a4a; text-shadow: 1px 1px 0 #000; }
+.arbar { flex: 1; min-width: 0; padding: 5px 7px; background: rgba(0, 0, 0, .45); border: 2px solid #5a4330; }
+.arbar--foe { text-align: right; }
+.arbar__top { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #f6ead8; }
+.arbar--foe .arbar__top { flex-direction: row-reverse; }
+.arbar__top b { font-weight: 400; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.arbar__type { flex: none; width: 20px; height: 20px; }
+.arbar__hp, .arbar__gauge { height: 9px; margin-top: 4px; background: #2a1d14; border: 1px solid #000; overflow: hidden; }
+.arbar__gauge { height: 4px; margin-top: 2px; }
+.arbar--foe .arbar__hp i, .arbar--foe .arbar__gauge i { margin-left: auto; }
+.arbar__hp i { display: block; height: 100%; background: #5fbf5a; transition: width .3s; }
+.arbar__hp i.mid { background: #e2bb1f; }
+.arbar__hp i.lo { background: #e0452c; }
+.arbar__gauge i { display: block; height: 100%; background: #6ad0ff; transition: width .2s; }
+.arbar__sub { margin-top: 2px; font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.arb__stage { position: relative; flex: none; height: clamp(150px, 27vh, 230px); max-width: 480px; width: 100%; margin: 0 auto; overflow: hidden;
+  background: url("../images/arena/stage.webp") 50% 70% / cover no-repeat, #2b1856; border: 2px solid #000; }
+.arb__stage--summit { background-image: url("../images/arena/summit.webp"); background-position: 50% 80%; }
+.arb__face { position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; border: 2px solid #ffcf4a; z-index: 3; }
+.arb__mon { position: absolute; bottom: 4%; z-index: 2; }
+.arb__mon--me { left: 8%; }
+.arb__mon--foe { right: 8%; }
+.arb__mon--foe .mspr { transform: scaleX(-1); }
+.arb__mon.hit-go { animation: arGo .32s ease-out; }
+.arb__mon--foe.hit-go { animation-name: arGoL; }
+.arb__mon.hit-ow { animation: arOw .4s ease-out; }
+@keyframes arGo { 40% { transform: translateX(26px); } }
+@keyframes arGoL { 40% { transform: translateX(-26px); } }
+@keyframes arOw { 0%, 100% { transform: none; filter: none; } 20% { transform: translateX(-6px); filter: brightness(2.2); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+.arb__fx { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.arb__burst { position: absolute; bottom: 24%; width: 54px; height: 54px; animation: arBurst .7s ease-out forwards; }
+.arb__burst--foe { right: 17%; }
+.arb__burst--me { left: 17%; }
+@keyframes arBurst { 0% { transform: scale(.3); opacity: 0; } 25% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.arb__num { position: absolute; top: calc(18% + var(--dy, 0px)); font: 700 13px 'Galmuri', sans-serif; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; white-space: nowrap; animation: arNum 1.1s ease-out forwards; }
+.arb__num--big { font-size: 20px; }
+.arb__num--foe { right: 12%; }
+.arb__num--me { left: 12%; }
+@keyframes arNum { 0% { transform: translateY(10px); opacity: 0; } 15% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-18px); opacity: 0; } }
+
+.arb__goal { display: flex; align-items: center; justify-content: space-between; gap: 6px; max-width: 480px; width: 100%; margin: 8px auto 0; font-size: 12px; color: #f6ead8; }
+.arb__goal b { color: #ffcf4a; font-weight: 400; }
+.arb__goal-r { display: flex; align-items: baseline; gap: 8px; }
+.arb__goal-r small { font-size: 9px; color: #c9b6ff; }
+.arb__goal-r b { font-size: 15px; color: #fff; }
+.arb__goal-r b.lo { color: #ff6a4a; }
+
+/* 퍼즐 판 */
+.arpz { --gap: 6px; position: relative; flex: none; width: min(78vw, 300px, 40vh); aspect-ratio: 1; margin: 8px auto 0; padding: 7px; box-sizing: content-box;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); background: #5a4330; border: 2px solid #2a1810; touch-action: none; }
+.arpz__cell { background: rgba(0, 0, 0, .25); }
+.arpz__t { position: absolute; left: 7px; top: 7px; width: calc((100% - 14px - var(--gap) * 3) / 4); aspect-ratio: 1; display: grid; place-items: center;
+  font: 700 clamp(14px, 5.2vw, 22px) 'Galmuri', sans-serif; color: #3b2a1f; background: #eee4da; transition: transform .11s ease-out; z-index: 1; }
+.arpz__t[data-v='4'] { background: #ede0c8; }
+.arpz__t[data-v='8'] { background: #f2b179; color: #fff; }
+.arpz__t[data-v='16'] { background: #f59563; color: #fff; }
+.arpz__t[data-v='32'] { background: #f67c5f; color: #fff; }
+.arpz__t[data-v='64'] { background: #f65e3b; color: #fff; }
+.arpz__t[data-v='128'] { background: #edcf72; color: #fff; font-size: clamp(12px, 4.4vw, 19px); }
+.arpz__t[data-v='256'] { background: #edcc61; color: #fff; font-size: clamp(12px, 4.4vw, 19px); }
+.arpz__t--goal { box-shadow: 0 0 0 3px #fff36b, 0 0 14px #ffcf4a; z-index: 2; }
+.arpz__t--gone { z-index: 0; }
+.arpz__t--new { animation: arIn .16s ease-out; }
+.arpz__t--pop { animation: arPop .18s ease-out; }
+@keyframes arIn { from { opacity: 0; } }
+@keyframes arPop { 50% { scale: 1.18; } }
+html[data-rm='1'] .arpz__t { transition: none; }
+html[data-rm='1'] .arpz__t--new, html[data-rm='1'] .arpz__t--pop, html[data-rm='1'] .arb__burst { animation: none; }
+html[data-rm='1'] .arb__burst { opacity: .8; }
+
+.arb__foot { display: flex; align-items: stretch; gap: 6px; max-width: 480px; width: 100%; margin: 10px auto 0; }
+.arb__foot .btn { flex: none; min-width: 0; padding: 0 10px; }
+.arb__skill { flex: 1; min-height: 44px; font: 700 13px 'Galmuri', sans-serif; color: #f6ead8; cursor: pointer; background: rgba(0, 0, 0, .35); border: 2px solid #5a4330; }
+.arb__skill.on { color: #1c120d; background: var(--tc); border-color: #fff; box-shadow: 0 0 12px var(--tc); animation: arSk 1s ease-in-out infinite; }
+.arb__skill:disabled:not(.on) { opacity: .7; }
+@keyframes arSk { 50% { box-shadow: 0 0 2px var(--tc); } }
+html[data-rm='1'] .arb__skill.on { animation: none; }
+
+/* 결과 */
+.arres { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: center; padding: 20px 22px; background: rgba(20, 12, 8, .94); }
+.arres__big { text-align: center; font: 700 34px 'Galmuri', sans-serif; color: #9aa4b8; text-shadow: 3px 3px 0 #000; }
+.arres--win .arres__big { color: #ffcf4a; text-shadow: 3px 3px 0 #6a2a10; }
+.arres__vs { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 10px 0 12px; font-size: 13px; color: var(--muted); }
+.arres__mon.ko { filter: grayscale(1) brightness(.55); opacity: .85; }
+.arres__row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #5a4330; font-size: 12px; color: var(--muted); }
+.arres__row b { font-weight: 400; color: #f6ead8; text-align: right; }
+.arres__btns { display: flex; gap: 6px; margin-top: 16px; }
+.arres__btns .btn { flex: 1; }
+#arAdm { margin: 10px 0 0; font-size: 10px; text-align: center; color: var(--muted); }
+html[data-xmas='1'] .arb { padding-top: calc(var(--sat, env(safe-area-inset-top)) + 16px); }
