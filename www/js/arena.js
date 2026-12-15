@@ -52,22 +52,37 @@
   function skillIdx(uid, monId) { let h = 7; for (const ch of String(uid) + ':' + monId) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 2; }
 
   // ============ 챔피언 로드 (봇) ============
+  // say = 대사 (hi 등장 · low 체력 35% 아래 · win 봇이 이겼을 때 · lose 봇이 졌을 때). 대사는 이 게임에서 새로 쓴 것
   // tile = 포켓몬챔피언 타일 그림(images/themes/pokechamp/<tile>.webp), mon·st = 데리고 나오는 몬스터와 단계, pw = 결투 전투력, iv = 공격 간격(ms)
   const BOTS = [
-    { tile: '2', name: '그린', mon: 'slime64', st: 1, pw: 50, iv: 10000, first: 30, week: 10 },
-    { tile: '4', name: '목호', mon: 'dragon', st: 1, pw: 60, iv: 9500, first: 40, week: 10 },
-    { tile: '8', name: '성호', mon: 'robot', st: 2, pw: 70, iv: 9000, first: 50, week: 15 },
-    { tile: '16', name: '윤진', mon: 'droplet', st: 2, pw: 80, iv: 8500, first: 60, week: 15 },
-    { tile: '32', name: '난천', mon: 'imp', st: 2, pw: 90, iv: 8000, first: 80, week: 20 },
-    { tile: '64', name: '노간주', mon: 'acorn', st: 2, pw: 100, iv: 7500, first: 100, week: 20 },
-    { tile: '128', name: '아이리스', mon: 'dragon', st: 2, pw: 110, iv: 7200, first: 120, week: 25 },
-    { tile: '256', name: '카르네', mon: 'princess', st: 2, pw: 120, iv: 7000, first: 150, week: 25 },
-    { tile: '512', name: '영태', mon: 'firemonkey', st: 3, pw: 130, iv: 6800, first: 180, week: 30 },
-    { tile: '1024', name: '단델', mon: 'bee', st: 3, pw: 140, iv: 6500, first: 220, week: 30 },
-    { tile: '2048', name: '테사', mon: 'golem', st: 3, pw: 150, iv: 6200, first: 260, week: 35 },
-    { tile: '4096', name: '카지', mon: 'fox', st: 3, pw: 160, iv: 6000, first: 300, week: 40 },
-    { tile: '8192', name: 'N', mon: 'seraph', st: 3, pw: 170, iv: 5800, first: 350, week: 45 },
-    { tile: 'big', name: '레드', mon: 'starwhale', st: 3, pw: 180, iv: 5500, first: 500, week: 50, boss: true }
+    { tile: '2', name: '그린', mon: 'slime64', st: 1, pw: 50, iv: 10000, first: 30, week: 10,
+      say: { hi: '어이, 내가 먼저 왔다고! 한판 붙자!', low: '잠깐, 이게 아닌데…!', win: '봤지? 내가 한발 빨랐어!', lose: '칫… 다음엔 안 봐준다.' } },
+    { tile: '4', name: '목호', mon: 'dragon', st: 1, pw: 60, iv: 9500, first: 40, week: 10,
+      say: { hi: '용의 기세를 견딜 수 있겠나?', low: '용의 비늘이 흔들리다니…', win: '아직 날개가 덜 자랐군.', lose: '훌륭하다. 용과 겨룰 자격이 있다.' } },
+    { tile: '8', name: '성호', mon: 'robot', st: 2, pw: 70, iv: 9000, first: 50, week: 15,
+      say: { hi: '반짝이는 돌처럼 단단한 승부를 보여 줄게.', low: '이 정도 압력이라니…!', win: '원석을 조금 더 갈고닦아 봐.', lose: '정말 좋은 원석을 찾은 것 같아.' } },
+    { tile: '16', name: '윤진', mon: 'droplet', st: 2, pw: 80, iv: 8500, first: 60, week: 15,
+      say: { hi: '승부도 아름다워야지. 우아하게 가 볼까?', low: '물결이 거칠어지는군…', win: '아직 아름다움이 부족해.', lose: '아름다운 승리였어. 인정할게.' } },
+    { tile: '32', name: '난천', mon: 'imp', st: 2, pw: 90, iv: 8000, first: 80, week: 20,
+      say: { hi: '숫자 하나에도 이야기가 깃들어 있어. 보여 줄래?', low: '…흥미로워. 조금 더 진지해져야겠네.', win: '조금만 더 깊이 생각해 봐.', lose: '멋진 승부였어. 너의 이야기는 이제 시작이야.' } },
+    { tile: '64', name: '노간주', mon: 'acorn', st: 2, pw: 100, iv: 7500, first: 100, week: 20,
+      say: { hi: '하하! 젊은 기운이 느껴지는군. 마음껏 덤벼라!', low: '허허, 제법인데!', win: '넘어져도 다시 일어나면 된다!', lose: '좋다, 좋아! 오늘은 너의 날이구나!' } },
+    { tile: '128', name: '아이리스', mon: 'dragon', st: 2, pw: 110, iv: 7200, first: 120, week: 25,
+      say: { hi: '와! 너 강해 보인다! 빨리 하자!', low: '으앗, 잠깐잠깐!', win: '헤헤, 내가 이겼다!', lose: '우와… 진짜 세다! 다음엔 꼭 이길 거야!' } },
+    { tile: '256', name: '카르네', mon: 'princess', st: 2, pw: 120, iv: 7000, first: 150, week: 25,
+      say: { hi: '무대 위에선 누구나 주인공이야. 준비됐어?', low: '관객들이 숨을 죽였네…', win: '막이 내렸어. 다음 공연을 기대할게.', lose: '브라보! 오늘의 주인공은 너야.' } },
+    { tile: '512', name: '영태', mon: 'firemonkey', st: 3, pw: 130, iv: 6800, first: 180, week: 30,
+      say: { hi: '좋은 날씨다! 땀 좀 흘려 볼까?', low: '크으, 뜨거운데!', win: '훈련이 조금 더 필요하겠는걸!', lose: '최고의 한 판이었어! 고마워!' } },
+    { tile: '1024', name: '단델', mon: 'bee', st: 3, pw: 140, iv: 6500, first: 220, week: 30,
+      say: { hi: '자, 최고의 시간을 만들어 보자!', low: '이거… 진짜 챔피언 승부인걸!', win: '좋은 승부였어. 언제든 다시 도전해!', lose: '축하해! 넌 오늘 진짜 챔피언이야!' } },
+    { tile: '2048', name: '테사', mon: 'golem', st: 3, pw: 150, iv: 6200, first: 260, week: 35,
+      say: { hi: '2048까지 왔구나. 여기서부턴 계산이 달라.', low: '계산이 어긋났어…', win: '한 수가 모자랐네.', lose: '완벽한 풀이였어. 인정할 수밖에.' } },
+    { tile: '4096', name: '카지', mon: 'fox', st: 3, pw: 160, iv: 6000, first: 300, week: 40,
+      say: { hi: '…말은 필요 없지. 시작하자.', low: '…좋은 움직임이다.', win: '…아직이다.', lose: '…훌륭하다.' } },
+    { tile: '8192', name: 'N', mon: 'seraph', st: 3, pw: 170, iv: 5800, first: 350, week: 45,
+      say: { hi: '네 몬스터의 목소리를 듣고 싶어.', low: '이 마음… 진심이구나.', win: '몬스터와 더 이야기해 봐.', lose: '너와 몬스터는 서로를 믿고 있어. 보였어.' } },
+    { tile: 'big', name: '레드', mon: 'starwhale', st: 3, pw: 180, iv: 5500, first: 500, week: 50, boss: true, rev: '…… (다시 일어선다)',
+      say: { hi: '……', low: '……!', win: '……', lose: '…… (모자를 고쳐 쓴다)' } }
   ];
   const botImg = (b) => `./images/themes/pokechamp/${b.tile}.webp`;
   const typeImg = (t) => `./images/arena/type-${t}.webp`;
@@ -296,7 +311,8 @@
     if (a.fx.vamp) { heal(a, Math.round(dmg / 2)); a.fx.vamp = false; }
     if ((a.fx.photoUntil || 0) > now) heal(a, Math.round(a.max * 0.05));
     const tag = mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : '';
-    anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', tag].filter(Boolean).join(' '));
+    anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', tag].filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2);
+    if (b === B.foe && !B.saidLow && b.hp > 0 && b.hp / b.max < 0.35) { B.saidLow = true; say(b.bot.say.low); }
     drawBars();
     checkEnd();
   }
@@ -308,7 +324,7 @@
     if (!B || B.over || !f.skill || f.gauge < 100) return;
     const now = Date.now(), o = f === B.me ? B.foe : B.me, side = f === B.me ? 'me' : 'foe';
     f.gauge = 0;
-    floatTxt(side, f.skill.name + '!', TYPES[f.type].c, true);
+    cutIn(f);
     sfx('hype');
     switch (f.skill.id) {
       case 'heal': heal(f, Math.round(f.max * 0.2)); break;
@@ -361,7 +377,7 @@
     if (!B || B.over) return;
     if (B.foe.hp <= 0 && B.foe.bot.boss && !B.revived) {
       B.revived = true; B.foe.hp = Math.round(B.foe.max * 0.5);
-      floatTxt('foe', '다시 일어났다!', '#ffcf4a', true); drawBars(); return;
+      floatTxt('foe', '다시 일어났다!', '#ffcf4a', true); say(B.foe.bot.rev || '아직이다!'); drawBars(); return;
     }
     if (B.foe.hp <= 0) finish(true);
     else if (B.me.hp <= 0) finish(false);
@@ -388,7 +404,8 @@
     const me = el('div', 'arb__mon arb__mon--me'); me.id = 'arbMe'; me.appendChild(M().sprite(B.me.m, B.me.stage, 1.05, 'idle'));
     const foe = el('div', 'arb__mon arb__mon--foe'); foe.id = 'arbFoe'; foe.appendChild(M().sprite(B.foe.m, B.foe.stage, 1.05, 'idle'));
     const face = el('img', 'arb__face'); face.src = botImg(B.foe.bot); face.alt = '';
-    stage.appendChild(face); stage.appendChild(me); stage.appendChild(foe);
+    const bub = el('div', 'arb__say'); bub.id = 'arbSay';
+    stage.appendChild(face); stage.appendChild(bub); stage.appendChild(me); stage.appendChild(foe);
     const fx = el('div', 'arb__fx'); fx.id = 'arbFx'; stage.appendChild(fx);
     box.appendChild(stage);
     const goal = el('div', 'arb__goal'); goal.id = 'arbGoal'; box.appendChild(goal);
@@ -405,6 +422,7 @@
     box.appendChild(foot);
     bindSwipe(board);
     drawBars(); drawTime();
+    setTimeout(() => say(B && B.foe.bot.say.hi), 350);
   }
   function barEl(side) {
     const f = B[side], w = el('div', 'arbar arbar--' + side);
@@ -496,18 +514,64 @@
   });
   document.addEventListener('touchmove', (e) => { if (document.documentElement.classList.contains('arena-lock') && e.cancelable) e.preventDefault(); }, { passive: false });
 
-  // 때리는 연출: 공격하는 쪽이 앞으로, 맞는 쪽 흔들림 + 숫자
-  function anim(from, to, t, dmg, tag) {
-    const a = $(from === 'me' ? 'arbMe' : 'arbFoe'), b = $(to === 'me' ? 'arbMe' : 'arbFoe'), fx = $('arbFx');
+  // 때리는 연출: 공격하는 쪽이 앞으로 → 타입 아이콘이 날아가고 → 맞는 쪽에 타입별 터짐(불티·물보라·잎·번개 번쩍·빛줄기·어둠 연기·무지개 별) + 숫자
+  // strong(상성 유리·빠르게·2배)이면 무대가 흔들려요. 동작 줄이기면 날아가기·조각 없이 아이콘만 잠깐
+  const PART = { fire: ['#ffd25a', '#ff7a2a', '#e8401e'], water: ['#bfe8ff', '#5ab4ff', '#2f7fd6'], grass: ['#b8f07a', '#5fc24a', '#2f8a2a'],
+    elec: ['#fffbd0', '#ffe14a', '#f2b51c'], light: ['#fffef0', '#fff2a8', '#ffd86a'], dark: ['#c9a6ff', '#7a52b8', '#2a1440'],
+    cosmic: ['#ff7ad9', '#7ad9ff', '#ffe27a', '#9bff8a', '#c08aff'] };
+  function anim(from, to, t, dmg, tag, strong) {
+    const a = $(from === 'me' ? 'arbMe' : 'arbFoe'), b = $(to === 'me' ? 'arbMe' : 'arbFoe'), fx = $('arbFx'), stage = fx && fx.parentNode;
     if (!a || !b || !fx) return;
-    if (!reduce()) { a.classList.remove('hit-go'); void a.offsetWidth; a.classList.add('hit-go'); }
+    const rm = reduce();
+    if (!rm) {
+      a.classList.remove('hit-go'); void a.offsetWidth; a.classList.add('hit-go');
+      const shot = el('img', 'arb__shot arb__shot--' + from); shot.src = typeImg(t); shot.alt = ''; fx.appendChild(shot); setTimeout(() => shot.remove(), 420);
+    }
     setTimeout(() => {
-      if (!reduce()) { b.classList.remove('hit-ow'); void b.offsetWidth; b.classList.add('hit-ow'); }
-      const burst = el('img', 'arb__burst arb__burst--' + to); burst.src = typeImg(t); burst.alt = ''; fx.appendChild(burst); setTimeout(() => burst.remove(), 700);
-      floatTxt(to, dmg ? '-' + dmg : tag, dmg ? '#fff36b' : '#9fe6ff', true);
+      if (!rm) { b.classList.remove('hit-ow'); void b.offsetWidth; b.classList.add('hit-ow'); }
+      if (dmg) burst(to, t, strong, rm);
+      if (strong && !rm && stage) { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
+      floatTxt(to, dmg ? '-' + dmg : tag, dmg ? (strong ? '#ff9a3a' : '#fff36b') : '#9fe6ff', true);
       if (dmg && tag) floatTxt(to, tag, '#ffcf4a');
-      sfx(dmg ? 'smash' : 'click');
-    }, reduce() ? 0 : 160);
+      sfx(dmg ? (strong ? 'boom' : 'smash') : 'click');
+    }, rm ? 0 : 330);
+  }
+  function burst(side, t, strong, rm) {
+    const fx = $('arbFx'); if (!fx) return;
+    const box = el('div', `arx arx--${t} arx--${side}` + (strong ? ' arx--big' : ''));
+    const ic = el('img', 'arx__ic'); ic.src = typeImg(t); ic.alt = ''; box.appendChild(ic);
+    if (!rm) {
+      const cols = PART[t], n = strong ? 16 : 10;
+      for (let i = 0; i < n; i++) {
+        const p = el('i', 'arx__p');
+        const ang = (i / n) * Math.PI * 2 + Math.random() * 0.5, dist = 30 + Math.random() * (strong ? 46 : 30);
+        p.style.setProperty('--x', Math.round(Math.cos(ang) * dist) + 'px'); p.style.setProperty('--y', Math.round(Math.sin(ang) * dist * 0.8 - (t === 'fire' ? 18 : 0)) + 'px');
+        p.style.setProperty('--r', Math.round(Math.random() * 360) + 'deg'); p.style.setProperty('--d', (380 + Math.random() * 320) + 'ms');
+        p.style.background = cols[i % cols.length];
+        box.appendChild(p);
+      }
+      box.appendChild(el('i', 'arx__ring'));
+    }
+    fx.appendChild(box); setTimeout(() => box.remove(), 900);
+    if (!rm && (t === 'elec' || t === 'light' || t === 'dark' || strong)) {
+      const fl = el('div', 'arx__flash arx__flash--' + t); fx.appendChild(fl); setTimeout(() => fl.remove(), 450);
+    }
+  }
+  // 기술 컷인: 무대를 가로지르는 띠 (타입 색) + 몬스터 이름 + 기술 이름
+  function cutIn(f) {
+    const fx = $('arbFx'); if (!fx) return;
+    const side = f === B.me ? 'me' : 'foe';
+    const c = el('div', 'arcut arcut--' + side); c.style.setProperty('--tc', TYPES[f.type].c);
+    const ic = el('img'); ic.src = typeImg(f.type); ic.alt = ''; c.appendChild(ic);
+    const tx = el('div', 'arcut__t'); tx.appendChild(el('small', '', side === 'foe' ? `${f.bot.name}의 ${f.name}` : f.name)); tx.appendChild(el('b', '', f.skill.name + '!')); c.appendChild(tx);
+    fx.appendChild(c); setTimeout(() => c.remove(), 1300);
+  }
+  // 챔피언 말풍선 (무대 오른쪽 위 얼굴 옆)
+  let sayT = 0;
+  function say(text) {
+    const b = $('arbSay'); if (!b || !text) return;
+    b.textContent = text; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+    clearTimeout(sayT); sayT = setTimeout(() => b.classList.remove('on'), 2800);
   }
   function floatTxt(side, txt, color, big) {
     const fx = $('arbFx'); if (!fx || !txt) return;
@@ -517,31 +581,68 @@
     fx.appendChild(d); setTimeout(() => d.remove(), 1100);
   }
 
+  // 결과: 가운데 카드 (넓은 화면에서도 폭 420). 승리 = 빛줄기·색종이·별(남은 체력)·받침대 위 내 몬스터·보상 골드 세기, 패배 = 챔피언이 이긴 대사 + 한 줄 팁
+  const TIPS = ['5초 안에 풀면 1.5배로 때려요', '막히지 않고 이어서 풀면 콤보가 쌓여요', '상성이 좋은 몬스터로 바꿔 보세요', '판을 더 해서 몬스터를 키우면 결투 전투력이 올라요', '기술 게이지가 차면 바로 눌러요'];
   function showResult(b, win, got) {
     const box = $('arBattle'); if (!box) return;
-    const r = el('div', 'arres' + (win ? ' arres--win' : ''));
-    r.appendChild(el('div', 'arres__big', win ? '승리!' : '패배…'));
-    const vs = el('div', 'arres__vs');
-    const a = el('div', 'arres__mon' + (win ? '' : ' ko')); a.appendChild(M().sprite(b.me.m, b.me.stage, 0.8, win ? 'happy' : 'idle'));
-    const c = el('div', 'arres__mon' + (win ? ' ko' : '')); c.appendChild(M().sprite(b.foe.m, b.foe.stage, 0.8, 'idle'));
-    vs.appendChild(a); vs.appendChild(el('span', '', 'VS')); vs.appendChild(c);
-    r.appendChild(vs);
-    const row = (k, v) => { const d = el('div', 'arres__row'); d.appendChild(el('span', '', k)); d.appendChild(el('b', '', v)); r.appendChild(d); };
-    row('상대', `${b.foe.bot.name} · ${b.foe.name}`);
-    row('푼 퍼즐', `${b.solved}개 · 최고 콤보 ×${b.maxCombo}`);
-    row('남은 체력', `${Math.round(b.me.hp / b.me.max * 100)}%`);
-    if (win) row('보상', got && got.err ? got.err : got && got.gold ? `🪙 ${nf(got.gold)}골드 (${got.first ? '첫 격파' : '이번 주 진행'})` : '이번 주에 이미 받았어요');
+    const rm = reduce(), hpR = b.me.hp / b.me.max, stars = !win ? 0 : hpR >= 0.7 ? 3 : hpR >= 0.35 ? 2 : 1;
+    const r = el('div', 'arres' + (win ? ' arres--win' : ' arres--lose'));
+    if (win && !rm) {
+      r.appendChild(el('div', 'arres__rays'));
+      const cf = el('div', 'arres__conf');
+      for (let i = 0; i < 26; i++) { const p = el('i'); p.style.left = (Math.random() * 100) + '%'; p.style.background = ['#ffcf4a', '#ff6a4a', '#6ad0ff', '#9be08b', '#ff8ad9'][i % 5]; p.style.animationDelay = (Math.random() * 0.9) + 's'; p.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg'); cf.appendChild(p); }
+      r.appendChild(cf);
+    }
+    const card = el('div', 'arres__card');
+    const rib = el('div', 'arres__rib'); rib.appendChild(el('small', '', win ? 'VICTORY' : 'DEFEAT')); rib.appendChild(el('b', '', win ? '승리!' : '패배…')); card.appendChild(rib);
+    if (win) { const st = el('div', 'arres__stars'); for (let i = 0; i < 3; i++) { const x = el('i', i < stars ? 'on' : '', '★'); x.style.animationDelay = (0.35 + i * 0.22) + 's'; st.appendChild(x); } card.appendChild(st); }
+    // 받침대: 이긴 몬스터 크게, 진 몬스터 작게 회색
+    const ped = el('div', 'arres__ped');
+    const w = el('div', 'arres__hero'), l = el('div', 'arres__loser');
+    w.appendChild(M().sprite(win ? b.me.m : b.foe.m, win ? b.me.stage : b.foe.stage, 1.3, 'happy'));
+    l.appendChild(M().sprite(win ? b.foe.m : b.me.m, win ? b.foe.stage : b.me.stage, 0.7, 'idle'));
+    if (win) { ped.appendChild(w); ped.appendChild(l); } else { ped.appendChild(l); ped.appendChild(w); w.classList.add('arres__hero--foe'); }
+    card.appendChild(ped);
+    // 챔피언 한마디
+    const q = el('div', 'arres__quote');
+    const fc = el('img'); fc.src = botImg(b.foe.bot); fc.alt = ''; q.appendChild(fc);
+    const qb = el('div', 'arres__qb'); qb.appendChild(el('small', '', b.foe.bot.name)); qb.appendChild(el('p', '', win ? b.foe.bot.say.lose : b.foe.bot.say.win)); q.appendChild(qb);
+    card.appendChild(q);
+    // 기록 칩
+    const sec = Math.round((Math.min(Date.now(), b.end) - b.t0) / 1000);
+    const chips = el('div', 'arres__chips');
+    [['푼 퍼즐', b.solved + '개'], ['최고 콤보', '×' + b.maxCombo], ['남은 체력', Math.round(hpR * 100) + '%'], ['걸린 시간', sec + '초']].forEach(([k, v]) => { const c = el('div', 'arres__chip'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); chips.appendChild(c); });
+    card.appendChild(chips);
+    if (win) {
+      const rw = el('div', 'arres__rw');
+      if (got && got.err) rw.appendChild(el('p', '', got.err));
+      else if (got && got.gold) {
+        const coin = el('span', 'arres__coin', '🪙'); rw.appendChild(coin);
+        const num = el('b', '', '+0'); rw.appendChild(num); rw.appendChild(el('small', '', got.first ? `${b.foe.bot.name} 첫 격파!` : '이번 주 진행 보상'));
+        countUp(num, got.gold, rm);
+      } else rw.appendChild(el('p', '', '이번 주 보상은 이미 받았어요'));
+      card.appendChild(rw);
+    } else card.appendChild(el('p', 'arres__tip', '💡 ' + TIPS[Math.floor(Math.random() * TIPS.length)]));
     const nx = BOTS[b.idx + 1];
-    if (win && nx) row('다음 상대', nx.name);
-    if (win && !nx) row('챔피언 로드', '끝까지 깼어요! 다음 주 월요일에 다시 열려요');
+    if (win && !nx) card.appendChild(el('p', 'arres__tip', '🏆 챔피언 로드를 끝까지 깼어요! 다음 주 월요일에 다시 열려요'));
     const btns = el('div', 'arres__btns');
     const again = el('button', 'btn btn--sub', win ? '다시 하기' : '다시 도전'); again.type = 'button'; again.addEventListener('click', () => start(b.idx));
     btns.appendChild(again);
-    if (win && nx) { const go = el('button', 'btn', '다음 상대'); go.type = 'button'; go.addEventListener('click', () => start(b.idx + 1)); btns.appendChild(go); }
+    if (win && nx) { const go = el('button', 'btn', `다음: ${nx.name}`); go.type = 'button'; go.addEventListener('click', () => start(b.idx + 1)); btns.appendChild(go); }
     const out = el('button', 'btn btn--sub', '나가기'); out.type = 'button'; out.addEventListener('click', close); btns.appendChild(out);
-    r.appendChild(btns);
+    card.appendChild(btns);
+    r.appendChild(card);
     box.appendChild(r);
     if (win) renderLobby();
+  }
+  function countUp(node, to, rm) {
+    if (rm) { node.textContent = '+' + nf(to); return; }
+    const t0 = performance.now() + 500, dur = 900;
+    (function step(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      node.textContent = '+' + nf(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(step); else { node.parentNode.classList.add('done'); sfx('record'); }
+    })(performance.now());
   }
   function close() { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); }
 
@@ -616,18 +717,90 @@
     box.appendChild(el('p', 'foot', '화살표 쪽을 이겨요: 강함 ×1.5 · 약함 ×0.75'));
   }
 
+  // ============ 단델의 설명 ============
+  // 처음 들어오면 한 번 저절로 (localStorage game2048.arenaTut = '1'), 입구의 '단델에게 설명 듣기'로 언제든 다시
+  const TUT_KEY = 'game2048.arenaTut';
+  const TUT = [
+    { t: '어서 와! 여기는 몬스터 결투장이야. 나는 안내를 맡은 챔피언 단델. 함께하는 몬스터 한 마리와 같이 챔피언들에게 도전하는 곳이지!', v: 'gate' },
+    { t: '배틀이 시작되면 아래에 숫자 판이 나와. 새 타일은 안 나오니까, 있는 타일만 밀어서 목표 숫자를 만들면 네 몬스터가 공격해!', v: 'board' },
+    { t: '남은 수를 다 쓰면 판이 처음으로 돌아가고 3초 동안 못 움직여. 길을 잘못 들었으면 ↻ 다시를 눌러도 돼.', v: 'limit' },
+    { t: '5초 안에 풀면 1.5배! 막히지 않고 이어서 풀면 콤보가 쌓여서 한 번에 10%씩, 최대 50%까지 세져.', v: 'bonus' },
+    { t: '몬스터마다 타입이 있어. 화살표 쪽을 이기면 1.5배, 지면 0.75배. 코스믹은 공격할 때마다 무슨 타입이 될지 몰라!', v: 'types' },
+    { t: '타일을 합칠 때마다 기술 게이지가 차. 가득 차면 기술 버튼을 눌러! 기술은 2단으로 진화하면 생기고, 타입마다 두 가지 중 하나를 갖고 있어.', v: 'skill' },
+    { t: '체력과 공격력은 결투 전투력으로 정해져. 1단은 등급 기본값의 0.6배, 2단은 0.8배, 3단은 키운 만큼이야. 판을 많이 할수록 몬스터가 강해지지.', v: 'power' },
+    { t: '그린부터 레드까지 챔피언 14명! 처음 이기면 첫 격파 골드, 매주 월요일 오전 6시에 다시 열리면 주간 골드를 줄게. 그럼, 최고의 승부를 보여 줘!', v: 'road' }
+  ];
+  let tutI = 0;
+  function tutVisual(v) {
+    const w = el('div', 'artut__v artut__v--' + v);
+    if (v === 'gate') { w.appendChild(el('span', '', '⚔️ 몬스터 결투장')); }
+    else if (v === 'board' || v === 'limit') {
+      const g = el('div', 'artut__board');
+      const cells = v === 'board' ? [0, 0, 0, 0, 16, 16, 0, 0, 0, 0, 4, 0, 32, 0, 0, 2] : [8, 0, 4, 0, 0, 0, 0, 0, 4, 8, 0, 2, 0, 0, 0, 0];
+      cells.forEach((x) => { const c = el('i', x ? 'v' + x : '', x ? String(x) : ''); g.appendChild(c); });
+      w.appendChild(g);
+      w.appendChild(el('p', '', v === 'board' ? '16 + 16 → 32, 32 + 32 → 🎯 64 만들기!' : '남은 수 0 → ↻ 처음으로 (3초)'));
+    } else if (v === 'bonus') {
+      [['⚡ 빠르게', '5초 안 ×1.5'], ['🔗 콤보', '+10%씩 (최대 +50%)'], ['🛡 상성', '×1.5 / ×0.75']].forEach(([a, b]) => { const c = el('div', 'artut__chip'); c.appendChild(el('b', '', a)); c.appendChild(el('small', '', b)); w.appendChild(c); });
+    } else if (v === 'types') {
+      const ring = el('div', 'archart__ring');
+      ['water', 'fire', 'grass', 'elec', 'water'].forEach((t, k) => { if (k) ring.appendChild(el('span', 'archart__arr', '→')); ring.appendChild(typeTag(t, true)); });
+      w.appendChild(ring);
+      const ld = el('div', 'archart__ring'); ld.appendChild(typeTag('light', true)); ld.appendChild(el('span', 'archart__arr', '⇄')); ld.appendChild(typeTag('dark', true)); ld.appendChild(typeTag('cosmic', true)); ld.appendChild(el('small', '', '무작위'));
+      w.appendChild(ld);
+    } else if (v === 'skill') {
+      const me = myFighter(), t = me ? me.type : 'elec';
+      const g = el('div', 'artut__gauge'); g.style.setProperty('--tc', TYPES[t].c); g.appendChild(el('i')); w.appendChild(g);
+      SKILLS[t].forEach((k) => { const c = el('div', 'artut__chip'); c.appendChild(typeTag(t, true)); c.appendChild(el('b', '', k.name)); c.appendChild(el('small', '', k.desc)); w.appendChild(c); });
+    } else if (v === 'power') {
+      const me = myFighter();
+      if (me) { const sp = el('div', 'artut__mon'); sp.appendChild(M().sprite(me.m, me.stage, 0.7, 'happy')); w.appendChild(sp); w.appendChild(el('p', '', `${me.name} · 결투 전투력 ${nf(me.pow)}\n체력 ${nf(Math.round(me.pow * BAL.hp))} · 공격 ${nf(Math.round(me.pow * BAL.atk))}`)); }
+      else w.appendChild(el('p', '', '먼저 알뽑기로 몬스터를 데려와!'));
+    } else if (v === 'road') {
+      const r = el('div', 'artut__road');
+      BOTS.forEach((b) => { const i = el('img'); i.src = botImg(b); i.alt = b.name; r.appendChild(i); });
+      w.appendChild(r);
+    }
+    return w;
+  }
+  function drawTut() {
+    const box = $('arTut'); if (!box) return;
+    box.textContent = '';
+    const card = el('div', 'artut__card');
+    const x = el('button', 'artut__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closeTut); card.appendChild(x);
+    card.appendChild(tutVisual(TUT[tutI].v));
+    const talk = el('div', 'artut__talk');
+    const face = el('img', 'artut__face'); face.src = botImg(BOTS[9]); face.alt = '단델'; talk.appendChild(face);
+    const bub = el('div', 'artut__bub'); bub.appendChild(el('small', '', '챔피언 단델')); bub.appendChild(el('p', '', TUT[tutI].t)); talk.appendChild(bub);
+    card.appendChild(talk);
+    const dots = el('div', 'artut__dots'); TUT.forEach((_, i) => dots.appendChild(el('i', i === tutI ? 'on' : ''))); card.appendChild(dots);
+    const nav = el('div', 'artut__nav');
+    const pv = el('button', 'btn btn--sub', '이전'); pv.type = 'button'; pv.disabled = tutI === 0; pv.addEventListener('click', () => { tutI = Math.max(0, tutI - 1); drawTut(); });
+    const last = tutI === TUT.length - 1;
+    const nx = el('button', 'btn', last ? '알겠어!' : '다음'); nx.type = 'button'; nx.addEventListener('click', () => { if (last) closeTut(); else { tutI++; drawTut(); } });
+    nav.appendChild(pv); nav.appendChild(nx); card.appendChild(nav);
+    box.appendChild(card);
+  }
+  function openTut() { const box = $('arTut'); if (!box) return; tutI = 0; box.hidden = false; drawTut(); }
+  function closeTut() { const box = $('arTut'); if (box) { box.hidden = true; box.textContent = ''; } try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* 무시 */ } }
+
   function open() {
     if (B && !B.over) return;
     if ($('arBattle')) { $('arBattle').hidden = true; $('arBattle').textContent = ''; }
     B = null;
     renderChart(); renderLobby();
+    let seen = '1'; try { seen = localStorage.getItem(TUT_KEY); } catch (e) { /* 무시 */ }
+    if (seen !== '1') setTimeout(() => { if (document.querySelector('.screen--arena.active') && !B) openTut(); }, 450);
+    else closeTutQuiet();
   }
+  function closeTutQuiet() { const box = $('arTut'); if (box) { box.hidden = true; box.textContent = ''; } }
 
-  window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
+  window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena') closeTutQuiet(); if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#arTutBtn')) openTut(); });
   document.addEventListener('click', (e) => { if (e.target.id === 'arReset') resetMine().then(() => { toast('결투장 진행을 지웠어요'); renderLobby(); }); });
 
   window.AppArena = {
     open, TYPES, MON_TYPE, SKILLS, BOTS, BAL, typeOf, mult,
-    _debug: { makePuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter }
+    openTut, _debug: { makePuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter }
   };
 })();
