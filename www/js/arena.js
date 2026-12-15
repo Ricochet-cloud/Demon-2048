@@ -195,6 +195,8 @@
   }
   // 퍼즐 하나 만들기. lv 0 쉬움 · 1 보통 · 2 어려움
   // 목표 타일은 32·64·128 세 가지만 (12/15 사용자: 그 이상은 안 나오게, 128 도 충분히 어려움)
+  const PZ_MIX = [0.5, 0.35, 0.15];          // 32 · 64 · 128 이 나올 확률
+  const PZ_MUL = { 32: 1, 64: 1.2, 128: 1.5 };  // 어려운 목표일수록 세게 때려요
   const LV = [{ T: 32, sp: [2, 3], dec: 1, mm: [1, 3] }, { T: 64, sp: [3, 4], dec: 2, mm: [2, 4] }, { T: 128, sp: [4, 5], dec: 3, mm: [3, 5] }];
   function makePuzzle(lv, rnd) {
     rnd = rnd || Math.random;
@@ -258,8 +260,11 @@
   }
 
   function nextPuzzle() {
-    const lv = B.easy > 0 ? 0 : Math.min(2, Math.floor(B.solved / 3));
+    // 목표: 32 가 자주, 64 가 그다음, 128 은 가끔 (12/15 사용자: 뒤로 갈수록 128 만 나와 너무 어려움)
+    // 처음 두 판은 32, 128 은 두 번 연달아 안 나와요. 가속 기술이면 32
+    let lv = 0;
     if (B.easy > 0) B.easy--;
+    else if (B.solved >= 2) { const r = Math.random(); lv = r < PZ_MIX[0] ? 0 : r < PZ_MIX[0] + PZ_MIX[1] ? 1 : 2; if (lv === 2 && B.pz && B.pz.T === 128) lv = 1; }
     const p = makePuzzle(lv);
     B.pz = p; B.pzAt = Date.now(); B.moves = 0;
     B.board = p.b.map((v) => (v ? { id: ++tileSeq, v } : null));
@@ -308,7 +313,7 @@
   function solved() {
     const dt = Date.now() - B.pzAt, fast = dt <= BAL.fast;
     B.solved++;
-    const k = (fast ? BAL.fastMul : 1) * (1 + BAL.combo * Math.min(B.combo, BAL.comboMax));
+    const k = (PZ_MUL[B.pz.T] || 1) * (fast ? BAL.fastMul : 1) * (1 + BAL.combo * Math.min(B.combo, BAL.comboMax));
     B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);
     if (B.rec && B.rec.a.length < REC_MAX) { B.rec.a.push(Math.round((Date.now() - B.t0) / 100)); B.rec.k.push(Math.round(k * 100)); }
     drawCombo();
@@ -1461,6 +1466,6 @@
     openTut,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { makePuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { makePuzzle, nextPuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
