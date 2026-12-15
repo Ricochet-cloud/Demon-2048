@@ -159,6 +159,7 @@
 
   function refreshHome() {
     $('homePlazaBtn').hidden = !MON_OPEN();   // 몬스터 광장 (공개 전엔 관리자만)
+    $('homePlazaSub').textContent = ARENA_OPEN() ? '알뽑기 · 결투장 · 💗 폭주 몬스터' : '친구들 몬스터 구경하기';
     refreshNotice();
     document.querySelector('.menu [data-go="cafe"]').hidden = !flagOn('cafe');   // 기능 스위치로 끈 커피바
     refreshAlerts();
@@ -2790,7 +2791,8 @@ function drawEvent(ev, list, ideaList) {
   // 몬스터 광장 (js/monster.js plaza): 친구들의 함께하는 몬스터가 한곳에. 홈 커피바 아래 버튼
   let plazaSeq = 0;
   async function refreshPlaza() {
-    const seq = ++plazaSeq, msg = $('plazaMsg'), box = $('plazaBox');
+    const seq = ++plazaSeq, msg = $('plazaMsg'), box = $('plazaBox'), nav = $('plazaNav');
+    box.after(nav);   // 다시 그리기 전에 버튼 줄을 밖으로 빼 둬요 (그림 아래로 다시 넣어요)
     box.textContent = '';
     $('plazaArenaBtn').hidden = !ARENA_OPEN();   // 몬스터 결투장 (공개 전엔 관리자만)
     if (!MON_OPEN()) return;
@@ -2802,6 +2804,7 @@ function drawEvent(ev, list, ideaList) {
       const list = await C.loadAll();
       if (seq !== plazaSeq || effective() !== 'plaza') return;
       box.appendChild(window.AppMonster.plaza(list, C.uid, openRoom, (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo)));
+      const vp = box.querySelector('.mplaza-vp'); if (vp) vp.after(nav);   // 알뽑기 · 결투장 버튼은 광장 그림 바로 아래
       if (!MON_PUBLIC) box.appendChild(el('p', 'mroom__adm', '관리자 미리보기 · 친구들에게는 아직 안 보여요'));
     } catch (e) { if (seq === plazaSeq) msg.textContent = '광장을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'; }
   }

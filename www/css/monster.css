@@ -316,7 +316,7 @@ html[data-rm='1'] .mphall__track--run .mphall__line[aria-hidden] { display: none
 .mphall__it .mgrade { font-style: normal; }
 .mphall__none { font-size: 10px; color: #e6d6ff; white-space: nowrap; }
 /* 탭 */
-.mpboard__tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+.mpboard__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 8px; }
 .mpboard__tab { padding: 7px 1px; font: 700 11px 'Galmuri', sans-serif; color: #f3e3c0; background: #4a2a14; border: 2px solid #2a1810; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .35); cursor: pointer; white-space: nowrap; }
 .mpboard__tab.on { color: #2a1810; background: linear-gradient(180deg, #ffe08a, #e8b84a); box-shadow: inset 0 -2px 0 rgba(120, 70, 0, .4), 0 0 8px rgba(255, 210, 110, .45); }
 .mpboard__none { margin: 10px 0; font-size: 11px; text-align: center; color: #f3e3c0; }
@@ -368,7 +368,11 @@ html[data-rm='1'] .mppod__crown { animation: none; }
   animation: mpzbtn 2.6s ease-in-out infinite; }
 @keyframes mpzbtn { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity: .7; }
-.mplaza__go { display: block; width: 100%; margin-top: 12px; }
+.mplaza__nav { display: flex; gap: 8px; margin: 10px 0 12px; }
+.mplaza__nav > * { flex: 1 1 0; min-width: 0; margin: 0; }
+.mplaza__nav > [hidden] { display: none; }
+.mplaza__go { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; }
+.mplaza__go small, .mplaza__arena small { display: block; margin-top: 3px; font-size: 10px; font-weight: 400; opacity: .9; }
 .mplaza .mroom__empty { top: 6%; bottom: auto; z-index: 160; }
 /* 광장 소식 한 줄 (지난 방문과 비교) */
 .mpnews { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0 0; padding: 7px 10px; background: linear-gradient(180deg, #fff6dc, #f1dfb2); border: 2px solid #2a1810; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); color: #3b2a1a; }

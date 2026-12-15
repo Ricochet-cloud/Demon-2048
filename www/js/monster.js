@@ -945,20 +945,20 @@
     hall.appendChild(track); card.appendChild(hall);
     // 탭
     const CATS = [
-      { id: 'xp', t: '⭐ 경험치 왕', sort: (a, b) => b.xp - a.xp, mon: (f) => [f.m, f.stage], v: (f) => man(f.xp) + '점',
+      { id: 'xp', t: '⭐ 경험치', sort: (a, b) => b.xp - a.xp, mon: (f) => [f.m, f.stage], v: (f) => man(f.xp) + '점',
         bar: (f) => xpBar(f.m, f.xp) },
-      { id: 'dex', t: '📖 도감 왕', sort: (a, b) => (b.dex - a.dex) || (b.xp - a.xp), mon: (f) => [f.m, f.stage], v: (f) => `${f.dex} / ${MONS.length}마리`,
+      { id: 'dex', t: '📖 도감', sort: (a, b) => (b.dex - a.dex) || (b.xp - a.xp), mon: (f) => [f.m, f.stage], v: (f) => `${f.dex} / ${MONS.length}마리`,
         bar: (f) => { const w = el('div', 'mxp'); const i = el('i'); i.style.width = Math.round(f.dex / MONS.length * 100) + '%'; w.appendChild(i); w.appendChild(el('em', '', f.dex >= MONS.length ? '도감 완성!' : `${MONS.length - f.dex}마리 남음`)); return w; } },
-      { id: 'top', t: '👑 최고 등급', sort: (a, b) => (b.top.gi - a.top.gi) || (b.top.stage - a.top.stage) || (b.top.xp - a.top.xp), mon: (f) => [f.top.m, f.top.stage],
+      { id: 'top', t: '👑 등급', sort: (a, b) => (b.top.gi - a.top.gi) || (b.top.stage - a.top.stage) || (b.top.xp - a.top.xp), mon: (f) => [f.top.m, f.top.stage],
         v: (f) => nameOf(f.top.m, f.top.stage), chip: (f) => gradeOf(f.top.m.g) },
-      { id: 'pow', t: '⚔️ 전투력 왕', only: (f) => f.pow, none: '아직 3단까지 키운 몬스터가 없어요. 3단이 되면 전투력이 생겨요!',
+      { id: 'pow', t: '⚔️ 전투력', only: (f) => f.pow, none: '아직 3단까지 키운 몬스터가 없어요. 3단이 되면 전투력이 생겨요!',
         sort: (a, b) => b.pow.p - a.pow.p, mon: (f) => [f.pow.m, 3], v: (f) => '⚔️ ' + nf(f.pow.p), chip: (f) => gradeOf(f.pow.m.g),
         bar: (f) => { const w = el('div', 'mxp mxp--pow'); w.appendChild(el('em', '', nameOf(f.pow.m, 3))); return w; } },
     ];
     // 몬스터 결투장 친구 결투 점수 (arena.js, 이번 시즌). 결투장이 열린 사람에게만
     const AR = window.AppArena, arRank = () => (AR && AR.rank && AR.rank()) || null, arOf = (f) => { const r = arRank(); return r && f.u && r.get(f.u.uid); };
     if (AR && AR.rank && window.ARENA_OPEN && window.ARENA_OPEN()) {
-      CATS.push({ id: 'duel', t: '⚔️ 결투왕', only: arOf, none: '이번 달 친구 결투 기록이 아직 없어요. 결투장에서 친구에게 도전해 보세요!',
+      CATS.push({ id: 'duel', t: '🏆 결투왕', only: arOf, none: '이번 달 친구 결투 기록이 아직 없어요. 결투장에서 친구에게 도전해 보세요!',
         sort: (a, b) => arOf(b).r - arOf(a).r, mon: (f) => [f.m, f.stage], v: (f) => `${nf(arOf(f).r)}점`,
         bar: (f) => { const r = arOf(f), w = el('div', 'mxp mxp--pow'); w.appendChild(el('em', '', `${r.w}승 ${r.l}패`)); return w; } });
       window.addEventListener('arena:rank', () => { if (cat.id === 'duel' && card.isConnected) draw(); });
