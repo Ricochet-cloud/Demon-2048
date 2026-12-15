@@ -297,3 +297,13 @@ html[data-rm='1'] .artut__gauge i { animation: none; }
 .screen--arena { --bg-img: url("../images/arena/lounge.webp"); --veil: .32; }
 .screen--arena .card { background: rgba(48, 22, 16, .8); border-color: #ffb35a; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .screen--arena .topbar { background: linear-gradient(180deg, rgba(30, 10, 8, .85), rgba(30, 10, 8, .55)); }
+
+/* 판이 묶인 동안: 타일 흑백 + 가운데 이유·남은 초 */
+.arpz--lock .arpz__t { filter: grayscale(1) brightness(.55); }
+.arpz--lock .arpz__cell { background: rgba(0, 0, 0, .45); }
+.arpz__lock { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none;
+  background: repeating-linear-gradient(45deg, rgba(0, 0, 0, .18) 0 10px, transparent 10px 20px); }
+.arpz__lock small { padding: 3px 9px; font-size: 12px; color: #fff; background: rgba(0, 0, 0, .7); border: 1px solid #ffcf4a; }
+.arpz__lock b { font: 700 46px 'Galmuri', sans-serif; color: #ffcf4a; text-shadow: 3px 3px 0 #000; animation: arTick 1s steps(1) infinite; }
+@keyframes arTick { 0% { transform: scale(1.15); } 30% { transform: none; } }
+html[data-rm='1'] .arpz__lock b { animation: none; }

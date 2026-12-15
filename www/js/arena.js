@@ -249,8 +249,8 @@
   function resetPuzzle(auto) {
     B.combo = 0;
     B.board = B.start.map((v) => (v ? { id: ++tileSeq, v } : null)); B.moves = 0;
-    B.lockUntil = Math.max(B.lockUntil, Date.now() + BAL.resetMs);
-    drawBoard(true); drawGoal();
+    B.lockUntil = Math.max(B.lockUntil, Date.now() + BAL.resetMs); B.lockWhy = auto ? '수를 다 썼어요' : '처음부터 다시';
+    drawBoard(true); drawGoal(); drawLock(Date.now());
     floatTxt('me', auto ? '수 초과! 다시' : '다시', '#ffcf4a');
   }
 
@@ -332,7 +332,7 @@
       case 'double': f.fx.double = true; break;
       case 'burn': o.fx.burnUntil = now + 5000; o.fx.burnBy = f; break;
       case 'vine':
-        if (o === B.foe) B.foe.nextAt += 3000; else { B.lockUntil = Math.max(B.lockUntil, now + 3000); B.vined = now + 3000; }
+        if (o === B.foe) B.foe.nextAt += 3000; else { B.lockUntil = Math.max(B.lockUntil, now + 3000); B.vined = now + 3000; B.lockWhy = '덩굴에 묶였어요'; }
         break;
       case 'photo': f.fx.photoUntil = now + 10000; break;
       case 'shock': f.fx.block = true; break;
@@ -370,6 +370,7 @@
       }
     });
     if (B.over) return;
+    drawLock(now);
     if (now >= B.end) { finish(B.me.hp / B.me.max > B.foe.hp / B.foe.max); return; }
     drawTime();
   }
@@ -476,6 +477,17 @@
     const r = el('span', 'arb__goal-r'); const nx = el('small', '', ''); nx.id = 'arbNext'; r.appendChild(nx); const t = el('b', '', ''); t.id = 'arbTime'; r.appendChild(t);
     g.appendChild(r);
     drawTime();
+  }
+  // 판이 묶인 동안(수 초과·다시·덩굴): 타일을 흑백으로 + 가운데에 이유와 남은 초
+  function drawLock(now) {
+    const box = $('arbBoard'); if (!box || !B) return;
+    const left = B.lockUntil - now, on = left > 0 && !B.over;
+    box.classList.toggle('arpz--lock', on);
+    let o = box.querySelector('.arpz__lock');
+    if (!on) { if (o) o.remove(); return; }
+    if (!o) { o = el('div', 'arpz__lock'); o.appendChild(el('small')); o.appendChild(el('b')); box.appendChild(o); }
+    o.firstChild.textContent = (B.vined && now < B.vined ? '🌿 ' : '⏳ ') + (B.lockWhy || '잠깐!');
+    o.lastChild.textContent = Math.ceil(left / 1000);
   }
   const pos = (i) => `translate(calc(${i % 4} * (100% + var(--gap))), calc(${Math.floor(i / 4)} * (100% + var(--gap))))`;
   function drawBoard(fresh, gone) {
