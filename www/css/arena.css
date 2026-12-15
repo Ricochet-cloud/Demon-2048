@@ -379,3 +379,52 @@ html[data-rm='1'] .arb__mon .mspr, html[data-rm='1'] .arb__stage::after, html[da
 html[data-rm='1'] .arpz--warn, html[data-rm='1'] .arb__mon.warn .arb__warn, html[data-rm='1'] .arb__cd, html[data-rm='1'] .arb__ko, html[data-rm='1'] .arb__combo.on { animation: none; }
 html[data-rm='1'] .arb__mon--me.enter, html[data-rm='1'] .arb__mon--foe.enter { transform: none; }
 html[data-rm='1'] .arb__mon.down { transition: none; transform: none; }
+
+/* ============ 2단계: 친구 결투 ============ */
+.artabs { display: flex; gap: 6px; margin: 0 0 10px; }
+.artabs button { flex: 1; padding: 9px 6px; border: 2px solid #000; background: rgba(20, 12, 28, .72); color: #e9dcc4; font: 700 13px 'Galmuri', sans-serif; cursor: pointer; box-shadow: 0 3px 0 #000; }
+.artabs button.on { background: linear-gradient(#ffd86a, #e9a82a); color: #2a1404; transform: translateY(2px); box-shadow: 0 1px 0 #000; }
+.arfr h3 { margin: 12px 0 6px; font-size: 13px; color: #ffcf4a; }
+.arfr__me { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.arfr__elo { font-size: 20px; color: #ffcf4a; text-shadow: 2px 2px 0 #000; }
+.arfr__left { margin-left: auto; padding: 2px 8px; border: 1px solid #ffcf4a; color: #ffcf4a; }
+.arfr__def { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px; border: 2px dashed rgba(255, 207, 74, .5); background: rgba(0, 0, 0, .25); }
+.arfr__def p { margin: 0; font-size: 12px; line-height: 1.5; }
+.arfr__deft { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.arfr__deft small { font-size: 11px; color: var(--muted); }
+.arfr__mon { flex: none; width: 58px; height: 58px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.arfr__av { flex: none; width: 36px; height: 36px; display: block; }
+.arfr__av .avatar, .arface--av .avatar { width: 100%; height: 100%; margin: 0; font-size: 16px; }
+.arfr__nrow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin-bottom: 4px; background: rgba(0, 0, 0, .3); border-left: 4px solid #7fe07a; font-size: 12px; }
+.arfr__nrow.lose { border-left-color: #ff6a4a; }
+.arfr__nrow .arfr__av { width: 28px; height: 28px; }
+.arfr__nt { flex: 1; min-width: 0; }
+.arfr__nrow small { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.arfr__rev { padding: 4px 8px; font-size: 11px; }
+.arfr__row { display: flex; align-items: center; gap: 8px; padding: 8px; margin-bottom: 6px; background: rgba(0, 0, 0, .32); border: 2px solid rgba(0, 0, 0, .6); }
+.arfr__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.arfr__top { display: flex; align-items: baseline; gap: 6px; }
+.arfr__top b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arfr__top small, .arfr__mu { font-size: 11px; color: var(--muted); }
+.arfr__mn { display: flex; align-items: center; gap: 5px; font-size: 11px; min-width: 0; }
+.arfr__mn span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arfr__go { flex: none; padding: 8px 10px; font-size: 12px; }
+.arfr__rrow { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font-size: 12px; border-bottom: 1px dashed rgba(255, 255, 255, .12); }
+.arfr__rrow i { width: 18px; text-align: center; font-style: normal; color: #ffcf4a; font-weight: 700; }
+.arfr__rrow .arfr__av { width: 26px; height: 26px; }
+.arfr__rrow b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arfr__rrow small { color: var(--muted); }
+.arfr__rrow em { font-style: normal; font-weight: 700; color: #ffcf4a; min-width: 44px; text-align: right; }
+.arfr__rrow.me { background: rgba(255, 207, 74, .12); }
+/* 배틀·결과의 친구 얼굴 (프로필 사진) */
+span.arb__face { display: block; overflow: hidden; background: #2a1a3a; }
+.arres__face { flex: none; width: 46px; height: 46px; border: 2px solid #ffcf4a; }
+span.arres__face { display: block; overflow: hidden; }
+.arres__rw--fr small { display: block; width: 100%; margin-top: 4px; }
+.arres__tip--def { color: #9fe6ff; }
+.arres__rw--fr { flex-wrap: wrap; }
+.arfr__top { flex-wrap: wrap; }
+.arfr__top b { flex: none; max-width: 100%; }
+.arfr .arfr__rev, .arfr .arfr__go { flex: none; width: auto; min-width: 0; margin: 0; }
+.arfr .arfr__rev { padding: 5px 9px; font-size: 11px; }
+.arfr__nt b { color: #ffcf4a; }

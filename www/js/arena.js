@@ -10,6 +10,11 @@
 // - 봇: 챔피언 14명(포켓몬챔피언 타일 그림). 퍼즐은 안 풀고 정해진 간격마다 공격, 공격 4번에 기술 1번
 // - 보상(owned, gold.js monTx): 'mac:<n>' 처음 깬 가장 높은 챔피언 번호(첫 격파 골드), 'maw:<주 시작일 8자리>:<n>' 이번 주 진행(주간 재격파 골드)
 //   · 한 주는 월요일 오전 6시에 시작(weekly.js 와 같아요). 이번 주에 깬 다음 챔피언까지만 도전할 수 있어요
+// - 2단계 친구 고스트 결투: 챔피언 로드를 한 판(20초 넘게) 하면 내 공격 시간표가 '방어 기록'으로 저장돼요(더 잘했거나 몬스터가 바뀌었을 때만)
+//   · 친구에게 도전하면 그 친구의 기록이 그대로 다시 재생되며 공격해 와요 (실시간이 아니라 녹화)
+//   · 저장: game2048_arena_def/{uid} 방어 기록, game2048_arena_logs/{자동} 결투 한 판 기록 (규칙 추가 필요)
+//   · 결투 점수(Elo, 처음 1000, K=24)는 따로 저장하지 않고 이번 시즌(매달) 결투 기록을 시간순으로 다시 계산해요 (듀얼과 같은 방법)
+//   · 하루 5번, 같은 친구에게 하루 2번(한국 시간 오전 6시에 바뀜), 이기면 20골드·지면 5골드
 // - 공개 전에는 관리자만 (app.js ARENA_PUBLIC)
 (() => {
   'use strict';
@@ -217,19 +222,22 @@
     return Object.assign({}, f, { hp, max: hp, atk: f.pow * BAL.atk, gauge: 0, fx: {} });
   }
 
-  function start(i) {
+  // i = 챔피언 번호(0부터), gh = 친구 고스트 { uid, u, def, f } (그땐 i 는 -1)
+  function start(i, gh) {
     const me = myFighter(); if (!me) return;
-    const foe = botFighter(i);
+    const foe = gh ? gh.f : botFighter(i);
     stop();
     B = {
       idx: i, me: fighterState(me), foe: fighterState(foe), t0: Date.now(), end: 0, over: false, revived: false,
-      combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 }
+      combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
+      ghost: gh || null, rec: gh ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
     };
     // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
     const intro = reduce() ? 1500 : 3000;
     B.goAt = B.t0 + intro; B.t0 = B.goAt;
     B.end = B.t0 + BAL.time;
-    B.foe.nextAt = B.t0 + 1500 + foe.bot.iv * 0.4;
+    if (gh) { B.g = { i: 0, rep: 0, si: 0, srep: 0, base: B.t0, sPrev: B.t0 }; ghostNext(); markPend(gh); }
+    else B.foe.nextAt = B.t0 + 1500 + foe.bot.iv * 0.4;
     buildBattle();
     nextPuzzle();
     countdown();
@@ -295,6 +303,7 @@
     B.solved++;
     const k = (fast ? BAL.fastMul : 1) * (1 + BAL.combo * Math.min(B.combo, BAL.comboMax));
     B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);
+    if (B.rec && B.rec.a.length < REC_MAX) { B.rec.a.push(Math.round((Date.now() - B.t0) / 100)); B.rec.k.push(Math.round(k * 100)); }
     drawCombo();
     const my = B;
     flyTile().then(() => { if (B === my && !my.over) attack(my.me, my.foe, k, { fast, combo: my.combo }); });
@@ -332,6 +341,7 @@
     if (!B || B.over || !f.skill || f.gauge < 100) return;
     const now = Date.now(), o = f === B.me ? B.foe : B.me, side = f === B.me ? 'me' : 'foe';
     f.gauge = 0;
+    if (f === B.me && B.rec && B.rec.s.length < 20) B.rec.s.push(Math.round((now - B.t0) / 100));
     cutIn(f);
     sfx('hype');
     switch (f.skill.id) {
@@ -340,11 +350,11 @@
       case 'double': f.fx.double = true; break;
       case 'burn': o.fx.burnUntil = now + 5000; o.fx.burnBy = f; break;
       case 'vine':
-        if (o === B.foe) B.foe.nextAt += 3000; else { B.lockUntil = Math.max(B.lockUntil, now + 3000); B.vined = now + 3000; B.lockWhy = '덩굴에 묶였어요'; }
+        if (o === B.foe) delayFoe(3000); else { B.lockUntil = Math.max(B.lockUntil, now + 3000); B.vined = now + 3000; B.lockWhy = '덩굴에 묶였어요'; }
         break;
       case 'photo': f.fx.photoUntil = now + 10000; break;
       case 'shock': f.fx.block = true; break;
-      case 'haste': if (f === B.me) { B.easy = 2; } else B.haste = 2; break;
+      case 'haste': if (f === B.me) { B.easy = 2; } else if (B.ghost) delayFoe(-2000); else B.haste = 2; break;
       case 'holy': attack(f, o, 2, { holy: true }); break;
       case 'bless': heal(f, Math.round(f.max * 0.1)); f.fx.bless = true; break;
       case 'curse': o.fx.curseUntil = now + 15000; break;
@@ -362,8 +372,10 @@
     // 봇 공격 예고 (1초 전): 머리 위 ❗ + 판 테두리 빨갛게
     const warn = B.foe.nextAt - now <= 1000;
     if (warn !== !!B.warned) { B.warned = warn; const f = $('arbFoe'), bd = $('arbBoard'); if (f) f.classList.toggle('warn', warn); if (bd) bd.classList.toggle('arpz--warn', warn); }
+    // 친구 고스트: 기록된 시각에 기록된 세기로 공격, 기록된 시각에 기술
+    if (B.ghost) { ghostTick(now); if (B.over) return; }
     // 봇 공격
-    if (now >= B.foe.nextAt) {
+    else if (now >= B.foe.nextAt) {
       B.botN++;
       attack(B.foe, B.me, 1);
       hitMe();
@@ -405,7 +417,12 @@
     if (!quit) koFx(b, win, ko);
     const wait = new Promise((r) => setTimeout(r, quit ? 0 : reduce() ? 700 : 1500));
     let got = null;
-    if (win) { try { got = await claimWin(b.idx + 1); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
+    if (b.ghost) {
+      try { got = await postLog(b, win); } catch (e) { console.warn('결투 기록 저장 실패', e); got = { err: '결투 기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.' }; }
+    } else {
+      if (win) { try { got = await claimWin(b.idx + 1); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
+      if (!quit) { try { b.defSaved = await saveDef(b); } catch (e) { console.warn('방어 기록 저장 실패', e); } }
+    }
     await wait;
     if (B !== b) return;   // 그사이 나갔으면 결과는 안 띄워요
     sfx(win ? 'win' : 'over');
@@ -476,7 +493,7 @@
     const stage = el('div', 'arb__stage' + (bossBg ? ' arb__stage--summit' : '')); stage.id = 'arbStage';
     const me = el('div', 'arb__mon arb__mon--me enter'); me.id = 'arbMe'; me.appendChild(headBar('me')); me.appendChild(M().sprite(B.me.m, B.me.stage, 1.05, 'idle'));
     const foe = el('div', 'arb__mon arb__mon--foe enter'); foe.id = 'arbFoe'; foe.appendChild(headBar('foe')); foe.appendChild(el('b', 'arb__warn', '❗')); foe.appendChild(M().sprite(B.foe.m, B.foe.stage, 1.05, 'idle'));
-    const face = el('img', 'arb__face'); face.src = botImg(B.foe.bot); face.alt = '';
+    const face = faceEl(B.foe.bot, 'arb__face');
     const bub = el('div', 'arb__say'); bub.id = 'arbSay';
     stage.appendChild(face); stage.appendChild(bub); stage.appendChild(me); stage.appendChild(foe);
     const fx = el('div', 'arb__fx'); fx.id = 'arbFx'; stage.appendChild(fx);
@@ -697,7 +714,7 @@
     card.appendChild(ped);
     // 챔피언 한마디
     const q = el('div', 'arres__quote');
-    const fc = el('img'); fc.src = botImg(b.foe.bot); fc.alt = ''; q.appendChild(fc);
+    q.appendChild(faceEl(b.foe.bot, 'arres__face'));
     const qb = el('div', 'arres__qb'); qb.appendChild(el('small', '', b.foe.bot.name)); qb.appendChild(el('p', '', win ? b.foe.bot.say.lose : b.foe.bot.say.win)); q.appendChild(qb);
     card.appendChild(q);
     // 기록 칩
@@ -705,7 +722,8 @@
     const chips = el('div', 'arres__chips');
     [['푼 퍼즐', b.solved + '개'], ['최고 콤보', '×' + b.maxCombo], ['남은 체력', Math.round(hpR * 100) + '%'], ['걸린 시간', sec + '초']].forEach(([k, v]) => { const c = el('div', 'arres__chip'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); chips.appendChild(c); });
     card.appendChild(chips);
-    if (win) {
+    if (b.ghost) card.appendChild(ghostReward(b, win, got, rm));
+    else if (win) {
       const rw = el('div', 'arres__rw');
       if (got && got.err) rw.appendChild(el('p', '', got.err));
       else if (got && got.gold) {
@@ -715,11 +733,17 @@
       } else rw.appendChild(el('p', '', '이번 주 보상은 이미 받았어요'));
       card.appendChild(rw);
     } else card.appendChild(el('p', 'arres__tip', '💡 ' + TIPS[Math.floor(Math.random() * TIPS.length)]));
-    const nx = BOTS[b.idx + 1];
-    if (win && !nx) card.appendChild(el('p', 'arres__tip', '🏆 챔피언 로드를 끝까지 깼어요! 다음 주 월요일에 다시 열려요'));
+    if (b.defSaved) card.appendChild(el('p', 'arres__tip arres__tip--def', b.defSaved === 'new' ? '🛡 방어 기록이 생겼어요! 이제 친구가 도전하면 이 판의 내 움직임이 막아 줘요' : '🛡 이번 판이 더 잘해서 방어 기록을 바꿨어요'));
+    const nx = b.ghost ? null : BOTS[b.idx + 1];
+    if (win && !nx && !b.ghost) card.appendChild(el('p', 'arres__tip', '🏆 챔피언 로드를 끝까지 깼어요! 다음 주 월요일에 다시 열려요'));
     const btns = el('div', 'arres__btns');
-    const again = el('button', 'btn btn--sub', win ? '다시 하기' : '다시 도전'); again.type = 'button'; again.addEventListener('click', () => start(b.idx));
-    btns.appendChild(again);
+    if (b.ghost) {
+      const left = canFight(b.ghost.uid);
+      if (left.ok) { const again = el('button', 'btn btn--sub', `다시 도전 (${left.per}번 남음)`); again.type = 'button'; again.addEventListener('click', () => challenge(b.ghost.uid)); btns.appendChild(again); }
+    } else {
+      const again = el('button', 'btn btn--sub', win ? '다시 하기' : '다시 도전'); again.type = 'button'; again.addEventListener('click', () => start(b.idx));
+      btns.appendChild(again);
+    }
     if (win && nx) { const go = el('button', 'btn', `다음: ${nx.name}`); go.type = 'button'; go.addEventListener('click', () => start(b.idx + 1)); btns.appendChild(go); }
     const out = el('button', 'btn btn--sub', '나가기'); out.type = 'button'; out.addEventListener('click', close); btns.appendChild(out);
     card.appendChild(btns);
@@ -736,7 +760,305 @@
       if (k < 1) requestAnimationFrame(step); else { node.parentNode.classList.add('done'); sfx('record'); }
     })(performance.now());
   }
-  function close() { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); }
+  function close() { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); if (tab === 'fr') renderFriends(); }
+
+  // ============ 2단계: 친구 고스트 결투 ============
+  const DEF_COL = 'game2048_arena_def', LOG_COL = 'game2048_arena_logs';
+  const FR = { day: 5, per: 2, win: 20, lose: 5, K: 24, start: 1000, minSec: 20, minHits: 3 };
+  const REC_MAX = 80;   // 방어 기록에 남기는 공격 수 (규칙도 80)
+  const PEND_KEY = 'game2048.arenaPend';   // 고스트 결투 중에 앱을 닫으면 다음에 패배로 적어요
+  const GHOST_SAY = { hi: '내 기록, 따라올 수 있겠어?', low: '기록이 흔들린다…!', win: '방어 성공! 기록은 거짓말을 안 해.', lose: '내 기록이 깨졌다…' };
+  let avatarFn = null;   // app.js 가 넘겨 주는 프로필 사진 만들기 (u) → 요소
+  const fsx = () => firebase.firestore();
+  const myUid = () => (window.AppCloud && window.AppCloud.uid) || '';
+  const cloudOn = () => !!(window.AppCloud && window.AppCloud.enabled && window.AppCloud.loaded && myUid() && window.firebase && firebase.firestore);
+  const dayOf = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);   // 한국 시간 오전 6시에 하루가 바뀌어요 (+9시간 −6시간)
+  const pct = (f) => Math.max(0, Math.min(100, Math.round(f.hp / f.max * 100)));
+  const nick = (u) => (u && u.nickname) || '친구';
+
+  // 얼굴: 챔피언은 타일 그림, 친구는 프로필 사진
+  function faceEl(bot, cls) {
+    if (bot.ghost) {
+      const w = el('span', cls + ' arface--av');
+      if (avatarFn) { try { w.appendChild(avatarFn(bot.u)); } catch (e) { w.textContent = nick(bot.u)[0]; } } else w.textContent = nick(bot.u)[0];
+      return w;
+    }
+    const i = el('img', cls); i.src = botImg(bot); i.alt = ''; return i;
+  }
+
+  // 방어 기록 정리 (모자라거나 이상하면 null)
+  function normDef(d) {
+    if (!d || typeof d.m !== 'string' || !Array.isArray(d.a) || !Array.isArray(d.k) || d.a.length < 1 || d.a.length !== d.k.length) return null;
+    const m = M() && M().monOf(d.m); if (!m) return null;
+    const a = d.a.map((x) => Math.max(0, +x || 0)), k = d.k.map((x) => Math.max(50, Math.min(400, +x || 100)));
+    const s = (Array.isArray(d.s) ? d.s : []).map((x) => Math.max(0, +x || 0)).sort((x, y) => x - y);
+    const last = Math.max(a[a.length - 1], s.length ? s[s.length - 1] : 0);
+    return { m: d.m, st: Math.max(1, Math.min(3, +d.st || 1)), pw: Math.max(1, +d.pw || 1), sk: +d.sk, a, k, s, d: Math.max(+d.d || 0, last + 15), r: +d.r || 0 };
+  }
+  function ghostFighter(uid, u, def) {
+    const A = M(), m = A.monOf(def.m), t = typeOf(def.m);
+    const skill = def.st >= 2 && (def.sk === 0 || def.sk === 1) ? SKILLS[t][def.sk] : null;
+    return { bot: { ghost: true, uid, u, name: nick(u), say: GHOST_SAY }, idx: -1, m, stage: def.st, name: A.nameOf(m, def.st), type: t, pow: def.pw, skill };
+  }
+
+  // 고스트 진행: 기록이 끝나면 처음부터 다시 돌아요 (한 바퀴 = def.d)
+  function ghostNext() {
+    const g = B.g, d = B.ghost.def;
+    B.foe.nextAt = g.base + d.a[g.i] * 100 + g.rep * d.d * 100;
+  }
+  function ghostSkillAt() {
+    const g = B.g, d = B.ghost.def;
+    return d.s.length ? g.base + d.s[g.si] * 100 + g.srep * d.d * 100 : Infinity;
+  }
+  function delayFoe(ms) {
+    if (B.ghost) { B.g.base += ms; ghostNext(); } else B.foe.nextAt += ms;
+  }
+  function ghostTick(now) {
+    const g = B.g, d = B.ghost.def;
+    if (now >= B.foe.nextAt) {
+      const k = d.k[g.i] / 100;
+      attack(B.foe, B.me, k, { fast: k >= BAL.fastMul });
+      hitMe();
+      if (B.over) return;
+      g.i++; if (g.i >= d.a.length) { g.i = 0; g.rep++; }
+      ghostNext();
+    }
+    if (B.foe.skill && d.s.length) {
+      const at = ghostSkillAt();
+      if (now >= at) {
+        g.sPrev = at; g.si++; if (g.si >= d.s.length) { g.si = 0; g.srep++; }
+        B.foe.gauge = 100; useSkill(B.foe);
+      } else {
+        const gv = Math.floor(Math.max(0, Math.min(99, (now - g.sPrev) / Math.max(1, at - g.sPrev) * 100)));
+        if (gv !== B.foe.gauge) { B.foe.gauge = gv; drawBars(); }
+      }
+    }
+  }
+
+  // 고스트 결투 시작 표시 (도중에 앱을 닫아도 패배로 남게)
+  function markPend(gh) { try { localStorage.setItem(PEND_KEY, JSON.stringify({ b: gh.uid, bm: gh.def.m, at: Date.now() })); } catch (e) { /* 무시 */ } }
+  function clearPend() { try { localStorage.removeItem(PEND_KEY); } catch (e) { /* 무시 */ } }
+
+  // 결투 점수: 이번 시즌 결투 기록을 시간순으로 Elo 계산 (건 사람·막은 사람 둘 다 바뀌어요)
+  function rankOf(logs) {
+    const r = new Map(), get = (u) => { if (!r.has(u)) r.set(u, { r: FR.start, w: 0, l: 0 }); return r.get(u); };
+    logs.forEach((l) => {
+      const a = get(l.a), b = get(l.b), ea = 1 / (1 + Math.pow(10, (b.r - a.r) / 400)), sa = l.w ? 1 : 0;
+      const dlt = FR.K * (sa - ea);
+      a.r += dlt; b.r -= dlt;
+      if (l.w) { a.w++; b.l++; } else { a.l++; b.w++; }
+    });
+    r.forEach((v) => { v.r = Math.round(v.r); });
+    return r;
+  }
+
+  let FD = { t: 0, key: '', users: [], defs: {}, logs: [], rank: null, err: null }, frLoading = null;
+  async function loadFriends(force) {
+    if (!cloudOn() || !window.AppSeason) return FD;
+    const key = window.AppSeason.key();
+    if (!force && FD.key === key && Date.now() - FD.t < 30000 && !FD.err) return FD;
+    if (frLoading) return frLoading;
+    frLoading = (async () => {
+      try {
+        const [users, dq, lq] = await Promise.all([window.AppCloud.loadAll(), fsx().collection(DEF_COL).get(), fsx().collection(LOG_COL).where('season', '==', key).get()]);
+        const defs = {}; dq.docs.forEach((x) => { const d = normDef(x.data()); if (d) defs[x.id] = d; });
+        const logs = lq.docs.map((x) => Object.assign({ id: x.id }, x.data())).filter((l) => typeof l.at === 'number' && l.a && l.b).sort((a, b) => a.at - b.at);
+        FD = { t: Date.now(), key, users, defs, logs, rank: rankOf(logs), err: null };
+        await settlePend();
+      } catch (e) { console.warn('결투장 친구 결투 불러오기 실패', e); FD = Object.assign({}, FD, { t: 0, err: e }); }
+      finally { frLoading = null; }
+      try { window.dispatchEvent(new Event('arena:rank')); } catch (e) { /* 무시 */ }
+      return FD;
+    })();
+    return frLoading;
+  }
+  // 고스트 결투 도중 앱을 닫았던 판 → 패배로 적어요 (골드 없음)
+  async function settlePend() {
+    let p = null; try { p = JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); } catch (e) { p = null; }
+    if (!p || !p.b || (B && B.ghost && !B.over) || Date.now() - p.at < BAL.time + 15000) return;
+    clearPend();
+    const me = myFighter(), doc = { a: myUid(), b: String(p.b).slice(0, 40), w: false, season: FD.key, at: Date.now(), ah: 0, bh: 100, am: me ? me.m.id : 'none', bm: String(p.bm || 'none').slice(0, 20) };
+    if (doc.b === doc.a) return;
+    await fsx().collection(LOG_COL).add(doc);
+    FD.logs.push(doc); FD.rank = rankOf(FD.logs);
+  }
+
+  // 오늘 남은 도전 (하루 5번, 같은 친구 2번)
+  function canFight(uid) {
+    const today = dayOf(Date.now()), me = myUid();
+    const mine = FD.logs.filter((l) => l.a === me && dayOf(l.at) === today);
+    const day = FR.day - mine.length, per = FR.per - mine.filter((l) => l.b === uid).length;
+    return { ok: day > 0 && per > 0, day: Math.max(0, day), per: Math.max(0, Math.min(per, day)) };
+  }
+
+  // 챔피언 로드 판이 끝나면: 지금 기록보다 잘했거나(초당 피해 배수) 몬스터가 바뀌었으면 방어 기록을 바꿔요
+  async function saveDef(b) {
+    if (!cloudOn() || !b.rec) return '';
+    const r = b.rec, dur = Math.round((Math.min(Date.now(), b.end) - b.t0) / 100);
+    if (dur < FR.minSec * 10 || r.a.length < FR.minHits) return '';
+    const rate = Math.round(r.k.reduce((s, x) => s + x, 0) / (dur / 10));   // 초당 (배수 × 100)
+    const uid = myUid();
+    let cur = FD.key ? FD.defs[uid] : undefined;
+    if (cur === undefined) { const x = await fsx().collection(DEF_COL).doc(uid).get(); cur = x.exists ? normDef(x.data()) : null; }
+    if (cur && cur.m === b.me.m.id && cur.r >= rate) return '';
+    const doc = { m: b.me.m.id, st: b.me.stage, pw: Math.round(b.me.pow), sk: b.me.skill ? SKILLS[b.me.type].indexOf(b.me.skill) : -1,
+      a: r.a.slice(0, REC_MAX), k: r.k.slice(0, REC_MAX), s: r.s.slice(0, 20), d: Math.min(dur, 1200), r: rate, at: firebase.firestore.FieldValue.serverTimestamp() };
+    await fsx().collection(DEF_COL).doc(uid).set(doc);
+    FD.defs[uid] = normDef(doc);
+    return cur ? 'better' : 'new';
+  }
+  // 내 몬스터가 자라거나 진화했으면 방어 기록의 전투력·단계·기술만 맞춰요 (같은 몬스터일 때, 화면 열 때 한 번)
+  let synced = false;
+  async function syncDef() {
+    const uid = myUid(), d = FD.defs[uid], me = myFighter();
+    if (synced || !d || !me || d.m !== me.m.id) return;
+    synced = true;
+    const sk = me.skill ? SKILLS[me.type].indexOf(me.skill) : -1, pw = Math.round(me.pow);
+    if (d.pw === pw && d.st === me.stage && d.sk === sk) return;
+    try {
+      await fsx().collection(DEF_COL).doc(uid).set({ m: d.m, st: me.stage, pw, sk, a: d.a, k: d.k, s: d.s, d: d.d, r: d.r, at: firebase.firestore.FieldValue.serverTimestamp() });
+      Object.assign(d, { st: me.stage, pw, sk });
+    } catch (e) { console.warn('방어 기록 전투력 맞추기 실패', e); }
+  }
+
+  // 고스트 결투 한 판 기록 + 골드
+  async function postLog(b, win) {
+    clearPend();
+    const uid = myUid(), before = (FD.rank && FD.rank.get(uid)) || { r: FR.start };
+    const r0 = before.r;
+    const doc = { a: uid, b: b.ghost.uid, w: !!win, season: window.AppSeason.key(), at: Date.now(), ah: pct(b.me), bh: pct(b.foe), am: b.me.m.id, bm: b.foe.m.id };
+    await fsx().collection(LOG_COL).add(doc);
+    if (doc.season === FD.key) { FD.logs.push(doc); FD.rank = rankOf(FD.logs); }
+    const gold = win ? FR.win : FR.lose;
+    let gErr = false;
+    try { await G().monTx((cur) => { cur.gold += gold; return cur; }); } catch (e) { gErr = true; }
+    const after = (FD.rank && FD.rank.get(uid)) || { r: r0 };
+    return { gold: gErr ? 0 : gold, gErr, r0, r1: after.r };
+  }
+  function ghostReward(b, win, got, rm) {
+    const rw = el('div', 'arres__rw arres__rw--fr');
+    if (!got || got.err) { rw.appendChild(el('p', '', (got && got.err) || '기록을 저장하지 못했어요.')); return rw; }
+    if (got.gold) {
+      rw.appendChild(el('span', 'arres__coin', '🪙'));
+      const num = el('b', '', '+0'); rw.appendChild(num); countUp(num, got.gold, rm);
+    }
+    const d = got.r1 - got.r0;
+    rw.appendChild(el('small', '', `결투 점수 ${nf(got.r0)} → ${nf(got.r1)} (${d >= 0 ? '+' : ''}${d})` + (got.gErr ? ' · 골드는 받지 못했어요' : '')));
+    return rw;
+  }
+
+  async function challenge(uid) {
+    if (B && !B.over) return;
+    await loadFriends(true);
+    if (FD.err) { toast('친구 결투를 불러오지 못했어요'); return; }
+    const def = FD.defs[uid], u = FD.users.find((x) => x.uid === uid);
+    if (!def || !u) { toast('이 친구는 아직 방어 기록이 없어요'); return; }
+    if (!myFighter()) { toast('함께하는 몬스터가 있어야 해요'); return; }
+    const c = canFight(uid);
+    if (!c.ok) { toast(c.day ? '이 친구에게는 오늘 2번 다 도전했어요' : '오늘 도전 5번을 다 썼어요'); return; }
+    start(-1, { uid, u, def, f: ghostFighter(uid, u, def) });
+  }
+
+  // 친구 결투 탭
+  function ago(ms) {
+    const m = Math.floor((Date.now() - ms) / 60000);
+    return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전';
+  }
+  function avEl(u) { const w = el('span', 'arfr__av'); if (avatarFn) { try { w.appendChild(avatarFn(u)); } catch (e) { /* 사진 없어도 돼요 */ } } return w; }
+  function monMini(id, st, scale) { const A = M(), m = A.monOf(id), w = el('span', 'arfr__mon'); if (m) w.appendChild(A.sprite(m, st, scale || 0.5, 'idle')); return w; }
+  let frSeq = 0;
+  async function renderFriends() {
+    const box = $('arFr'); if (!box) return;
+    const seq = ++frSeq;
+    if (!cloudOn()) { box.replaceChildren(el('p', 'foot', '로그인하면 친구와 결투할 수 있어요.')); return; }
+    if (!FD.t) box.replaceChildren(el('p', 'foot', '불러오는 중이에요...'));
+    await loadFriends();
+    if (seq !== frSeq) return;
+    if (FD.err) { box.replaceChildren(el('p', 'foot', '친구 결투를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.')); return; }
+    syncDef();
+    const uid = myUid(), me = myFighter(), users = new Map(FD.users.map((u) => [u.uid, u])), rk = FD.rank || new Map();
+    const myR = rk.get(uid) || { r: FR.start, w: 0, l: 0 }, c0 = canFight('');
+    box.textContent = '';
+    // 내 결투 점수 + 오늘 남은 도전
+    const head = el('div', 'arfr__me');
+    head.appendChild(el('b', 'arfr__elo', `⚔️ ${nf(myR.r)}`));
+    head.appendChild(el('span', '', `이번 시즌 ${myR.w}승 ${myR.l}패`));
+    head.appendChild(el('span', 'arfr__left', `오늘 남은 도전 ${c0.day} / ${FR.day}`));
+    box.appendChild(head);
+    // 내 방어 기록
+    const md = FD.defs[uid], def = el('div', 'arfr__def');
+    if (md) {
+      def.appendChild(monMini(md.m, md.st, 0.55));
+      const t = el('div', 'arfr__deft');
+      t.appendChild(el('b', '', '🛡 내 방어 기록'));
+      t.appendChild(el('small', '', `${M().nameOf(M().monOf(md.m), md.st)} · ⚔️ ${nf(md.pw)} · 공격 ${md.a.length}번 / ${Math.round(md.d / 10)}초 · 세기 ${(md.r / 100).toFixed(2)}`));
+      t.appendChild(el('small', '', '챔피언 로드에서 더 잘하면 자동으로 바뀌어요'));
+      def.appendChild(t);
+    } else def.appendChild(el('p', '', '🛡 아직 방어 기록이 없어요. 챔피언 로드를 한 판(20초 넘게) 하면 내 움직임이 저절로 저장돼요.'));
+    box.appendChild(def);
+    // 받은 도전
+    const got = FD.logs.filter((l) => l.b === uid).slice(-5).reverse();
+    if (got.length) {
+      const nw = el('div', 'arfr__news'); nw.appendChild(el('h3', '', '📮 받은 도전'));
+      got.forEach((l) => {
+        const row = el('div', 'arfr__nrow' + (l.w ? ' lose' : ' win'));
+        const u = users.get(l.a); row.appendChild(avEl(u || {}));
+        const nt = el('span', 'arfr__nt'); nt.appendChild(el('b', '', nick(u))); nt.appendChild(document.createTextNode(l.w ? ' 도전 · 방어 실패' : ' 도전 · 방어 성공!')); row.appendChild(nt);
+        row.appendChild(el('small', '', ago(l.at)));
+        const c = canFight(l.a);
+        if (l.w && FD.defs[l.a] && u) { const bt = el('button', 'btn btn--sub arfr__rev', '복수전'); bt.type = 'button'; bt.disabled = !c.ok || !me; bt.addEventListener('click', () => challenge(l.a)); row.appendChild(bt); }
+        nw.appendChild(row);
+      });
+      box.appendChild(nw);
+    }
+    // 도전할 친구
+    const list = el('div', 'arfr__list'); list.appendChild(el('h3', '', '👥 도전할 친구'));
+    const fr = FD.users.filter((u) => u.uid !== uid && FD.defs[u.uid]).sort((a, b) => ((rk.get(b.uid) || { r: FR.start }).r - (rk.get(a.uid) || { r: FR.start }).r));
+    if (!fr.length) list.appendChild(el('p', 'foot', '아직 방어 기록을 만든 친구가 없어요. 친구가 챔피언 로드를 한 판 하면 여기에 나타나요.'));
+    fr.forEach((u) => {
+      const d = FD.defs[u.uid], t = typeOf(d.m), r = rk.get(u.uid) || { r: FR.start, w: 0, l: 0 }, c = canFight(u.uid);
+      const row = el('div', 'arfr__row');
+      row.appendChild(avEl(u));
+      const info = el('div', 'arfr__info');
+      const top = el('div', 'arfr__top'); top.appendChild(el('b', '', nick(u))); top.appendChild(el('small', '', `⚔️ ${nf(r.r)} · ${r.w}승 ${r.l}패`)); info.appendChild(top);
+      const mn = el('div', 'arfr__mn'); mn.appendChild(typeTag(t, true)); mn.appendChild(el('span', '', `${M().nameOf(M().monOf(d.m), d.st)} · 전투력 ${nf(d.pw)}`)); info.appendChild(mn);
+      if (me) {
+        const give = me.type === 'cosmic' ? '운' : '×' + mult(me.type, t), take = t === 'cosmic' ? '운' : '×' + mult(t, me.type);
+        info.appendChild(el('small', 'arfr__mu', `상성 내 공격 ${give} · 받는 공격 ${take}`));
+      }
+      row.appendChild(info);
+      const go = el('button', 'btn arfr__go', c.ok ? `도전 ${c.per}/${FR.per}` : '오늘 끝'); go.type = 'button'; go.disabled = !c.ok || !me;
+      go.addEventListener('click', () => challenge(u.uid));
+      row.appendChild(go);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    // 이번 시즌 순위
+    const rl = [...rk.entries()].filter(([u]) => users.has(u)).sort((a, b) => b[1].r - a[1].r);
+    if (rl.length) {
+      const rb = el('div', 'arfr__rank'); rb.appendChild(el('h3', '', `🏆 ${window.AppSeason ? window.AppSeason.monthNo(window.AppSeason.key()) + '월 ' : ''}결투 시즌 순위`));
+      rl.forEach(([u, v], i) => {
+        const row = el('div', 'arfr__rrow' + (u === uid ? ' me' : ''));
+        row.appendChild(el('i', '', String(i + 1))); row.appendChild(avEl(users.get(u)));
+        row.appendChild(el('b', '', nick(users.get(u)) + (u === uid ? ' (나)' : '')));
+        row.appendChild(el('small', '', `${v.w}승 ${v.l}패`)); row.appendChild(el('em', '', nf(v.r)));
+        rb.appendChild(row);
+      });
+      box.appendChild(rb);
+    }
+    box.appendChild(el('p', 'foot', `친구의 방어 기록(챔피언 로드에서 한 판의 공격 시간표)이 그대로 다시 재생되며 공격해 와요. 이기면 🪙${FR.win}, 지면 🪙${FR.lose}. 하루 ${FR.day}번, 같은 친구에게 하루 ${FR.per}번(오전 6시에 다시). 결투 점수는 매달 1000점부터 다시 시작해요.`));
+  }
+  // 입구 탭: 챔피언 로드 / 친구 결투
+  let tab = 'road';
+  function setTab(t) {
+    tab = t === 'fr' ? 'fr' : 'road';
+    document.querySelectorAll('[data-artab]').forEach((b) => b.classList.toggle('on', b.dataset.artab === tab));
+    const rc = $('arRoadCard'), fc = $('arFrCard');
+    if (rc) rc.hidden = tab !== 'road';
+    if (fc) fc.hidden = tab !== 'fr';
+    if (tab === 'fr') renderFriends();
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-artab]'); if (b) { setTab(b.dataset.artab); sfx('click'); } });
 
   // ============ 입구 화면 ============
   let pickIdx = -1;
@@ -876,11 +1198,13 @@
   function openTut() { const box = $('arTut'); if (!box) return; tutI = 0; box.hidden = false; drawTut(); }
   function closeTut() { const box = $('arTut'); if (box) { box.hidden = true; box.textContent = ''; } try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* 무시 */ } }
 
-  function open() {
+  // opts.avatar = 프로필 사진 만들기 (app.js avatarEl)
+  function open(opts) {
+    if (opts && opts.avatar) avatarFn = opts.avatar;
     if (B && !B.over) return;
     if ($('arBattle')) { $('arBattle').hidden = true; $('arBattle').textContent = ''; }
     B = null;
-    renderChart(); renderLobby();
+    renderChart(); renderLobby(); setTab(tab);
     let seen = '1'; try { seen = localStorage.getItem(TUT_KEY); } catch (e) { /* 무시 */ }
     if (seen !== '1') setTimeout(() => { if (document.querySelector('.screen--arena.active') && !B) openTut(); }, 450);
     else closeTutQuiet();
@@ -893,6 +1217,9 @@
 
   window.AppArena = {
     open, TYPES, MON_TYPE, SKILLS, BOTS, BAL, typeOf, mult,
-    openTut, _debug: { makePuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter }
+    openTut,
+    // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
+    rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
+    _debug: { makePuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

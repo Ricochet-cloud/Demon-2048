@@ -849,12 +849,14 @@
       <div class="argate"><span>몬스터 결투장</span></div>
       <button type="button" class="artut-btn" id="arTutBtn"><img src="./images/themes/pokechamp/1024.webp" alt=""><span>단델에게 설명 듣기</span><small>퍼즐 · 상성 · 기술 · 보상</small></button>
       <div class="card armine" id="arMine"></div>
-      <div class="card">
+      <div class="artabs" role="tablist"><button type="button" data-artab="road" class="on">🏆 챔피언 로드</button><button type="button" data-artab="fr">⚔️ 친구 결투</button></div>
+      <div class="card" id="arRoadCard">
         <h2>챔피언 로드 <small id="arWeek"></small></h2>
         <div class="arroad" id="arRoad"></div>
         <div class="ardet" id="arDet"></div>
         <p class="foot">퍼즐을 풀면 내 몬스터가 공격해요. 빨리 풀면 1.5배, 이어서 풀면 콤보! 매주 월요일 오전 6시에 처음부터 다시 열려요.</p>
       </div>
+      <div class="card arfr" id="arFrCard" hidden><h2>친구 결투</h2><div id="arFr"></div></div>
       <div class="card"><h2>타입 상성</h2><div class="archart" id="arChart"></div></div>
       <p class="mroom__adm" id="arAdm" hidden>관리자 미리보기 · 친구들에게는 아직 안 보여요 · <button type="button" class="linkbtn" id="arReset">결투장 진행 지우기</button></p>
     </div>

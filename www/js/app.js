@@ -104,6 +104,7 @@
   // 몬스터 결투장(js/arena.js): 1단계 챔피언 로드. 공개할 때 true 로
   const ARENA_PUBLIC = false;
   const ARENA_OPEN = () => MON_OPEN() && !!window.AppArena && (ARENA_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
+  window.ARENA_OPEN = ARENA_OPEN;   // monster.js 광장 게시판 '⚔️ 결투왕' 탭을 보일지 볼 때
 
   function readSaved() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -2793,6 +2794,7 @@ function drawEvent(ev, list, ideaList) {
     box.textContent = '';
     $('plazaArenaBtn').hidden = !ARENA_OPEN();   // 몬스터 결투장 (공개 전엔 관리자만)
     if (!MON_OPEN()) return;
+    if (ARENA_OPEN()) window.AppArena.loadRank();   // 게시판 '⚔️ 결투왕' 탭용 (불러오면 탭이 다시 그려져요)
     if (C.failed) { msg.textContent = '기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
     if (!C.loaded) { msg.textContent = '불러오는 중이에요...'; return; }
     msg.textContent = '';
@@ -3353,7 +3355,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'profile' && pfTab === 'rival') refreshRival();
     if (name === 'room') refreshRoom();
     if (name === 'plaza') refreshPlaza();
-    if (name === 'arena') { $('arAdm').hidden = ARENA_PUBLIC || !(window.AppAdmin && window.AppAdmin.isAdmin()); window.AppArena.open(); }
+    if (name === 'arena') { $('arAdm').hidden = ARENA_PUBLIC || !(window.AppAdmin && window.AppAdmin.isAdmin()); window.AppArena.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) }); }
     if (name === 'settings') refreshSettings();
     if (name === 'admin') window.AppAdmin.open();
     if (name === 'dex') { dexThemeId = null; dexCat = null; dexCatAuto = true; refreshDex(); }
