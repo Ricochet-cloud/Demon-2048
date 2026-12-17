@@ -1493,7 +1493,7 @@
     const A = M(), g = A.gradeOf(f.m.g), ov = el('div', 'armonpop'), card = el('div', 'armonpop__card mg-' + g.id);
     card.style.setProperty('--tc', TYPES[f.type].c);
     if (who) card.appendChild(el('small', 'armonpop__who', who));
-    const spr = el('div', 'armonpop__spr'); spr.appendChild(A.sprite(f.m, f.stage, 1.2, 'happy')); card.appendChild(spr);
+    const spr = el('div', 'armonpop__spr'); spr.appendChild(A.sprite(f.m, f.stage, 1.2, 'idle')); card.appendChild(spr);
     const nm = el('div', 'armonpop__nm'); nm.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); nm.appendChild(el('b', '', f.name)); card.appendChild(nm);
     const tl = el('div', 'armonpop__ty'); tl.appendChild(typeTag(f.type)); tl.appendChild(el('span', '', `${f.stage}단`)); card.appendChild(tl);
     const st = el('div', 'armonpop__st');

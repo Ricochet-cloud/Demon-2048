@@ -573,7 +573,7 @@
         slot.appendChild(el('small', '', '도감에서 몬스터를 골라 맡겨요'));
       } else {
         const m = monOf(c.id), xp = st.mons[c.id], sg = stageOf(m, xp), add = careXp(c), full = add >= CARE.perH * CARE.max;
-        const spr = sprite(m, sg, 1, KST_H() < 6 ? 'sleep' : 'happy'); slot.appendChild(spr);
+        const spr = sprite(m, sg, 1, KST_H() < 6 ? 'sleep' : 'idle'); slot.appendChild(spr);
         slot.appendChild(el('b', '', nameOf(m, sg)));
         const bar = el('div', 'mxp'); const bi = el('i'); bi.style.width = Math.round(add / (CARE.perH * CARE.max) * 100) + '%'; bar.appendChild(bi);
         bar.appendChild(el('em', '', full ? `가득! +${nf(add)}` : `+${nf(add)}`)); slot.appendChild(bar);
@@ -650,7 +650,7 @@
     const evo = el('div', 'mdet__evo');
     [1, 2, 3].forEach((k) => {
       const c = el('div', 'mdet__st' + (k <= s ? '' : ' mdet__st--lock'));
-      c.appendChild(sprite(m, k, 1, k === s ? 'happy' : 'idle'));
+      c.appendChild(sprite(m, k, 1, 'idle'));
       c.appendChild(el('small', '', k <= s ? nameOf(m, k) : `${k}단 · ${man(g.evo[k - 2])}점`));
       evo.appendChild(c);
     });
@@ -908,12 +908,11 @@
         if (tok !== roomTok) return;
         showPlate(mons[i], i);
         mons.forEach((x) => x && x.mon.classList.toggle('mroom__mon--sel', x.mon === mon));
-        setAct(spr, 'happy'); mon.classList.remove('mroom__mon--zz');
+        if (KST_H() >= 6) { setAct(spr, 'idle'); mon.classList.remove('mroom__mon--zz'); }
         const r = mon.getBoundingClientRect(), pr = room.getBoundingClientRect();
         const ht = el('span', 'mroom__heart', '♥'); ht.style.left = ((r.left + r.width / 2 - pr.left) / pr.width * 100) + '%'; ht.style.bottom = (pr.bottom - r.top - 10) + 'px'; room.appendChild(ht);
         setTimeout(() => ht.remove(), 1200);
         sfx('click');
-        setTimeout(() => { if (spr.isConnected) setAct(spr, KST_H() < 6 ? 'sleep' : 'idle'); }, 1600);
         clearTimeout(back); back = setTimeout(() => { if (!plate.isConnected) return; showPlate(mons[0], 0); mons.forEach((x) => x && x.mon.classList.remove('mroom__mon--sel')); }, 6000);
       });
       showPlate(mons[0], 0);
