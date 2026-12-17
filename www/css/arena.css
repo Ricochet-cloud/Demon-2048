@@ -520,3 +520,34 @@ span.arbar__pm .mspr { transform: scale(.66); }
 .artut__team { justify-content: center; }
 .artut__team .armine__pm { width: 64px; height: 64px; }
 .artut__team .armine__pm .mspr { margin-left: calc(-56px * .5); }
+
+/* 몬스터 정보 카드 (12/17) — 파티 얼굴을 누르면 */
+button.armine__pm, button.armine__spr, button.ardet__spr { padding: 0; font: inherit; color: inherit; cursor: pointer; background: rgba(0, 0, 0, .35); }
+button.armine__spr, button.ardet__spr { background: none; border: 0; }
+button.armine__pm:active, button.armine__spr:active, button.ardet__spr:active { transform: scale(.94); }
+.arfr__pics { margin-top: 4px; gap: 4px; }
+.arfr__pics .armine__pm { width: 36px; height: 36px; border-width: 1px; }
+.arfr__pics .armine__pm .mspr { margin-left: calc(-56px * .3); }
+.arfr__pics .armine__pmty { width: 11px; height: 11px; }
+.arfr__pics .armine__pm.on::before { font-size: 8px; }
+.armonpop { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(8, 4, 12, .6); animation: arPopIn .18s ease-out; }
+@keyframes arPopIn { from { opacity: 0; } }
+.armonpop__card { position: relative; width: min(300px, 100%); padding: 12px 14px 10px; text-align: center; color: #f6ead8;
+  background: linear-gradient(180deg, #3a2a20, #24170f); border: 3px solid var(--tc); box-shadow: 0 0 0 2px #1c120d, 0 0 24px var(--tc); animation: arPopUp .22s ease-out; }
+@keyframes arPopUp { from { transform: translateY(16px) scale(.94); } }
+html[data-rm='1'] .armonpop, html[data-rm='1'] .armonpop__card { animation: none; }
+.armonpop__who { display: block; font-size: 10px; color: var(--muted, #b9a48c); }
+.armonpop__spr { display: flex; justify-content: center; align-items: flex-end; height: 136px; margin: -8px 0 4px;
+  background: radial-gradient(closest-side at 50% 80%, color-mix(in srgb, var(--tc) 45%, transparent), transparent); }
+.armonpop__nm { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.armonpop__nm b { font-size: 16px; }
+.armonpop__ty { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; font-size: 12px; }
+.armonpop__st { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; }
+.armonpop__st > div { padding: 4px 2px; background: rgba(0, 0, 0, .35); }
+.armonpop__st small { display: block; font-size: 9px; color: #c9b49a; }
+.armonpop__st b { font-size: 14px; }
+.armonpop__sk { margin: 6px 0 0; padding: 5px 6px; font-size: 11px; text-align: left; background: rgba(0, 0, 0, .3); border-left: 3px solid var(--tc); }
+.armonpop__sk b { display: block; color: #ffe08a; font-weight: 400; }
+.armonpop__sk--no { color: #c9b49a; border-left-color: #5a4330; }
+.armonpop__mu { margin: 6px 0 0; font-size: 11px; color: #9fe0ff; }
+.armonpop__x { display: block; margin-top: 6px; font-size: 9px; color: #8a7560; }

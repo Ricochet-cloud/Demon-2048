@@ -1154,7 +1154,6 @@
     return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전';
   }
   function avEl(u) { const w = el('span', 'arfr__av'); if (avatarFn) { try { w.appendChild(avatarFn(u)); } catch (e) { /* 사진 없어도 돼요 */ } } return w; }
-  function monMini(id, st, scale) { const A = M(), m = A.monOf(id), w = el('span', 'arfr__mon'); if (m) w.appendChild(A.sprite(m, st, scale || 0.5, 'idle')); return w; }
   let frSeq = 0;
   async function renderFriends() {
     const box = $('arFr'); if (!box) return;
@@ -1177,11 +1176,13 @@
     // 내 방어 기록
     const md = FD.defs[uid], def = el('div', 'arfr__def');
     if (md) {
-      def.appendChild(monMini(md.m, md.st, 0.55));
+      const mg = ghostTeam({ f: ghostFighter(uid, users.get(uid) || {}, md), def: md });
+      def.appendChild(partyPics(mg.slice(0, 1), { sc: 0.42, who: '내 방어 기록' }));
       const t = el('div', 'arfr__deft');
       t.appendChild(el('b', '', '🛡 내 방어 기록'));
       t.appendChild(el('small', '', `${M().nameOf(M().monOf(md.m), md.st)} · ⚔️ ${nf(md.pw)} · 공격 ${md.a.length}번 / ${Math.round(md.d / 10)}초 · 세기 ${(md.r / 100).toFixed(2)}`));
       t.appendChild(el('small', '', '챔피언 로드에서 더 잘하면 자동으로 바뀌어요'));
+      if (mg.length > 1) t.appendChild(partyPics(mg, { cls: 'arfr__pics', sc: 0.3, crown: true, who: '내 방어 파티' }));
       def.appendChild(t);
     } else def.appendChild(el('p', '', '🛡 아직 방어 기록이 없어요. 챔피언 로드를 한 판(20초 넘게) 하면 내 움직임이 저절로 저장돼요.'));
     box.appendChild(def);
@@ -1211,6 +1212,8 @@
       const info = el('div', 'arfr__info');
       const top = el('div', 'arfr__top'); top.appendChild(el('b', '', nick(u))); top.appendChild(el('small', '', `⚔️ ${nf(r.r)} · ${r.w}승 ${r.l}패`)); info.appendChild(top);
       const mn = el('div', 'arfr__mn'); mn.appendChild(typeTag(t, true)); mn.appendChild(el('span', '', `${M().nameOf(M().monOf(d.m), d.st)} · 전투력 ${nf(d.pw)}`)); info.appendChild(mn);
+      const gt = ghostTeam({ f: ghostFighter(u.uid, u, d), def: d });
+      info.appendChild(partyPics(gt, { cls: 'arfr__pics', sc: 0.3, crown: true, who: nick(u) + '의 파티' }));
       if (me) {
         const give = me.type === 'cosmic' ? '운' : '×' + mult(me.type, t), take = t === 'cosmic' ? '운' : '×' + mult(t, me.type);
         info.appendChild(el('small', 'arfr__mu', `상성 내 공격 ${give} · 받는 공격 ${take}`));
@@ -1470,6 +1473,45 @@
 
   // ============ 입구 화면 ============
   let pickIdx = -1;
+  // 파티 얼굴 줄 (누르면 그 몬스터 정보 카드)
+  function partyPics(team, opts) {
+    opts = opts || {};
+    const pics = el('div', 'armine__pics' + (opts.cls ? ' ' + opts.cls : ''));
+    team.forEach((f, k) => {
+      const c = el('button', 'armine__pm' + (k === 0 && opts.crown ? ' on' : '')); c.type = 'button'; c.setAttribute('aria-label', f.name + ' 정보');
+      c.style.setProperty('--tc', TYPES[f.type].c);
+      c.appendChild(M().sprite(f.m, f.stage, opts.sc || 0.42, 'idle'));
+      const ty = el('img', 'armine__pmty'); ty.src = typeImg(f.type); ty.alt = ''; c.appendChild(ty);
+      c.addEventListener('click', (e) => { e.stopPropagation(); monPop(f, opts.who); });
+      pics.appendChild(c);
+    });
+    return pics;
+  }
+  // 몬스터 정보 카드 (가운데 작은 창, 아무 데나 누르면 닫혀요)
+  function monPop(f, who) {
+    const old = document.querySelector('.armonpop'); if (old) old.remove();
+    const A = M(), g = A.gradeOf(f.m.g), ov = el('div', 'armonpop'), card = el('div', 'armonpop__card mg-' + g.id);
+    card.style.setProperty('--tc', TYPES[f.type].c);
+    if (who) card.appendChild(el('small', 'armonpop__who', who));
+    const spr = el('div', 'armonpop__spr'); spr.appendChild(A.sprite(f.m, f.stage, 1.2, 'happy')); card.appendChild(spr);
+    const nm = el('div', 'armonpop__nm'); nm.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); nm.appendChild(el('b', '', f.name)); card.appendChild(nm);
+    const tl = el('div', 'armonpop__ty'); tl.appendChild(typeTag(f.type)); tl.appendChild(el('span', '', `${f.stage}단`)); card.appendChild(tl);
+    const st = el('div', 'armonpop__st');
+    [['⚔️ 전투력', nf(Math.round(f.pow))], ['❤️ 체력', nf(Math.round(f.pow * BAL.hp))], ['💥 공격', nf(Math.round(f.pow * BAL.atk))]].forEach(([k, v]) => { const c = el('div'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); st.appendChild(c); });
+    card.appendChild(st);
+    [[f.skill, '기술'], [f.skill2, '3단 기술']].forEach(([sk, lab]) => { if (sk) { const p = el('p', 'armonpop__sk'); p.appendChild(el('b', '', `${lab} 「${sk.name}」`)); p.appendChild(el('span', '', sk.desc)); card.appendChild(p); } });
+    if (!f.skill) card.appendChild(el('p', 'armonpop__sk armonpop__sk--no', '기술은 2단부터 생겨요'));
+    const me = myFighter();
+    if (me && !f.xp && f.xp !== 0) {   // 상대 몬스터면 내 대표와 상성
+      const give = me.type === 'cosmic' ? '운' : '×' + mult(me.type, f.type), take = f.type === 'cosmic' ? '운' : '×' + mult(f.type, me.type);
+      card.appendChild(el('p', 'armonpop__mu', `내 ${me.name} 공격 ${give} · 받는 공격 ${take}`));
+    }
+    card.appendChild(el('small', 'armonpop__x', '아무 데나 누르면 닫혀요'));
+    ov.appendChild(card);
+    ov.addEventListener('click', () => ov.remove());
+    document.body.appendChild(ov);
+    sfx('click');
+  }
   function renderLobby() {
     if (!$('arenaScreen')) return;
     const me = myFighter(), mine = $('arMine');
@@ -1478,7 +1520,7 @@
       mine.appendChild(el('p', 'foot', '함께하는 몬스터가 있어야 결투장에 들어갈 수 있어요.'));
       const b = el('button', 'btn', '🥚 알뽑기 하러 가기'); b.type = 'button'; b.dataset.go = 'mon'; mine.appendChild(b);
     } else {
-      const s = el('div', 'armine__spr'); s.appendChild(M().sprite(me.m, me.stage, 0.9, 'idle')); mine.appendChild(s);
+      const s = el('button', 'armine__spr'); s.type = 'button'; s.appendChild(M().sprite(me.m, me.stage, 0.9, 'idle')); s.addEventListener('click', () => monPop(me, '내 대표 몬스터')); mine.appendChild(s);
       const info = el('div', 'armine__info');
       const n = el('div', 'armine__name'); n.appendChild(el('b', '', me.name)); n.appendChild(typeTag(me.type)); info.appendChild(n);
       info.appendChild(el('p', '', `⚔️ 결투 전투력 ${nf(me.pow)} · ${me.stage}단` + (me.stage < 3 ? ` (×${STAGE_MUL[me.stage - 1]})` : '')));
@@ -1490,9 +1532,7 @@
       // 같이 나가는 파티
       const team = myTeam(), row = el('div', 'armine__team');
       row.appendChild(el('small', '', team.length > 1 ? `파티 ${team.length}마리가 같이 싸워요` : '몬스터 화면에서 파티를 4마리까지 꾸릴 수 있어요'));
-      const pics = el('div', 'armine__pics');
-      team.forEach((f, k) => { const c = el('span', 'armine__pm' + (k ? '' : ' on')); c.style.setProperty('--tc', TYPES[f.type].c); c.appendChild(M().sprite(f.m, f.stage, 0.42, 'idle')); c.appendChild(el('img', 'armine__pmty')).src = typeImg(f.type); pics.appendChild(c); });
-      row.appendChild(pics);
+      row.appendChild(partyPics(team, { crown: true, who: '내 파티' }));
       if (team.length < 4) { const g = el('button', 'btn btn--sub armine__go', '파티 꾸리기'); g.type = 'button'; g.dataset.go = 'mon'; row.appendChild(g); }
       mine.appendChild(row);
     }
@@ -1517,7 +1557,7 @@
     const i = pickIdx, b = BOTS[i], f = botFighter(i), open = i <= p.week;
     const top = el('div', 'ardet__top');
     const face = el('img', 'ardet__face'); face.src = botImg(b); face.alt = ''; top.appendChild(face);
-    const s = el('div', 'ardet__spr'); s.appendChild(M().sprite(f.m, f.stage, 0.75, 'idle')); top.appendChild(s);
+    const s = el('button', 'ardet__spr'); s.type = 'button'; s.setAttribute('aria-label', f.name + ' 정보'); s.appendChild(M().sprite(f.m, f.stage, 0.75, 'idle')); s.addEventListener('click', () => monPop(f, '챔피언 ' + b.name)); top.appendChild(s);
     const info = el('div', 'ardet__info');
     const nm = el('div', 'armine__name'); nm.appendChild(el('b', '', `${b.boss ? '최종 ' : ''}챔피언 ${b.name}`)); info.appendChild(nm);
     const ml = el('div', 'armine__name'); ml.appendChild(el('span', '', f.name)); ml.appendChild(typeTag(f.type, true)); info.appendChild(ml);
@@ -1528,9 +1568,7 @@
     const team = botTeam(i);
     if (team.length > 1) {
       const row = el('div', 'ardet__team'); row.appendChild(el('small', '', `몬스터 ${team.length}마리 · ${team.length > 1 ? Math.round((BAL.time + TEAM_SEC * (team.length - 1)) / 1000) + '초' : ''}`));
-      const pics = el('div', 'armine__pics');
-      team.forEach((x) => { const c = el('span', 'armine__pm'); c.style.setProperty('--tc', TYPES[x.type].c); c.appendChild(M().sprite(x.m, x.stage, 0.42, 'idle')); c.appendChild(el('img', 'armine__pmty')).src = typeImg(x.type); pics.appendChild(c); });
-      row.appendChild(pics); box.appendChild(row);
+      row.appendChild(partyPics(team, { who: '챔피언 ' + b.name })); box.appendChild(row);
     }
     if (me) {
       const give = me.type === 'cosmic' ? '공격마다 운' : '×' + mult(me.type, f.type), take = f.type === 'cosmic' ? '공격마다 운' : '×' + mult(f.type, me.type);
