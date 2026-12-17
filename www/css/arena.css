@@ -21,7 +21,7 @@
 .artype--s img { width: 15px; height: 15px; }
 
 /* 내 몬스터 */
-.armine { display: flex; align-items: center; gap: 10px; }
+.armine { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .armine__spr { flex: none; width: 100px; display: flex; justify-content: center; }
 .armine__info { flex: 1; min-width: 0; }
 .armine__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 14px; color: var(--text, #f6ead8); }
@@ -496,3 +496,27 @@ html[data-rm='1'] .arraid__mon::before, html[data-rm='1'] .arb--raid .arb__mon--
 .arb__skill--2 { border-style: double; border-width: 3px; }
 .armine__sk--2 { color: #ffe08a; }
 .armine__sk--next { opacity: .7; font-size: 11px; }
+
+/* 파티 배틀 (12/17) */
+.arbar__team { display: flex; gap: 3px; margin-top: 3px; }
+.arb:has(.arbar__team:not([hidden])) .arb__stage { height: clamp(130px, 22vh, 215px); }
+.arbar--foe .arbar__team { justify-content: flex-end; }
+.arbar__pm { position: relative; width: 26px; height: 26px; padding: 0; overflow: hidden; flex: none; background: rgba(0, 0, 0, .45); border: 2px solid #5a4330; border-radius: 50%; cursor: pointer; font: inherit; }
+span.arbar__pm { cursor: default; width: 20px; height: 20px; }
+.arbar__pm .mspr { position: absolute; left: 50%; bottom: -2px; margin-left: calc(-56px * .3); transform: scale(.85); transform-origin: 50% 100%; }
+span.arbar__pm .mspr { transform: scale(.66); }
+.arbar__pm.on { border-color: var(--tc); box-shadow: 0 0 6px var(--tc); }
+.arbar__pm.out { filter: grayscale(1) brightness(.5); }
+.arbar__pm.out::after { content: '✕'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #ff6a5a; font-size: 14px; text-shadow: 1px 1px 0 #000; }
+.arbar__pm:disabled { cursor: default; }
+.armine__team, .ardet__team { width: 100%; margin-top: 8px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, .15); }
+.armine__team small, .ardet__team small { display: block; font-size: 10px; color: var(--muted); }
+.armine__pics { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.armine__pm { position: relative; width: 52px; height: 52px; overflow: hidden; background: rgba(0, 0, 0, .35); border: 2px solid var(--tc); }
+.armine__pm .mspr { position: absolute; left: 50%; bottom: 0; margin-left: calc(-56px * .42); }
+.armine__pm.on::before { content: '👑'; position: absolute; top: 0; left: 1px; z-index: 1; font-size: 10px; }
+.armine__pmty { position: absolute; right: 1px; top: 1px; z-index: 1; width: 14px; height: 14px; }
+.armine__go { margin-top: 6px; }
+.artut__team { justify-content: center; }
+.artut__team .armine__pm { width: 64px; height: 64px; }
+.artut__team .armine__pm .mspr { margin-left: calc(-56px * .5); }
