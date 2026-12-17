@@ -28,6 +28,7 @@
   // 등급 차이는 작게 두고 많이 키운 몬스터가 강해지게. 3단에서 또 뽑으면(중복) 골드 대신 전투력 +DUP_POW (경험치로 넣어요)
   // 따로 저장하지 않고 'mn:<id>:<경험치>' 에서 계산해요 (규칙 변경 없음). 나중에 배틀은 이 숫자 + 성향·운으로
   const TRAIN = 10000, DUP_POW = 20;
+  const ELIXIR = 2000;   // 성장의 영약 (12/17): 2단 몬스터를 바로 3단으로 (경험치를 3단 기준까지 채워요), 등급 상관없이 같은 값
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
   // 몬스터 목록 133마리 (일반 36 · 고급 37 · 희귀 34 · 영웅 15 · 전설 11, 12/15 14마리 · 12/17 98마리 추가). names = 1·2·3단 이름, art = 그림 이름
   // 그림: 직접 뽑은 3단 진화 그림(한 장에 1·2·3단) → 단계별로 잘라 도트로 줄이고(1단 키 40·2단 70·3단 최대 95, 폭 104 이하) dot-rig v2.6 whole 로 구움
@@ -315,6 +316,22 @@
     });
     return out;
   }
+  // 성장의 영약: 골드 빼기와 경험치 채우기를 한 번에
+  async function elixir(id) {
+    let out = null;
+    await G().monTx((cur) => {
+      const st = parse(cur.owned), m = monOf(id);
+      if (!m || !(id in st.mons)) throw Object.assign(new Error('아직 없는 몬스터예요.'), { user: true });
+      if (stageOf(m, st.mons[id]) !== 2) throw Object.assign(new Error('2단 몬스터에게만 쓸 수 있어요.'), { user: true });
+      if ((cur.gold || 0) < ELIXIR) throw Object.assign(new Error(`골드가 모자라요. 영약은 ${nf(ELIXIR)}골드예요.`), { user: true });
+      st.mons[id] = gradeOf(m.g).evo[1];
+      cur.gold = (cur.gold || 0) - ELIXIR;
+      cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
+      out = { m };
+      return cur;
+    });
+    return out;
+  }
   // 대표로: 파티 안이면 대표와 자리 바꾸기, 밖이면 대표가 되고 원래 대표는 빈 칸으로 (칸이 꽉 찼으면 4번 칸 몬스터가 빠져요)
   const setComp = (id) => partyTx(id, (p) => {
     const i = p.indexOf(id);
@@ -490,8 +507,27 @@
       if (at > 0) act('파티에서 빼기', partyDel, `${nm}을(를) 파티에서 뺐어요`, true);
     }
     if (acts.childElementCount) box.appendChild(acts);
+    if (s === 2) {   // 성장의 영약 (두 번 눌러 사기)
+      const gold = G() ? G().gold : 0, lx = el('div', 'mdet__elx');
+      lx.appendChild(el('span', 'mdet__elx-i', '🧪'));
+      const t = el('div', 'mdet__elx-t'); t.appendChild(el('b', '', '성장의 영약')); t.appendChild(el('small', '', `바로 3단으로 진화! · ${nf(ELIXIR)}골드 (내 골드 ${nf(gold)})`)); lx.appendChild(t);
+      const b = el('button', 'btn', elxArm === m.id ? '한 번 더!' : '마시기'); b.type = 'button'; b.disabled = busy || gold < ELIXIR;
+      b.addEventListener('click', async () => {
+        if (elxArm !== m.id) { elxArm = m.id; draw(); setTimeout(() => { if (elxArm === m.id) { elxArm = ''; draw(); } }, 4000); return; }
+        elxArm = ''; busy = true; b.disabled = true;
+        try {
+          await elixir(m.id); sfx('bell');
+          const q = lsGet(EVO_KEY) || []; q.push({ uid: uidNow(), id: m.id, from: 2, to: 3 }); lsSet(EVO_KEY, q);
+          setTimeout(showEvo, 200);
+        } catch (e) { toast(e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
+        busy = false; draw();
+      });
+      lx.appendChild(b);
+      box.appendChild(lx);
+    }
   }
 
+  let elxArm = '';
   // 알 깨기 연출: 흔들림 → 금 → 펑 → 몬스터
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   async function doPull() {
@@ -1183,7 +1219,7 @@
     // owned → 파티 [{ m, stage, xp }] (대표가 맨 앞, 최대 4)
     partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id] }; }); },
     PARTY,
-    _debug: { roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();
