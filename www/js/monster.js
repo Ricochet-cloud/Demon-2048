@@ -7,6 +7,7 @@
 //     'mnp:<천장 횟수>:<뽑은 횟수>' 뽑기 기록
 //     'mnc:<몬스터 id>'          함께하는 몬스터 = 파티 대표 (경험치는 이 몬스터에게만 쌓여요, 광장·폭주 몬스터에도 이 몬스터)
 //     'mnt:<2~4>:<몬스터 id>'    파티 2~4번 칸 (12/17, 결투장에 같이 데려가고 방에 같이 서 있어요)
+//     'mnf:<등급>:<개수>'         중복 조각 (12/17, 같은 등급 FRAG.need 개 → 한 등급 위 알, 전설은 FRAG.pick 개 → 고르는 전설)
 //     'mnk:<칸>:<몬스터 id>:<맡긴 분>' 키우미집에 맡긴 몬스터 (12/17, 분 = Date.now()/60000), 'mnu:2' 키우미집 2번 칸 열림
 // - 그림: images/monsters/<그림 id>-<단계>.webp (dot-rig 로 구운 시트, 칸 112×112, 발 = 칸 바닥 가운데, 줄 = idle·walk·happy·sleep)
 //   새 몬스터 그림이 생기면 아래 MONS 에서 art 를 그 이름으로 바꾸면 돼요. art 가 없으면 '그림 준비 중' 알로 보여요
@@ -31,7 +32,9 @@
   const TRAIN = 10000, DUP_POW = 20;
   const ELIXIR = 2000;
   // 키우미집 (12/17): 맡긴 동안 시간마다 경험치, 최대 CARE.max 시간까지만 쌓여요. 기본 1칸, 2번 칸은 CARE.slot2 골드로 열기. 맡긴 몬스터는 파티에서 빠져요
-  const CARE = { perH: 2000, max: 12, slot2: 1000 };   // 성장의 영약 (12/17): 2단 몬스터를 바로 3단으로 (경험치를 3단 기준까지 채워요), 등급 상관없이 같은 값
+  const CARE = { perH: 2000, max: 12, slot2: 1000 };
+  // 중복 조각 (12/17): 중복이 나오면 경험치 대신 조각으로 모을 수 있어요 (이 기기 설정 game2048.monDup = 'frag')
+  const FRAG = { need: 5, pick: 3 }, DUP_KEY = 'game2048.monDup';   // 성장의 영약 (12/17): 2단 몬스터를 바로 3단으로 (경험치를 3단 기준까지 채워요), 등급 상관없이 같은 값
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
   // 몬스터 목록 133마리 (일반 36 · 고급 37 · 희귀 34 · 영웅 15 · 전설 11, 12/15 14마리 · 12/17 98마리 추가). names = 1·2·3단 이름, art = 그림 이름
   // 그림: 직접 뽑은 3단 진화 그림(한 장에 1·2·3단) → 단계별로 잘라 도트로 줄이고(1단 키 40·2단 70·3단 최대 95, 폭 104 이하) dot-rig v2.6 whole 로 구움
@@ -242,12 +245,12 @@
 
   // owned → { mons: { id: xp }, pity, pulls, comp }
   const MN_RE = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/, MNP_RE = /^mnp:(\d{1,3}):(\d{1,6})$/, MNC_RE = /^mnc:([a-z0-9]{1,12})$/, MNT_RE = /^mnt:([2-4]):([a-z0-9]{1,12})$/,
-    MNK_RE = /^mnk:([12]):([a-z0-9]{1,12}):(\d{1,9})$/, MNU_RE = /^mnu:2$/;
+    MNK_RE = /^mnk:([12]):([a-z0-9]{1,12}):(\d{1,9})$/, MNU_RE = /^mnu:2$/, MNF_RE = /^mnf:([narhl]):(\d{1,4})$/;
   const PARTY = 4;
-  const isMon = (x) => MN_RE.test(String(x)) || MNP_RE.test(String(x)) || MNC_RE.test(String(x)) || MNT_RE.test(String(x)) || MNK_RE.test(String(x)) || MNU_RE.test(String(x));
+  const isMon = (x) => MN_RE.test(String(x)) || MNP_RE.test(String(x)) || MNC_RE.test(String(x)) || MNT_RE.test(String(x)) || MNK_RE.test(String(x)) || MNU_RE.test(String(x)) || MNF_RE.test(String(x));
   // party = [대표, 2번, 3번, 4번] (빈 칸 없이 앞으로 모아요), comp = party[0]
   function parse(owned) {
-    const out = { mons: {}, pity: 0, pulls: 0, comp: '', party: [], care: {}, careN: 1 }, slots = {};
+    const out = { mons: {}, pity: 0, pulls: 0, comp: '', party: [], care: {}, careN: 1, frag: {} }, slots = {};
     (owned || []).forEach((x) => {
       const s = String(x); let r;
       if ((r = MN_RE.exec(s)) && monOf(r[1])) out.mons[r[1]] = Math.max(out.mons[r[1]] || 0, +r[2]);
@@ -256,6 +259,7 @@
       else if ((r = MNT_RE.exec(s)) && monOf(r[2])) slots[r[1]] = r[2];
       else if ((r = MNK_RE.exec(s)) && monOf(r[2])) out.care[r[1]] = { id: r[2], t: +r[3] };
       else if (MNU_RE.test(s)) out.careN = 2;
+      else if ((r = MNF_RE.exec(s))) out.frag[r[1]] = (out.frag[r[1]] || 0) + +r[2];
     });
     Object.keys(out.care).forEach((k) => { if (!(out.care[k].id in out.mons) || (k === '2' && out.careN < 2)) delete out.care[k]; });
     const caring = Object.values(out.care).map((c) => c.id);
@@ -272,6 +276,7 @@
     party.slice(0, PARTY).forEach((id, i) => list.push(i ? `mnt:${i + 1}:${id}` : 'mnc:' + id));
     Object.keys(st.care || {}).forEach((k) => list.push(`mnk:${k}:${st.care[k].id}:${Math.floor(st.care[k].t)}`));
     if (st.careN >= 2) list.push('mnu:2');
+    Object.keys(st.frag || {}).forEach((g) => { if (st.frag[g] > 0) list.push(`mnf:${g}:${Math.min(9999, st.frag[g])}`); });
     return list;
   }
   const stageOf = (m, xp) => { const g = gradeOf(m.g); return xp >= g.evo[1] ? 3 : xp >= g.evo[0] ? 2 : 1; };
@@ -291,24 +296,50 @@
     return { m: list[Math.floor(Math.random() * list.length)], g, pityHit: pool !== GRADES };
   }
 
+  const fragMode = () => { try { return localStorage.getItem(DUP_KEY) === 'frag'; } catch (e) { return false; } };
+  // 몬스터 한 마리 넣기 (뽑기·조각 합치기 같이 써요). frag = 중복이면 조각으로
+  function give(st, m, frag) {
+    const id = m.id, g = gradeOf(m.g), had = id in st.mons;
+    let pow = 0, add = 0, fragG = '';
+    const before = had ? stageOf(m, st.mons[id]) : 0;
+    if (!had) st.mons[id] = 0;
+    else if (frag) { fragG = g.id; st.frag[g.id] = (st.frag[g.id] || 0) + 1; }
+    else if (before === 3) { pow = DUP_POW; st.mons[id] = Math.min(999999999, st.mons[id] + DUP_POW * TRAIN); }
+    else { add = g.dup; st.mons[id] += add; }
+    let comp = false;
+    if (!st.comp) { st.comp = id; st.party = [id]; comp = true; }   // 처음 뽑은 몬스터가 자동으로 함께해요
+    return { id, xp: st.mons[id], m, g, isNew: !had, pow, add, frag: fragG, before, after: stageOf(m, st.mons[id]), comp };
+  }
+  // 조각 합치기: gid 등급 조각 → 한 등급 위 알 (전설은 pickId 전설). 나온 몬스터가 중복이면 경험치로 (조각으로 다시 돌지 않게)
+  async function fragFuse(gid, pickId) {
+    let res = null;
+    await G().monTx((cur) => {
+      const st = parse(cur.owned), gi = GRADES.findIndex((g) => g.id === gid);
+      const top = gid === 'l', need = top ? FRAG.pick : FRAG.need;
+      if (gi < 0 || (st.frag[gid] || 0) < need) throw Object.assign(new Error('조각이 모자라요.'), { user: true });
+      let m;
+      if (top) { m = monOf(pickId); if (!m || m.g !== 'l') throw Object.assign(new Error('전설 몬스터를 골라 주세요.'), { user: true }); }
+      else { const list = MONS.filter((x) => x.g === GRADES[gi + 1].id); m = list[Math.floor(Math.random() * list.length)]; }
+      st.frag[gid] -= need;
+      res = Object.assign(give(st, m, false), { fuse: gid });
+      cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
+      return cur;
+    });
+    return res;
+  }
   // 알 뽑기 (골드 빼기와 몬스터 넣기를 한 번에 저장해요)
   async function pull() {
     let res = null;
     await G().monTx((cur) => {
       const st = parse(cur.owned), free = st.pulls === 0;
       if (!free && (cur.gold || 0) < PRICE) throw Object.assign(new Error('골드가 모자라요. 한 번에 ' + PRICE + '골드예요.'), { user: true });
-      const r = roll(st.pity), id = r.m.id, had = id in st.mons;
-      let gold = (cur.gold || 0) - (free ? 0 : PRICE), pow = 0, add = 0;
-      const before = had ? stageOf(r.m, st.mons[id]) : 0;
-      if (!had) st.mons[id] = 0;
-      else if (before === 3) { pow = DUP_POW; st.mons[id] = Math.min(999999999, st.mons[id] + DUP_POW * TRAIN); }
-      else { add = r.g.dup; st.mons[id] += add; }
+      const r = roll(st.pity);
       st.pity = HIGH.includes(r.g.id) ? 0 : st.pity + 1;
       st.pulls += 1;
-      if (!st.comp) { st.comp = id; st.party = [id]; }   // 처음 뽑은 몬스터가 자동으로 함께해요
-      cur.gold = gold;
+      cur.gold = (cur.gold || 0) - (free ? 0 : PRICE);
+      res = Object.assign(give(st, r.m, fragMode()), { free, pityHit: r.pityHit });
+      res.comp = res.comp && st.pulls === 1;
       cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
-      res = { id, xp: st.mons[id], m: r.m, g: r.g, isNew: !had, free, pow, add, before, after: stageOf(r.m, st.mons[id]), pityHit: r.pityHit, comp: st.comp === id && !had && st.pulls === 1 };
       return cur;
     });
     return res;
@@ -428,6 +459,7 @@
     $('monPity').textContent = left <= 1 ? '다음 알은 영웅 이상 확정!' : `영웅 이상 확정까지 ${left}번 · 지금까지 ${nf(st.pulls)}번 뽑았어요`;
     $('monPityBar').style.width = Math.round(st.pity / PITY * 100) + '%';
     drawRates();
+    drawFrag(st);
     drawComp(st);
     drawCare(st);
     drawDex(st);
@@ -478,6 +510,40 @@
       row.appendChild(c);
     }
     box.appendChild(row);
+  }
+  // 중복 조각 (알뽑기 카드 안)
+  let fragLeg = false;
+  function drawFrag(st) {
+    const box = $('monFrag'); if (!box) return;
+    box.textContent = '';
+    const lab = el('label', 'mfrag__opt'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = fragMode();
+    cb.addEventListener('change', () => { try { localStorage.setItem(DUP_KEY, cb.checked ? 'frag' : 'xp'); } catch (e) {} draw(); });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(' 중복은 🧩 조각으로 모으기 (끄면 경험치)'));
+    box.appendChild(lab);
+    const row = el('div', 'mfrag__row');
+    GRADES.forEach((g, i) => {
+      const n = st.frag[g.id] || 0, top = g.id === 'l', need = top ? FRAG.pick : FRAG.need;
+      const c = el('button', 'mfrag mg-' + g.id + (n >= need ? ' mfrag--ok' : '')); c.type = 'button'; c.disabled = busy || n < need;
+      c.appendChild(el('b', '', `${g.name} ${n}/${need}`));
+      c.appendChild(el('small', '', top ? '전설 고르기' : `→ ${GRADES[i + 1].name} 알`));
+      c.addEventListener('click', () => {
+        if (top) { fragLeg = !fragLeg; draw(); return; }
+        doPull(() => fragFuse(g.id), GRADES[i + 1].id);
+      });
+      row.appendChild(c);
+    });
+    box.appendChild(row);
+    if (fragLeg && (st.frag.l || 0) >= FRAG.pick) {
+      const pk = el('div', 'mfrag__pick'); pk.appendChild(el('small', '', '받고 싶은 전설을 골라요 (이미 있으면 경험치로)'));
+      const grid = el('div', 'mfrag__legs');
+      MONS.filter((m) => m.g === 'l').forEach((m) => {
+        const has = m.id in st.mons, b = el('button', 'mdex mg-l' + (has ? ' mdex--got' : '')); b.type = 'button';
+        b.appendChild(sprite(m, 1, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, 1) + (has ? ' ✓' : '')));
+        b.addEventListener('click', () => { fragLeg = false; doPull(() => fragFuse('l', m.id), 'l'); });
+        grid.appendChild(b);
+      });
+      pk.appendChild(grid); box.appendChild(pk);
+    }
   }
   // 키우미집 카드
   let careTimer = 0, careArm = false;
@@ -638,13 +704,13 @@
   let elxArm = '';
   // 알 깨기 연출: 흔들림 → 금 → 펑 → 몬스터
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function doPull() {
+  async function doPull(make, eggG) {
     if (busy) return;
     busy = true; draw();
     const ov = $('monRes'), egg = $('monResEgg'), out = $('monResOut');
     let res = null, err = null;
-    const job = pull().then((r) => { res = r; }, (e) => { err = e; });
-    ov.hidden = false; ov.className = 'monres'; out.textContent = ''; egg.className = 'monres__egg'; egg.style.backgroundImage = `url(${eggSrc('n')})`;
+    const job = (typeof make === 'function' ? make() : pull()).then((r) => { res = r; }, (e) => { err = e; });
+    ov.hidden = false; ov.className = 'monres'; out.textContent = ''; egg.className = 'monres__egg'; egg.style.backgroundImage = `url(${eggSrc(eggG || 'n')})`;
     sfx('roll');
     await wait(1100);
     await job;
@@ -658,10 +724,11 @@
     await wait(520);
     egg.classList.add('monres__egg--pop'); ov.classList.add('monres--open');
     sfx(high ? 'hype' : res.isNew ? 'record' : 'click');
-    out.appendChild(el('span', 'mgrade mg-' + res.g.id, res.g.name + (res.pityHit ? ' · 확정!' : '')));
+    out.appendChild(el('span', 'mgrade mg-' + res.g.id, res.g.name + (res.pityHit ? ' · 확정!' : '') + (res.fuse ? ' · 🧩 조각 합치기' : '')));
     out.appendChild(sprite(res.m, res.after, 2, 'happy'));
     out.appendChild(el('b', 'monres__name', nameOf(res.m, res.after)));
     out.appendChild(el('p', 'monres__sub', res.isNew ? '새 몬스터! 도감에 올렸어요' + (res.comp ? ' · 함께하는 몬스터가 됐어요' : '')
+      : res.frag ? `중복! 🧩 ${gradeOf(res.frag).name} 조각 +1 (지금 ${mine().frag[res.frag] || 0}개)`
       : res.pow ? `이미 3단이라 전투력 +${res.pow}! (⚔️ ${powerOf(res.m, res.xp)})`
         : `중복! 경험치 +${man(res.add)}` + (res.after > res.before ? ` → ${res.after}단으로 진화!` : '')));
     if (res.isNew) out.appendChild(el('span', 'monres__new', 'NEW'));
@@ -1327,7 +1394,7 @@
     // owned → 파티 [{ m, stage, xp }] (대표가 맨 앞, 최대 4)
     partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id] }; }); },
     PARTY,
-    _debug: { careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();
