@@ -403,3 +403,18 @@ html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity:
 .mparty__plus { display: flex; align-items: center; justify-content: center; width: 100%; height: 74px; font-size: 26px; color: var(--muted); }
 .mdet__acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .mdet__acts .btn { flex: 1 1 45%; margin: 0; }
+
+/* 방: 파티 4마리 배치 (12/17) — 단체 사진처럼 서 있어요 */
+.mroom--party { height: 270px; }
+.mroom__spot { position: absolute; left: 50%; bottom: 0; width: 210px; height: 46px; margin-left: -105px; border-radius: 50%; z-index: 0;
+  background: radial-gradient(closest-side, rgba(255, 236, 160, .55), rgba(255, 210, 110, .18) 60%, transparent); animation: mspot 3.2s ease-in-out infinite; }
+@keyframes mspot { 50% { opacity: .65; } }
+html[data-rm='1'] .mroom__spot { animation: none; }
+.mroom__mon--p .mroom__shadow { width: 46%; margin-left: -23%; }
+.mroom__mon--p1 .mspr, .mroom__mon--p2 .mspr, .mroom__mon--p3 .mspr { filter: brightness(.9) saturate(.95); }
+.mroom__mon--p3 .mspr { filter: brightness(.8) saturate(.9); }
+.mroom__mon--sel .mroom__shadow { background: rgba(255, 220, 110, .55); box-shadow: 0 0 10px rgba(255, 220, 110, .8); }
+.mroom__mon--sel .mspr { filter: none; }
+.mroom__plate .mparty__crown { font-size: 10px; }
+.mbg__pv .mroom--party { height: 230px; }
+.mbg__pv .mroom__mon--p { cursor: default; }

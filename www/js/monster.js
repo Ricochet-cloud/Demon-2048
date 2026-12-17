@@ -651,6 +651,27 @@
     else { room.appendChild(el('div', 'mroom__win')); room.appendChild(el('div', 'mroom__rug')); }
     return room;
   }
+  // 파티 배치 (12/17): 걷지 않고 단체 사진처럼 — 대표는 앞 가운데 크게(바닥 빛), 2·3번은 뒤 양옆, 4번은 대표 뒤 가운데
+  const PARTY_POS = [{ x: 50, b: 4, sc: 1.5 }, { x: 19, b: 38, sc: 1.05 }, { x: 81, b: 38, sc: 1.05 }, { x: 50, b: 86, sc: 0.9 }];
+  function partyStage(room, st, sleepy, onPick, scale) {
+    const k = scale || 1, mons = [];
+    room.classList.add('mroom--party');
+    room.appendChild(el('i', 'mroom__spot'));
+    // 뒤에 있는 몬스터부터 그려서 앞 몬스터가 위로 오게
+    st.party.map((id, i) => ({ id, i })).sort((a, b) => PARTY_POS[b.i].b - PARTY_POS[a.i].b).forEach(({ id, i }) => {
+      const m = monOf(id), xp = st.mons[id], s = stageOf(m, xp), p = PARTY_POS[i], sc = p.sc * k;
+      const mon = el('button', 'mroom__mon mroom__mon--p mroom__mon--p' + i); mon.type = 'button'; mon.setAttribute('aria-label', nameOf(m, s));
+      mon.style.cssText = `left:${p.x}%;bottom:${p.b * k}px;width:${112 * sc}px;height:${112 * sc}px;margin-left:${-56 * sc}px;z-index:${10 - i}`;
+      mon.appendChild(el('i', 'mroom__shadow'));
+      const spr = sprite(m, s, sc, sleepy ? 'sleep' : 'idle'); mon.appendChild(spr);
+      const img = spr.querySelector('.mspr__img'); if (img) img.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
+      if (sleepy) mon.classList.add('mroom__mon--zz');
+      if (i > 0 && i % 2 === 0) mon.classList.add('mroom__mon--left');   // 3번은 가운데를 보게
+      mon.addEventListener('click', () => onPick && onPick(i, mon, spr));
+      room.appendChild(mon); mons[i] = { mon, spr, m, s, xp };
+    });
+    return mons;
+  }
   function roomCard(u, mine, goMon) {
     const tok = ++roomTok;
     const card = el('div', 'card mroomcard');
@@ -663,17 +684,29 @@
       room.classList.add('mroom--empty');
       room.appendChild(el('p', 'mroom__empty', mine ? '알을 깨면 몬스터가 여기서 함께 살아요' : '아직 몬스터가 없어요'));
     } else {
-      const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
-      const mon = el('button', 'mroom__mon'); mon.type = 'button'; mon.setAttribute('aria-label', nameOf(m, s) + ' 쓰다듬기');
-      mon.appendChild(el('i', 'mroom__shadow'));
-      const spr = sprite(m, s, 2, 'idle'); mon.appendChild(spr);
-      room.appendChild(mon);
       const plate = el('div', 'mroom__plate');
-      plate.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
-      plate.appendChild(el('b', '', nameOf(m, s)));
-      plate.appendChild(el('small', '', `${s}단${powTxt(m, xp)} · 도감 ${have}/${MONS.length}`));
+      const showPlate = (x, i) => {
+        const g = gradeOf(x.m.g); plate.textContent = '';
+        if (i === 0) plate.appendChild(el('span', 'mparty__crown', '👑 대표'));
+        plate.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
+        plate.appendChild(el('b', '', nameOf(x.m, x.s)));
+        plate.appendChild(el('small', '', `${x.s}단${powTxt(x.m, x.xp)} · 도감 ${have}/${MONS.length}`));
+      };
+      let back = 0;
+      const mons = partyStage(room, st, h < 6, (i, mon, spr) => {
+        if (tok !== roomTok) return;
+        showPlate(mons[i], i);
+        mons.forEach((x) => x && x.mon.classList.toggle('mroom__mon--sel', x.mon === mon));
+        setAct(spr, 'happy'); mon.classList.remove('mroom__mon--zz');
+        const r = mon.getBoundingClientRect(), pr = room.getBoundingClientRect();
+        const ht = el('span', 'mroom__heart', '♥'); ht.style.left = ((r.left + r.width / 2 - pr.left) / pr.width * 100) + '%'; ht.style.bottom = (pr.bottom - r.top - 10) + 'px'; room.appendChild(ht);
+        setTimeout(() => ht.remove(), 1200);
+        sfx('click');
+        setTimeout(() => { if (spr.isConnected) setAct(spr, KST_H() < 6 ? 'sleep' : 'idle'); }, 1600);
+        clearTimeout(back); back = setTimeout(() => { if (!plate.isConnected) return; showPlate(mons[0], 0); mons.forEach((x) => x && x.mon.classList.remove('mroom__mon--sel')); }, 6000);
+      });
+      showPlate(mons[0], 0);
       card.appendChild(plate);
-      if (m.art) life(tok, room, mon, spr);
     }
     if (mine && goMon) {
       const b = el('button', 'btn btn--sub btn--wide mroom__go', '🥚 알뽑기 · 도감 · 방 배경'); b.type = 'button';
@@ -689,8 +722,8 @@
     if (bgPick === null || (bgPick && !roomOf(bgPick))) bgPick = st.use;
     const r = roomOf(bgPick), owned = !bgPick || st.have[bgPick], using = bgPick === st.use;
     const pv = $('monBgPv'); pv.replaceChildren();
-    const room = roomEl(bgPick, false), c = mine(), m = c.comp && monOf(c.comp);
-    if (m) { const mon = el('div', 'mroom__mon'); mon.appendChild(el('i', 'mroom__shadow')); mon.appendChild(sprite(m, stageOf(m, c.mons[m.id]), 1.5, 'idle')); room.appendChild(mon); }
+    const room = roomEl(bgPick, false), c = mine();
+    if (c.comp) partyStage(room, c, false, null, 0.8);
     pv.appendChild(room);
     $('monBgName').textContent = r ? r.name : '기본 방';
     $('monBgInfo').textContent = using ? '지금 쓰는 배경이에요' : owned ? '가지고 있는 배경이에요' : `${nf(r.price)}골드 · 내 골드 ${nf(gold)}`;
@@ -720,43 +753,6 @@
     busy = false; bgArm = '';
     drawRooms();
     if ($('monGold')) $('monGold').textContent = nf(G().gold);
-  }
-
-  // 걸어 다니기: 쉬기(2~4초) → 아무 곳으로 걷기 → 쉬기 ... (동작 줄이기면 천천히, 걷는 거리도 짧게)
-  function life(tok, room, mon, spr) {
-    const alive = () => tok === roomTok && room.isConnected;
-    const rm = () => document.documentElement.dataset.rm === '1';
-    let x = 0.5, mood = '', timer = 0;
-    const place = (ms) => { mon.style.transition = ms ? `left ${ms}ms linear` : 'none'; mon.style.left = (x * 100) + '%'; };
-    place(0);
-    const sleepy = () => { const h = KST_H(); return h < 6; };
-    function next() {
-      if (!alive()) return;
-      if (mood) return;
-      if (sleepy()) { setAct(spr, 'sleep'); mon.classList.add('mroom__mon--zz'); timer = setTimeout(next, 30000); return; }
-      mon.classList.remove('mroom__mon--zz');
-      if (Math.random() < 0.4) { setAct(spr, 'idle'); timer = setTimeout(next, 2000 + Math.random() * 2500); return; }
-      const w = room.clientWidth || 300, span = rm() ? 0.25 : 0.8;
-      let to = Math.min(0.92, Math.max(0.08, x + (Math.random() - 0.5) * span));
-      if (Math.abs(to - x) < 0.08) to = x < 0.5 ? x + 0.2 : x - 0.2;
-      const ms = Math.round(Math.abs(to - x) * w / (rm() ? 14 : 28) * 1000);
-      mon.classList.toggle('mroom__mon--left', to < x);
-      x = to; setAct(spr, 'walk'); place(ms);
-      timer = setTimeout(() => { setAct(spr, 'idle'); timer = setTimeout(next, 1200 + Math.random() * 2000); }, ms);
-    }
-    mon.addEventListener('click', () => {
-      if (!alive()) return;
-      clearTimeout(timer);
-      const r = mon.getBoundingClientRect(), pr = room.getBoundingClientRect();
-      x = (r.left + r.width / 2 - pr.left) / pr.width; place(0);   // 걷던 자리에서 멈춰요
-      mood = 'happy'; mon.classList.remove('mroom__mon--zz'); setAct(spr, 'happy');
-      const h = el('span', 'mroom__heart', '♥'); h.style.left = (x * 100) + '%'; room.appendChild(h);
-      setTimeout(() => h.remove(), 1200);
-      sfx('click');
-      timer = setTimeout(() => { mood = ''; next(); }, 1600);
-    });
-    timer = setTimeout(next, 600);
-    window.addEventListener('screenchange', function stop() { if (tok !== roomTok || !alive()) { clearTimeout(timer); window.removeEventListener('screenchange', stop); } });
   }
 
   // ============ 몬스터 광장 (#plaza, 홈 커피바 아래) ============
