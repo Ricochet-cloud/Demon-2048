@@ -428,6 +428,14 @@
     if (p[0] === id) throw Object.assign(new Error('대표 몬스터는 뺄 수 없어요. 다른 몬스터를 대표로 바꿔 주세요.'), { user: true });
     return p.filter((x) => x !== id);
   });
+  // i 번 칸에 id 넣기 (파티에 이미 있으면 두 칸 자리 바꾸기, 빈 칸이면 맨 뒤에)
+  const partySet = (i, id) => partyTx(id, (p) => {
+    if (Object.values(mine().care).some((c) => c.id === id)) throw Object.assign(new Error('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.'), { user: true });
+    const j = p.indexOf(id);
+    if (j >= 0) { if (i < p.length) { p[j] = p[i]; p[i] = id; } return p; }
+    if (i < p.length) p[i] = id; else p.push(id);
+    return p;
+  });
   const partyUp = (id) => partyTx(id, (p) => { const i = p.indexOf(id); if (i > 1) { p[i] = p[i - 1]; p[i - 1] = id; } return p; });
   // (관리자 시험용) 내 몬스터 기록 지우기
   async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x) && !isRoomX(x)); return cur; }); }   // 산 배경도 지워요 (골드는 안 돌려줘요)
@@ -463,7 +471,7 @@
     drawComp(st);
     drawCare(st);
     drawDex(st);
-    if (pick) drawDetail(st);
+    drawDetail(st);
     drawRooms();
   }
   function drawRates() {
@@ -491,7 +499,7 @@
     info.appendChild(el('small', '', `${s}단 · 경험치 ${man(xp)}`));
     info.appendChild(xpBar(m, xp));
     lead.appendChild(info);
-    lead.addEventListener('click', () => openPick(m.id));
+    lead.addEventListener('click', () => openSlot(0));
     box.appendChild(lead);
     const row = el('div', 'mparty__row');
     for (let i = 1; i < PARTY; i++) {
@@ -501,11 +509,11 @@
         const ps = stageOf(pm, st.mons[id]);
         c.appendChild(sprite(pm, ps, 1, 'idle'));
         c.appendChild(el('small', '', nameOf(pm, ps)));
-        c.addEventListener('click', () => openPick(id));
+        c.addEventListener('click', () => openSlot(i));
       } else {
         c.appendChild(el('span', 'mparty__plus', '+'));
-        c.appendChild(el('small', '', '도감에서 넣기'));
-        c.addEventListener('click', () => { const d = $('monDex'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        c.appendChild(el('small', '', '눌러서 넣기'));
+        c.addEventListener('click', () => openSlot(i));
       }
       row.appendChild(c);
     }
@@ -599,7 +607,50 @@
     try { await fn(); } catch (e) { toast(e && e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
     busy = false; draw();
   }
-  function openPick(id) { pick = id; draw(); setTimeout(() => { const d = $('monDetail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30); }
+  // 상세는 화면 아래에서 올라오는 창으로 (도감이 길어도 바로 보여요)
+  // 파티 칸 고르기 창: 그 칸에 넣을 몬스터를 바로 골라요 (이미 파티에 있으면 자리 바꾸기)
+  let slotI = -1;
+  function openSlot(i) { slotI = i; drawSlot(); }
+  function drawSlot() {
+    let ov = $('monSlot');
+    if (slotI < 0) { if (ov) ov.remove(); return; }
+    if (!ov) { ov = el('div', 'mslot'); ov.id = 'monSlot'; ov.addEventListener('click', (e) => { if (e.target === ov) { slotI = -1; drawSlot(); } }); document.body.appendChild(ov); }
+    ov.textContent = '';
+    const st = mine(), cur = st.party[slotI], box = el('div', 'mslot__box');
+    const head = el('div', 'mslot__head'); head.appendChild(el('b', '', slotI === 0 ? '👑 대표 칸' : `파티 ${slotI + 1}번 칸`));
+    const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.addEventListener('click', () => { slotI = -1; drawSlot(); }); head.appendChild(x);
+    box.appendChild(head);
+    if (cur) {
+      const m = monOf(cur), sg = stageOf(m, st.mons[cur]), row = el('div', 'mslot__cur');
+      row.appendChild(sprite(m, sg, 0.6, 'idle')); row.appendChild(el('span', '', nameOf(m, sg)));
+      const info = el('button', 'btn btn--sub', '자세히'); info.type = 'button'; info.addEventListener('click', () => { slotI = -1; drawSlot(); openPick(cur); }); row.appendChild(info);
+      if (slotI > 0) { const out = el('button', 'btn btn--sub', '빼기'); out.type = 'button'; out.addEventListener('click', () => slotDo(() => partyDel(cur), '파티에서 뺐어요')); row.appendChild(out); }
+      box.appendChild(row);
+    }
+    box.appendChild(el('small', 'mslot__hint', cur ? '바꿀 몬스터를 눌러요 (파티에 있던 몬스터면 자리만 바꿔요)' : '이 칸에 넣을 몬스터를 눌러요'));
+    const caring = Object.values(st.care).map((c) => c.id);
+    const list = Object.keys(st.mons).map(monOf).filter((m) => m && m.id !== cur && !caring.includes(m.id))
+      .sort((a, b) => GRADES.findIndex((g) => g.id === b.g) - GRADES.findIndex((g) => g.id === a.g) || stageOf(b, st.mons[b.id]) - stageOf(a, st.mons[a.id]) || st.mons[b.id] - st.mons[a.id]);
+    const grid = el('div', 'mdexgrid mslot__grid');
+    list.forEach((m) => {
+      const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g); b.type = 'button';
+      b.appendChild(sprite(m, sg, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, sg)));
+      if (at >= 0) b.appendChild(el('span', 'mdex__tag', at === 0 ? '대표' : `${at + 1}번`));
+      b.addEventListener('click', () => slotDo(() => partySet(slotI, m.id), `${nameOf(m, sg)}을(를) ${slotI === 0 ? '대표로' : `${slotI + 1}번 칸에`} 넣었어요`));
+      grid.appendChild(b);
+    });
+    if (!list.length) grid.appendChild(el('p', 'mdex__none', '넣을 수 있는 몬스터가 없어요'));
+    box.appendChild(grid);
+    ov.appendChild(box);
+  }
+  async function slotDo(fn, msg) {
+    if (busy) return;
+    busy = true;
+    try { await fn(); toast(msg); sfx('click'); slotI = -1; } catch (e) { toast(e && e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
+    busy = false; drawSlot(); draw();
+  }
+  function openPick(id) { pick = id; draw(); }
+  function closePick() { pick = ''; draw(); }
   function xpBar(m, xp) {
     const g = gradeOf(m.g), s = stageOf(m, xp), wrap = el('div', 'mxp');
     const lo = s === 1 ? 0 : g.evo[s - 2], hi = s === 3 ? g.evo[1] : g.evo[s - 1];
@@ -614,12 +665,27 @@
     wrap.appendChild(el('em', '', `${s + 1}단까지 ${man(hi - xp)}점`));
     return wrap;
   }
+  // 도감 거르기 (12/17): 기본은 가진 몬스터만, 등급 칩
+  let dexAll = false, dexG = '';
   function drawDex(st) {
     const box = $('monDex'); box.textContent = '';
     const have = Object.keys(st.mons).length;
     $('monDexCount').textContent = `${have} / ${MONS.length}`;
+    const bar = $('monDexBar');
+    if (bar) {
+      bar.textContent = '';
+      const chip = (label, on, fn) => { const c = el('button', 'chip' + (on ? ' on' : ''), label); c.type = 'button'; c.addEventListener('click', () => { fn(); draw(); }); bar.appendChild(c); };
+      chip(`가진 것 ${have}`, !dexAll, () => { dexAll = false; });
+      chip(`전체 ${MONS.length}`, dexAll, () => { dexAll = true; });
+      bar.appendChild(el('i', 'mdexbar__sep'));
+      chip('모든 등급', !dexG, () => { dexG = ''; });
+      GRADES.forEach((g) => chip(g.name, dexG === g.id, () => { dexG = dexG === g.id ? '' : g.id; }));
+    }
+    let shown = 0;
     GRADES.forEach((g) => {
-      MONS.filter((m) => m.g === g.id).forEach((m) => {
+      if (dexG && dexG !== g.id) return;
+      MONS.filter((m) => m.g === g.id && (dexAll || m.id in st.mons)).forEach((m) => {
+        shown++;
         const got = m.id in st.mons, inP = st.party.includes(m.id), b = el('button', 'mdex mg-' + g.id + (got ? ' mdex--got' : '') + (inP ? ' mdex--comp' : '') + (pick === m.id ? ' mdex--pick' : ''));
         b.type = 'button';
         if (got) {
@@ -628,7 +694,7 @@
           b.appendChild(el('small', '', nameOf(m, s)));
           if (inP) b.appendChild(el('span', 'mdex__tag', st.comp === m.id ? '대표' : '파티'));
           else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mdex__tag mdex__tag--care', '🏡'));
-          b.addEventListener('click', () => { pick = pick === m.id ? '' : m.id; draw(); if (pick) setTimeout(() => { const d = $('monDetail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30); });
+          b.addEventListener('click', () => openPick(m.id));
         } else {
           b.disabled = true;
           const q = el('span', 'mdex__q', '?'); q.style.backgroundImage = `url(${eggSrc(g.id)})`; b.appendChild(q);
@@ -637,11 +703,13 @@
         box.appendChild(b);
       });
     });
+    if (!shown) box.appendChild(el('p', 'mdex__none', dexAll ? '이 등급 몬스터가 없어요' : '이 등급은 아직 없어요. 알을 깨 보세요!'));
   }
   function drawDetail(st) {
     const box = $('monDetail'), m = monOf(pick);
-    if (!m || !(m.id in st.mons)) { box.hidden = true; return; }
-    box.textContent = ''; box.hidden = false;
+    if (!m || !(m.id in st.mons)) { box.hidden = true; document.documentElement.classList.remove('mdet-open'); return; }
+    box.textContent = ''; box.hidden = false; document.documentElement.classList.add('mdet-open');
+    const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closePick); box.appendChild(x);
     const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
     const head = el('div', 'mdet__head');
     head.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
@@ -740,6 +808,8 @@
 
   function bind() {
     if (!$('monScreen')) return;
+    const det = $('monDetail'); if (det) { det.classList.add('card'); document.body.appendChild(det); det.addEventListener('click', (e) => { if (e.target === det) closePick(); }); }   // 상세 창은 화면 위에 떠요
+    window.addEventListener('screenchange', () => { if (!document.querySelector('.screen--mon.active')) { if (pick) { pick = ''; document.documentElement.classList.remove('mdet-open'); const d = $('monDetail'); if (d) d.hidden = true; } if (slotI >= 0) { slotI = -1; drawSlot(); } } });
     $('monPullBtn').addEventListener('click', doPull);
     const isAdm = () => !!(window.AppAdmin && window.AppAdmin.isAdmin());
     if ($('monBgBtn')) $('monBgBtn').addEventListener('click', bgAct);
@@ -863,21 +933,20 @@
     return room;
   }
   // 파티 배치 (12/17): 걷지 않고 단체 사진처럼 — 대표는 앞 가운데 크게(바닥 빛), 2·3번은 뒤 양옆, 4번은 대표 뒤 가운데
-  const PARTY_POS = [{ x: 50, b: 4, sc: 1.5 }, { x: 19, b: 38, sc: 1.05 }, { x: 81, b: 38, sc: 1.05 }, { x: 50, b: 86, sc: 0.9 }];
+  // 파티 라인업 (12/17 사용자: 4마리가 한 줄로 나란히) — 같은 바닥 줄, 단계마다 크기를 맞춰 비슷한 키로(1단 키 40·2단 70·3단 95 → 약 80px)
+  const LINE_SC = [1.75, 1.02, 0.76];
   function partyStage(room, st, sleepy, onPick, scale) {
-    const k = scale || 1, mons = [];
+    const k = scale || 1, mons = [], n = Math.max(1, st.party.length);
     room.classList.add('mroom--party');
-    room.appendChild(el('i', 'mroom__spot'));
-    // 뒤에 있는 몬스터부터 그려서 앞 몬스터가 위로 오게
-    st.party.map((id, i) => ({ id, i })).sort((a, b) => PARTY_POS[b.i].b - PARTY_POS[a.i].b).forEach(({ id, i }) => {
-      const m = monOf(id), xp = st.mons[id], s = stageOf(m, xp), p = PARTY_POS[i], sc = p.sc * k;
+    st.party.forEach((id, i) => {
+      const m = monOf(id), xp = st.mons[id], s = stageOf(m, xp), sc = LINE_SC[s - 1] * k, x = n === 1 ? 50 : 14 + i * (72 / (n - 1));
+      const ped = el('i', 'mroom__ped' + (i === 0 ? ' mroom__ped--lead' : '')); ped.style.left = x + '%'; room.appendChild(ped);
       const mon = el('button', 'mroom__mon mroom__mon--p mroom__mon--p' + i); mon.type = 'button'; mon.setAttribute('aria-label', nameOf(m, s));
-      mon.style.cssText = `left:${p.x}%;bottom:${p.b * k}px;width:${112 * sc}px;height:${112 * sc}px;margin-left:${-56 * sc}px;z-index:${10 - i}`;
-      mon.appendChild(el('i', 'mroom__shadow'));
+      mon.style.cssText = `left:${x}%;bottom:${18 * k}px;width:${112 * sc}px;height:${112 * sc}px;margin-left:${-56 * sc}px;z-index:${10 + i}`;
       const spr = sprite(m, s, sc, sleepy ? 'sleep' : 'idle'); mon.appendChild(spr);
       const img = spr.querySelector('.mspr__img'); if (img) img.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
       if (sleepy) mon.classList.add('mroom__mon--zz');
-      if (i > 0 && i % 2 === 0) mon.classList.add('mroom__mon--left');   // 3번은 가운데를 보게
+      if (n > 1 && x > 50) mon.classList.add('mroom__mon--left');   // 오른쪽 절반은 가운데를 보게
       mon.addEventListener('click', () => onPick && onPick(i, mon, spr));
       room.appendChild(mon); mons[i] = { mon, spr, m, s, xp };
     });
