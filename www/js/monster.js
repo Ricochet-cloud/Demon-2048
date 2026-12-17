@@ -7,6 +7,7 @@
 //     'mnp:<천장 횟수>:<뽑은 횟수>' 뽑기 기록
 //     'mnc:<몬스터 id>'          함께하는 몬스터 = 파티 대표 (경험치는 이 몬스터에게만 쌓여요, 광장·폭주 몬스터에도 이 몬스터)
 //     'mnt:<2~4>:<몬스터 id>'    파티 2~4번 칸 (12/17, 결투장에 같이 데려가고 방에 같이 서 있어요)
+//     'mnk:<칸>:<몬스터 id>:<맡긴 분>' 키우미집에 맡긴 몬스터 (12/17, 분 = Date.now()/60000), 'mnu:2' 키우미집 2번 칸 열림
 // - 그림: images/monsters/<그림 id>-<단계>.webp (dot-rig 로 구운 시트, 칸 112×112, 발 = 칸 바닥 가운데, 줄 = idle·walk·happy·sleep)
 //   새 몬스터 그림이 생기면 아래 MONS 에서 art 를 그 이름으로 바꾸면 돼요. art 가 없으면 '그림 준비 중' 알로 보여요
 (() => {
@@ -28,7 +29,9 @@
   // 등급 차이는 작게 두고 많이 키운 몬스터가 강해지게. 3단에서 또 뽑으면(중복) 골드 대신 전투력 +DUP_POW (경험치로 넣어요)
   // 따로 저장하지 않고 'mn:<id>:<경험치>' 에서 계산해요 (규칙 변경 없음). 나중에 배틀은 이 숫자 + 성향·운으로
   const TRAIN = 10000, DUP_POW = 20;
-  const ELIXIR = 2000;   // 성장의 영약 (12/17): 2단 몬스터를 바로 3단으로 (경험치를 3단 기준까지 채워요), 등급 상관없이 같은 값
+  const ELIXIR = 2000;
+  // 키우미집 (12/17): 맡긴 동안 시간마다 경험치, 최대 CARE.max 시간까지만 쌓여요. 기본 1칸, 2번 칸은 CARE.slot2 골드로 열기. 맡긴 몬스터는 파티에서 빠져요
+  const CARE = { perH: 2000, max: 12, slot2: 1000 };   // 성장의 영약 (12/17): 2단 몬스터를 바로 3단으로 (경험치를 3단 기준까지 채워요), 등급 상관없이 같은 값
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
   // 몬스터 목록 133마리 (일반 36 · 고급 37 · 희귀 34 · 영웅 15 · 전설 11, 12/15 14마리 · 12/17 98마리 추가). names = 1·2·3단 이름, art = 그림 이름
   // 그림: 직접 뽑은 3단 진화 그림(한 장에 1·2·3단) → 단계별로 잘라 도트로 줄이고(1단 키 40·2단 70·3단 최대 95, 폭 104 이하) dot-rig v2.6 whole 로 구움
@@ -238,21 +241,26 @@
   }
 
   // owned → { mons: { id: xp }, pity, pulls, comp }
-  const MN_RE = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/, MNP_RE = /^mnp:(\d{1,3}):(\d{1,6})$/, MNC_RE = /^mnc:([a-z0-9]{1,12})$/, MNT_RE = /^mnt:([2-4]):([a-z0-9]{1,12})$/;
+  const MN_RE = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/, MNP_RE = /^mnp:(\d{1,3}):(\d{1,6})$/, MNC_RE = /^mnc:([a-z0-9]{1,12})$/, MNT_RE = /^mnt:([2-4]):([a-z0-9]{1,12})$/,
+    MNK_RE = /^mnk:([12]):([a-z0-9]{1,12}):(\d{1,9})$/, MNU_RE = /^mnu:2$/;
   const PARTY = 4;
-  const isMon = (x) => MN_RE.test(String(x)) || MNP_RE.test(String(x)) || MNC_RE.test(String(x)) || MNT_RE.test(String(x));
+  const isMon = (x) => MN_RE.test(String(x)) || MNP_RE.test(String(x)) || MNC_RE.test(String(x)) || MNT_RE.test(String(x)) || MNK_RE.test(String(x)) || MNU_RE.test(String(x));
   // party = [대표, 2번, 3번, 4번] (빈 칸 없이 앞으로 모아요), comp = party[0]
   function parse(owned) {
-    const out = { mons: {}, pity: 0, pulls: 0, comp: '', party: [] }, slots = {};
+    const out = { mons: {}, pity: 0, pulls: 0, comp: '', party: [], care: {}, careN: 1 }, slots = {};
     (owned || []).forEach((x) => {
       const s = String(x); let r;
       if ((r = MN_RE.exec(s)) && monOf(r[1])) out.mons[r[1]] = Math.max(out.mons[r[1]] || 0, +r[2]);
       else if ((r = MNP_RE.exec(s))) { out.pity = +r[1]; out.pulls = +r[2]; }
       else if ((r = MNC_RE.exec(s)) && monOf(r[1])) out.comp = r[1];
       else if ((r = MNT_RE.exec(s)) && monOf(r[2])) slots[r[1]] = r[2];
+      else if ((r = MNK_RE.exec(s)) && monOf(r[2])) out.care[r[1]] = { id: r[2], t: +r[3] };
+      else if (MNU_RE.test(s)) out.careN = 2;
     });
+    Object.keys(out.care).forEach((k) => { if (!(out.care[k].id in out.mons) || (k === '2' && out.careN < 2)) delete out.care[k]; });
+    const caring = Object.values(out.care).map((c) => c.id);
     if (out.comp && !(out.comp in out.mons)) out.comp = '';
-    [out.comp, slots[2], slots[3], slots[4]].forEach((id) => { if (id && id in out.mons && !out.party.includes(id)) out.party.push(id); });
+    [out.comp, slots[2], slots[3], slots[4]].forEach((id) => { if (id && id in out.mons && !out.party.includes(id) && !caring.includes(id)) out.party.push(id); });
     out.comp = out.party[0] || '';
     return out;
   }
@@ -262,6 +270,8 @@
     const party = (st.party || []).filter((id, i, a) => id in st.mons && a.indexOf(id) === i).slice(0, PARTY);
     if (st.comp && !party.includes(st.comp)) party.unshift(st.comp);
     party.slice(0, PARTY).forEach((id, i) => list.push(i ? `mnt:${i + 1}:${id}` : 'mnc:' + id));
+    Object.keys(st.care || {}).forEach((k) => list.push(`mnk:${k}:${st.care[k].id}:${Math.floor(st.care[k].t)}`));
+    if (st.careN >= 2) list.push('mnu:2');
     return list;
   }
   const stageOf = (m, xp) => { const g = gradeOf(m.g); return xp >= g.evo[1] ? 3 : xp >= g.evo[0] ? 2 : 1; };
@@ -332,8 +342,46 @@
     });
     return out;
   }
+  // ---- 키우미집 ----
+  const nowMin = () => Math.floor(Date.now() / 60000);
+  const careXp = (c) => Math.floor(Math.min(CARE.max * 60, Math.max(0, nowMin() - c.t)) / 60 * CARE.perH);
+  const monErr = (msg) => Object.assign(new Error(msg), { user: true });
+  async function careTx(fn) {
+    let out = null;
+    await G().monTx((cur) => {
+      const st = parse(cur.owned);
+      out = fn(st, cur) || {};
+      st.comp = st.party[0] || '';
+      cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
+      return cur;
+    });
+    return out;
+  }
+  const careLeave = (id) => careTx((st) => {
+    if (!(id in st.mons)) throw monErr('아직 없는 몬스터예요.');
+    if (Object.values(st.care).some((c) => c.id === id)) throw monErr('이미 맡긴 몬스터예요.');
+    const k = ['1', '2'].slice(0, st.careN).find((x) => !st.care[x]);
+    if (!k) throw monErr(st.careN < 2 ? '키우미집이 꽉 찼어요. 2번 칸을 열거나 먼저 데려와 주세요.' : '키우미집이 꽉 찼어요. 먼저 한 마리를 데려와 주세요.');
+    if (st.party.length === 1 && st.party[0] === id) throw monErr('파티에 한 마리뿐이라 맡길 수 없어요. 다른 몬스터를 먼저 파티에 넣어 주세요.');
+    st.party = st.party.filter((x) => x !== id);
+    st.care[k] = { id, t: nowMin() };
+  });
+  // 받기(again=true: 경험치만 받고 계속 맡기기) / 데려오기
+  const careTake = (k, again) => careTx((st) => {
+    const c = st.care[k]; if (!c) throw monErr('맡긴 몬스터가 없어요.');
+    const m = monOf(c.id), add = careXp(c), before = stageOf(m, st.mons[c.id]);
+    st.mons[c.id] = Math.min(999999999, st.mons[c.id] + add);
+    if (again) c.t = nowMin(); else { delete st.care[k]; if (st.party.length < PARTY && !st.party.includes(c.id)) st.party.push(c.id); }
+    return { m, add, before, after: stageOf(m, st.mons[c.id]) };
+  });
+  const careOpen = () => careTx((st, cur) => {
+    if (st.careN >= 2) return;
+    if ((cur.gold || 0) < CARE.slot2) throw monErr(`골드가 모자라요. ${nf(CARE.slot2)}골드예요.`);
+    cur.gold -= CARE.slot2; st.careN = 2;
+  });
   // 대표로: 파티 안이면 대표와 자리 바꾸기, 밖이면 대표가 되고 원래 대표는 빈 칸으로 (칸이 꽉 찼으면 4번 칸 몬스터가 빠져요)
   const setComp = (id) => partyTx(id, (p) => {
+    if (Object.values(mine().care).some((c) => c.id === id)) throw Object.assign(new Error('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.'), { user: true });
     const i = p.indexOf(id);
     if (i > 0) { p[i] = p[0]; p[0] = id; return p; }
     if (i === 0) return p;
@@ -341,6 +389,7 @@
   });
   const partyAdd = (id) => partyTx(id, (p) => {
     if (p.includes(id)) return p;
+    if (Object.values(mine().care).some((c) => c.id === id)) throw Object.assign(new Error('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.'), { user: true });
     if (p.length >= PARTY) throw Object.assign(new Error('파티가 꽉 찼어요. 먼저 한 마리를 빼 주세요.'), { user: true });
     return [...p, id];
   });
@@ -380,6 +429,7 @@
     $('monPityBar').style.width = Math.round(st.pity / PITY * 100) + '%';
     drawRates();
     drawComp(st);
+    drawCare(st);
     drawDex(st);
     if (pick) drawDetail(st);
     drawRooms();
@@ -429,6 +479,60 @@
     }
     box.appendChild(row);
   }
+  // 키우미집 카드
+  let careTimer = 0, careArm = false;
+  function drawCare(st) {
+    const box = $('monCare'); if (!box) return;
+    box.textContent = '';
+    clearTimeout(careTimer);
+    careTimer = setTimeout(() => { if (document.querySelector('.screen--mon.active')) drawCare(mine()); }, 60000);
+    const head = el('div', 'mcare__head'); head.appendChild(el('b', '', '🏡 키우미집'));
+    head.appendChild(el('small', '', `맡기면 1시간에 경험치 ${nf(CARE.perH)} · 최대 ${CARE.max}시간`)); box.appendChild(head);
+    const row = el('div', 'mcare__row');
+    ['1', '2'].forEach((k) => {
+      const slot = el('div', 'mcare__slot'), c = st.care[k];
+      if (k === '2' && st.careN < 2) {
+        slot.classList.add('mcare__slot--lock');
+        slot.appendChild(el('span', 'mcare__lock', '🔒'));
+        const gold = G() ? G().gold : 0;
+        const b = el('button', 'btn btn--sub', careArm ? '한 번 더 누르면 열어요' : `${nf(CARE.slot2)}골드로 열기`); b.type = 'button'; b.disabled = busy || gold < CARE.slot2;
+        b.addEventListener('click', () => careDo(b, async () => {
+          if (!careArm) { careArm = true; setTimeout(() => { careArm = false; draw(); }, 4000); return; }
+          careArm = false; await careOpen(); sfx('bell'); toast('🏡 키우미집 2번 칸을 열었어요!');
+        }));
+        slot.appendChild(b);
+      } else if (!c) {
+        slot.classList.add('mcare__slot--empty');
+        slot.appendChild(el('span', 'mcare__plus', '+'));
+        slot.appendChild(el('small', '', '도감에서 몬스터를 골라 맡겨요'));
+      } else {
+        const m = monOf(c.id), xp = st.mons[c.id], sg = stageOf(m, xp), add = careXp(c), full = add >= CARE.perH * CARE.max;
+        const spr = sprite(m, sg, 1, KST_H() < 6 ? 'sleep' : 'happy'); slot.appendChild(spr);
+        slot.appendChild(el('b', '', nameOf(m, sg)));
+        const bar = el('div', 'mxp'); const bi = el('i'); bi.style.width = Math.round(add / (CARE.perH * CARE.max) * 100) + '%'; bar.appendChild(bi);
+        bar.appendChild(el('em', '', full ? `가득! +${nf(add)}` : `+${nf(add)}`)); slot.appendChild(bar);
+        const mins = Math.max(0, nowMin() - c.t);
+        slot.appendChild(el('small', '', full ? '더 쌓이지 않아요. 받아 가세요!' : `맡긴 지 ${Math.floor(mins / 60)}시간 ${mins % 60}분`));
+        const acts = el('div', 'mcare__acts');
+        const take = (again) => careDo(null, async () => {
+          const r = await careTake(k, again); sfx(r.add ? 'record' : 'click');
+          toast(r.add ? `${nameOf(r.m, r.after)} 경험치 +${nf(r.add)}${again ? ' · 계속 맡겨 둘게요' : ' · 데려왔어요'}` : again ? '아직 쌓인 경험치가 없어요' : '데려왔어요');
+          if (r.after > r.before) { const q = lsGet(EVO_KEY) || []; q.push({ uid: uidNow(), id: r.m.id, from: r.before, to: r.after }); lsSet(EVO_KEY, q); setTimeout(showEvo, 300); }
+        });
+        const b1 = el('button', 'btn', '받기'); b1.type = 'button'; b1.disabled = busy || !add; b1.addEventListener('click', () => take(true));
+        const b2 = el('button', 'btn btn--sub', '데려오기'); b2.type = 'button'; b2.disabled = busy; b2.addEventListener('click', () => take(false));
+        acts.appendChild(b1); acts.appendChild(b2); slot.appendChild(acts);
+      }
+      row.appendChild(slot);
+    });
+    box.appendChild(row);
+  }
+  async function careDo(btn, fn) {
+    if (busy) return;
+    busy = true; if (btn) btn.disabled = true;
+    try { await fn(); } catch (e) { toast(e && e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
+    busy = false; draw();
+  }
   function openPick(id) { pick = id; draw(); setTimeout(() => { const d = $('monDetail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30); }
   function xpBar(m, xp) {
     const g = gradeOf(m.g), s = stageOf(m, xp), wrap = el('div', 'mxp');
@@ -457,6 +561,7 @@
           b.appendChild(sprite(m, s, 1, 'idle'));
           b.appendChild(el('small', '', nameOf(m, s)));
           if (inP) b.appendChild(el('span', 'mdex__tag', st.comp === m.id ? '대표' : '파티'));
+          else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mdex__tag mdex__tag--care', '🏡'));
           b.addEventListener('click', () => { pick = pick === m.id ? '' : m.id; draw(); if (pick) setTimeout(() => { const d = $('monDetail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30); });
         } else {
           b.disabled = true;
@@ -497,8 +602,10 @@
       });
       acts.appendChild(b);
     };
-    const nm = nameOf(m, s);
-    if (at === 0) box.appendChild(el('p', 'mdet__on', '👑 지금 파티 대표예요'));
+    const nm = nameOf(m, s), careK = Object.keys(st.care).find((k) => st.care[k].id === m.id);
+    if (careK) {
+      box.appendChild(el('p', 'mdet__on', `🏡 키우미집 ${careK}번 칸에 맡겼어요 · 쌓인 경험치 +${nf(careXp(st.care[careK]))}`));
+    } else if (at === 0) box.appendChild(el('p', 'mdet__on', '👑 지금 파티 대표예요'));
     else {
       if (at > 0) box.appendChild(el('p', 'mdet__on', `파티 ${at + 1}번 칸이에요`));
       act('👑 대표로', setComp, `${nm}이(가) 대표가 됐어요!`);
@@ -506,6 +613,7 @@
       if (at > 1) act('▲ 한 칸 앞으로', partyUp, '순서를 바꿨어요', true);
       if (at > 0) act('파티에서 빼기', partyDel, `${nm}을(를) 파티에서 뺐어요`, true);
     }
+    if (!careK && !(at === 0 && st.party.length === 1)) act('🏡 키우미집에 맡기기', careLeave, `${nm}을(를) 키우미집에 맡겼어요`, true);
     if (acts.childElementCount) box.appendChild(acts);
     if (s === 2) {   // 성장의 영약 (두 번 눌러 사기)
       const gold = G() ? G().gold : 0, lx = el('div', 'mdet__elx');
@@ -1219,7 +1327,7 @@
     // owned → 파티 [{ m, stage, xp }] (대표가 맨 앞, 최대 4)
     partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id] }; }); },
     PARTY,
-    _debug: { elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();

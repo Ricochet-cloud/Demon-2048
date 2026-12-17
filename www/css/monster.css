@@ -427,3 +427,21 @@ html[data-rm='1'] .mdet__elx-i { animation: none; }
 .mdet__elx-t b { display: block; color: #ffe08a; font-size: 13px; }
 .mdet__elx-t small { display: block; font-size: 10px; color: var(--paper); }
 .mdet__elx .btn { width: auto; margin: 0; padding-left: 14px; padding-right: 14px; }
+
+/* 키우미집 (12/17) */
+.mcare__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mcare__head b { color: var(--gold); font-size: 14px; }
+.mcare__head small { font-size: 10px; color: var(--muted); text-align: right; }
+.mcare__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.mcare__slot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px; text-align: center;
+  background: linear-gradient(180deg, rgba(130, 190, 110, .18), rgba(0, 0, 0, .3)); border: 2px solid #6b8a4a; box-shadow: inset 0 -14px 0 rgba(90, 130, 60, .25); }
+.mcare__slot .mspr { --s: .8; margin: -10px 0 -6px; }
+.mcare__slot b { font-size: 12px; color: var(--paper); width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mcare__slot small { font-size: 10px; color: var(--lantern); }
+.mcare__slot .mxp { width: 100%; margin-top: 2px; }
+.mcare__slot--empty, .mcare__slot--lock { justify-content: center; min-height: 150px; border-style: dashed; opacity: .85; }
+.mcare__plus, .mcare__lock { font-size: 28px; color: var(--muted); }
+.mcare__slot--lock .btn { flex: none; width: 100%; margin: 6px 0 0; font-size: 11px; }
+.mcare__acts { display: flex; gap: 4px; width: 100%; margin-top: 4px; }
+.mcare__acts .btn { flex: 1; margin: 0; padding: 6px 2px; font-size: 11px; }
+.mdex__tag--care { background: #9be08b; }
