@@ -36,7 +36,7 @@
   const BEATS = { water: 'fire', fire: 'grass', grass: 'elec', elec: 'water', light: 'dark', dark: 'light' };
   const mult = (a, b) => (b === 'cosmic' || a === 'cosmic' ? 1 : BEATS[a] === b ? 1.5 : BEATS[b] === a ? 0.75 : 1);
   const strongVs = (b) => (b === 'cosmic' ? SIX[Math.floor(Math.random() * 6)] : Object.keys(BEATS).find((k) => BEATS[k] === b));
-  // 몬스터 35마리의 타입 (id 는 monster.js MONS)
+  // 몬스터 타입 (id 는 monster.js MONS). 12/17 부터 새 몬스터는 MONS 의 t 에 적어요
   const MON_TYPE = {
     firemonkey: 'fire', phoenix: 'fire', dragon: 'fire', cupcat: 'fire',
     droplet: 'water', penguin: 'water', slime64: 'water',
@@ -50,7 +50,7 @@
     grandpa: 'elec', gangster: 'elec', ronin: 'elec', wildboy: 'light', creator: 'light',
     succubus: 'dark', pierrot: 'dark', flylord: 'dark', sage: 'cosmic'
   };
-  const typeOf = (id) => MON_TYPE[id] || 'cosmic';
+  const typeOf = (id) => MON_TYPE[id] || ((M() && M().monOf(id)) || {}).t || 'cosmic';
   const SKILLS = {
     // 앞의 2개 = 2단에 생기는 기술, 뒤의 2개 = 3단으로 진화하면 하나 더 생기는 기술 (12/15)
     water: [{ id: 'heal', name: '치유의 물', desc: '체력 20% 회복' }, { id: 'splash', name: '물보라 방패', desc: '다음에 받는 공격 절반' },
