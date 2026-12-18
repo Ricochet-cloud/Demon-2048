@@ -72,6 +72,12 @@
     cosmic: [{ id: 'star', name: '별자리 맞추기', desc: '다음 공격이 상대에게 강한 타입으로' }, { id: 'hole', name: '블랙홀', desc: '상대 기술 게이지 절반 흡수 + 공격' },
       { id: 'meteor', name: '유성우', desc: '0.5배 공격 4번 (공격마다 무작위 타입)' }, { id: 'warp', name: '시간 왜곡', desc: '남은 시간 +10초 + 상대 다음 공격 4초 늦춤' }]
   };
+  // 특성 (12/18): 몬스터마다 하나(monster.js MONS 의 tr, 이름·설명은 AppMonster.TRAITS). 효과는 여기서
+  // tr 을 안 적은 몬스터는 타입 기본 특성
+  const DEF_TRAIT = { water: 'regen', fire: 'passion', grass: 'tough', elec: 'first', light: 'guard', dark: 'drain', cosmic: 'focus' };
+  const TR = { tough: 0.85, giant: [1.25, 0.9], mighty: [0.9, 1.15], agile: 0.15, first: 1.5, crit: [0.2, 1.6], passion: [10000, 0.04, 5], comeback: [0.3, 1.35],
+    regen: [5000, 0.03], drain: 0.15, spiky: 0.15, poison: [0.25, 4000, 0.2], slow: [0.25, 1000], awe: 0.9, trick: 1500, focus: 1.25, thief: 8, cheer: 0.06, guard: 0.06, rebirth: 0.35 };
+  function traitOf(m) { const A = M(), id = (m && m.tr) || DEF_TRAIT[typeOf(m.id)] || 'focus'; return Object.assign({ id }, (A && A.TRAITS && A.TRAITS[id]) || { name: id, desc: '' }); }
   // 계정 + 몬스터로 기술 하나 (저장하지 않아요. 나중에 '기술 바꾸기'를 넣으면 owned 에 적기)
   function skillIdx(uid, monId) { let h = 7; for (const ch of String(uid) + ':' + monId) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 2; }
   // 3단 두 번째 기술 (뒤의 2개 중 하나)
@@ -267,8 +273,9 @@
   let B = null;   // 지금 배틀
 
   function fighterState(f) {
-    const hp = Math.round(f.pow * BAL.hp);
-    return Object.assign({}, f, { hp, max: hp, atk: f.pow * BAL.atk, gauge: 0, fx: {} });
+    const tr = f.tr || traitOf(f.m).id, hm = tr === 'giant' ? TR.giant[0] : tr === 'mighty' ? TR.mighty[0] : 1, am = tr === 'giant' ? TR.giant[1] : tr === 'mighty' ? TR.mighty[1] : 1;
+    const hp = Math.round(f.pow * BAL.hp * hm);
+    return Object.assign({}, f, { tr, hp, max: hp, atk: f.pow * BAL.atk * am, gauge: 0, fx: {} });
   }
 
   // i = 챔피언 번호(0부터), gh = 친구 고스트 { uid, u, def, f } (그땐 i 는 -1)
@@ -307,6 +314,7 @@
     if (B.easy > 0) B.easy--;
     else if (B.solved >= 2) { const r = Math.random(); lv = r < PZ_MIX[0] ? 0 : r < PZ_MIX[0] + PZ_MIX[1] ? 1 : 2; if (lv === 2 && B.pz && B.pz.T === 128) lv = 1; }
     const p = makePuzzle(lv);
+    if (B.me && B.me.tr === 'puzzle') p.limit += 1;
     B.pz = p; B.pzAt = Date.now(); B.moves = 0;
     B.board = p.b.map((v) => (v ? { id: ++tileSeq, v } : null));
     B.start = B.board.map((t) => (t ? t.v : 0));
@@ -354,7 +362,7 @@
   function solved() {
     const dt = Date.now() - B.pzAt, fast = dt <= BAL.fast;
     B.solved++;
-    const k = (PZ_MUL[B.pz.T] || 1) * (fast ? BAL.fastMul : 1) * (1 + BAL.combo * Math.min(B.combo, BAL.comboMax));
+    const k = (PZ_MUL[B.pz.T] || 1) * (fast ? BAL.fastMul : 1) * (1 + BAL.combo * (B.me.tr === 'swarm' ? 2 : 1) * Math.min(B.combo, BAL.comboMax));
     B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);
     if (B.rec && B.rec.a.length < REC_MAX) { B.rec.a.push(Math.round((Date.now() - B.t0) / 100)); B.rec.k.push(Math.round(k * 100)); }
     drawCombo();
@@ -371,6 +379,22 @@
     if (a.type === 'cosmic') { t = a.fx.star ? strongVs(b.type) : SIX[Math.floor(Math.random() * 6)]; a.fx.star = false; }
     const mu = o.holy ? 1 : mult(t, b.type);
     let dmg = a.atk * k * mu;
+    const tags = [], raidFoe = B.raid && b === B.foe;
+    // 특성 — 때리는 쪽
+    if (a.tr === 'first' && !a.fx.firstDone) { dmg *= TR.first; tags.push('선공!'); }
+    a.fx.firstDone = true;
+    if (a.tr === 'crit' && Math.random() < TR.crit[0]) { dmg *= TR.crit[1]; tags.push('급소!'); }
+    if (a.tr === 'gamble') { const g = 0.5 + Math.random() * 1.5; dmg *= g; tags.push(g >= 1.5 ? '대박!' : g < 0.8 ? '꽝…' : '도박'); }
+    if (a.tr === 'passion') dmg *= 1 + TR.passion[1] * Math.min(TR.passion[2], Math.floor(Math.max(0, now - B.t0) / TR.passion[0]));
+    if (a.tr === 'comeback' && a.hp / a.max < TR.comeback[0]) { dmg *= TR.comeback[1]; tags.push('역전!'); }
+    dmg *= 1 + TR.cheer * bench(a, 'cheer');
+    // 특성 — 맞는 쪽 (폭주 몬스터는 빼고)
+    if (!raidFoe) {
+      if (b.tr === 'awe') dmg *= TR.awe;
+      if (b.tr === 'tough') dmg *= TR.tough;
+      dmg *= 1 - TR.guard * bench(b, 'guard');
+      if (b.tr === 'agile' && Math.random() < TR.agile) { anim(who, tgt, t, 0, '피했다!'); return; }
+    }
     if (a.fx.double) { dmg *= 2; a.fx.double = false; }
     if (a.fx.bless) { dmg *= 1.5; a.fx.bless = false; }
     if ((a.fx.curseUntil || 0) > now) dmg *= 0.7;
@@ -380,21 +404,39 @@
     if (b.fx.block) { b.fx.block = false; anim(who, tgt, t, 0, '막았다!'); return; }
     if (b.fx.shield) { dmg *= 0.5; b.fx.shield = false; }
     dmg = Math.max(1, Math.round(dmg));
+    if (a.tr === 'thief' && b.gauge > 0) { const n = Math.min(TR.thief, b.gauge); b.gauge -= n; a.gauge = Math.min(100, a.gauge + n); }
     if (B.raid && b === B.foe) {   // 폭주 몬스터: 체력은 공유 문서에서 깎아요 (화면 체력은 문서가 바뀌면 따라와요)
       raidHit(dmg);
-      anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2);
+      anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2);
       if ((o.combo || 0) >= 3 && o.combo % 3 === 0) cheer('combo');
       return;
     }
     b.hp = Math.max(0, b.hp - dmg);
+    if (b.hp <= 0 && b.tr === 'guts' && !b.fx.gutsUsed) { b.fx.gutsUsed = true; b.hp = 1; setTimeout(() => floatTxt(tgt, '근성으로 버텼다!', '#ffcf4a'), 300); }
+    if (a.tr === 'drain' && a.hp > 0) heal(a, Math.max(1, Math.round(dmg * TR.drain)));
+    if (b.tr === 'spiky' && b.hp > 0) { const r = Math.max(1, Math.round(dmg * TR.spiky)); a.hp = Math.max(0, a.hp - r); setTimeout(() => floatTxt(who, '-' + r + ' 가시', '#9be08b'), 420); }
+    if (a.tr === 'poison' && b.hp > 0 && Math.random() < TR.poison[0]) { b.fx.poisonUntil = now + TR.poison[1]; b.fx.poisonBy = a; setTimeout(() => floatTxt(tgt, '독!', '#b07fe0'), 300); }
+    if (a.tr === 'slow' && b.hp > 0 && Math.random() < TR.slow[0]) { slowSide(tgt, TR.slow[1], '둔화'); }
     if (a.fx.vamp) { heal(a, Math.round(dmg / 2)); a.fx.vamp = false; }
     if ((b.fx.thornUntil || 0) > now && b.hp > 0) { const r = Math.max(1, Math.round(dmg * 0.3)); a.hp = Math.max(0, a.hp - r); setTimeout(() => floatTxt(who, '-' + r + ' 🌵', '#9be08b'), 380); }
     if ((a.fx.photoUntil || 0) > now) heal(a, Math.round(a.max * 0.05));
     const tag = mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : '';
-    anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', tag].filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2);
+    anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', tag].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2);
     if (b === B.foe && !B.saidLow && b.hp > 0 && b.hp / b.max < 0.35) { B.saidLow = true; say(b.bot.say.low); }
     drawBars();
     checkEnd();
+  }
+  // 대기 중(살아 있고 지금 싸우지 않는) 같은 편 몬스터 가운데 특성 tr 인 수
+  function bench(f, tr) {
+    if (!B) return 0;
+    const side = f === B.me ? 'me' : f === B.foe ? 'foe' : '', t = side && B[side + 'Team'];
+    return t ? t.filter((x) => x !== f && x.hp > 0 && x.tr === tr).length : 0;
+  }
+  // side 쪽의 다음 공격을 늦춰요 (상대면 공격 시각을 미루고, 나면 판을 잠깐 묶어요)
+  function slowSide(side, ms, why) {
+    if (side === 'foe') { if (!B.raid) delayFoe(ms); }
+    else { B.lockUntil = Math.max(B.lockUntil, Date.now() + ms); B.lockWhy = why; }
+    floatTxt(side, why + '!', '#9ad7ff');
   }
   function heal(f, n) { f.hp = Math.min(f.max, f.hp + n); floatTxt(f === B.me ? 'me' : 'foe', '+' + n, '#7fe07a'); drawBars(); }
   // 상성·배수 없이 정한 만큼 (불꽃 폭발)
@@ -409,7 +451,7 @@
     if (f === B.me && B.vined && Date.now() < B.vined) { B.vined = 0; B.lockUntil = Date.now(); }
     floatTxt(f === B.me ? 'me' : 'foe', '깨끗해졌다!', '#fff2a8');
   }
-  function gain(f, n) { f.gauge = Math.min(100, f.gauge + n); drawBars(); }
+  function gain(f, n) { if (f.tr === 'focus') n *= TR.focus; f.gauge = Math.min(100, Math.round(f.gauge + n)); drawBars(); }
 
   // 기술 쓰기 (me 또는 foe)
   // which = 2 면 3단 두 번째 기술. 게이지는 같이 써요
@@ -455,6 +497,7 @@
       case 'meteor': [0, 220, 440, 660].forEach((d) => setTimeout(() => { if (B === my && !my.over) attack(f, o, 0.5); }, d)); break;
       case 'warp': if (f === B.me && isFinite(B.end)) B.end += 10000; if (o === B.foe) delayFoe(4000); floatTxt(side, '⏳ +10초', '#c08aff'); break;
     }
+    if (f.tr === 'trick' && o.hp > 0) setTimeout(() => { if (B === my && !my.over) slowSide(side === 'me' ? 'foe' : 'me', TR.trick, '장난'); }, 500);
     drawBars();
   }
 
@@ -491,12 +534,30 @@
       }
     });
     if (B.over) return;
+    // 특성: 재생(5초마다) · 독(1초마다)
+    ['me', 'foe'].forEach((s) => {
+      const f = B[s]; if (B.over || !f || f.hp <= 0 || (B.raid && s === 'foe')) return;
+      if (f.tr === 'regen') { if (!f.fx.regenAt) f.fx.regenAt = now + TR.regen[0]; else if (now >= f.fx.regenAt) { f.fx.regenAt = now + TR.regen[0]; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * TR.regen[1]))); } }
+      if ((f.fx.poisonUntil || 0) > now && now - (f.fx.poisonTick || 0) >= 1000) {
+        f.fx.poisonTick = now; const n = Math.max(1, Math.round(f.fx.poisonBy.atk * TR.poison[2]));
+        f.hp = Math.max(0, f.hp - n); floatTxt(s, '-' + n + ' 독', '#b07fe0'); drawBars(); checkEnd();
+      }
+    });
+    if (B.over) return;
     drawLock(now);
     if (now >= B.end) { finish(teamR(B, 'me') > teamR(B, 'foe')); return; }
     drawTime();
   }
   function checkEnd() {
     if (!B || B.over || B.raid) return;
+    // 특성 부활: 한 판에 한 번
+    for (const s of ['me', 'foe']) {
+      const f = B[s];
+      if (f.hp <= 0 && f.tr === 'rebirth' && !f.fx.reborn) {
+        f.fx.reborn = true; f.hp = Math.round(f.max * TR.rebirth); f.fx.burnUntil = 0; f.fx.poisonUntil = 0;
+        floatTxt(s, '불꽃 속에서 부활!', '#ffb347', true); sfx('hype'); drawBars(); return;
+      }
+    }
     const fn = nextAlive('foe');
     if (B.foe.hp <= 0 && fn < 0 && B.foe.bot.boss && !B.revived) {
       B.revived = true; B.foe.hp = Math.round(B.foe.max * 0.5);
@@ -519,6 +580,9 @@
   function swapIn(side, idx, why) {
     const t = B[side + 'Team'], f = t && t[idx]; if (!f || f.hp <= 0) return;
     B[side + 'I'] = idx; B[side] = f;
+    f.fx.firstDone = false; f.fx.regenAt = 0;
+    const tc = $('arbTrt-' + side); if (tc) tc.textContent = traitOf(f.m).name;
+    if (f.tr === 'ambush') { const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f && f.hp > 0) { const o = side === 'me' ? B.foe : B.me; if (o.hp > 0) { floatTxt(side, '기습!', '#ff7a7a'); attack(f, o, 1); } } }, 700); }
     const box = $(side === 'me' ? 'arbMe' : 'arbFoe');
     if (box) {
       const old = box.querySelector('.mspr'), sp = M().sprite(f.m, f.stage, 1.05, 'idle');
@@ -689,6 +753,7 @@
     const top = el('div', 'arbar__top');
     const ti = el('img', 'arbar__type'); ti.id = 'arbTy-' + side; ti.src = typeImg(f.type); ti.alt = TYPES[f.type].name; top.appendChild(ti);
     const nm = el('b', '', side === 'foe' ? f.bot.name : f.name); nm.id = 'arbNm-' + side; top.appendChild(nm);
+    if (!(B.raid && side === 'foe')) { const tc = el('span', 'arbar__tr', traitOf(f.m).name); tc.id = 'arbTrt-' + side; tc.title = traitOf(f.m).desc; top.appendChild(tc); }
     w.appendChild(top);
     const hp = el('div', 'arbar__hp'); const tr = el('em'); tr.id = 'arbTr2-' + side; hp.appendChild(tr); const i = el('i'); i.id = 'arbHp-' + side; hp.appendChild(i); w.appendChild(hp);
     const sub = el('div', 'arbar__sub'); sub.id = 'arbSub-' + side; w.appendChild(sub);
@@ -1499,6 +1564,7 @@
     const st = el('div', 'armonpop__st');
     [['⚔️ 전투력', nf(Math.round(f.pow))], ['❤️ 체력', nf(Math.round(f.pow * BAL.hp))], ['💥 공격', nf(Math.round(f.pow * BAL.atk))]].forEach(([k, v]) => { const c = el('div'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); st.appendChild(c); });
     card.appendChild(st);
+    { const tr = traitOf(f.m), p = el('p', 'armonpop__sk armonpop__tr'); p.appendChild(el('b', '', `✨ 특성 「${tr.name}」`)); p.appendChild(el('span', '', tr.desc)); card.appendChild(p); }
     [[f.skill, '기술'], [f.skill2, '3단 기술']].forEach(([sk, lab]) => { if (sk) { const p = el('p', 'armonpop__sk'); p.appendChild(el('b', '', `${lab} 「${sk.name}」`)); p.appendChild(el('span', '', sk.desc)); card.appendChild(p); } });
     if (!f.skill) card.appendChild(el('p', 'armonpop__sk armonpop__sk--no', '기술은 2단부터 생겨요'));
     const me = myFighter();
@@ -1605,6 +1671,7 @@
     { t: '5초 안에 풀면 1.5배! 막히지 않고 이어서 풀면 콤보가 쌓여서 한 번에 10%씩, 최대 50%까지 세져.', v: 'bonus' },
     { t: '몬스터마다 타입이 있어. 화살표 쪽을 이기면 1.5배, 지면 0.75배. 코스믹은 공격할 때마다 무슨 타입이 될지 몰라!', v: 'types' },
     { t: '타일을 합칠 때마다 기술 게이지가 차. 가득 차면 기술 버튼을 눌러! 기술은 2단으로 진화하면 생기고, 3단이 되면 하나 더! 게이지는 같이 쓰니까 상황 보고 골라.', v: 'skill' },
+    { t: '몬스터마다 특성도 하나씩 있어! 단단하거나, 재빠르거나, 쓰러져도 버티거나. 응원·수호 특성은 파티에서 기다릴 때 앞 동료를 도와줘. 몬스터 얼굴을 누르면 볼 수 있어!', v: 'trait' },
     { t: '체력과 공격력은 결투 전투력으로 정해져. 1단은 등급 기본값의 0.6배, 2단은 0.8배, 3단은 키운 만큼이야. 판을 많이 할수록 몬스터가 강해지지.', v: 'power' },
     { t: '그린부터 레드까지 챔피언 14명! 처음 이기면 첫 격파 골드, 매주 월요일 오전 6시에 다시 열리면 주간 골드를 줄게. 그럼, 최고의 승부를 보여 줘!', v: 'road' }
   ];
@@ -1636,6 +1703,10 @@
       const me = myFighter();
       if (me) { const sp = el('div', 'artut__mon'); sp.appendChild(M().sprite(me.m, me.stage, 0.7, 'happy')); w.appendChild(sp); w.appendChild(el('p', '', `${me.name} · 결투 전투력 ${nf(me.pow)}\n체력 ${nf(Math.round(me.pow * BAL.hp))} · 공격 ${nf(Math.round(me.pow * BAL.atk))}`)); }
       else w.appendChild(el('p', '', '먼저 알뽑기로 몬스터를 데려와!'));
+    } else if (v === 'trait') {
+      const team = myTeam();
+      (team.length ? team : []).slice(0, 4).forEach((f) => { const tr = traitOf(f.m), c = el('div', 'artut__chip'); c.appendChild(typeTag(f.type, true)); c.appendChild(el('b', '', tr.name)); c.appendChild(el('small', '', f.name + ' · ' + tr.desc)); w.appendChild(c); });
+      if (!team.length) w.appendChild(el('p', '', '먼저 알뽑기로 몬스터를 데려와!'));
     } else if (v === 'team') {
       const team = myTeam(), pics = el('div', 'armine__pics artut__team');
       (team.length ? team : []).forEach((f, k) => { const c = el('span', 'armine__pm' + (k ? '' : ' on')); c.style.setProperty('--tc', TYPES[f.type].c); c.appendChild(M().sprite(f.m, f.stage, 0.5, 'idle')); pics.appendChild(c); });
@@ -1691,6 +1762,6 @@
     openTut,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { checkEnd, swapIn, botTeam, makePuzzle, nextPuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

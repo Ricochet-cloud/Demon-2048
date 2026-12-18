@@ -548,6 +548,11 @@ html[data-rm='1'] .armonpop, html[data-rm='1'] .armonpop__card { animation: none
 .armonpop__st b { font-size: 14px; }
 .armonpop__sk { margin: 6px 0 0; padding: 5px 6px; font-size: 11px; text-align: left; background: rgba(0, 0, 0, .3); border-left: 3px solid var(--tc); }
 .armonpop__sk b { display: block; color: #ffe08a; font-weight: 400; }
+.armonpop__tr { border-left-color: #c9a6ff; }
+.armonpop__tr b { color: #e6d2ff; }
 .armonpop__sk--no { color: #c9b49a; border-left-color: #5a4330; }
 .armonpop__mu { margin: 6px 0 0; font-size: 11px; color: #9fe0ff; }
 .armonpop__x { display: block; margin-top: 6px; font-size: 9px; color: #8a7560; }
+
+/* 특성 (12/18): 배틀 이름 옆 작은 딱지 */
+.arbar__tr { display: inline-block; margin-left: 4px; padding: 0 4px; font-size: 9px; line-height: 14px; color: #e6d2ff; background: rgba(90, 60, 140, .55); border: 1px solid rgba(201, 166, 255, .6); vertical-align: middle; }
