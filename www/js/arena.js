@@ -698,6 +698,52 @@
       drawDmax();
     });
   }
+  // 폭주 포효 순간 (12/18 사용자 "화면 전체랑 타일도 깨지고 흔들리게, 보랏빛으로"):
+  // 화면 전체에 몬스터 자리에서 뻗는 보랏빛 금 + 퍼즐 판에도 금·유리 조각 + 화면 전체 크게 흔들림·타일 지지직, 폭주 동안 화면 가장자리 보랏빛 맥박(.arrage-glow, endDmax 에서 치움)
+  // 동작 줄이기면 흔들림·지지직·조각 없이 금과 보랏빛만 잠깐
+  function crackSvg(w, h, ox, oy, n, len, cls) {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', cls); svg.setAttribute('viewBox', `0 0 ${Math.round(w)} ${Math.round(h)}`); svg.setAttribute('preserveAspectRatio', 'none');
+    const line = (pts, k) => {
+      const p = document.createElementNS(NS, 'polyline');
+      p.setAttribute('points', pts.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' '));
+      p.setAttribute('pathLength', '1'); p.style.setProperty('--k', k);
+      svg.appendChild(p);
+    };
+    for (let i = 0; i < n; i++) {
+      let a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.5, x = ox, y = oy;
+      const pts = [[x, y]], seg = 5 + Math.floor(Math.random() * 3), step = len / seg;
+      for (let s = 0; s < seg; s++) {
+        a += (Math.random() - 0.5) * 0.7; x += Math.cos(a) * step * (0.7 + Math.random() * 0.6); y += Math.sin(a) * step * (0.7 + Math.random() * 0.6);
+        pts.push([x, y]);
+        if (s > 0 && Math.random() < 0.45) { const b = a + (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.5), bl = step * (0.5 + Math.random() * 0.6); line([[x, y], [x + Math.cos(b) * bl, y + Math.sin(b) * bl]], (s + 1) / seg); }
+      }
+      line(pts, 0);
+    }
+    // 가운데 둥근 충격 자국
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', ox); c.setAttribute('cy', oy); c.setAttribute('r', Math.max(6, len * 0.022)); c.setAttribute('class', 'arrage__dent'); svg.appendChild(c);
+    return svg;
+  }
+  function rageBreak(side) {
+    const box = $('arBattle'), mon = $(side === 'me' ? 'arbMe' : 'arbFoe'), bd = $('arbBoard'); if (!box) return;
+    const rm = reduce(), my = B, R = box.getBoundingClientRect();
+    const mr = mon ? mon.getBoundingClientRect() : { left: R.width / 2, top: R.height / 3, width: 0, height: 0 };
+    const ov = el('div', 'arrage' + (rm ? ' arrage--rm' : ''));
+    ov.appendChild(crackSvg(R.width, R.height, mr.left - R.left + mr.width / 2, mr.top - R.top + mr.height * 0.6, rm ? 7 : 11, Math.hypot(R.width, R.height) * 0.75, 'arrage__crack'));
+    box.appendChild(ov); setTimeout(() => ov.remove(), 2200);
+    if (bd) {
+      const b = bd.getBoundingClientRect(), bo = el('div', 'arrage arrage--board' + (rm ? ' arrage--rm' : ''));
+      bo.appendChild(crackSvg(b.width, b.height, b.width * (0.3 + Math.random() * 0.4), b.height * (0.3 + Math.random() * 0.4), rm ? 5 : 8, Math.max(b.width, b.height) * 0.75, 'arrage__crack'));
+      if (!rm) for (let k = 0; k < 10; k++) { const s = el('i', 'arrage__shard'); s.style.setProperty('--x', Math.round(Math.random() * 100) + '%'); s.style.setProperty('--y', Math.round(Math.random() * 100) + '%'); s.style.setProperty('--dx', Math.round(Math.random() * 160 - 80) + 'px'); s.style.setProperty('--dy', Math.round(-40 - Math.random() * 90) + 'px'); s.style.setProperty('--r', Math.round(Math.random() * 540 - 270) + 'deg'); bo.appendChild(s); }
+      bd.appendChild(bo); setTimeout(() => bo.remove(), 2200);
+      if (!rm) { bd.classList.remove('arpz--glitch'); void bd.offsetWidth; bd.classList.add('arpz--glitch'); setTimeout(() => { if (B === my) bd.classList.remove('arpz--glitch'); }, 900); }
+    }
+    if (!rm) { box.classList.remove('arb--quake'); void box.offsetWidth; box.classList.add('arb--quake'); setTimeout(() => box.classList.remove('arb--quake'), 800); }
+    // 폭주 동안 화면 가장자리 보랏빛 맥박
+    if (!box.querySelector('.arrage-glow')) box.appendChild(el('div', 'arrage-glow' + (rm ? ' arrage-glow--rm' : '')));
+    // 폭주 동안 퍼즐 타일도 금 간 검보라 폭주 타일로 (끝나면 endDmax 에서 원래대로)
+    if (bd) bd.classList.add('arpz--rage');
+  }
   function dmaxShow(side, f, rm, roared) {
     const st = $('arbStage'), box = $(side === 'me' ? 'arbMe' : 'arbFoe'), my = B;
     if (!st || !box) { if (box) box.classList.add('dmax'); roared(); return; }
@@ -719,7 +765,7 @@
     if (rm) {
       box.classList.add('dmax');
       bsfx('dmax', side, null, 0.6);
-      at(150, () => ov.classList.add('roar'));
+      at(150, () => { ov.classList.add('roar'); rageBreak(side); });
       at(DMX_RM_MS - 200, () => { ov.classList.add('out'); roared(); });
       setTimeout(() => ov.remove(), DMX_RM_MS + 400);
       return;
@@ -728,13 +774,14 @@
     at(250, () => ov.classList.add('beam'));
     DMX_STEP.forEach((t, i) => at(t, () => { box.classList.remove('dmx1', 'dmx2'); box.classList.add(i < 2 ? 'dmx' + (i + 1) : 'dmax'); bsfx('dmaxStep', side, i, 0.4); shake(false); }));
     at(DMX_ROAR - 1000, () => bsfx('dmax', side, null, 0.7));   // 효과음 파일은 1초쯤에 가장 커요 → 포효에 맞춰 미리
-    at(DMX_ROAR, () => { box.classList.remove('dmx1', 'dmx2'); box.classList.add('dmax'); ov.classList.add('roar'); shake(true); });
+    at(DMX_ROAR, () => { box.classList.remove('dmx1', 'dmx2'); box.classList.add('dmax'); ov.classList.add('roar'); shake(true); rageBreak(side); });
     at(DMX_MS - 250, () => { ov.classList.add('out'); roared(); });
     setTimeout(() => { ov.remove(); box.classList.remove('dmx1', 'dmx2'); }, DMX_MS + 500);
   }
   function endDmax(f) {
     if (!dmaxOn(f)) return;
     f.fx.dmaxUntil = 0;
+    { const o = f === B.me ? B.foe : B.me, g = $('arBattle') && $('arBattle').querySelector('.arrage-glow'); if (!(o && dmaxOn(o))) { if (g) g.remove(); const bd = $('arbBoard'); if (bd) bd.classList.remove('arpz--rage'); } }   // 둘 다 끝났으면 보랏빛 맥박 끄기
     f.max = Math.round(f.max / DMAX.hp); f.hp = f.hp > 0 ? Math.max(1, Math.round(f.hp / DMAX.hp)) : 0;
     const side = f === B.me ? 'me' : f === B.foe ? 'foe' : '';
     const box = side && $(side === 'me' ? 'arbMe' : 'arbFoe');
