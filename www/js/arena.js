@@ -1,7 +1,7 @@
 // 몬스터 결투장 1단계 — 챔피언 로드 (봇과 싸우기)
 // - 퍼즐: 4×4 판에 타일이 놓여 나오고 새 타일은 안 나와요. 목표 타일(32·64·128)을 정해진 수 안에 만들면 내 몬스터가 공격해요
 //   · 판은 목표 타일을 거꾸로 쪼개 흩어 놓고(+방해 타일) 너비 우선 탐색으로 '최소 몇 수에 풀리는지' 확인한 것만 써요 → 항상 풀려요
-// - 배틀: 90초 또는 한쪽 체력 0. 시간이 끝나면 남은 체력 비율이 높은 쪽이 이겨요
+// - 배틀: 5분 또는 한쪽 체력 0. 시간이 끝나면 남은 체력 비율이 높은 쪽이 이겨요
 //   · 체력 = 결투 전투력 × 3, 공격력 = 결투 전투력 ÷ 4 (BAL 한 곳에서 조정)
 //   · 결투 전투력: 1단 = 등급 기본값 × 0.6, 2단 × 0.8, 3단 = 몬스터 전투력(기본값 + 훈련치) — monster.js powerOf
 //   · 피해 = 공격력 × 상성(강함 1.5 · 약함 0.75) × 빠르게 풀기(5초 안 1.5) × 콤보(연속으로 풀 때마다 +10%, 최대 +50%)
@@ -23,11 +23,11 @@
   'use strict';
 
   // ============ 숫자 ============
-  const BAL = { hp: 3, atk: 0.25, time: 90000, fast: 5000, fastMul: 1.5, combo: 0.1, comboMax: 5, gaugeMerge: 10, botGauge: 25, resetMs: 3000 };
+  const BAL = { hp: 3, atk: 0.25, time: 300000, fast: 5000, fastMul: 1.5, combo: 0.1, comboMax: 5, gaugeMerge: 10, botGauge: 25, resetMs: 3000 };
   const STAGE_MUL = [0.6, 0.8];
   // 파티 배틀 (12/17): 내 파티 최대 4마리. 쓰러지면 다음 몬스터, 체력바 위 작은 얼굴을 누르면 교체(판이 SWAP_MS 묶여요)
-  // 챔피언도 뒤로 갈수록 여러 마리(TEAM_N, 데리고 다니는 대표 몬스터가 마지막). 시간 = 90초 + 한 마리 더마다 TEAM_SEC 초
-  const SWAP_MS = 1500, TEAM_SEC = 30000;
+  // 챔피언도 뒤로 갈수록 여러 마리(TEAM_N, 데리고 다니는 대표 몬스터가 마지막). 시간 = BAL.time + 한 마리 더마다 TEAM_SEC (12/18 사용자: 몇 마리든 5분 → TEAM_SEC 0)
+  const SWAP_MS = 1500, TEAM_SEC = 0;
   const TEAM_N = [1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4];
   // 폭주 (12/18, 사용자 아이디어): 한 판에 한 번, 싸우는 몬스터가 DMAX.ms 동안 커지고 체력 ×hp(최대·지금 모두), 공격 ×atk, 기술 게이지 ×gauge, 그동안 교체 못 함
   // 챔피언은 DMAX.botFrom 번째(0부터)부터 마지막 몬스터가 체력 절반 아래면 폭주, 레드(boss)는 마지막 몬스터가 나오자마자. 고스트·폭주 몬스터 레이드는 없음
@@ -1256,6 +1256,7 @@
       sk.classList.toggle('on', !!s && B.me.gauge >= 100);
     });
   }
+  function secTxt(ms) { const s = Math.round(ms / 1000), m = Math.floor(s / 60), r = s % 60; return m ? m + '분' + (r ? ' ' + r + '초' : '') : r + '초'; }
   function drawTime() {
     const g = $('arbTime'); if (!g || !B) return;
     if (B.raid) { g.textContent = '∞'; const nx = $('arbNext'); if (nx) nx.textContent = '반격 없음 · 편하게 연습'; return; }
@@ -2401,7 +2402,7 @@
     box.appendChild(top);
     const team = botTeam(i);
     if (team.length > 1) {
-      const row = el('div', 'ardet__team'); row.appendChild(el('small', '', `몬스터 ${team.length}마리 · ${team.length > 1 ? Math.round((BAL.time + TEAM_SEC * (team.length - 1)) / 1000) + '초' : ''}`));
+      const row = el('div', 'ardet__team'); row.appendChild(el('small', '', `몬스터 ${team.length}마리 · ${secTxt(BAL.time + TEAM_SEC * (team.length - 1))}`));
       row.appendChild(partyPics(team, { who: '챔피언 ' + b.name })); box.appendChild(row);
     }
     if (me) {
