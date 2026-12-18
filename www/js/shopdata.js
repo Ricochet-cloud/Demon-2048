@@ -161,7 +161,14 @@ window.SHOP = {
     { id: 'crush', name: '압살 도장', price: 200, pack: 12 },
     { id: 'mustache', name: '콧수염 신사', price: 140, pack: 12 },
     { id: 'shades', name: '썬글 장착', price: 160, pack: 12 },
-    { id: 'egg', name: '날계란 철퍽', price: 130, pack: 12 }
+    { id: 'egg', name: '날계란 철퍽', price: 130, pack: 12 },
+    { id: 'arfire', name: '불 문장', price: 170, pack: 13 },
+    { id: 'arwater', name: '물 문장', price: 170, pack: 13 },
+    { id: 'argrass', name: '풀 문장', price: 170, pack: 13 },
+    { id: 'arelec', name: '번개 문장', price: 170, pack: 13 },
+    { id: 'arlight', name: '빛 문장', price: 190, pack: 13 },
+    { id: 'ardark', name: '어둠 문장', price: 190, pack: 13 },
+    { id: 'arcosmic', name: '코스믹 문장', price: 230, pack: 13 }
   ],
   titles: [
     { id: 'beginner', name: '귀살대 신입', price: 50, group: '일반' },
@@ -317,7 +324,14 @@ window.SHOP = {
     { id: 'tvtest', name: '방송 사고', price: 170, pack: 12 },
     { id: 'banana', name: '바나나 껍질 주의', price: 140, pack: 12 },
     { id: 'duck', name: '고무 오리 목욕', price: 150, pack: 12 },
-    { id: 'lolchat', name: 'ㅋㅋㅋ 단톡방', price: 130, pack: 12 }
+    { id: 'lolchat', name: 'ㅋㅋㅋ 단톡방', price: 130, pack: 12 },
+    { id: 'arfire', name: '불꽃 결투장', price: 160, pack: 13 },
+    { id: 'arwater', name: '물결 결투장', price: 160, pack: 13 },
+    { id: 'argrass', name: '숲 결투장', price: 160, pack: 13 },
+    { id: 'arelec', name: '번개 결투장', price: 160, pack: 13 },
+    { id: 'arlight', name: '빛의 결투장', price: 160, pack: 13 },
+    { id: 'ardark', name: '어둠의 결투장', price: 160, pack: 13 },
+    { id: 'arcosmic', name: '코스믹 결투장', price: 220, pack: 13 }
   ],
   nameFx: [
     { id: 'gold', name: '금빛', price: 80 },
@@ -397,7 +411,14 @@ window.SHOP = {
     { id: 'bleep', name: '삐— 처리', price: 150, pack: 12 },
     { id: 'lol', name: 'ㅋㅋㅋ', price: 130, pack: 12 },
     { id: 'tipsy', name: '알딸딸', price: 140, pack: 12 },
-    { id: 'gungseo', name: '궁서체', price: 150, pack: 12 }
+    { id: 'gungseo', name: '궁서체', price: 150, pack: 12 },
+    { id: 'arfire', name: '불의 기술', price: 150, pack: 13 },
+    { id: 'arwater', name: '물의 기술', price: 150, pack: 13 },
+    { id: 'argrass', name: '풀의 기술', price: 150, pack: 13 },
+    { id: 'arelec', name: '번개의 기술', price: 150, pack: 13 },
+    { id: 'arlight', name: '빛의 기술', price: 150, pack: 13 },
+    { id: 'ardark', name: '어둠의 기술', price: 150, pack: 13 },
+    { id: 'arcosmic', name: '코스믹 기술', price: 200, pack: 13 }
   ],
   themeCats: ['귀멸', '소년 만화', '애니', '코믹·추억', '히어로', '게임', '음악', '일본 문화', '일본 음식', '기본'],
   themes: [
