@@ -243,6 +243,9 @@
     return got;
   }
   const champXp = (n) => 3000 + (n - 1) * 1500;   // 그린 3천 … 레드 2만 2천5백
+  // 결투장에서 이기면 매번 파티 모두 경험치 (12/18): 골드 받는 판은 champXp, 같은 챔피언 되풀이는 절반, 친구 결투 승리는 GHOST_XP
+  const GHOST_XP = 8000;
+  const winXp = (xp) => { try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: xp, kind: 'arena', party: true } })); } catch (e) { /* 무시 */ } };
   async function resetMine() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !MAC_RE.test(String(x)) && !MAW_RE.test(String(x))); return cur; }); }
 
   // ============ 퍼즐 ============
@@ -822,10 +825,11 @@
     let got = null;
     if (b.ghost) {
       try { got = await postLog(b, win); } catch (e) { console.warn('결투 기록 저장 실패', e); got = { err: '결투 기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.' }; }
+      if (win && got && !got.err) { got.xp = GHOST_XP; winXp(got.xp); }
     } else {
       if (win) { try { got = await claimWin(b.idx + 1); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
-      // 챔피언을 이기면 함께하는 몬스터 경험치 (골드를 받는 판만 — 첫 격파·이번 주 진행. 같은 챔피언 되풀이는 없어요)
-      if (got && got.gold > 0) { got.xp = champXp(b.idx + 1); try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: got.xp, kind: 'arena' } })); } catch (e) { /* 무시 */ } }
+      // 챔피언을 이기면 파티 모두 경험치 (골드를 받는 판 = 첫 격파·이번 주 진행은 전부, 되풀이는 절반)
+      if (win && got && !got.err) { got.xp = got.gold > 0 ? champXp(b.idx + 1) : Math.floor(champXp(b.idx + 1) / 2); winXp(got.xp); }
       if (!quit) { try { b.defSaved = await saveDef(b); } catch (e) { console.warn('방어 기록 저장 실패', e); } }
     }
     await wait;
@@ -1166,9 +1170,9 @@
       else if (got && got.gold) {
         const coin = el('span', 'arres__coin', '🪙'); rw.appendChild(coin);
         const num = el('b', '', '+0'); rw.appendChild(num); rw.appendChild(el('small', '', got.first ? `${b.foe.bot.name} 첫 격파!` : '이번 주 진행 보상'));
-        if (got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 내 몬스터 경험치 +${nf(got.xp)}`));
+        if (got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`));
         countUp(num, got.gold, rm);
-      } else rw.appendChild(el('p', '', '이번 주 보상은 이미 받았어요'));
+      } else { rw.appendChild(el('p', '', '이번 주 골드 보상은 이미 받았어요')); if (got && got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`)); }
       card.appendChild(rw);
     } else card.appendChild(el('p', 'arres__tip', '💡 ' + TIPS[Math.floor(Math.random() * TIPS.length)]));
     if (b.defSaved) card.appendChild(el('p', 'arres__tip arres__tip--def', b.defSaved === 'new' ? '🛡 방어 기록이 생겼어요! 이제 친구가 도전하면 이 판의 내 움직임이 막아 줘요' : b.defSaved === 'party' ? '🛡 방어 기록의 파티를 지금 파티로 바꿨어요' : '🛡 이번 판이 더 잘해서 방어 기록을 바꿨어요'));
@@ -1397,6 +1401,7 @@
     }
     const d = got.r1 - got.r0;
     rw.appendChild(el('small', '', `결투 점수 ${nf(got.r0)} → ${nf(got.r1)} (${d >= 0 ? '+' : ''}${d})` + (got.gErr ? ' · 골드는 받지 못했어요' : '')));
+    if (got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`));
     return rw;
   }
 

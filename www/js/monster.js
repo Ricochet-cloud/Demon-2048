@@ -30,9 +30,10 @@
   // 등급 차이는 작게 두고 많이 키운 몬스터가 강해지게. 3단에서 또 뽑으면(중복) 골드 대신 전투력 +DUP_POW (경험치로 넣어요)
   // 따로 저장하지 않고 'mn:<id>:<경험치>' 에서 계산해요 (규칙 변경 없음). 나중에 배틀은 이 숫자 + 성향·운으로
   const TRAIN = 10000, DUP_POW = 20;
-  const ELIXIR = 2000;
+  const ELIXIR = 2000, ELIXIR1 = 1000;   // 성장의 영약(2단→3단) · 작은 영약(1단→2단, 12/18)
+  const SHARE = 0.3;   // 파티 나머지 몬스터가 받는 경험치 비율 (12/18, 대표는 그대로 100%)
   // 키우미집 (12/17): 맡긴 동안 시간마다 경험치, 최대 CARE.max 시간까지만 쌓여요. 기본 1칸, 2번 칸은 CARE.slot2 골드로 열기. 맡긴 몬스터는 파티에서 빠져요
-  const CARE = { perH: 2000, max: 12, slot2: 1000 };
+  const CARE = { perH: 5000, max: 12, slot2: 1000 };
   // 중복 조각 (12/17): 중복이 나오면 경험치 대신 조각으로 모을 수 있어요 (이 기기 설정 game2048.monDup = 'frag')
   const FRAG = { need: 5, pick: 3 }, DUP_KEY = 'game2048.monDup';   // 성장의 영약 (12/17): 2단 몬스터를 바로 3단으로 (경험치를 3단 기준까지 채워요), 등급 상관없이 같은 값
   // 특성 (12/18): 몬스터마다 하나(MONS 의 tr), 결투장 배틀에서 늘 켜져 있어요. 효과는 arena.js 가 맡아요
@@ -392,18 +393,20 @@
     });
     return out;
   }
-  // 성장의 영약: 골드 빼기와 경험치 채우기를 한 번에
+  // 성장의 영약: 골드 빼기와 경험치 채우기를 한 번에. 1단은 작은 영약(→2단), 2단은 성장의 영약(→3단)
+  const elixirPrice = (s) => (s === 1 ? ELIXIR1 : ELIXIR);
   async function elixir(id) {
     let out = null;
     await G().monTx((cur) => {
       const st = parse(cur.owned), m = monOf(id);
       if (!m || !(id in st.mons)) throw Object.assign(new Error('아직 없는 몬스터예요.'), { user: true });
-      if (stageOf(m, st.mons[id]) !== 2) throw Object.assign(new Error('2단 몬스터에게만 쓸 수 있어요.'), { user: true });
-      if ((cur.gold || 0) < ELIXIR) throw Object.assign(new Error(`골드가 모자라요. 영약은 ${nf(ELIXIR)}골드예요.`), { user: true });
-      st.mons[id] = gradeOf(m.g).evo[1];
-      cur.gold = (cur.gold || 0) - ELIXIR;
+      const s = stageOf(m, st.mons[id]), price = elixirPrice(s);
+      if (s > 2) throw Object.assign(new Error('이미 3단이에요.'), { user: true });
+      if ((cur.gold || 0) < price) throw Object.assign(new Error(`골드가 모자라요. 영약은 ${nf(price)}골드예요.`), { user: true });
+      st.mons[id] = gradeOf(m.g).evo[s - 1];
+      cur.gold = (cur.gold || 0) - price;
       cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
-      out = { m };
+      out = { m, from: s, to: s + 1 };
       return cur;
     });
     return out;
@@ -524,7 +527,7 @@
     const box = $('monComp'); box.textContent = '';
     const m = st.comp && monOf(st.comp);
     if (!m) { box.appendChild(el('p', 'mcomp__none', '아직 함께하는 몬스터가 없어요. 알을 깨 보세요!')); return; }
-    const head = el('div', 'mparty__head'); head.appendChild(el('b', '', '내 파티')); head.appendChild(el('small', '', `${st.party.length} / ${PARTY} · 경험치는 👑 대표만`)); box.appendChild(head);
+    const head = el('div', 'mparty__head'); head.appendChild(el('b', '', '내 파티')); head.appendChild(el('small', '', `${st.party.length} / ${PARTY} · 경험치 👑 대표 100% · 나머지 ${Math.round(SHARE * 100)}%`)); box.appendChild(head);
     const lead = el('div', 'mparty__lead');
     const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
     lead.appendChild(sprite(m, s, 2, 'idle'));
@@ -779,7 +782,7 @@
     });
     box.appendChild(evo);
     box.appendChild(xpBar(m, xp));
-    box.appendChild(el('p', 'mdet__hint', '파티 대표 몬스터만 판마다 얻은 점수만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
+    box.appendChild(el('p', 'mdet__hint', '파티 대표 몬스터는 판마다 얻은 점수만큼, 나머지 파티 몬스터는 그 ' + Math.round(SHARE * 100) + '%만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
       + (s === 3 ? ` · 3단 뒤로는 ${man(TRAIN)}점마다 전투력 +1, 또 뽑으면 +${DUP_POW}` : ` · 3단이 되면 전투력 ${gradeOf(m.g).pw}부터 시작해요`)));
     if (window.AppArena && window.AppArena.skillBox) { try { box.appendChild(window.AppArena.skillBox(m, s, () => draw())); } catch (e) { console.warn('기술 상자', e); } }
     const at = st.party.indexOf(m.id), acts = el('div', 'mdet__acts');
@@ -805,17 +808,17 @@
     }
     if (!careK && !(at === 0 && st.party.length === 1)) act('🏡 키우미집에 맡기기', careLeave, `${nm}을(를) 키우미집에 맡겼어요`, true);
     if (acts.childElementCount) box.appendChild(acts);
-    if (s === 2) {   // 성장의 영약 (두 번 눌러 사기)
-      const gold = G() ? G().gold : 0, lx = el('div', 'mdet__elx');
-      lx.appendChild(el('span', 'mdet__elx-i', '🧪'));
-      const t = el('div', 'mdet__elx-t'); t.appendChild(el('b', '', '성장의 영약')); t.appendChild(el('small', '', `바로 3단으로 진화! · ${nf(ELIXIR)}골드 (내 골드 ${nf(gold)})`)); lx.appendChild(t);
-      const b = el('button', 'btn', elxArm === m.id ? '한 번 더!' : '마시기'); b.type = 'button'; b.disabled = busy || gold < ELIXIR;
+    if (s < 3) {   // 작은 영약(1단) · 성장의 영약(2단) (두 번 눌러 사기)
+      const gold = G() ? G().gold : 0, price = elixirPrice(s), lx = el('div', 'mdet__elx' + (s === 1 ? ' mdet__elx--small' : ''));
+      lx.appendChild(el('span', 'mdet__elx-i', s === 1 ? '🧃' : '🧪'));
+      const t = el('div', 'mdet__elx-t'); t.appendChild(el('b', '', s === 1 ? '작은 영약' : '성장의 영약')); t.appendChild(el('small', '', `바로 ${s + 1}단으로 진화! · ${nf(price)}골드 (내 골드 ${nf(gold)})`)); lx.appendChild(t);
+      const b = el('button', 'btn', elxArm === m.id ? '한 번 더!' : '마시기'); b.type = 'button'; b.disabled = busy || gold < price;
       b.addEventListener('click', async () => {
         if (elxArm !== m.id) { elxArm = m.id; draw(); setTimeout(() => { if (elxArm === m.id) { elxArm = ''; draw(); } }, 4000); return; }
         elxArm = ''; busy = true; b.disabled = true;
         try {
-          await elixir(m.id); sfx('bell');
-          const q = lsGet(EVO_KEY) || []; q.push({ uid: uidNow(), id: m.id, from: 2, to: 3 }); lsSet(EVO_KEY, q);
+          const r = await elixir(m.id); sfx('bell');
+          const q = lsGet(EVO_KEY) || []; q.push({ uid: uidNow(), id: m.id, from: r.from, to: r.to }); lsSet(EVO_KEY, q);
           setTimeout(showEvo, 200);
         } catch (e) { toast(e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
         busy = false; draw();
@@ -893,16 +896,16 @@
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 공간 없음 */ } };
   const monOpen = () => { try { return typeof window.MON_OPEN === 'function' && window.MON_OPEN(); } catch (e) { return false; } };
-  function addPending(n) {
-    const p = lsGet(PEND_KEY), uid = uidNow();
-    const cur = p && p.uid === uid ? p.xp | 0 : 0;
-    lsSet(PEND_KEY, { uid, xp: Math.min(9999999, cur + n) });
+  // xp = 대표 100% · 나머지 파티 SHARE, all = 파티 모두 100% (결투장 승리)
+  function addPending(n, all) {
+    const p = lsGet(PEND_KEY), uid = uidNow(), same = p && p.uid === uid;
+    lsSet(PEND_KEY, { uid, xp: Math.min(9999999, (same ? p.xp | 0 : 0) + (all ? 0 : n)), all: Math.min(9999999, (same ? p.all | 0 : 0) + (all ? n : 0)) });
   }
   let flushing = false;
   async function flushXp(quiet) {
     if (flushing || !G()) return;
     const p = lsGet(PEND_KEY), uid = uidNow();
-    if (!p || !p.xp || p.uid !== uid) { if (p && p.uid !== uid) lsSet(PEND_KEY, null); return; }
+    if (!p || !(p.xp || p.all) || p.uid !== uid) { if (p && p.uid !== uid) lsSet(PEND_KEY, null); return; }
     flushing = true;
     let got = null;
     try {
@@ -910,9 +913,20 @@
         got = null;
         const st = parse(cur.owned), m = st.comp && monOf(st.comp);
         if (!m) return cur;   // 함께하는 몬스터가 없으면 그냥 버려요
-        const before = stageOf(m, st.mons[m.id]);
-        st.mons[m.id] = Math.min(999999999, st.mons[m.id] + p.xp);
-        got = { m, add: p.xp, xp: st.mons[m.id], before, after: stageOf(m, st.mons[m.id]) };
+        const xp = p.xp | 0, all = p.all | 0, evos = [];
+        let mates = 0, mateAdd = 0;
+        st.party.forEach((id) => {   // 대표 = party[0] 와 같아요
+          const pm = monOf(id); if (!pm || !(id in st.mons)) return;
+          const lead = id === st.comp, add = (lead ? xp : Math.floor(xp * SHARE)) + all;
+          if (!add) return;
+          const before = stageOf(pm, st.mons[id]);
+          st.mons[id] = Math.min(999999999, st.mons[id] + add);
+          const after = stageOf(pm, st.mons[id]);
+          if (after > before) evos.push({ id, from: before, to: after });
+          if (!lead) { mates++; mateAdd = Math.max(mateAdd, add); }
+        });
+        const before = evos.find((e) => e.id === m.id);
+        got = { m, add: xp + all, xp: st.mons[m.id], before: before ? before.from : stageOf(m, st.mons[m.id]), after: stageOf(m, st.mons[m.id]), evos, mates, mateAdd };
         cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
         return cur;
       });
@@ -920,17 +934,17 @@
     } catch (e) { flushing = false; return; }   // 인터넷이 없으면 다음에 (기기에 남아 있어요)
     flushing = false;
     if (!got) return;
-    if (got.after > got.before) { const q = lsGet(EVO_KEY) || []; q.push({ uid, id: got.m.id, from: got.before, to: got.after }); lsSet(EVO_KEY, q); setTimeout(showEvo, 1400); }
-    else if (!quiet) {
+    if (got.evos.length) { const q = lsGet(EVO_KEY) || []; got.evos.forEach((e) => q.push(Object.assign({ uid }, e))); lsSet(EVO_KEY, q); setTimeout(showEvo, 1400); }
+    if (!quiet && !got.evos.some((e) => e.id === got.m.id)) {
       const g = gradeOf(got.m.g), s = got.after;
-      setTimeout(() => toast(`🥚 ${nameOf(got.m, s)} 경험치 +${man(got.add)}` + (s < 3 ? ` · ${s + 1}단까지 ${man(g.evo[s - 1] - got.xp)}` : ` · ⚔️ 전투력 ${nf(powerOf(got.m, got.xp))}`)), 1600);
+      setTimeout(() => toast(`🥚 ${nameOf(got.m, s)} 경험치 +${man(got.add)}` + (s < 3 ? ` · ${s + 1}단까지 ${man(g.evo[s - 1] - got.xp)}` : ` · ⚔️ 전투력 ${nf(powerOf(got.m, got.xp))}`) + (got.mates ? ` · 파티 ${got.mates}마리 +${man(got.mateAdd)}` : '')), 1600);
     }
     if (document.querySelector('.screen--mon.active')) draw();
   }
   function onXp(e) {
     const n = Math.min(XP_CAP, Math.max(0, Math.floor((e.detail && e.detail.score) || 0)));
     if (!n || !monOpen() || !uidNow()) return;
-    addPending(n);
+    addPending(n, !!(e.detail && e.detail.party));
     flushXp(false);
   }
 
