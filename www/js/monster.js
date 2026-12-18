@@ -206,6 +206,22 @@
     { id: 'scarecrow', g: 'n', tr: 'awe', t: 'grass', names: ['허수아비 소녀', '낫 든 허수아비', '수확의 허수아비'] },
     { id: 'tiger', g: 'a', tr: 'mighty', t: 'fire', names: ['아기 호랑이', '호랑이 레슬러', '챔피언 호랑이'] },
     { id: 'rooster', g: 'a', tr: 'first', t: 'fire', names: ['병아리 무사', '창 든 수탉', '수탉 대장군'] },
+    // 12/18 3차 15마리 (사용자 그림)
+    { id: 'hopebringer', g: 'h', tr: 'comeback', t: 'light', names: ['꼬마 망토', '희망 견습 영웅', '무지개 희망브링어'] },
+    { id: 'scorpion', g: 'r', tr: 'thief', t: 'fire', names: ['꼬마 전갈 행상', '사막 전갈 상인', '대상단 전갈왕'] },
+    { id: 'wishbell', g: 'l', tr: 'cheer', t: 'light', names: ['소원 방울', '소원의 종', '천 소원 신종'] },
+    { id: 'brickman', g: 'a', tr: 'puzzle', t: 'grass', names: ['블록 꼬마', '블록 파이터', '브릭 마스터'] },
+    { id: 'bonefish', g: 'r', tr: 'spiky', t: 'water', names: ['뼈복이', '가시 뼈복어', '망령 뼈복어왕'] },
+    { id: 'sawshark', g: 'h', tr: 'crit', t: 'water', names: ['톱니 아기 상어', '체인톱 상어', '체인톱 메갈로돈'] },
+    { id: 'genie', g: 'h', tr: 'trick', t: 'dark', names: ['꼬마 지니', '자수정 지니', '초승달 대지니'] },
+    { id: 'waffle', g: 'a', tr: 'regen', t: 'light', names: ['하트 와플', '와플 소녀', '황금 와플 공주'] },
+    { id: 'ramen', g: 'a', tr: 'passion', t: 'fire', names: ['라멘 꼬마', '면발 무사', '라멘 대마왕'] },
+    { id: 'ladybug', g: 'r', tr: 'guts', t: 'grass', names: ['무당 꼬마', '무당 복서', '무당 권왕'] },
+    { id: 'glider', g: 'r', tr: 'agile', t: 'elec', names: ['찌릿 날다람쥐', '번개 활공 다람쥐', '천둥 글라이더'] },
+    { id: 'pegasus', g: 'l', tr: 'first', t: 'fire', names: ['불꽃 망아지', '화염 천마', '폭렬 흑페가수스'] },
+    { id: 'ironlord', g: 'l', tr: 'focus', t: 'dark', names: ['철가면 꼬마', '철의 마도사', '철의 마도군주'] },
+    { id: 'remotedog', g: 'n', tr: 'slow', t: 'elec', names: ['리모컨 멍', '채널 닥스', '일시정지 닥스훈트'] },
+    { id: 'yamsanta', g: 'n', tr: 'swarm', t: 'fire', names: ['고구마 꼬마', '군고구마 산타', '군고구마 썰매왕'] },
   ].map((m) => Object.assign({ art: m.id }, m));
   // 시트 정보 (dot-rig bake cell 112): 줄 번호와 칸 수
   // 4단계: 몬스터 방 배경 (그림 images/monsters/rooms/<id>.webp, 고르기 칸은 <id>-s.webp). 사면 owned 'mrb:<id>', 쓰는 배경 'mrs:<id>' (없으면 기본 방)

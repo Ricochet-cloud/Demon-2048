@@ -109,7 +109,10 @@
     orochi: { id: 'eight', name: '여덟 머리', desc: '0.4배 공격 8번', sig: true },
     darkness: { id: 'eclipse', name: '일식', desc: '10초 동안 상대 기술 봉인 + 내 공격 +30%', sig: true },
     chimera: { id: 'storm', name: '폭풍 변신', desc: '15초 동안 모든 공격이 상대에게 강한 타입으로', sig: true },
-    skydragon: { id: 'pearl', name: '여의주', desc: '체력 40% 회복 + 나쁜 효과 모두 풀기', sig: true }
+    skydragon: { id: 'pearl', name: '여의주', desc: '체력 40% 회복 + 나쁜 효과 모두 풀기', sig: true },
+    wishbell: { id: 'wish', name: '세 가지 소원', desc: '체력 20% 회복 + 1.5배 공격 + 기술 게이지 절반 돌려받기', sig: true },
+    pegasus: { id: 'gallop', name: '폭렬 질주', desc: '2배 공격 + 10초 동안 상대가 1초마다 불꽃 피해', sig: true },
+    ironlord: { id: 'throne', name: '철의 왕좌', desc: '10초 동안 받는 피해 -40% + 상대 기술 게이지 절반 빼앗기', sig: true }
   };
   // 고른 기술 (12/18, 무료): owned 'mns:<몬스터>:<2단 번호>:<3단 번호>'. 안 골랐으면 계정+몬스터로 정해진 기술(예전 그대로)
   const MNS_RE = /^mns:([a-z0-9]{1,12}):([0-7]):([0-7])$/;
@@ -448,6 +451,7 @@
       if ((b.fx.heavenUntil || 0) > now) { b.fx.heavenSum = (b.fx.heavenSum || 0) + dmg; anim(who, tgt, t, 0, '천국의 문!'); return; }
       if (b.fx.bubble > 0) { dmg *= 0.65; b.fx.bubble--; }
       if ((b.fx.songUntil || 0) > now) dmg *= 0.8;
+      if ((b.fx.throneUntil || 0) > now) dmg *= 0.6;
     }
     if (a.fx.double) { dmg *= 2; a.fx.double = false; }
     if (a.fx.bless) { dmg *= 1.5; a.fx.bless = false; }
@@ -546,7 +550,7 @@
     return c;
   }
   // 상대의 좋은 효과 지우기 (all 이면 모두, 아니면 하나)
-  const GOOD = ['double', 'bless', 'shield', 'block', 'vamp', 'star', 'rage', 'relay', 'decoy', 'bubble'], GOOD_T = ['mistUntil', 'heatUntil', 'veilUntil', 'thornUntil', 'photoUntil', 'stepUntil', 'flameUntil', 'rootUntil', 'songUntil', 'eclipseUntil', 'stormUntil', 'heavenUntil'];
+  const GOOD = ['double', 'bless', 'shield', 'block', 'vamp', 'star', 'rage', 'relay', 'decoy', 'bubble'], GOOD_T = ['mistUntil', 'heatUntil', 'veilUntil', 'thornUntil', 'photoUntil', 'stepUntil', 'flameUntil', 'rootUntil', 'songUntil', 'eclipseUntil', 'stormUntil', 'heavenUntil', 'throneUntil'];
   function dispel(f, all) {
     const now = Date.now(); let n = 0;
     for (const k of GOOD) { if (f.fx[k]) { f.fx[k] = 0; n++; if (!all) break; } }
@@ -579,7 +583,7 @@
   }
   // 나쁜 효과 풀기: 화상·저주(내 공격 약해짐)·덩굴(판 묶임)
   function cleanse(f) {
-    f.fx.burnUntil = 0; f.fx.curseUntil = 0; f.fx.poisonUntil = 0; f.fx.sporeUntil = 0; f.fx.fliesUntil = 0; f.fx.whirlUntil = 0; f.fx.sealUntil = 0;
+    f.fx.burnUntil = 0; f.fx.curseUntil = 0; f.fx.poisonUntil = 0; f.fx.sporeUntil = 0; f.fx.fliesUntil = 0; f.fx.blazeUntil = 0; f.fx.whirlUntil = 0; f.fx.sealUntil = 0;
     if (f === B.me && B.vined && Date.now() < B.vined) { B.vined = 0; B.lockUntil = Date.now(); }
     floatTxt(f === B.me ? 'me' : 'foe', '깨끗해졌다!', '#fff2a8');
   }
@@ -670,6 +674,9 @@
       case 'eclipse': dispel(o, true); o.fx.sealUntil = now + 10000; f.fx.eclipseUntil = now + 10000; break;
       case 'storm': f.fx.stormUntil = now + 15000; break;
       case 'pearl': heal(f, Math.round(f.max * 0.4)); cleanse(f); break;
+      case 'wish': heal(f, Math.round(f.max * 0.2)); attack(f, o, 1.5); f.gauge = Math.max(f.gauge, 50); break;
+      case 'gallop': attack(f, o, 2); o.fx.blazeUntil = now + 10000; o.fx.blazeBy = f; break;
+      case 'throne': { f.fx.throneUntil = now + 10000; const n = Math.floor(o.gauge / 2); o.gauge -= n; f.gauge = Math.min(100, f.gauge + n); floatTxt(side === 'me' ? 'foe' : 'me', '게이지 -' + n, '#9be08b'); break; }
     }
     if (f.tr === 'trick' && o.hp > 0) setTimeout(() => { if (B === my && !my.over) slowSide(side === 'me' ? 'foe' : 'me', TR.trick, '장난'); }, 500);
     drawBars();
@@ -716,7 +723,7 @@
       const f = B[s]; if (B.over || !f || f.hp <= 0 || (B.raid && s === 'foe')) return;
       if (f.tr === 'regen') { if (!f.fx.regenAt) f.fx.regenAt = now + TR.regen[0]; else if (now >= f.fx.regenAt) { f.fx.regenAt = now + TR.regen[0]; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * TR.regen[1]))); } }
       if ((f.fx.rootUntil || 0) > now && now - (f.fx.rootTick || 0) >= 1000) { f.fx.rootTick = now; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * 0.02))); }
-      [['whirlUntil', 'whirlBy', 0.3, '🌀', '#7fc8ff'], ['sporeUntil', 'sporeBy', 0.2, '포자', '#b07fe0'], ['fliesUntil', 'fliesBy', 0.25, '파리', '#a0a060']].forEach(([u, by, r, lab, c]) => {
+      [['whirlUntil', 'whirlBy', 0.3, '🌀', '#7fc8ff'], ['sporeUntil', 'sporeBy', 0.2, '포자', '#b07fe0'], ['fliesUntil', 'fliesBy', 0.25, '파리', '#a0a060'], ['blazeUntil', 'blazeBy', 0.3, '🔥', '#ff8a3a']].forEach(([u, by, r, lab, c]) => {
         if (B.over || f.hp <= 0 || !((f.fx[u] || 0) > now) || now - (f.fx[u + 'T'] || 0) < 1000) return;
         f.fx[u + 'T'] = now; const n = Math.max(1, Math.round(f.fx[by].atk * r));
         f.hp = Math.max(0, f.hp - n); floatTxt(s, '-' + n + ' ' + lab, c); drawBars(); checkEnd();
@@ -979,8 +986,8 @@
       if ((f.fx.mistUntil || 0) > nw) fx.push('💧안개'); if ((f.fx.heatUntil || 0) > nw) fx.push('🔥폭염'); if ((f.fx.thornUntil || 0) > nw) fx.push('🌵가시'); if ((f.fx.veilUntil || 0) > nw) fx.push('✨장막');
       if (dmaxOn(f)) fx.push('🔥폭주');
       if (f.fx.rage) fx.push('🔥분노'); if (f.fx.decoy) fx.push('🌑분신'); if (f.fx.bubble > 0) fx.push('🫧거품'); if (f.fx.relay) fx.push('⚡×1.5');
-      [['stepUntil', '⚡회피'], ['flameUntil', '🔥방패'], ['rootUntil', '🌱뿌리'], ['songUntil', '🐋노래'], ['heavenUntil', '✨천국'], ['eclipseUntil', '🌑일식'], ['stormUntil', '🌪️폭풍'],
-        ['sealUntil', '🔒봉인'], ['whirlUntil', '🌀'], ['sporeUntil', '🍄포자'], ['fliesUntil', '🪰'], ['poisonUntil', '☠️독']].forEach(([k, t]) => { if ((f.fx[k] || 0) > nw) fx.push(t); });
+      [['stepUntil', '⚡회피'], ['flameUntil', '🔥방패'], ['rootUntil', '🌱뿌리'], ['songUntil', '🐋노래'], ['heavenUntil', '✨천국'], ['eclipseUntil', '🌑일식'], ['stormUntil', '🌪️폭풍'], ['throneUntil', '👑왕좌'],
+        ['sealUntil', '🔒봉인'], ['whirlUntil', '🌀'], ['sporeUntil', '🍄포자'], ['fliesUntil', '🪰'], ['blazeUntil', '🔥불꽃'], ['poisonUntil', '☠️독']].forEach(([k, t]) => { if ((f.fx[k] || 0) > nw) fx.push(t); });
       sub.textContent = `${nf(f.hp)} / ${nf(f.max)}` + (fx.length ? ' · ' + fx.join(' ') : '');
     });
     [['arbSkill', B.me.skill], ['arbSkill2', B.me.skill2]].forEach(([id, s]) => {
