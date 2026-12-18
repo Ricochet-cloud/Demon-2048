@@ -180,6 +180,7 @@ html[data-xmas='1'] .arb { padding-top: calc(var(--sat, env(safe-area-inset-top)
 .arx__flash--cosmic { background: linear-gradient(90deg, rgba(255, 120, 200, .3), rgba(120, 220, 255, .3), rgba(255, 230, 120, .3)); }
 @keyframes arFlash { from { opacity: 1; } to { opacity: 0; } }
 .arb__stage.shake { animation: arShake .35s ease-out; }
+.arb__stage.hitstop, .arb__stage.hitstop * { animation-play-state: paused !important; transition: none !important; }   /* 강한 공격 순간 0.07초 멈칫 (arena.js anim) */
 @keyframes arShake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
 /* 기술 컷인 */
 .arcut { position: absolute; left: -10%; right: -10%; top: 36%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 0; z-index: 6;

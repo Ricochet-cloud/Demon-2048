@@ -172,7 +172,9 @@
   const G = () => window.AppGold, M = () => window.AppMonster;
   const nf = (n) => Number(n || 0).toLocaleString('ko-KR');
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  const sfx = (n, a) => { try { if (window.AppSound) window.AppSound.play(n, a); } catch (e) { /* 소리는 없어도 돼요 */ } };
+  const sfx = (n, a, o) => { try { if (window.AppSound) window.AppSound.play(n, a, o); } catch (e) { /* 소리는 없어도 돼요 */ } };
+  // 배틀 소리 (12/18): 내 쪽은 왼쪽·상대는 오른쪽 스피커, 콜로세움 울림, 칠 때마다 높낮이 조금씩 다르게, 큰 소리는 배경음악을 잠깐 줄여요
+  const bsfx = (n, side, a, duck) => sfx(n, a, { pan: side === 'me' ? -0.45 : side === 'foe' ? 0.45 : 0, wet: 0.28, pitch: 0.06, duck: duck || 0 });
   const reduce = () => !!(window.AppMotion && window.AppMotion.reduce());
   let toastTimer = null;
   function toast(msg) { const t = $('toast'); if (!t) return; t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
@@ -508,7 +510,7 @@
     const st = $('arbStage'); if (st) { st.classList.add('arb__stage--dmax'); if (!reduce()) { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); } }
     cutIn(f, { name: '폭주', dmax: true });
     floatTxt(side, '폭주! 체력 ×' + DMAX.hp, '#ff7ad8', true);
-    sfx('boom');
+    bsfx('dmax', side, null, 0.6);
     if (side === 'foe' && f.bot && f.bot.say) say(f.bot.boss ? '……!!' : '이게 진짜 힘이다!');
     drawDmax(); drawBars();
   }
@@ -587,7 +589,7 @@
     if (f === B.me && B.vined && Date.now() < B.vined) { B.vined = 0; B.lockUntil = Date.now(); }
     floatTxt(f === B.me ? 'me' : 'foe', '깨끗해졌다!', '#fff2a8');
   }
-  function gain(f, n) { if ((f.fx.whirlUntil || 0) > Date.now()) return; if (f.tr === 'focus') n *= TR.focus; if (dmaxOn(f)) n *= DMAX.gauge; f.gauge = Math.min(100, Math.round(f.gauge + n)); drawBars(); }
+  function gain(f, n) { if ((f.fx.whirlUntil || 0) > Date.now()) return; if (f.tr === 'focus') n *= TR.focus; if (dmaxOn(f)) n *= DMAX.gauge; const was = f.gauge; f.gauge = Math.min(100, Math.round(f.gauge + n)); if (was < 100 && f.gauge >= 100 && B && f === B.me) bsfx('gauge', 'me'); drawBars(); }
 
   // 기술 쓰기 (me 또는 foe)
   // which = 2 면 3단 두 번째 기술. 게이지는 같이 써요
@@ -599,7 +601,7 @@
     f.gauge = 0;
     if (f === B.me && B.rec && B.rec.s.length < 20 && which !== 2) B.rec.s.push(Math.round((now - B.t0) / 100));
     cutIn(f, sk);
-    sfx('hype');
+    bsfx('skill', side, f.type, 0.45);
     const my = B;
     switch (sk.id) {
       case 'heal': heal(f, Math.round(f.max * 0.2)); break;
@@ -760,8 +762,8 @@
       B.revived = true; B.foe.hp = Math.round(B.foe.max * 0.5);
       floatTxt('foe', '다시 일어났다!', '#ffcf4a', true); say(B.foe.bot.rev || '아직이다!'); drawBars(); return;
     }
-    if (B.foe.hp <= 0) { if (fn >= 0) { sfx('boom'); swapIn('foe', fn, '쓰러졌다!'); } else finish(true); }
-    else if (B.me.hp <= 0) { const mn = nextAlive('me'); if (mn >= 0) { sfx('over'); swapIn('me', mn, '다음 몬스터!'); } else finish(false); }
+    if (B.foe.hp <= 0) { if (fn >= 0) { bsfx('ko', 'foe', null, 0.4); swapIn('foe', fn, '쓰러졌다!'); } else finish(true); }
+    else if (B.me.hp <= 0) { const mn = nextAlive('me'); if (mn >= 0) { bsfx('ko', 'me', null, 0.4); swapIn('me', mn, '다음 몬스터!'); } else finish(false); }
   }
   // 팀 체력 비율 (시간이 다 되면 이걸로 승부)
   function teamR(b, side) {
@@ -798,6 +800,7 @@
       if (B.ghost) delayFoe(SWAP_MS); else B.foe.nextAt = Date.now() + SWAP_MS + f.bot.iv * 0.4;
     }
     floatTxt(side, why + ' ' + f.name, '#ffe14a');
+    { const my = B; setTimeout(() => { if (B === my && !my.over) bsfx('swap', side); }, 260); }
     drawTeam(); drawBars();
     if (side === 'foe') botDmax();
   }
@@ -858,7 +861,7 @@
     ['3', '2', '1', 'FIGHT!'].forEach((t, i) => setTimeout(() => {
       if (B !== my || my.over) return;
       const d = el('div', 'arb__cd' + (i === 3 ? ' arb__cd--go' : ''), t); fx.appendChild(d); setTimeout(() => d.remove(), 900);
-      sfx(i === 3 ? 'hype' : 'click');
+      if (i === 3) bsfx('gong', '', null, 0.3); else sfx('click');
       if (i === 3) { const a = $('arbMe'), b = $('arbFoe'); if (a) a.classList.remove('enter'); if (b) b.classList.remove('enter'); }
     }, i * step));
   }
@@ -897,10 +900,11 @@
     if (loser && ko) loser.classList.add('down');
     if (st) st.classList.add('arb__stage--end');
     fx.appendChild(el('div', 'arb__ko' + (ko ? '' : ' arb__ko--time'), ko ? 'K.O.!' : 'TIME UP!'));
-    sfx(ko ? 'boom' : 'bell');
+    if (ko) bsfx('ko', win ? 'foe' : 'me', null, 0.6); else sfx('bell');
   }
   function buildBattle() {
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
+    try { if (window.AppSound && window.AppSound.preload) window.AppSound.preload(); } catch (e) { /* 소리는 없어도 돼요 */ }
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
     box.classList.toggle('arb--raid', !!B.raid);
@@ -1086,10 +1090,12 @@
     setTimeout(() => {
       if (!rm) { b.classList.remove('hit-ow'); void b.offsetWidth; b.classList.add('hit-ow'); }
       if (dmg) burst(to, t, strong, rm);
-      if (strong && !rm && stage) { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
+      // 강한 공격: 화면이 아주 잠깐 멈칫(히트스톱) 했다가 흔들려요 — 소리와 같은 순간
+      if (strong && !rm && stage) { stage.classList.remove('shake'); stage.classList.add('hitstop'); setTimeout(() => { stage.classList.remove('hitstop'); void stage.offsetWidth; stage.classList.add('shake'); }, 70); }
       floatTxt(to, dmg ? '-' + dmg : tag, dmg ? (strong ? '#ff9a3a' : '#fff36b') : '#9fe6ff', true);
       if (dmg && tag) floatTxt(to, tag, '#ffcf4a');
-      sfx(dmg ? (strong ? 'boom' : 'smash') : 'click');
+      const crit = /급소|굉장|대박|역전/.test(tag || '');
+      if (!dmg) bsfx('click', to); else if (crit) bsfx('crit', to, null, 0.55); else bsfx(strong ? 'hitHeavy' : 'hit', to, null, strong ? 0.4 : 0);
     }, rm ? 0 : 330);
   }
   function burst(side, t, strong, rm) {

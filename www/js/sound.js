@@ -27,6 +27,7 @@
   const $ = (id) => document.getElementById(id);
 
   let ctx = null, musicBus = null, sfxBus = null, noiseBuf = null;
+  let duckBus = null, verb = null, PK = 1;   // 12/18 결투장: duckBus = 큰 공격 때 배경음악 잠깐 줄이기, verb = 콜로세움 울림, PK = 지금 소리 높낮이 배율
   let cur = null;             // 재생 중인 곡 { idx, src, gain, t0, dur }
   let token = 0, armT = 0;
   const loading = {};         // 곡 번호 -> 디코딩 Promise
@@ -45,7 +46,14 @@
     const comp = ctx.createDynamicsCompressor();      // 한꺼번에 여러 소리가 나도 찢어지지 않게
     comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
     sfxBus.connect(comp); comp.connect(ctx.destination);
-    musicBus.connect(ctx.destination);
+    duckBus = ctx.createGain(); musicBus.connect(duckBus); duckBus.connect(ctx.destination);
+    // 콜로세움 울림: 1.6초 동안 줄어드는 잡음으로 만든 잔향 (좌우가 조금씩 달라서 넓게 퍼져요)
+    try {
+      verb = ctx.createConvolver();
+      const n = Math.round(ctx.sampleRate * 1.6), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+      verb.buffer = ir; verb.connect(sfxBus);
+    } catch (e) { verb = null; }
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -172,7 +180,7 @@
 
   function osc(type, f0, f1, t, dur, peak, dest, attack) {
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t);
+    o.type = type; f0 *= PK; if (f1) f1 *= PK; o.frequency.setValueAtTime(f0, t);
     if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + (attack || 0.004));
@@ -183,7 +191,7 @@
 
   function noise(t, dur, peak, freq, q, type) {
     const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-    const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 0.8;
+    const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq * PK, t); f.Q.value = q || 0.8;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + 0.005);
@@ -358,6 +366,95 @@
       for (let i = 0; i < 5; i++) noise(t + 0.2 + i * 0.09 + Math.random() * 0.03, 0.035, 0.09 - i * 0.012, 3200 + i * 450, 1.2);   // 톡톡 터지는 작은 불꽃
       noise(t + 0.22, 0.6, 0.05, 7000, 0.6, 'highpass');                   // 반짝이는 잔향
     },
+    // ---------- 결투장 (12/18) — 몬스터 대결 전용. play(이름, 값, { pan, wet, duck }) 로 불러요 ----------
+    hit() {                                            // 보통 공격: 짧은 바람 + 둔탁한 '퍽' + 톡 튀는 소리
+      const t = ctx.currentTime;
+      noise(t, 0.09, 0.18, 1800, 0.9, 'bandpass');
+      osc('sine', 190, 70, t + 0.05, 0.16, 0.62, sfxBus, 0.002); osc('triangle', 520, 260, t + 0.05, 0.05, 0.22, sfxBus, 0.001);
+      noise(t + 0.05, 0.06, 0.32, 1200, 0.8, 'lowpass');
+    },
+    hitHeavy() {                                       // 강한 공격: 깊은 '쿵' + 부서지는 조각 + 낮게 깔리는 울림
+      const t = ctx.currentTime;
+      noise(t, 0.12, 0.22, 900, 0.7, 'bandpass');
+      osc('sine', 150, 38, t + 0.04, 0.42, 0.9, sfxBus, 0.002); osc('square', 300, 90, t + 0.04, 0.06, 0.12, sfxBus, 0.001);
+      noise(t + 0.04, 0.16, 0.5, 700, 0.7, 'lowpass');
+      for (let i = 0; i < 5; i++) noise(t + 0.1 + i * 0.045 + Math.random() * 0.02, 0.035, 0.12 - i * 0.02, 2200 + i * 500 + Math.random() * 400, 1.2);
+    },
+    crit() {                                           // 치명타·효과 굉장: '쉭' 베는 소리 → 큰 '쾅' → 맑게 '챙' 울림
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.5; f.frequency.setValueAtTime(1500 * PK, t); f.frequency.exponentialRampToValueAtTime(7000 * PK, t + 0.12);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      src.connect(f); f.connect(g); g.connect(sfxBus); src.start(t); src.stop(t + 0.2);
+      osc('sine', 130, 34, t + 0.12, 0.55, 0.75, sfxBus, 0.002); noise(t + 0.12, 0.2, 0.55, 650, 0.7, 'lowpass');
+      osc('sine', 1975, 1975, t + 0.14, 0.7, 0.1, sfxBus, 0.002); osc('sine', 2960, 2960, t + 0.14, 0.45, 0.06, sfxBus, 0.002);
+    },
+    skill(type) {                                      // 기술 쓰기: 모으는 소리 + 타입마다 다른 소리
+      const t = ctx.currentTime;
+      osc('sine', 220, 660, t, 0.28, 0.16, sfxBus, 0.12); osc('triangle', 330, 990, t, 0.28, 0.08, sfxBus, 0.12);   // 기 모으기 (올라가는 소리)
+      const T = t + 0.26, ty = type || 'cosmic';
+      if (ty === 'fire') {                             // 화르륵 불길 + 탁탁 불티
+        noise(T, 0.6, 0.42, 700, 0.5, 'lowpass'); noise(T, 0.5, 0.18, 2400, 0.6, 'bandpass');
+        for (let i = 0; i < 8; i++) noise(T + 0.05 + Math.random() * 0.5, 0.02, 0.12, 3500 + Math.random() * 2500, 2);
+        osc('sine', 110, 55, T, 0.4, 0.4, sfxBus, 0.01);
+      } else if (ty === 'water') {                     // 철썩 물결 + 보글 방울
+        noise(T, 0.45, 0.65, 1000, 0.6, 'lowpass'); noise(T + 0.05, 0.35, 0.25, 3000, 0.8, 'bandpass');
+        for (let i = 0; i < 6; i++) { const f = 500 + Math.random() * 700; osc('sine', f, f * 1.8, T + 0.1 + i * 0.07, 0.06, 0.2, sfxBus, 0.003); }
+      } else if (ty === 'grass') {                     // 사락사락 잎 소리 + 덩굴 '착'
+        for (let i = 0; i < 7; i++) noise(T + i * 0.05, 0.08, 0.14, 3800 + Math.random() * 2000, 1.4, 'bandpass');
+        noise(T + 0.38, 0.05, 0.4, 2000, 1.2, 'bandpass'); osc('triangle', 300, 120, T + 0.38, 0.1, 0.3, sfxBus, 0.001);
+      } else if (ty === 'elec') {                      // 지지직 전기 + 번개 '콰직'
+        const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70 * PK, T);
+        const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.type = 'square'; lfo.frequency.value = 38; lg.gain.value = 0.09;
+        g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(0.11, T + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, T + 0.5);
+        lfo.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(sfxBus); o.start(T); lfo.start(T); o.stop(T + 0.55); lfo.stop(T + 0.55);
+        noise(T + 0.3, 0.25, 0.35, 3000, 0.5, 'highpass'); osc('sine', 120, 40, T + 0.3, 0.35, 0.42, sfxBus, 0.002);
+      } else if (ty === 'light') {                     // 반짝이는 종소리 화음이 올라가요
+        [1047, 1319, 1568, 2093].forEach((f, i) => { osc('sine', f, f, T + i * 0.06, 0.9, 0.11, sfxBus, 0.004); osc('sine', f * 2.01, f * 2.01, T + i * 0.06, 0.3, 0.03, sfxBus, 0.002); });
+        noise(T, 0.8, 0.06, 8000, 0.6, 'highpass');
+      } else if (ty === 'dark') {                      // 낮게 빨려 드는 '우웅' + 묵직한 쿵
+        osc('sawtooth', 55, 110, T, 0.6, 0.12, sfxBus, 0.3); osc('sine', 82, 41, T + 0.35, 0.5, 0.55, sfxBus, 0.003);
+        noise(T, 0.55, 0.22, 400, 0.6, 'lowpass');
+      } else {                                         // 코스믹: 여러 빛이 섞인 반짝 + 쿵
+        [880, 1175, 1397].forEach((f, i) => osc('triangle', f, f * 1.5, T + i * 0.05, 0.4, 0.08, sfxBus, 0.004));
+        osc('sine', 120, 50, T + 0.15, 0.4, 0.45, sfxBus, 0.003); noise(T, 0.5, 0.1, 5000, 0.6, 'highpass');
+      }
+    },
+    gauge() {                                          // 기술 게이지가 다 찼어요: 짧게 올라가는 '띠링'
+      const t = ctx.currentTime;
+      osc('sine', 880, 880, t, 0.25, 0.14, sfxBus, 0.003); osc('sine', 1319, 1319, t + 0.07, 0.4, 0.14, sfxBus, 0.003);
+      noise(t + 0.07, 0.25, 0.04, 7000, 0.6, 'highpass');
+    },
+    swap() {                                           // 교체: '휙' 지나가는 바람 + 펑 연기
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(600 * PK, t); f.frequency.exponentialRampToValueAtTime(3200 * PK, t + 0.18); f.frequency.exponentialRampToValueAtTime(900 * PK, t + 0.3);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      src.connect(f); f.connect(g); g.connect(sfxBus); src.start(t); src.stop(t + 0.35);
+      noise(t + 0.24, 0.18, 0.4, 500, 0.7, 'lowpass'); osc('sine', 330, 495, t + 0.26, 0.12, 0.2, sfxBus, 0.003);
+    },
+    ko() {                                             // 쓰러짐: 털썩 쓰러지는 '쿵' + 내려가는 '삐요~'
+      const t = ctx.currentTime;
+      osc('sine', 120, 40, t, 0.5, 1.0, sfxBus, 0.002); noise(t, 0.2, 0.55, 500, 0.7, 'lowpass');
+      noise(t + 0.08, 0.4, 0.08, 1200, 0.8, 'bandpass');
+      osc('triangle', 1400, 380, t + 0.25, 0.7, 0.1, sfxBus, 0.01);
+    },
+    dmax() {                                           // 폭주: 땅이 울리며 차오르다가 '쾅'
+      const t = ctx.currentTime;
+      osc('sawtooth', 40, 90, t, 0.9, 0.1, sfxBus, 0.6); noise(t, 0.9, 0.14, 300, 0.7, 'lowpass');
+      osc('sine', 60, 240, t, 0.9, 0.12, sfxBus, 0.5);
+      osc('sine', 110, 30, t + 0.9, 0.9, 0.6, sfxBus, 0.002); taiko(t + 0.9, 0.4);
+      noise(t + 0.9, 0.7, 0.3, 900, 0.6, 'lowpass'); noise(t + 0.92, 0.9, 0.16, 4000, 0.7, 'highpass');
+    },
+    gong() {                                           // 배틀 시작: 징 '징~' + 관중 함성
+      const t = ctx.currentTime;
+      [[110, 0.5], [163, 0.25], [227, 0.2], [301, 0.12], [388, 0.08]].forEach(([f, pk]) => osc('sine', f, f * 0.99, t, 2.2, pk, sfxBus, 0.004));
+      noise(t, 0.05, 0.3, 800, 0.7, 'lowpass');
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 0.5;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+      src.connect(f); f.connect(g); g.connect(sfxBus); src.start(t); src.stop(t + 1.9);
+    },
     win() {                                            // 승리: 올라가는 펜타토닉 뒤에 밝은 화음 + 심벌 같은 반짝임
       const t = ctx.currentTime; thump(t, 0.32);
       [0, 1, 2, 3, 5].forEach((n, i) => pluck(noteFreq(n), t + i * 0.1, 0.22));
@@ -366,9 +463,44 @@
     }
   };
 
-  function play(name, arg) {
+  // opt (12/18 결투장): pan = 좌우(-1 왼쪽 ~ 1 오른쪽), wet = 콜로세움 울림 양(0~1), pitch = 높낮이 흔들기 폭(0.06 = ±6%), duck = 배경음악을 잠깐 줄일 비율(0~1)
+  // 효과음 파일이 있으면(FILES, 2단계) 그 소리를, 없으면 위 SFX 합성 소리를 내요
+  function play(name, arg, opt) {
     if (!sfxOn()) return;
-    try { SFX[name](arg); } catch (e) { console.warn('효과음 오류', e); }
+    const o = opt || {}, bus = sfxBus;
+    try {
+      PK = o.pitch ? 1 + (Math.random() * 2 - 1) * o.pitch : 1;
+      if (o.pan || o.wet) {
+        const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+        if (p.pan) p.pan.value = Math.max(-1, Math.min(1, o.pan || 0));
+        p.connect(bus);
+        if (o.wet && verb) { const w = ctx.createGain(); w.gain.value = o.wet; p.connect(w); w.connect(verb); }
+        sfxBus = p;
+      }
+      if (o.duck) duck(o.duck);
+      const key = FILE_OF(name, arg);
+      if (key && bufs[key]) sample(bufs[key]); else SFX[name](arg);
+    } catch (e) { console.warn('효과음 오류', e); } finally { sfxBus = bus; PK = 1; }
+  }
+  // 배경음악을 r 만큼 줄였다가 0.5초 동안 되돌려요 (큰 공격이 묻히지 않게)
+  function duck(r) {
+    if (!duckBus) return;
+    const t = ctx.currentTime, g = duckBus.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(1 - r, t + 0.03); g.setTargetAtTime(1, t + 0.18, 0.18);
+  }
+  // ---------- 효과음 파일 (2단계: audio/sfx/<이름>.mp3) ----------
+  // FILES 에 이름을 적으면 그 파일을 써요. 기술은 'sk-<타입>' (예: sk-fire), 나머지는 play 이름 그대로 (hit, hitHeavy → 'hit-heavy' 처럼 소문자-로)
+  const FILES = [];
+  const FILE_NAME = { hitHeavy: 'hit-heavy', gong: 'start', over: 'lose' };
+  const FILE_OF = (name, arg) => { const k = name === 'skill' ? 'sk-' + (arg || 'cosmic') : (FILE_NAME[name] || name); return FILES.includes(k) ? k : ''; };
+  const bufs = {};
+  function preload() {
+    if (!ctx) return;
+    FILES.forEach((k) => { if (bufs[k] !== undefined) return; bufs[k] = null; fetch(`./audio/sfx/${k}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[k] = b; }).catch(() => { delete bufs[k]; }); });
+  }
+  function sample(buf) {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = PK;
+    src.connect(sfxBus); src.start();
   }
 
   function buzz(pattern) {                             // 안드로이드 진동 (아이폰은 지원 안 해요)
@@ -445,7 +577,7 @@
 
   // 확인용 (콘솔에서 AppSound.status() 로 볼 수 있어요)
   window.AppSound = {
-    play, buzz, music,
+    play, buzz, music, preload,   // preload: 결투장에 들어갈 때 효과음 파일을 미리 불러요
     status() { return { state: ctx ? ctx.state : 'locked', music: ctx ? +musicBus.gain.value.toFixed(3) : 0, track: cur ? cur.idx : null, left: cur && ctx ? Math.round(remaining(cur)) : 0, loop: !!(cur && cur.src.loop), settings: Object.assign({}, s) }; },
     seek(sec) {   // (시험용) 지금 곡의 sec 초 지점으로 건너뛰어요
       if (!cur || !ctx) return;
