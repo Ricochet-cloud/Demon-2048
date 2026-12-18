@@ -457,6 +457,15 @@
       osc('sine', 110, 30, t + 0.9, 0.9, 0.6, sfxBus, 0.002); taiko(t + 0.9, 0.4);
       noise(t + 0.9, 0.7, 0.3, 900, 0.6, 'lowpass'); noise(t + 0.92, 0.9, 0.16, 4000, 0.7, 'highpass');
     },
+    dmaxRise() {                                       // 폭주 변신 시작 (12/18): 하늘이 어두워지며 '우르릉' 2초 차오름 + 바람
+      const t = ctx.currentTime;
+      osc('sawtooth', 32, 70, t, 2.0, 0.09, sfxBus, 1.4); osc('sine', 45, 110, t, 2.0, 0.16, sfxBus, 1.3);
+      noise(t, 2.0, 0.16, 180, 0.7, 'lowpass'); noise(t + 0.3, 1.6, 0.05, 2400, 1.2, 'bandpass');
+    },
+    dmaxStep(i) {                                      // 폭주 변신: 한 단계 커질 때 '쿵' (단계마다 더 무겁게)
+      const t = ctx.currentTime, k = 1 + (i || 0) * 0.35;
+      osc('sine', 95, 34, t, 0.55, 0.42 * k, sfxBus, 0.002); noise(t, 0.12, 0.3 * k, 380, 0.8, 'lowpass');
+    },
     gong() {                                           // 배틀 시작: 징 '징~' + 관중 함성
       const t = ctx.currentTime;
       [[110, 0.5], [163, 0.25], [227, 0.2], [301, 0.12], [388, 0.08]].forEach(([f, pk]) => osc('sine', f, f * 0.99, t, 2.2, pk, sfxBus, 0.004));

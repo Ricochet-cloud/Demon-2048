@@ -579,29 +579,81 @@
     return t ? t.filter((x) => x !== f && x.hp > 0 && x.tr === tr).length : 0;
   }
   const dmaxOn = (f) => !!(f && f.fx && f.fx.dmaxUntil);
+  // 폭주 변신 연출 (12/18 사용자 "거다이맥스처럼 웅장하게"): 하늘 어두워짐·번개구름 → 빛 기둥 → 쿵·쿵·쿵 세 번 커짐 → 포효(충격파·번쩍·'폭주!')
+  // 변신하는 동안(DMX_MS) 배틀은 멈춰요(hold) — 폭주 20초는 변신이 끝난 뒤부터. 동작 줄이기면 흔들림·알갱이 없이 짧게
+  const DMX_MS = 2700, DMX_RM_MS = 1300, DMX_STEP = [600, 1000, 1400], DMX_ROAR = 1900;
   function dynamax(side) {
     if (!B || B.over || B.raid || !B.dmaxUsed || B.dmaxUsed[side]) return;
     const f = B[side]; if (!f || f.hp <= 0) return;
     if (side === 'foe' && B.ghost) return;
+    const rm = reduce(), ms = rm ? DMX_RM_MS : DMX_MS, my = B;
     B.dmaxUsed[side] = true;
     f.fx.dmaxUntil = Date.now() + DMAX.ms;
     f.max = Math.round(f.max * DMAX.hp); f.hp = Math.round(f.hp * DMAX.hp);
-    const box = $(side === 'me' ? 'arbMe' : 'arbFoe'); if (box) box.classList.add('dmax');
-    const st = $('arbStage'); if (st) { st.classList.add('arb__stage--dmax'); if (!reduce()) { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); } }
-    cutIn(f, { name: '폭주', dmax: true });
-    floatTxt(side, '폭주! 체력 ×' + DMAX.hp, '#ff7ad8', true);
-    bsfx('dmax', side, null, 0.6);
-    if (side === 'foe' && f.bot && f.bot.say) say(f.bot.boss ? '……!!' : '이게 진짜 힘이다!');
+    hold(ms); B.goAt = Math.max(B.goAt, Date.now() + ms);   // 배틀 중이면 goAt 이 지나 있어서 hold 만으론 판·봇이 안 멈춰요
     drawDmax(); drawBars();
+    if (side === 'foe' && f.bot && f.bot.say) say(f.bot.boss ? '……!!' : '이게 진짜 힘이다!');
+    dmaxShow(side, f, rm, () => {
+      if (B !== my || my.over) return;
+      const st = $('arbStage'); if (st) st.classList.add('arb__stage--dmax');
+      floatTxt(side, '폭주! 체력 ×' + DMAX.hp, '#ff7ad8', true);
+      drawDmax();
+    });
+  }
+  function dmaxShow(side, f, rm, roared) {
+    const st = $('arbStage'), box = $(side === 'me' ? 'arbMe' : 'arbFoe'), my = B;
+    if (!st || !box) { if (box) box.classList.add('dmax'); roared(); return; }
+    const at = (t, fn) => setTimeout(() => { if (B === my && !my.over) fn(); }, t);
+    const ov = el('div', 'ardmx ardmx--' + side + (rm ? ' ardmx--rm' : ''));
+    ov.appendChild(el('i', 'ardmx__sky'));
+    ov.appendChild(el('i', 'ardmx__cloud'));
+    ov.appendChild(el('i', 'ardmx__beam'));
+    if (!rm) for (let k = 0; k < 14; k++) { const p = el('i', 'ardmx__p'); p.style.setProperty('--x', (Math.random() * 90 - 45).toFixed(0) + 'px'); p.style.setProperty('--d', Math.round(Math.random() * 1200) + 'ms'); ov.appendChild(p); }
+    ov.appendChild(el('i', 'ardmx__ring'));
+    ov.appendChild(el('i', 'ardmx__flash'));
+    const w = el('b', 'ardmx__word', '폭주!'); ov.appendChild(w);
+    st.appendChild(ov);
+    // 연출 위치 = 몬스터 발밑 가운데 (무대 기준 %)
+    const sr = st.getBoundingClientRect(), br = box.getBoundingClientRect();
+    ov.style.setProperty('--mx', (sr.width ? ((br.left + br.width / 2 - sr.left) / sr.width) * 100 : side === 'me' ? 25 : 75).toFixed(1) + '%');
+    requestAnimationFrame(() => ov.classList.add('in'));
+    const shake = (big) => { if (rm) return; st.classList.remove('shake', 'shake--big'); void st.offsetWidth; st.classList.add(big ? 'shake--big' : 'shake'); };
+    if (rm) {
+      box.classList.add('dmax');
+      bsfx('dmax', side, null, 0.6);
+      at(150, () => ov.classList.add('roar'));
+      at(DMX_RM_MS - 200, () => { ov.classList.add('out'); roared(); });
+      setTimeout(() => ov.remove(), DMX_RM_MS + 400);
+      return;
+    }
+    bsfx('dmaxRise', side, null, 0.5);
+    at(250, () => ov.classList.add('beam'));
+    DMX_STEP.forEach((t, i) => at(t, () => { box.classList.remove('dmx1', 'dmx2'); box.classList.add(i < 2 ? 'dmx' + (i + 1) : 'dmax'); bsfx('dmaxStep', side, i, 0.4); shake(false); }));
+    at(DMX_ROAR - 1000, () => bsfx('dmax', side, null, 0.7));   // 효과음 파일은 1초쯤에 가장 커요 → 포효에 맞춰 미리
+    at(DMX_ROAR, () => { box.classList.remove('dmx1', 'dmx2'); box.classList.add('dmax'); ov.classList.add('roar'); shake(true); });
+    at(DMX_MS - 250, () => { ov.classList.add('out'); roared(); });
+    setTimeout(() => { ov.remove(); box.classList.remove('dmx1', 'dmx2'); }, DMX_MS + 500);
   }
   function endDmax(f) {
     if (!dmaxOn(f)) return;
     f.fx.dmaxUntil = 0;
     f.max = Math.round(f.max / DMAX.hp); f.hp = f.hp > 0 ? Math.max(1, Math.round(f.hp / DMAX.hp)) : 0;
     const side = f === B.me ? 'me' : f === B.foe ? 'foe' : '';
-    const box = side && $(side === 'me' ? 'arbMe' : 'arbFoe'); if (box) box.classList.remove('dmax');
+    const box = side && $(side === 'me' ? 'arbMe' : 'arbFoe');
+    if (box) {
+      box.classList.remove('dmax', 'dmx1', 'dmx2');
+      // 끝: 몸이 빛 알갱이로 펑 터지며 원래 크기로
+      if (!reduce()) { box.classList.remove('dmx-end'); void box.offsetWidth; box.classList.add('dmx-end'); setTimeout(() => box.classList.remove('dmx-end'), 700); }
+      const st = $('arbStage');
+      if (st && f.hp > 0) {
+        const pop = el('div', 'ardmx-pop' + (reduce() ? ' ardmx-pop--rm' : '')), sr = st.getBoundingClientRect(), br = box.getBoundingClientRect();
+        pop.style.left = (sr.width ? ((br.left + br.width / 2 - sr.left) / sr.width) * 100 : 50).toFixed(1) + '%';
+        if (!reduce()) for (let k = 0; k < 12; k++) { const p = el('i'); p.style.setProperty('--a', (k * 30) + 'deg'); pop.appendChild(p); }
+        st.appendChild(pop); setTimeout(() => pop.remove(), 900);
+      }
+    }
     if (!dmaxOn(B.me) && !dmaxOn(B.foe)) { const st = $('arbStage'); if (st) st.classList.remove('arb__stage--dmax'); }
-    if (side && f.hp > 0) floatTxt(side, '폭주가 끝났다', '#ffb3b3');
+    if (side && f.hp > 0) { floatTxt(side, '폭주가 끝났다', '#ffb3b3'); bsfx('swap', side); }
     drawDmax(); drawBars();
   }
   function drawDmax() {
@@ -610,7 +662,7 @@
     b.hidden = !!B.raid;
     b.disabled = used || B.over;
     b.classList.toggle('on', on);
-    b.textContent = on ? `🔥 폭주 중 ${Math.max(0, Math.ceil((B.me.fx.dmaxUntil - Date.now()) / 1000))}초` : used ? '폭주 끝' : '🔥 폭주';
+    b.textContent = on && Date.now() < B.goAt ? '🔥 변신 중…' : on ? `🔥 폭주 중 ${Math.max(0, Math.ceil((B.me.fx.dmaxUntil - Date.now()) / 1000))}초` : used ? '폭주 끝' : '🔥 폭주';
   }
   // 챔피언 폭주: 마지막 몬스터가 체력 절반 아래로 (레드는 나오자마자)
   function botDmax() {
@@ -2172,6 +2224,6 @@
     openTut,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { dynamax, endDmax, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
