@@ -219,6 +219,12 @@
     { id: 'space', name: '별빛 우주 정거장', price: 1500 },
     { id: 'castle', name: '불꽃놀이 성 정원', price: 1500 },
     { id: 'ruins', name: '고대 석판 유적', price: 1500 },
+    // 12/17 추가 5장 (사용자 그림, 원본 /mnt/project-files/monster/bg/master/<id>-original.png)
+    { id: 'shrine', name: '요괴 신사 축제', price: 1000 },
+    { id: 'neon', name: '네온 비 옥상', price: 1000 },
+    { id: 'library', name: '달빛 유령 서재', price: 1000 },
+    { id: 'lava', name: '용암 수정 동굴', price: 1500 },
+    { id: 'icepalace', name: '오로라 얼음 궁전', price: 1500 },
   ];
   const roomOf = (id) => ROOMS.find((r) => r.id === id);
   const roomSrc = (id, small) => `./images/monsters/rooms/${id}${small ? '-s' : ''}.webp`;
