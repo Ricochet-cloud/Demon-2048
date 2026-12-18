@@ -478,7 +478,7 @@
         sfxBus = p;
       }
       if (o.duck) duck(o.duck);
-      const key = FILE_OF(name, arg);
+      const key = opt ? FILE_OF(name, arg) : '';   // 파일은 결투장 소리(opt 가 있을 때)만 — 일반 게임의 win·over 는 그대로 합성
       if (key && bufs[key]) sample(bufs[key]); else SFX[name](arg);
     } catch (e) { console.warn('효과음 오류', e); } finally { sfxBus = bus; PK = 1; }
   }
@@ -490,7 +490,7 @@
   }
   // ---------- 효과음 파일 (2단계: audio/sfx/<이름>.mp3) ----------
   // FILES 에 이름을 적으면 그 파일을 써요. 기술은 'sk-<타입>' (예: sk-fire), 나머지는 play 이름 그대로 (hit, hitHeavy → 'hit-heavy' 처럼 소문자-로)
-  const FILES = [];
+  const FILES = ['hit', 'hit-heavy', 'crit', 'gauge', 'sk-fire', 'sk-water', 'sk-grass', 'sk-elec', 'sk-light', 'sk-dark', 'swap', 'ko', 'dmax', 'start', 'win', 'lose'];   // 12/18 사용자가 GPT로 뽑은 16개 (4묶음을 무음으로 잘라 -3dB 맞춤, 96kbps 모노)
   const FILE_NAME = { hitHeavy: 'hit-heavy', gong: 'start', over: 'lose' };
   const FILE_OF = (name, arg) => { const k = name === 'skill' ? 'sk-' + (arg || 'cosmic') : (FILE_NAME[name] || name); return FILES.includes(k) ? k : ''; };
   const bufs = {};
@@ -499,8 +499,8 @@
     FILES.forEach((k) => { if (bufs[k] !== undefined) return; bufs[k] = null; fetch(`./audio/sfx/${k}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[k] = b; }).catch(() => { delete bufs[k]; }); });
   }
   function sample(buf) {
-    const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = PK;
-    src.connect(sfxBus); src.start();
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = PK; g.gain.value = 0.62;   // 합성 소리들과 크기 맞춤
+    src.connect(g); g.connect(sfxBus); src.start();
   }
 
   function buzz(pattern) {                             // 안드로이드 진동 (아이폰은 지원 안 해요)

@@ -844,7 +844,7 @@
     }
     await wait;
     if (B !== b) return;   // 그사이 나갔으면 결과는 안 띄워요
-    sfx(win ? 'win' : 'over');
+    bsfx(win ? 'win' : 'over', '', null, 0.7);
     showResult(b, win, got);
   }
 
