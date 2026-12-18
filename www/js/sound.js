@@ -225,6 +225,17 @@
       osc('sine', f * 2.6, f * 2.6, t, 0.02, 0.07, sfxBus, 0.002);
       noise(t, 0.015, 0.1, 1800, 0.7, 'lowpass');
     },
+    page() {                                           // 책장 넘기는 "사락" (챔피언 안내서, champbook.js)
+      const t = ctx.currentTime;
+      noise(t, 0.16, 0.16, 2600 * (0.9 + Math.random() * 0.2), 0.6, 'bandpass');
+      noise(t + 0.05, 0.12, 0.1, 4200, 0.8, 'bandpass');
+      noise(t + 0.13, 0.05, 0.12, 700, 0.7, 'lowpass');
+    },
+    stamp() {                                          // 도장 "쿵" (챔피언 안내서 숨은 이야기가 열릴 때)
+      const t = ctx.currentTime;
+      thump(t, 0.6);
+      noise(t, 0.03, 0.18, 1500, 0.8, 'lowpass');
+    },
     move() {                                           // 카페 테이블을 살짝 스치는 나무 소리 (매번 높이를 조금씩 달리해요)
       const t = ctx.currentTime, f = 235 * (0.93 + Math.random() * 0.14);
       osc('sine', f, f * 0.7, t, 0.075, 0.5, sfxBus, 0.004);

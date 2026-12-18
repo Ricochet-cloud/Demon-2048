@@ -247,6 +247,18 @@
     (owned || []).forEach((x) => { let r; const s = String(x); if ((r = MAC_RE.exec(s))) best = Math.max(best, +r[1]); else if ((r = MAW_RE.exec(s)) && r[1] === wk) week = Math.max(week, +r[2]); });
     return { best, week, wk };
   }
+  // 챔피언별 첫 격파 (12/18, 챔피언 안내서 숨은 이야기·도장): owned 'mab:<CHAMPS 번호 비트 합>'. 자리가 매주 섞여서 mac(자리 번호)로는 누구를 이겼는지 몰라요.
+  // mab 가 없던 사람은 mac(섞기 전 순서 = CHAMPS 순서)과 이번 주 maw(이번 주 순서)로 채워요
+  const MAB_RE = /^mab:(\d{1,5})$/;
+  function beatenMask(owned) {
+    let mask = -1;
+    (owned || []).forEach((x) => { const r = MAB_RE.exec(String(x)); if (r) mask = Math.max(mask, 0) | +r[1]; });
+    if (mask >= 0) return mask;
+    const p = progress(owned), wb = weekBots(); mask = 0;
+    for (let i = 0; i < Math.min(p.best, CHAMPS.length); i++) mask |= 1 << i;
+    for (let i = 0; i < Math.min(p.week, wb.length); i++) mask |= 1 << wb[i].ci;
+    return mask;
+  }
   // n번째(1부터) 챔피언을 이겼을 때: 첫 격파면 첫 격파 골드, 아니면 이번 주 새 진행일 때 주간 골드
   async function claimWin(n) {
     let got = { gold: 0, first: false };
@@ -256,6 +268,9 @@
       if (n > p.best) { got = { gold: b.first, first: true }; cur.owned = cur.owned.filter((x) => !MAC_RE.test(String(x))); cur.owned.push('mac:' + n); }
       else if (n === p.week + 1) got = { gold: b.week, first: false };
       if (n > p.week) { cur.owned = cur.owned.filter((x) => !MAW_RE.test(String(x))); cur.owned.push(`maw:${p.wk}:${n}`); }
+      const had = beatenMask(cur.owned), bit = 1 << b.ci;
+      got.stamp = !(had & bit);
+      if (got.stamp || !cur.owned.some((x) => MAB_RE.test(String(x)))) { cur.owned = cur.owned.filter((x) => !MAB_RE.test(String(x))); cur.owned.push('mab:' + (had | bit)); }
       cur.gold += got.gold;
       return cur;
     });
@@ -1201,6 +1216,7 @@
         if (got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`));
         countUp(num, got.gold, rm);
       } else { rw.appendChild(el('p', '', '이번 주 골드 보상은 이미 받았어요')); if (got && got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`)); }
+      if (got && got.stamp) { const bk = el('button', 'arres__book', `📖 안내서에 ${b.foe.bot.name}의 숨은 이야기가 열렸어요`); bk.type = 'button'; bk.addEventListener('click', () => { if (window.AppChampBook) window.AppChampBook.open(b.foe.bot.ci); }); rw.appendChild(bk); }
       card.appendChild(rw);
     } else card.appendChild(el('p', 'arres__tip', '💡 ' + TIPS[Math.floor(Math.random() * TIPS.length)]));
     if (b.defSaved) card.appendChild(el('p', 'arres__tip arres__tip--def', b.defSaved === 'new' ? '🛡 방어 기록이 생겼어요! 이제 친구가 도전하면 이 판의 내 움직임이 막아 줘요' : b.defSaved === 'party' ? '🛡 방어 기록의 파티를 지금 파티로 바꿨어요' : '🛡 이번 판이 더 잘해서 방어 기록을 바꿨어요'));
@@ -1875,6 +1891,7 @@
     if (pickIdx < 0 || pickIdx >= BOTS.length) pickIdx = Math.min(p.week, BOTS.length - 1);
     road.children[pickIdx] && road.children[pickIdx].classList.add('on');
     renderDetail(me, p);
+    if (window.AppChampBook) window.AppChampBook.refreshBtn();
   }
   function renderDetail(me, p) {
     const box = $('arDet'); box.textContent = '';
@@ -1901,6 +1918,9 @@
     const n = i + 1;
     const rw = n > p.best ? `첫 격파 🪙 ${b.first}` : n === p.week + 1 ? `이번 주 🪙 ${b.week}` : '이번 주 보상 받음';
     box.appendChild(el('p', 'ardet__rw', rw));
+    const rd = el('button', 'ardet__book', '📖 소개 읽기'); rd.type = 'button';   // 챔피언 안내서의 이 챔피언 쪽 (champbook.js)
+    rd.addEventListener('click', () => { if (window.AppChampBook) window.AppChampBook.open(b.ci); });
+    nm.appendChild(rd);
     const go = el('button', 'btn btn--wide ardet__go', open ? (n <= p.week ? '다시 싸우기' : '⚔️ 도전!') : '앞 챔피언을 먼저 이겨요'); go.type = 'button';
     go.disabled = !open || !me;
     go.addEventListener('click', () => start(i));
@@ -2016,7 +2036,8 @@
   document.addEventListener('click', (e) => { if (e.target.id === 'arReset') resetMine().then(() => { toast('결투장 진행을 지웠어요'); renderLobby(); }); });
 
   window.AppArena = {
-    open, TYPES, MON_TYPE, SKILLS, SIG, BAL, typeOf, mult, traitOf, CHAMPS,
+    open, TYPES, MON_TYPE, SKILLS, SIG, BAL, typeOf, mult, traitOf, CHAMPS, typeTag, botImg,
+    beaten() { return beatenMask(G() ? G().ownedList() : []); },   // 챔피언 안내서: 처음 이긴 챔피언 (CHAMPS 번호 비트)
     get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
     skillBox,   // 몬스터 상세(monster.js)의 기술 고르기 상자: skillBox(몬스터, 단계, 다시 그리기)
     openTut,
