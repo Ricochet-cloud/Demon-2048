@@ -66,7 +66,7 @@
     rebirth: { name: '부활', desc: '한 판에 한 번, 쓰러지면 체력 35%로 일어나요' }
   };
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
-  // 몬스터 목록 133마리 (일반 36 · 고급 37 · 희귀 34 · 영웅 15 · 전설 11, 12/15 14마리 · 12/17 98마리 추가). names = 1·2·3단 이름, art = 그림 이름
+  // 몬스터 목록 159마리 (일반 39 · 고급 41 · 희귀 41 · 영웅 21 · 전설 17, 12/15 14마리 · 12/17 98마리 · 12/18 15+11마리 추가). names = 1·2·3단 이름, art = 그림 이름
   // 그림: 직접 뽑은 3단 진화 그림(한 장에 1·2·3단) → 단계별로 잘라 도트로 줄이고(1단 키 40·2단 70·3단 최대 95, 폭 104 이하) dot-rig v2.6 whole 로 구움
   // 시트는 모두 오른쪽을 보게 맞춰 둠(걸을 때 왼쪽으로 가면 CSS 가 뒤집어요). 왼쪽을 보던 그림(퍼프 1~3단, 펭귄 1단, 불새 1단, 해골 2단, 버섯 2단, 임프 1~3단, 드래곤 1~3단, 수호자 2단, 은하 고래, 메카 3단, 애벌레, 떠돌이 무사 1단)은 칸마다 좌우 반전
   // id 는 계정에 저장돼요: 한 번 정하면 바꾸지 말 것 (목록에서 빠진 id 는 계정에서 조용히 사라져요)
@@ -222,6 +222,18 @@
     { id: 'ironlord', g: 'l', tr: 'focus', t: 'dark', names: ['철가면 꼬마', '철의 마도사', '철의 마도군주'] },
     { id: 'remotedog', g: 'n', tr: 'slow', t: 'elec', names: ['리모컨 멍', '채널 닥스', '일시정지 닥스훈트'] },
     { id: 'yamsanta', g: 'n', tr: 'swarm', t: 'fire', names: ['고구마 꼬마', '군고구마 산타', '군고구마 썰매왕'] },
+    // 12/18 4차 11마리 (사용자 그림)
+    { id: 'boba', g: 'n', tr: 'regen', t: 'water', names: ['보바 꼬마', '보바 마법사', '버블티 대마법사'] },
+    { id: 'ironbrella', g: 'a', tr: 'guard', t: 'elec', names: ['우산 꼬마', '강철 우산', '폭풍 요새 우산'] },
+    { id: 'pinkgoblin', g: 'r', tr: 'mighty', t: 'fire', names: ['망치 꼬마 고블린', '별망치 고블린', '로켓 해머 고블린'] },
+    { id: 'scrapgenius', g: 'r', tr: 'puzzle', t: 'elec', names: ['고물 꼬마', '고철 발명가', '스크랩 거신'] },
+    { id: 'frostarm', g: 'r', tr: 'ambush', t: 'water', names: ['눈모자 꼬마', '의수 사냥꾼', '빙결 의수 집행자'] },
+    { id: 'maid', g: 'h', tr: 'crit', t: 'light', names: ['견습 메이드', '은쟁반 메이드', '무기고 메이드장'] },
+    { id: 'obsidcrab', g: 'h', tr: 'tough', t: 'dark', names: ['흑요석 꼬마게', '흑요석 집게', '흑요석 황제 왕게'] },
+    { id: 'hellmage', g: 'h', tr: 'gamble', t: 'fire', names: ['꼬마 마술사', '불꽃 카드 마술사', '지옥 포털 대마술사'] },
+    { id: 'earth', g: 'l', tr: 'guard', t: 'cosmic', names: ['아기 지구', '푸른 지구', '달의 수호 지구신'] },
+    { id: 'seagod', g: 'l', tr: 'awe', t: 'water', names: ['산호 꼬마', '삼지창 해룡전사', '황금 산호 해신'] },
+    { id: 'analogpc', g: 'l', tr: 'focus', t: 'elec', names: ['꼬마 386', '걸어 다니는 메인프레임', '아날로그 컴퓨터 신'] },
   ].map((m) => Object.assign({ art: m.id }, m));
   // 시트 정보 (dot-rig bake cell 112): 줄 번호와 칸 수
   // 4단계: 몬스터 방 배경 (그림 images/monsters/rooms/<id>.webp, 고르기 칸은 <id>-s.webp). 사면 owned 'mrb:<id>', 쓰는 배경 'mrs:<id>' (없으면 기본 방)

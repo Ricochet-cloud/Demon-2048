@@ -112,7 +112,10 @@
     skydragon: { id: 'pearl', name: '여의주', desc: '체력 40% 회복 + 나쁜 효과 모두 풀기', sig: true },
     wishbell: { id: 'wish', name: '세 가지 소원', desc: '체력 20% 회복 + 1.5배 공격 + 기술 게이지 절반 돌려받기', sig: true },
     pegasus: { id: 'gallop', name: '폭렬 질주', desc: '2배 공격 + 10초 동안 상대가 1초마다 불꽃 피해', sig: true },
-    ironlord: { id: 'throne', name: '철의 왕좌', desc: '10초 동안 받는 피해 -40% + 상대 기술 게이지 절반 빼앗기', sig: true }
+    ironlord: { id: 'throne', name: '철의 왕좌', desc: '10초 동안 받는 피해 -40% + 상대 기술 게이지 절반 빼앗기', sig: true },
+    earth: { id: 'orbit', name: '달의 수호', desc: '체력 25% 회복 + 다음에 받는 공격 3번 피해 -35%', sig: true },
+    seagod: { id: 'tsunami', name: '대해일', desc: '2배 공격 + 상대 좋은 효과 모두 지우기', sig: true },
+    analogpc: { id: 'reboot', name: '강제 재부팅', desc: '상대 기술 게이지 0 + 상대 다음 공격 3초 늦춤 + 내 나쁜 효과 풀기', sig: true }
   };
   // 고른 기술 (12/18, 무료): owned 'mns:<몬스터>:<2단 번호>:<3단 번호>'. 안 골랐으면 계정+몬스터로 정해진 기술(예전 그대로)
   const MNS_RE = /^mns:([a-z0-9]{1,12}):([0-7]):([0-7])$/;
@@ -900,6 +903,9 @@
       case 'wish': heal(f, Math.round(f.max * 0.2)); attack(f, o, 1.5); f.gauge = Math.max(f.gauge, 50); break;
       case 'gallop': attack(f, o, 2); o.fx.blazeUntil = now + 10000; o.fx.blazeBy = f; break;
       case 'throne': { f.fx.throneUntil = now + 10000; const n = Math.floor(o.gauge / 2); o.gauge -= n; f.gauge = Math.min(100, f.gauge + n); floatTxt(side === 'me' ? 'foe' : 'me', '게이지 -' + n, '#9be08b'); break; }
+      case 'orbit': heal(f, Math.round(f.max * 0.25)); f.fx.bubble = Math.max(f.fx.bubble || 0, 3); floatTxt(side, '🌙 달의 수호!', '#cfe3ff'); break;
+      case 'tsunami': dispel(o, true); attack(f, o, 2); break;
+      case 'reboot': o.gauge = 0; cleanse(f); slowSide(side === 'me' ? 'foe' : 'me', 3000, '재부팅'); break;
     }
     if (f.tr === 'trick' && o.hp > 0) setTimeout(() => { if (B === my && !my.over) slowSide(side === 'me' ? 'foe' : 'me', TR.trick, '장난'); }, 500);
     drawBars();
