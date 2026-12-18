@@ -524,7 +524,7 @@
   // 같은 판을 두 번 실패하면 다음에 둘 방향을 화살표로 알려 줘요 (남은 수 안에 풀 수 있는 길이 있을 때만)
   function hintDir() {
     const cur = B.board.map((t) => (t ? t.v : 0)), left = B.pz.limit - B.moves;
-    if (left <= 0) return -1;
+    if (left <= 0 || B.board.some(hxWall)) return -1;   // 벽이 있으면 힌트 계산이 틀려서 잠깐 숨겨요
     let best = -1, bestD = 99;
     for (let dir = 0; dir < 4; dir++) {
       const r = slideVals(cur, dir); if (!r) continue;
@@ -555,12 +555,18 @@
   function moveBoard(dir) {
     const b = B.board, nb = new Array(16).fill(null), gone = []; let moved = false, merges = 0;
     LINES[dir].forEach((l) => {
-      const ts = l.map((i) => b[i]).filter(Boolean), out = [];
-      for (let i = 0; i < ts.length; i++) {
-        if (ts[i + 1] && ts[i].v === ts[i + 1].v) { out.push({ id: ts[i].id, v: ts[i].v * 2, merged: true }); gone.push({ t: ts[i + 1], to: l[out.length - 1] }); merges++; i++; }
-        else out.push({ id: ts[i].id, v: ts[i].v });
-      }
-      l.forEach((idx, j) => { nb[idx] = out[j] || null; });
+      // 벽(비기: 수정에 갇힌 타일·돌 타일)은 제자리. 벽 사이 칸끼리만 밀려요
+      let seg = [];
+      const flush = () => {
+        const ts = seg.map((i) => b[i]).filter(Boolean), out = [];
+        for (let i = 0; i < ts.length; i++) {
+          if (ts[i + 1] && ts[i].v === ts[i + 1].v) { out.push({ id: ts[i].id, v: ts[i].v * 2, merged: true }); gone.push({ t: ts[i + 1], to: seg[out.length - 1] }); merges++; i++; }
+          else out.push({ id: ts[i].id, v: ts[i].v });
+        }
+        seg.forEach((idx, j) => { nb[idx] = out[j] || null; }); seg = [];
+      };
+      l.forEach((idx) => { if (hxWall(b[idx])) { flush(); nb[idx] = b[idx]; } else seg.push(idx); });
+      flush();
       l.forEach((idx) => { const o = b[idx], n = nb[idx]; if ((o && o.id) !== (n && n.id) || (n && n.merged)) moved = true; });
     });
     if (!moved) return null;
@@ -572,6 +578,7 @@
     if (now < B.goAt) return;
     if (B.moves >= B.pz.limit) return;   // 수를 다 써서 처음으로 돌아가는 중 (그사이 더 밀면 실패가 여러 번 세어져요)
     if (now < B.lockUntil) { floatTxt('me', B.vined && now < B.vined ? '덩굴에 묶였어요!' : '잠깐!', '#9be08b'); return; }
+    if (dir < 2 && hxOn('drunk')) dir = 1 - dir;   // 비기 취권: 좌우 반대
     const r = moveBoard(dir); if (!r) return;
     B.board = r.nb; B.moves++;
     drawBoard(false, r.gone);
@@ -759,7 +766,15 @@
   function botDmax() {
     if (!B || B.over || B.raid || B.ghost || B.dmaxUsed.foe || B.idx < DMAX.botFrom) return;
     const t = B.foeTeam; if (!t || B.foeI !== t.length - 1 || B.foe.hp <= 0) return;
-    if (B.foe.bot.boss || B.foe.hp / B.foe.max < DMAX.botAt) setTimeout(() => dynamax('foe'), 500);
+    if (!(B.foe.bot.boss || B.foe.hp / B.foe.max < DMAX.botAt) || B.dmaxPend) return;
+    // 파트너 비기 예고·발동 중이면 그게 끝난 뒤에 폭주 (두 연출이 겹치지 않게)
+    const my = B; B.dmaxPend = true;
+    setTimeout(() => {
+      if (B !== my || my.over) return;
+      my.dmaxPend = false;
+      if (Date.now() < (my.hidBusy || 0)) { botDmax(); return; }
+      dynamax('foe');
+    }, Math.max(500, (B.hidBusy || 0) - Date.now() + 300));
   }
   // 같은 편 대기 동료(살아 있는) 체력 r 비율 회복
   function healBench(f, r) {
@@ -915,6 +930,10 @@
     if (!B || B.over) return;
     const now = Date.now();
     if (now < B.goAt) return;
+    // 챔피언 파트너 비기: 쓸 때가 됐는지, 판 방해가 끝났는지
+    if (!B.raid && !B.ghost) hidTick(now);
+    if (B.hx && now >= B.hx.until) hxEnd();
+    if (B.foe.fx.decoy === false) { const fb = $('arbFoe'); if (fb && fb.classList.contains('arb__mon--clone')) fb.classList.remove('arb__mon--clone'); }
     // 봇 공격 예고 (1초 전): 머리 위 ❗ + 판 테두리 빨갛게
     const warn = B.foe.nextAt - now <= 1000;
     if (warn !== !!B.warned) { B.warned = warn; const f = $('arbFoe'), bd = $('arbBoard'); if (f) f.classList.toggle('warn', warn); if (bd) bd.classList.toggle('arpz--warn', warn); }
@@ -932,6 +951,7 @@
       if (B.foe.gauge >= 100 && B.foe.skill) setTimeout(() => useSkill(B.foe), 600);
       let iv = B.foe.bot.iv + (Math.random() * 1600 - 800);
       if (B.haste > 0) { iv *= 0.6; B.haste--; }
+      if (hxOn('roar')) iv *= 0.5;   // 비기 관중의 함성
       B.foe.nextAt = now + iv;
     }
     // 화상
@@ -1273,16 +1293,21 @@
   const pos = (i) => `translate(calc(${i % 4} * (100% + var(--gap))), calc(${Math.floor(i / 4)} * (100% + var(--gap))))`;
   function drawBoard(fresh, gone) {
     const box = $('arbBoard'); if (!box) return;
-    if (fresh) box.querySelectorAll('.arpz__t').forEach((e) => e.remove());
-    const live = new Set();
+    if (fresh) { box.querySelectorAll('.arpz__t').forEach((e) => e.remove()); if (B.hx) hxBoard(false); }
+    const live = new Set(), hk = B.hx && Date.now() < B.hx.until ? B.hx.k : '';
     B.board.forEach((t, i) => {
       if (!t) return;
       live.add(String(t.id));
       let e = box.querySelector(`.arpz__t[data-id="${t.id}"]`);
       if (!e) { e = el('div', 'arpz__t arpz__t--new'); e.dataset.id = t.id; box.appendChild(e); }
-      e.textContent = t.v; e.dataset.v = Math.min(t.v, 4096);
+      e.textContent = t.rock ? '' : t.v; e.dataset.v = Math.min(t.v, 4096);
       e.style.transform = pos(i);
       e.classList.toggle('arpz__t--goal', t.v === B.pz.T);
+      // 비기 표시: 돌·먹물·수정·조명 밖
+      e.classList.toggle('arpz__t--rock', !!t.rock);
+      e.classList.toggle('arpz__t--ink', hk === 'ink' && B.hx.ids.has(t.id));
+      e.classList.toggle('arpz__t--crys', hk === 'crystal' && B.hx.ids.has(t.id));
+      e.classList.toggle('arpz__t--dark', hk === 'spot' && ![5, 6, 9, 10].includes(i));
       if (t.merged) { e.classList.remove('arpz__t--pop'); void e.offsetWidth; e.classList.add('arpz__t--pop'); }
     });
     (gone || []).forEach((g) => { const e = box.querySelector(`.arpz__t[data-id="${g.t.id}"]`); if (e) { if (g.to >= 0) e.style.transform = pos(g.to); e.classList.add('arpz__t--gone'); live.add(String(g.t.id)); setTimeout(() => e.remove(), 130); } });
@@ -1363,6 +1388,186 @@
     const tx = el('div', 'arcut__t'); tx.appendChild(el('small', '', side === 'foe' ? `${f.bot.name}의 ${f.name}` : f.name)); tx.appendChild(el('b', '', sk.name + '!')); c.appendChild(tx);
     fx.appendChild(c); setTimeout(() => c.remove(), 1300);
   }
+  // ============ 챔피언 파트너 비기 (12/18 사용자 아이디어) ============
+  // 파트너(isAce)만, 한 판에 한 번: 나온 뒤 체력 60% 아래 또는 12초가 지나면 → 1.5초 금색 예고 띠(챔피언 얼굴·비기 이름) → 내 퍼즐 판을 방해
+  // 판 방해 상태는 B.hx { k 종류, until, ids(먹물·수정 타일 id), ... } 하나. 새 퍼즐·다시 하기에도 남은 시간 동안 다시 걸려요(drawBoard fresh → hxBoard)
+  // 동작 줄이기면 흔들림·돌기·흔들거림 없이 색과 글자로만
+  const HID = {
+    wolf: { k: 'volt', name: '번개 질주', desc: '예고 없이 연속 두 번 공격!' },
+    skydragon: { k: 'flow', name: '폭포 역류', desc: '판이 위로 밀려 올라가요!' },
+    gemturtle: { k: 'crystal', name: '수정 감옥', desc: '타일 하나가 8초 동안 수정에 갇혀요', ms: 8000 },
+    manta: { k: 'rainbow', name: '무지개 물결', desc: '10초 동안 타일 색이 모두 같아져요', ms: 10000 },
+    inkdragon: { k: 'ink', name: '먹물 뿌리기', desc: '타일 3개가 8초 동안 먹물에 가려져요', ms: 8000 },
+    panda: { k: 'drunk', name: '취권 비틀걸음', desc: '8초 동안 좌우 밀기가 반대로!', ms: 8000 },
+    dragon: { k: 'gust', name: '강철 돌풍', desc: '판이 시계 방향으로 돌아가요!' },
+    peacock: { k: 'spot', name: '스포트라이트', desc: '8초 동안 가운데 4칸만 보여요', ms: 8000 },
+    tiger: { k: 'tackle', name: '태클', desc: '이번 퍼즐 남은 수 -2!' },
+    pegasus: { k: 'roar', name: '관중의 함성', desc: '10초 동안 공격이 두 배로 빨라져요', ms: 10000 },
+    golem: { k: 'rock', name: '계산 방해', desc: '8초 동안 돌 타일이 빈칸을 막아요', ms: 8000 },
+    fox: { k: 'clone', name: '그림자 분신', desc: '다음 공격 1번이 분신에 빗나가요' },
+    whitedragon: { k: 'voice', name: '마음의 목소리', desc: '8초 동안 기술 봉인 + 게이지 절반', ms: 8000 },
+    starwhale: { k: 'silence', name: '별의 침묵', desc: '판이 얼어붙고 별똥별이 떨어져요', ms: 4000 }
+  };
+  const HID_WARN = 1500, HID_AT = 0.6, HID_SEC = 12000;
+  const hidOf = (f) => (f && f.bot && f.m && f.bot.mon === f.m.id ? HID[f.m.id] : null);
+  const hxOn = (k) => !!(B && B.hx && B.hx.k === k && Date.now() < B.hx.until);
+  // 판 안 벽: 수정에 갇힌 타일·돌 타일은 안 움직이고 안 합쳐져요
+  const hxWall = (t) => !!(t && (t.rock || (hxOn('crystal') && B.hx.ids.has(t.id))));
+  function hidTick(now) {
+    if (B.hidUsed || !isAce(B.foe) || B.foe.hp <= 0) return;
+    if (B.dmaxPend || now < B.goAt + 800) return;   // 폭주 변신이 곧 나오거나 방금 끝났으면 잠깐 기다렸다가 (연출이 겹치지 않게)
+    const f = B.foe; if (!hidOf(f)) return;
+    if (!f.fx.inAt) f.fx.inAt = now;
+    if (f.hp / f.max < HID_AT || now - f.fx.inAt >= HID_SEC) hidden(f);
+  }
+  function hidden(f) {
+    const h = hidOf(f); if (!h) return;
+    B.hidUsed = true;
+    const my = B, now = Date.now();
+    B.foe.nextAt = Math.max(B.foe.nextAt, now + HID_WARN + 1800);   // 예고 동안 겹쳐 때리지 않게
+    B.hidBusy = now + HID_WARN + 700;
+    hidBanner(f, h);
+    sfx('gauge', null, { pan: 0.45, wet: 0.3, duck: 0.3 });
+    // 그사이 내가 폭주를 눌러 배틀이 멈췄으면 끝난 뒤에 걸어요
+    const go = () => {
+      if (B !== my || my.over) return;
+      if (Date.now() < B.goAt) { B.hidBusy = B.goAt + 900; setTimeout(go, B.goAt - Date.now() + 300); return; }
+      if (B.foe === f && f.hp > 0) hidApply(f, h);
+    };
+    setTimeout(go, HID_WARN);
+  }
+  // 금색 예고 띠: 무대와 판 사이를 가로질러요 (누를 수 없음)
+  function hidBanner(f, h) {
+    const box = $('arBattle'); if (!box) return;
+    const rm = reduce();
+    const b = el('div', 'arhid arhid--' + h.k + (rm ? ' arhid--rm' : '')); b.style.setProperty('--tc', TYPES[f.type].c);
+    b.appendChild(faceEl(f.bot, 'arhid__face'));
+    const t = el('div', 'arhid__t');
+    t.appendChild(el('small', '', `챔피언 ${f.bot.name}의 비기`));
+    t.appendChild(el('b', '', h.name + '!'));
+    t.appendChild(el('em', '', h.desc));
+    b.appendChild(t);
+    if (!rm) b.appendChild(el('i', 'arhid__shine'));
+    box.appendChild(b); setTimeout(() => b.remove(), 2300);
+    const st = $('arbStage'); if (st && !rm) { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+  }
+  // 판 위 효과 층 (잠깐 보였다 사라지는 그림)
+  function boardFx(cls, ms, kids) {
+    const bd = $('arbBoard'); if (!bd) return null;
+    const d = el('div', 'arhx ' + cls);
+    for (let k = 0; k < (kids || 0); k++) { const i = el('i'); i.style.setProperty('--k', k); i.style.setProperty('--r', Math.random().toFixed(3)); d.appendChild(i); }
+    bd.appendChild(d); setTimeout(() => d.remove(), ms); return d;
+  }
+  function shakeBoard() {
+    if (reduce()) return;
+    const bd = $('arbBoard'); if (bd) { bd.classList.remove('arpz--hit'); void bd.offsetWidth; bd.classList.add('arpz--hit'); }
+  }
+  function hidApply(f, h) {
+    const now = Date.now(), rm = reduce(), my = B, bd = $('arbBoard');
+    bsfx('skill', 'foe', f.type, 0.5);
+    if (h.ms) B.hx = { k: h.k, until: now + h.ms, ids: new Set() };
+    switch (h.k) {
+      case 'volt':   // 예고 없이 두 번
+        boardFx('arhx--volt', 900, 3);
+        attack(f, B.me, 1); hitMe();
+        setTimeout(() => { if (B === my && !my.over && B.foe === f && f.hp > 0) { boardFx('arhx--volt', 900, 3); attack(f, B.me, 1); hitMe(); } }, 650);
+        break;
+      case 'flow': {   // 판이 위로 한 번 (수는 안 셈)
+        boardFx('arhx--flow', 1000, 6);
+        const r = moveBoard(2);
+        if (r) { B.board = r.nb; drawBoard(false, r.gone); B.board.forEach((t) => { if (t) delete t.merged; }); if (B.board.some((t) => t && t.v === B.pz.T)) { solved(); return; } }
+        floatTxt('me', '판이 밀려 올라갔다!', '#9ad7ff', true); drawHint();
+        break;
+      }
+      case 'crystal': case 'ink': case 'rock':
+        hxBoard(true);
+        if (h.k === 'ink') boardFx('arhx--ink', 1100, 7);
+        if (h.k === 'rock') shakeBoard();
+        drawBoard(false); drawHint();
+        floatTxt('me', h.k === 'ink' ? '먹물을 뒤집어썼다!' : h.k === 'rock' ? '돌이 떨어졌다!' : '수정에 갇혔다!', '#e8e0ff', true);
+        break;
+      case 'rainbow': case 'drunk': case 'spot':
+        if (bd) bd.classList.add('arpz--' + h.k);
+        if (h.k === 'rainbow') boardFx('arhx--wave', 1100, 0);
+        if (h.k === 'spot') boardFx('arhx--beam', h.ms, 0);
+        if (h.k === 'drunk') { const tag = boardFx('arhx--tag', h.ms, 0); if (tag) tag.textContent = '↔ 좌우 반대!'; }
+        drawBoard(false);
+        floatTxt('me', h.k === 'drunk' ? '어질어질…' : h.k === 'spot' ? '조명이 꺼졌다!' : '색이 사라졌다!', '#fff2a8', true);
+        break;
+      case 'gust': {   // 시계 방향으로 90도
+        const old = B.board; B.board = old.map((_, i) => old[(3 - (i % 4)) * 4 + Math.floor(i / 4)]);
+        if (bd && !rm) { bd.classList.add('arpz--snap'); drawBoard(false); void bd.offsetWidth; bd.classList.remove('arpz--snap'); bd.classList.remove('arpz--spin'); void bd.offsetWidth; bd.classList.add('arpz--spin'); setTimeout(() => bd.classList.remove('arpz--spin'), 700); }
+        else drawBoard(false);
+        boardFx('arhx--gust', 900, 6);
+        floatTxt('me', '판이 돌아갔다!', '#d8e4f0', true); drawHint();
+        break;
+      }
+      case 'tackle':
+        B.pz.limit = Math.max(B.moves + 1, B.pz.limit - 2); drawGoal(); shakeBoard();
+        boardFx('arhx--tackle', 900, 0).textContent = '-2';
+        floatTxt('me', '남은 수 -2!', '#ff9a6a', true);
+        break;
+      case 'roar': {
+        // 관중석 카메라 플래시·함성 (무대 위 층)
+        const st = $('arbStage');
+        if (st) { const c = el('div', 'arroar'); for (let k = 0; k < 14; k++) { const i = el('i'); i.style.setProperty('--x', Math.round(Math.random() * 96) + '%'); i.style.setProperty('--y', Math.round(Math.random() * 40) + '%'); i.style.setProperty('--d', Math.round(Math.random() * 900) + 'ms'); c.appendChild(i); } st.appendChild(c); setTimeout(() => c.remove(), h.ms); }
+        B.foe.nextAt = Math.min(B.foe.nextAt, now + 1800);
+        floatTxt('foe', '와아아아!', '#ffb347', true);
+        break;
+      }
+      case 'clone': {
+        f.fx.decoy = true;
+        const fb = $('arbFoe'); if (fb) fb.classList.add('arb__mon--clone');
+        floatTxt('foe', '분신!', '#c9a6ff', true);
+        break;
+      }
+      case 'voice':
+        B.me.fx.sealUntil = now + h.ms; B.me.gauge = Math.floor(B.me.gauge / 2); drawBars();
+        boardFx('arhx--ring', 1100, 3);
+        floatTxt('me', '기술 봉인! 게이지 절반', '#c9a6ff', true);
+        break;
+      case 'silence':
+        B.lockUntil = Math.max(B.lockUntil, now + h.ms); B.lockWhy = '별의 침묵'; drawLock(now);
+        if (bd) bd.classList.add('arpz--frozen');
+        boardFx('arhx--stars', h.ms, 12);
+        setTimeout(() => {
+          if (B !== my || my.over) return;
+          if (bd) bd.classList.remove('arpz--frozen');
+          if (B.foe !== f || f.hp <= 0) return;
+          boardFx('arhx--meteor', 900, 0); shakeBoard();
+          attack(f, B.me, 2.2); hitMe();
+        }, h.ms);
+        break;
+    }
+  }
+  // 먹물·수정·돌: 지금 판에 걸기 (새 퍼즐이면 새 타일에 다시). force 면 처음 거는 것
+  function hxBoard(force) {
+    if (!B.hx || Date.now() >= B.hx.until) return;
+    const k = B.hx.k; if (k !== 'ink' && k !== 'crystal' && k !== 'rock') return;
+    const live = B.board.filter((t) => t && !t.rock);
+    if (k === 'rock') {
+      if (B.board.some((t) => t && t.rock)) return;
+      const empty = B.board.map((t, i) => (t ? -1 : i)).filter((i) => i >= 0);
+      if (!empty.length) return;
+      // 가운데 칸 쪽을 먼저 (판을 더 귀찮게)
+      empty.sort((a, b) => [5, 6, 9, 10].includes(b) - [5, 6, 9, 10].includes(a) || Math.random() - 0.5);
+      B.board[empty[0]] = { id: ++tileSeq, v: 0, rock: true };
+      return;
+    }
+    if (!force && live.some((t) => B.hx.ids.has(t.id))) return;
+    B.hx.ids = new Set();
+    const pick = live.filter((t) => t.v !== B.pz.T).sort(() => Math.random() - 0.5).slice(0, k === 'ink' ? 3 : 1);
+    pick.forEach((t) => B.hx.ids.add(t.id));
+  }
+  // 끝: 돌 치우고 판 원래대로
+  function hxEnd() {
+    const h = B.hx; B.hx = null;
+    const bd = $('arbBoard');
+    if (bd) ['rainbow', 'drunk', 'spot'].forEach((k) => bd.classList.remove('arpz--' + k));
+    if (h.k === 'rock') B.board = B.board.map((t) => (t && t.rock ? null : t));
+    drawBoard(false); drawHint();
+  }
+
   // ============ 챔피언 파트너 등장 (12/18 사용자) ============
   // 챔피언 로드에서 파트너(팀 마지막 = 챔피언마다 고정인 에이스)가 나올 때: 영화 띠 + 챔피언 얼굴 + 대사 한 글자씩 → 그림자 → 빛이 터지며 모습 공개 + 금색 이름판
   // 그동안 배틀은 멈춰요(hold: 시계·봇 공격·효과 시간을 뒤로 미룸). 화면을 누르면 넘기고, 남은 만큼 되돌려요.
@@ -1385,6 +1590,7 @@
   function hold(ms) {
     const now = Date.now(), from = Math.max(now, B.goAt);
     if (now + ms > from) shiftTime(now + ms - from);
+    B.goAt = Math.max(B.goAt, now + ms);   // 시작 신호가 한참 전에 끝났으면 goAt 은 지나간 시각이라 미는 것만으론 모자라요
   }
   function aceShow(f, ms, done) {
     const box = $('arBattle'), my = B; if (!box || !f || !f.bot) { if (done) done(); return; }
@@ -2357,6 +2563,6 @@
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
     npcToday, NPCS, NPC_BOSS,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

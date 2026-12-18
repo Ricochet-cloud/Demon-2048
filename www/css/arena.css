@@ -769,3 +769,124 @@ img.arface--npc { background: radial-gradient(circle at 50% 35%, #fff6dc, #e7c98
 .arnpc__c--won .arnpc__rw { color: #9be08b; }
 .arnpc__c--won .arnpc__face { filter: saturate(.75); }
 .arnpc__go { align-self: flex-start; padding: 6px 14px; font-size: 13px; }
+
+/* ============ 챔피언 파트너 비기 (12/18) ============
+   .arhid = 금색 예고 띠(챔피언 얼굴·비기 이름), .arhx-- 로 시작 = 판 위 잠깐 효과, .arpz-- 와 .arpz__t-- 로 시작 = 비기 동안 판·타일 모습 (arena.js HID)
+   동작 줄이기(html[data-rm='1'])면 움직임 없이 색·글자만 */
+.arhid { position: absolute; left: -6%; right: -6%; top: 31%; z-index: 35; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 14%;
+  pointer-events: none; overflow: hidden; transform: skewY(-3deg);
+  background: linear-gradient(90deg, transparent, rgba(20, 12, 4, .92) 12%, color-mix(in srgb, var(--tc) 45%, #1a1006) 50%, rgba(20, 12, 4, .92) 88%, transparent);
+  border-top: 3px solid #ffcf4a; border-bottom: 3px solid #ffcf4a; box-shadow: 0 0 24px rgba(255, 207, 74, .45);
+  animation: arHid 2.2s cubic-bezier(.2, .9, .2, 1) forwards; }
+@keyframes arHid { 0% { translate: 110% 0; } 14% { translate: 0 0; } 80% { translate: 0 0; opacity: 1; } 100% { translate: -110% 0; opacity: 0; } }
+.arhid__face { flex: none; width: 62px; height: 62px; object-fit: cover; background: #120b08; border: 3px solid #ffcf4a; box-shadow: 0 0 0 2px #000, 0 0 14px var(--tc); transform: skewY(3deg); }
+.arhid__t { display: flex; flex-direction: column; gap: 1px; transform: skewY(3deg); min-width: 0; }
+.arhid__t small { font-size: 11px; color: #ffe9a8; letter-spacing: .5px; }
+.arhid__t b { font: 700 25px 'Galmuri', sans-serif; color: #fff; white-space: nowrap; text-shadow: 2px 2px 0 #000, 0 0 12px var(--tc), 0 0 22px rgba(255, 207, 74, .7); }
+.arhid__t em { font-size: 11px; font-style: normal; color: #f6ead8; }
+.arhid__shine { position: absolute; top: -40%; bottom: -40%; left: -30%; width: 22%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); rotate: 18deg;
+  animation: arHidShine 1s ease-in .25s; }
+@keyframes arHidShine { to { left: 120%; } }
+.arhid--rm { transform: skewY(-3deg); animation: arHidRm 2.2s ease forwards; }
+@keyframes arHidRm { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+
+.arhx { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+/* 번개 질주 */
+.arhx--volt { animation: arVoltBg .5s steps(2) 2; }
+@keyframes arVoltBg { 0%, 100% { background: transparent; } 50% { background: rgba(255, 240, 120, .35); } }
+.arhx--volt i { position: absolute; top: -5%; left: calc(15% + var(--k) * 30%); width: 22px; height: 110%; background: #fffbd0; filter: drop-shadow(0 0 6px #ffe14a) drop-shadow(0 0 12px #f2b51c);
+  clip-path: polygon(50% 0, 70% 0, 52% 38%, 78% 38%, 30% 100%, 44% 55%, 18% 55%); opacity: 0; animation: arBolt .45s steps(3) calc(var(--k) * 90ms) 2; }
+@keyframes arBolt { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+/* 폭포 역류 */
+.arhx--flow { background: linear-gradient(transparent 0, rgba(110, 190, 255, .65) 30%, rgba(40, 120, 220, .75) 60%, transparent 100%); background-size: 100% 220%;
+  animation: arFlow .9s ease-out forwards; }
+@keyframes arFlow { from { background-position: 0 -120%; opacity: 1; } to { background-position: 0 120%; opacity: 0; } }
+.arhx--flow i { position: absolute; bottom: -10%; left: calc(var(--r) * 92%); width: 8px; height: 14px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #d8f0ff;
+  animation: arDrop .8s ease-out calc(var(--k) * 70ms) forwards; }
+@keyframes arDrop { to { translate: 0 -130%; bottom: 110%; opacity: 0; } }
+/* 먹물 뿌리기 */
+.arhx--ink i { position: absolute; left: calc(var(--r) * 80%); top: calc(var(--k) * 13%); width: 34px; height: 34px; background: #0b0a10;
+  border-radius: 46% 54% 38% 62% / 55% 40% 60% 45%; box-shadow: 14px 8px 0 -8px #0b0a10, -12px 12px 0 -9px #0b0a10, 4px -14px 0 -10px #0b0a10;
+  scale: 0; animation: arSplat 1s ease-out calc(var(--k) * 60ms) forwards; }
+@keyframes arSplat { 0% { scale: 0; opacity: 1; } 25% { scale: 1.3; } 70% { scale: 1; opacity: .9; } 100% { scale: 1; opacity: 0; } }
+.arpz .arpz__t--ink { color: transparent; background: #121018 !important; box-shadow: inset 0 0 0 2px #000; overflow: visible; }
+.arpz__t--ink::after { content: ''; position: absolute; inset: -12%; background: radial-gradient(circle at 30% 35%, #2a2638 0 10%, transparent 11%), #0b0a10;
+  border-radius: 44% 56% 40% 60% / 58% 42% 58% 42%; box-shadow: 10px 10px 0 -6px #0b0a10, -8px 14px 0 -7px #0b0a10; animation: arInk .35s ease-out; }
+@keyframes arInk { from { scale: .2; } 60% { scale: 1.15; } }
+/* 수정 감옥 */
+.arpz .arpz__t--crys { color: #12456b; text-shadow: 0 0 4px #fff, 0 0 8px #fff;
+  background: linear-gradient(135deg, rgba(225, 248, 255, .95), rgba(130, 205, 255, .75) 38%, rgba(235, 252, 255, .95) 52%, rgba(110, 185, 245, .8)) !important;
+  box-shadow: 0 0 0 2px #bfefff, 0 0 12px #7fd0ff, inset 0 0 8px #fff; animation: arCrys .4s ease-out; }
+.arpz__t--crys::after { content: '🔒'; position: absolute; right: 2px; top: 1px; font-size: 10px; }
+@keyframes arCrys { from { scale: 1.3; filter: brightness(2); } }
+/* 계산 방해 돌 타일 */
+.arpz .arpz__t--rock { background: radial-gradient(circle at 30% 28%, #9a9690, #6a6660 55%, #4a4642) !important; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35), inset 0 3px 0 rgba(255, 255, 255, .2), 0 0 0 2px #2a2622;
+  animation: arRock .45s cubic-bezier(.3, 1.6, .5, 1); }
+.arpz__t--rock::before { content: ''; position: absolute; inset: 22% 30% 30% 22%; border-left: 2px solid #3a3632; border-bottom: 2px solid #3a3632; rotate: -20deg; }
+.arpz__t--rock::after { content: '⛔'; font-size: 13px; opacity: .8; }
+@keyframes arRock { from { translate: 0 -160%; opacity: 0; } }
+/* 무지개 물결 */
+.arpz--rainbow .arpz__t:not(.arpz__t--rock) { background: linear-gradient(135deg, #ff7aa8, #ffcf5a, #7ae0a0, #6ab8ff, #c08aff, #ff7aa8) !important; background-size: 400% 400% !important;
+  color: #fff; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; animation: arRainbow 3s linear infinite; }
+@keyframes arRainbow { to { background-position: 400% 400%; } }
+.arhx--wave { background: linear-gradient(100deg, transparent 20%, rgba(255, 122, 168, .5), rgba(255, 207, 90, .5), rgba(122, 224, 160, .5), rgba(106, 184, 255, .5), rgba(192, 138, 255, .5), transparent 80%);
+  background-size: 250% 100%; animation: arWave 1s ease-out forwards; }
+@keyframes arWave { from { background-position: 120% 0; } to { background-position: -60% 0; opacity: 0; } }
+/* 취권 비틀걸음 */
+.arpz--drunk { animation: arDrunk 1.8s ease-in-out infinite; }
+@keyframes arDrunk { 0%, 100% { rotate: -2.5deg; translate: -3px 0; } 50% { rotate: 2.5deg; translate: 3px 0; } }
+.arhx--tag { inset: auto 0 auto 0; top: -2px; z-index: 6; overflow: visible; text-align: center; font: 700 13px 'Galmuri', sans-serif; color: #ffe9a8; text-shadow: 2px 2px 0 #000;
+  translate: 0 -100%; }
+/* 스포트라이트 */
+.arpz .arpz__t--dark { color: transparent !important; filter: brightness(.16) saturate(.4); }
+.arhx--beam { z-index: 3; }
+.arhx--beam::before { content: ''; position: absolute; left: calc(25% + 2px); right: calc(25% + 2px); top: calc(25% + 2px); bottom: calc(25% + 2px);
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, .62), 0 0 18px 6px rgba(255, 246, 200, .55); }
+.arhx--beam::after { content: ''; position: absolute; left: 20%; right: 20%; top: -10%; height: 40%; background: linear-gradient(rgba(255, 246, 200, .5), transparent);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); animation: arBeam 2.4s ease-in-out infinite; }
+@keyframes arBeam { 50% { opacity: .55; } }
+/* 강철 돌풍 */
+.arpz--snap .arpz__t { transition: none !important; }
+.arpz--spin { animation: arSpin .62s cubic-bezier(.3, 1.35, .5, 1); }
+@keyframes arSpin { from { rotate: -90deg; scale: .88; } }
+.arhx--gust i { position: absolute; left: -40%; top: calc(8% + var(--k) * 15%); width: 45%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #e8f0ff);
+  animation: arGust .55s ease-in calc(var(--k) * 50ms) 2; }
+@keyframes arGust { to { left: 120%; } }
+/* 태클 */
+.arhx--tackle { display: grid; place-items: center; z-index: 6; font: 700 64px 'Galmuri', sans-serif; color: #ff7a4a; text-shadow: 3px 3px 0 #000, 0 0 16px #ff4a1a;
+  animation: arTackle .9s ease-out forwards; }
+@keyframes arTackle { 0% { scale: 2.2; opacity: 0; } 20% { scale: 1; opacity: 1; } 75% { opacity: 1; } 100% { scale: .9; opacity: 0; } }
+/* 관중의 함성: 관중석 카메라 플래시 */
+.arroar { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(rgba(255, 150, 60, .22), transparent 55%); }
+.arroar i { position: absolute; left: var(--x); top: var(--y); width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 3px #fff8d0; opacity: 0;
+  animation: arFlash 1.1s steps(1) var(--d) infinite; }
+@keyframes arFlash { 0% { opacity: 1; } 12% { opacity: 0; } }
+/* 그림자 분신 */
+.arb__mon--clone .mspr { filter: drop-shadow(-22px 0 0 rgba(150, 110, 230, .45)) drop-shadow(22px 0 0 rgba(150, 110, 230, .45)); animation: arClone 1.2s steps(2) infinite; }
+@keyframes arClone { 50% { filter: drop-shadow(-16px 0 0 rgba(150, 110, 230, .3)) drop-shadow(16px 0 0 rgba(150, 110, 230, .3)); } }
+/* 마음의 목소리: 퍼지는 고리 */
+.arhx--ring i { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; margin: -15% 0 0 -15%; border: 3px solid rgba(255, 255, 255, .9); border-radius: 50%;
+  box-shadow: 0 0 12px #e8f4ff; animation: arRing .9s ease-out calc(var(--k) * 150ms) forwards; opacity: 0; }
+@keyframes arRing { 0% { scale: .2; opacity: 1; } 100% { scale: 3.4; opacity: 0; } }
+/* 별의 침묵: 얼어붙은 밤하늘 + 별똥별 */
+.arpz--frozen { box-shadow: 0 0 0 2px #9ad7ff, 0 0 18px #4a7fd8; }
+.arpz--frozen .arpz__t { filter: saturate(.25) brightness(1.05) hue-rotate(180deg); }
+.arhx--stars { background: radial-gradient(ellipse at 50% 30%, rgba(60, 90, 170, .55), rgba(8, 14, 40, .7)); }
+.arhx--stars i { position: absolute; left: calc(var(--r) * 94%); top: calc(var(--k) * 8%); width: 3px; height: 3px; background: #fff; box-shadow: 0 0 6px #cfe2ff; opacity: .2;
+  animation: arTwinkle 1.2s ease-in-out calc(var(--k) * 110ms) infinite; }
+@keyframes arTwinkle { 50% { opacity: 1; scale: 1.8; } }
+.arhx--meteor { z-index: 7; overflow: visible; }
+.arhx--meteor::before { content: ''; position: absolute; right: -20%; top: -60%; width: 8px; height: 120%; border-radius: 4px; background: linear-gradient(transparent, #cfe2ff 60%, #fff);
+  box-shadow: 0 0 16px #9ad7ff; rotate: 35deg; animation: arMeteor .45s ease-in forwards; }
+.arhx--meteor::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 45% 55%, #fff, rgba(154, 215, 255, .6) 35%, transparent 70%); opacity: 0;
+  animation: arAceFlash .5s ease-out .38s; }
+@keyframes arMeteor { to { translate: -170px 260px; } }
+/* 동작 줄이기: 움직임 끄기 */
+html[data-rm='1'] .arhid__shine, html[data-rm='1'] .arhx--volt i, html[data-rm='1'] .arhx--flow i, html[data-rm='1'] .arhx--gust i, html[data-rm='1'] .arhx--ring i,
+html[data-rm='1'] .arhx--meteor::before, html[data-rm='1'] .arroar i { display: none; }
+html[data-rm='1'] .arhid, html[data-rm='1'] .arpz--drunk, html[data-rm='1'] .arpz--spin, html[data-rm='1'] .arpz__t--ink::after, html[data-rm='1'] .arpz__t--crys,
+html[data-rm='1'] .arpz__t--rock, html[data-rm='1'] .arhx--ink i, html[data-rm='1'] .arhx--stars i, html[data-rm='1'] .arb__mon--clone .mspr, html[data-rm='1'] .arhx--beam::after,
+html[data-rm='1'] .arpz--rainbow .arpz__t:not(.arpz__t--rock) { animation: none; }
+html[data-rm='1'] .arhid { animation: arHidRm 2.2s ease forwards; }
+html[data-rm='1'] .arhx--ink i { scale: 1; opacity: .85; }
+html[data-rm='1'] .arhx--tackle { animation: arHidRm .9s ease forwards; }
