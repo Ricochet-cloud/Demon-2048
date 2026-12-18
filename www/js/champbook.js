@@ -277,11 +277,11 @@
     box = el('div', 'cb'); box.id = 'champBook';
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '챔피언 안내서');
     const x = el('button', 'cb__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', close); box.appendChild(x);
-    const book = el('div', 'cb__book'); const stage = el('div', 'cb__stage'); stage.id = 'cbStage'; book.appendChild(stage); box.appendChild(book);
+    const book = el('div', 'cb__book'); const stage = el('div', 'cb__stage'); stage.id = 'cbkStage'; book.appendChild(stage); box.appendChild(book);
     const nav = el('div', 'cb__nav');
-    const pv = el('button', 'cb__btn', '‹'); pv.type = 'button'; pv.id = 'cbPrev'; pv.setAttribute('aria-label', '앞 쪽'); pv.addEventListener('click', () => go(cur - 1));
-    const lab = el('button', 'cb__pn'); lab.type = 'button'; lab.id = 'cbNo'; lab.addEventListener('click', () => go(0));
-    const nx = el('button', 'cb__btn', '›'); nx.type = 'button'; nx.id = 'cbNext'; nx.setAttribute('aria-label', '다음 쪽'); nx.addEventListener('click', () => go(cur + 1));
+    const pv = el('button', 'cb__btn', '‹'); pv.type = 'button'; pv.id = 'cbkPrev'; pv.setAttribute('aria-label', '앞 쪽'); pv.addEventListener('click', () => go(cur - 1));
+    const lab = el('button', 'cb__pn'); lab.type = 'button'; lab.id = 'cbkNo'; lab.addEventListener('click', () => go(0));
+    const nx = el('button', 'cb__btn', '›'); nx.type = 'button'; nx.id = 'cbkNext'; nx.setAttribute('aria-label', '다음 쪽'); nx.addEventListener('click', () => go(cur + 1));
     nav.appendChild(pv); nav.appendChild(lab); nav.appendChild(nx); box.appendChild(nav);
     box.addEventListener('click', (e) => { if (e.target === box) close(); });
     // 밀어서 넘기기
@@ -298,13 +298,13 @@
   }
   function label() {
     const p = PAGES[cur], C = A().CHAMPS;
-    $('cbNo').textContent = p.k === 'cover' ? '표지' : p.k === 'champ' ? `${C[p.i].name} · ${cur} / ${PAGES.length - 1}` : `${cur} / ${PAGES.length - 1}`;
-    $('cbPrev').disabled = cur <= 0; $('cbNext').disabled = cur >= PAGES.length - 1;
+    $('cbkNo').textContent = p.k === 'cover' ? '표지' : p.k === 'champ' ? `${C[p.i].name} · ${cur} / ${PAGES.length - 1}` : `${cur} / ${PAGES.length - 1}`;
+    $('cbkPrev').disabled = cur <= 0; $('cbkNext').disabled = cur >= PAGES.length - 1;
   }
   // 앞으로: 지금 쪽이 왼쪽 등을 축으로 넘어가요 / 뒤로: 앞 쪽이 되돌아와 덮어요. 동작 줄이기면 살짝 겹쳐 바뀌어요
   function go(i, quiet) {
     if (!box || busy || i < 0 || i >= PAGES.length || i === cur && !quiet) return;
-    const stage = $('cbStage'), old = stage.querySelector('.cb__pg:not(.gone)'), fwd = i > cur, nw = build(i);
+    const stage = $('cbkStage'), old = stage.querySelector('.cb__pg:not(.gone)'), fwd = i > cur, nw = build(i);
     cur = i; label();
     if (quiet || !old) { stage.textContent = ''; stage.appendChild(nw); return; }
     sfx('page');
@@ -327,7 +327,7 @@
     document.addEventListener('keydown', key);
     cur = -1; busy = false;
     const i = typeof ci === 'number' && ci >= 0 ? champPage(ci) : 0;
-    cur = i; label(); $('cbStage').textContent = ''; $('cbStage').appendChild(build(i));
+    cur = i; label(); $('cbkStage').textContent = ''; $('cbkStage').appendChild(build(i));
     sfx('page');
   }
   function close() {
