@@ -133,37 +133,51 @@
 
   // ============ 챔피언 로드 (봇) ============
   // say = 대사 (hi 등장 · low 체력 35% 아래 · win 봇이 이겼을 때 · lose 봇이 졌을 때). 대사는 이 게임에서 새로 쓴 것
-  // tile = 포켓몬챔피언 타일 그림(images/themes/pokechamp/<tile>.webp), mon·st = 데리고 나오는 몬스터와 단계, pw = 결투 전투력, iv = 공격 간격(ms)
-  const BOTS = [
-    { tile: '2', name: '그린', mon: 'slime64', st: 1, pw: 50, iv: 10000, first: 30, week: 10,
+  // tile = 포켓몬챔피언 타일 그림(images/themes/pokechamp/<tile>.webp), mon = 파트너(팀 마지막에 나오는 에이스, 12/18 사용자: 챔피언마다 고정)
+  // st·pw·iv·first·week (몬스터 단계·결투 전투력·공격 간격 ms·첫 격파·주간 골드)는 '자리' 값이에요 — 매주 순서를 섞어도 자리를 따라가요 (SLOTS)
+  const CHAMPS = [
+    { tile: '2', name: '그린', mon: 'wolf', st: 1, pw: 50, iv: 10000, first: 30, week: 10,
       say: { hi: '어이, 내가 먼저 왔다고! 한판 붙자!', low: '잠깐, 이게 아닌데…!', win: '봤지? 내가 한발 빨랐어!', lose: '칫… 다음엔 안 봐준다.' } },
-    { tile: '4', name: '목호', mon: 'dragon', st: 1, pw: 60, iv: 9500, first: 40, week: 10,
+    { tile: '4', name: '목호', mon: 'skydragon', st: 1, pw: 60, iv: 9500, first: 40, week: 10,
       say: { hi: '용의 기세를 견딜 수 있겠나?', low: '용의 비늘이 흔들리다니…', win: '아직 날개가 덜 자랐군.', lose: '훌륭하다. 용과 겨룰 자격이 있다.' } },
-    { tile: '8', name: '성호', mon: 'robot', st: 2, pw: 70, iv: 9000, first: 50, week: 15,
+    { tile: '8', name: '성호', mon: 'gemturtle', st: 2, pw: 70, iv: 9000, first: 50, week: 15,
       say: { hi: '반짝이는 돌처럼 단단한 승부를 보여 줄게.', low: '이 정도 압력이라니…!', win: '원석을 조금 더 갈고닦아 봐.', lose: '정말 좋은 원석을 찾은 것 같아.' } },
-    { tile: '16', name: '윤진', mon: 'droplet', st: 2, pw: 80, iv: 8500, first: 60, week: 15,
+    { tile: '16', name: '윤진', mon: 'manta', st: 2, pw: 80, iv: 8500, first: 60, week: 15,
       say: { hi: '승부도 아름다워야지. 우아하게 가 볼까?', low: '물결이 거칠어지는군…', win: '아직 아름다움이 부족해.', lose: '아름다운 승리였어. 인정할게.' } },
-    { tile: '32', name: '난천', mon: 'imp', st: 2, pw: 90, iv: 8000, first: 80, week: 20,
+    { tile: '32', name: '난천', mon: 'inkdragon', st: 2, pw: 90, iv: 8000, first: 80, week: 20,
       say: { hi: '숫자 하나에도 이야기가 깃들어 있어. 보여 줄래?', low: '…흥미로워. 조금 더 진지해져야겠네.', win: '조금만 더 깊이 생각해 봐.', lose: '멋진 승부였어. 너의 이야기는 이제 시작이야.' } },
-    { tile: '64', name: '노간주', mon: 'acorn', st: 2, pw: 100, iv: 7500, first: 100, week: 20,
+    { tile: '64', name: '노간주', mon: 'panda', st: 2, pw: 100, iv: 7500, first: 100, week: 20,
       say: { hi: '하하! 젊은 기운이 느껴지는군. 마음껏 덤벼라!', low: '허허, 제법인데!', win: '넘어져도 다시 일어나면 된다!', lose: '좋다, 좋아! 오늘은 너의 날이구나!' } },
     { tile: '128', name: '아이리스', mon: 'dragon', st: 2, pw: 110, iv: 7200, first: 120, week: 25,
       say: { hi: '와! 너 강해 보인다! 빨리 하자!', low: '으앗, 잠깐잠깐!', win: '헤헤, 내가 이겼다!', lose: '우와… 진짜 세다! 다음엔 꼭 이길 거야!' } },
-    { tile: '256', name: '카르네', mon: 'princess', st: 2, pw: 120, iv: 7000, first: 150, week: 25,
+    { tile: '256', name: '카르네', mon: 'peacock', st: 2, pw: 120, iv: 7000, first: 150, week: 25,
       say: { hi: '무대 위에선 누구나 주인공이야. 준비됐어?', low: '관객들이 숨을 죽였네…', win: '막이 내렸어. 다음 공연을 기대할게.', lose: '브라보! 오늘의 주인공은 너야.' } },
-    { tile: '512', name: '영태', mon: 'firemonkey', st: 3, pw: 130, iv: 6800, first: 180, week: 30,
+    { tile: '512', name: '영태', mon: 'tiger', st: 3, pw: 130, iv: 6800, first: 180, week: 30,
       say: { hi: '좋은 날씨다! 땀 좀 흘려 볼까?', low: '크으, 뜨거운데!', win: '훈련이 조금 더 필요하겠는걸!', lose: '최고의 한 판이었어! 고마워!' } },
-    { tile: '1024', name: '단델', mon: 'bee', st: 3, pw: 140, iv: 6500, first: 220, week: 30,
+    { tile: '1024', name: '단델', mon: 'pegasus', st: 3, pw: 140, iv: 6500, first: 220, week: 30,
       say: { hi: '자, 최고의 시간을 만들어 보자!', low: '이거… 진짜 챔피언 승부인걸!', win: '좋은 승부였어. 언제든 다시 도전해!', lose: '축하해! 넌 오늘 진짜 챔피언이야!' } },
     { tile: '2048', name: '테사', mon: 'golem', st: 3, pw: 150, iv: 6200, first: 260, week: 35,
       say: { hi: '2048까지 왔구나. 여기서부턴 계산이 달라.', low: '계산이 어긋났어…', win: '한 수가 모자랐네.', lose: '완벽한 풀이였어. 인정할 수밖에.' } },
     { tile: '4096', name: '카지', mon: 'fox', st: 3, pw: 160, iv: 6000, first: 300, week: 40,
       say: { hi: '…말은 필요 없지. 시작하자.', low: '…좋은 움직임이다.', win: '…아직이다.', lose: '…훌륭하다.' } },
-    { tile: '8192', name: 'N', mon: 'seraph', st: 3, pw: 170, iv: 5800, first: 350, week: 45,
+    { tile: '8192', name: 'N', mon: 'whitedragon', st: 3, pw: 170, iv: 5800, first: 350, week: 45,
       say: { hi: '네 몬스터의 목소리를 듣고 싶어.', low: '이 마음… 진심이구나.', win: '몬스터와 더 이야기해 봐.', lose: '너와 몬스터는 서로를 믿고 있어. 보였어.' } },
     { tile: 'big', name: '레드', mon: 'starwhale', st: 3, pw: 180, iv: 5500, first: 500, week: 50, boss: true, rev: '…… (다시 일어선다)',
       say: { hi: '……', low: '……!', win: '……', lose: '…… (모자를 고쳐 쓴다)' } }
   ];
+  // 주간 순서 (12/18 사용자): 1~12번 자리는 매주(월요일 오전 6시, AppWeekly) 챔피언을 섞어요. N(13번)·레드(14번)는 그대로.
+  // 강함·보상은 자리 값(SLOTS = 위 목록 순서의 값), 얼굴·이름·대사·파트너는 챔피언 것. 같은 주엔 모두에게 같은 순서
+  const SLOTS = CHAMPS.map((c) => ({ st: c.st, pw: c.pw, iv: c.iv, first: c.first, week: c.week }));
+  const SHUFFLE_N = 12;
+  let BOTS = CHAMPS, botsWk = '';
+  function weekBots() {
+    const wk = wkKey(); if (wk === botsWk) return BOTS;
+    const ord = CHAMPS.map((_, i) => i);
+    let h = hashOf('champ-order#' + wk);
+    for (let i = SHUFFLE_N - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = h % (i + 1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    BOTS = ord.map((k, i) => Object.assign({}, CHAMPS[k], SLOTS[i], { ci: k }));   // ci = CHAMPS 번호 (응원 대사 등)
+    botsWk = wk; return BOTS;
+  }
   const botImg = (b) => `./images/themes/pokechamp/${b.tile}.webp`;
   const typeImg = (t) => `./images/arena/type-${t}.webp`;
 
@@ -237,7 +251,7 @@
   async function claimWin(n) {
     let got = { gold: 0, first: false };
     await G().monTx((cur) => {
-      const p = progress(cur.owned), b = BOTS[n - 1];
+      const p = progress(cur.owned), b = weekBots()[n - 1];
       got = { gold: 0, first: false };
       if (n > p.best) { got = { gold: b.first, first: true }; cur.owned = cur.owned.filter((x) => !MAC_RE.test(String(x))); cur.owned.push('mac:' + n); }
       else if (n === p.week + 1) got = { gold: b.week, first: false };
@@ -333,6 +347,7 @@
 
   // i = 챔피언 번호(0부터), gh = 친구 고스트 { uid, u, def, f } (그땐 i 는 -1)
   function start(i, gh) {
+    weekBots();
     const meT = myTeam(); if (!meT.length) return;
     const foeT = gh ? ghostTeam(gh) : botTeam(i);
     stop();
@@ -1539,7 +1554,7 @@
   // ============ 폭주 몬스터 (친구 모두가 함께 잠재우기) ============
   const RAID_COL = 'game2048_arena_raid', RAID_ID = 'cur';
   const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, killXp: 30000, party: [0.62, 0.5], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구), seenMs 안에 신호가 온 친구만 보여요   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
-  // 챔피언 응원 [BOTS 번호, 한마디] (이 게임에서 새로 쓴 대사)
+  // 챔피언 응원 [CHAMPS 번호, 한마디] (이 게임에서 새로 쓴 대사)
   const CHEER = {
     any: [[9, '좋아, 그 기세야!'], [0, '야, 그것밖에 안 돼? 더 세게!'], [5, '하하! 힘내라, 젊은이!'], [7, '무대는 아직 안 끝났어!'], [8, '땀 흘린 만큼 강해져!'],
       [10, '계산은 정확하게, 천천히.'], [11, '…좋아.'], [12, '저 아이, 괴로워 보여. 얼른 재워 주자.'], [13, '……!'], [3, '우아하게 한 방!'], [4, '퍼즐 하나하나에 집중해.'], [2, '단단하게 밀어붙여!'], [1, '용의 기세로!']],
@@ -1706,8 +1721,8 @@
     if (kind === 'combo' && now - (B.lastCheer || 0) < 6000) return;
     const list = CHEER[kind || 'any'], [bi, line] = list[Math.floor(Math.random() * list.length)];
     const face = $('arBattle') && $('arBattle').querySelector('.arb__face');
-    if (face && face.tagName === 'IMG') { face.src = botImg(BOTS[bi]); face.classList.remove('pop'); void face.offsetWidth; face.classList.add('pop'); }
-    say(`${BOTS[bi].name}: ${line}`);
+    if (face && face.tagName === 'IMG') { face.src = botImg(CHAMPS[bi]); face.classList.remove('pop'); void face.offsetWidth; face.classList.add('pop'); }
+    say(`${CHAMPS[bi].name}: ${line}`);
     B.lastCheer = now; B.cheerAt = now + 18000 + Math.random() * 10000;
   }
   function startRaid() {
@@ -1845,6 +1860,7 @@
       mine.appendChild(row);
     }
     const p = progress(G() ? G().ownedList() : []);
+    weekBots();
     $('arWeek').textContent = `이번 주 ${p.week} / ${BOTS.length}`;
     const road = $('arRoad'); road.textContent = '';
     BOTS.forEach((b, i) => {
@@ -1852,11 +1868,11 @@
       const c = el('button', 'arroad__b arroad__b--' + st + (pickIdx === i ? ' on' : '')); c.type = 'button';
       const im = el('img'); im.src = botImg(b); im.alt = b.name; c.appendChild(im);
       const t = el('img', 'arroad__ty'); t.src = typeImg(typeOf(b.mon)); t.alt = ''; c.appendChild(t);
-      c.appendChild(el('span', '', st === 'ok' ? '✓ ' + b.name : st === 'now' ? b.name : '?'));
+      c.appendChild(el('span', '', st === 'ok' ? '✓ ' + b.name : st === 'now' ? b.name : '🔒 ' + b.name));   // 12/18: 안 깬 챔피언도 이름·팀을 볼 수 있어요 (도전만 막혀요)
       c.addEventListener('click', () => { pickIdx = i; renderLobby(); });
       road.appendChild(c);
     });
-    if (pickIdx < 0 || pickIdx > p.week) pickIdx = Math.min(p.week, BOTS.length - 1);
+    if (pickIdx < 0 || pickIdx >= BOTS.length) pickIdx = Math.min(p.week, BOTS.length - 1);
     road.children[pickIdx] && road.children[pickIdx].classList.add('on');
     renderDetail(me, p);
   }
@@ -1915,7 +1931,7 @@
     { t: '타일을 합칠 때마다 기술 게이지가 차. 가득 차면 기술 버튼을 눌러! 기술은 2단으로 진화하면 생기고, 3단이 되면 하나 더! 게이지는 같이 쓰니까 상황 보고 골라. 어떤 기술을 쓸지는 도감에서 몬스터를 누르면 공짜로 바꿀 수 있어. 전설 몬스터는 3단이 되면 자기만의 전설 기술이 생겨!', v: 'skill' },
     { t: '몬스터마다 특성도 하나씩 있어! 단단하거나, 재빠르거나, 쓰러져도 버티거나. 응원·수호 특성은 파티에서 기다릴 때 앞 동료를 도와줘. 몬스터 얼굴을 누르면 볼 수 있어!', v: 'trait' },
     { t: '체력과 공격력은 결투 전투력으로 정해져. 1단은 등급 기본값의 0.6배, 2단은 0.8배, 3단은 키운 만큼이야. 판을 많이 할수록 몬스터가 강해지지.', v: 'power' },
-    { t: '그린부터 레드까지 챔피언 14명! 처음 이기면 첫 격파 골드, 매주 월요일 오전 6시에 다시 열리면 주간 골드를 줄게. 그럼, 최고의 승부를 보여 줘!', v: 'road' }
+    { t: '챔피언은 14명! 앞의 12명은 매주 월요일 오전 6시에 순서가 섞이고(뒤로 갈수록 강해져), N과 레드는 언제나 마지막이야. 처음 이기면 첫 격파 골드, 매주 다시 열리면 주간 골드를 줄게. 그럼, 최고의 승부를 보여 줘!', v: 'road' }
   ];
   let tutI = 0;
   function tutVisual(v) {
@@ -1968,7 +1984,7 @@
     const x = el('button', 'artut__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closeTut); card.appendChild(x);
     card.appendChild(tutVisual(TUT[tutI].v));
     const talk = el('div', 'artut__talk');
-    const face = el('img', 'artut__face'); face.src = botImg(BOTS[9]); face.alt = '단델'; talk.appendChild(face);
+    const face = el('img', 'artut__face'); face.src = botImg(CHAMPS[9]); face.alt = '단델'; talk.appendChild(face);
     const bub = el('div', 'artut__bub'); bub.appendChild(el('small', '', '챔피언 단델')); bub.appendChild(el('p', '', TUT[tutI].t)); talk.appendChild(bub);
     card.appendChild(talk);
     const dots = el('div', 'artut__dots'); TUT.forEach((_, i) => dots.appendChild(el('i', i === tutI ? 'on' : ''))); card.appendChild(dots);
@@ -2000,7 +2016,8 @@
   document.addEventListener('click', (e) => { if (e.target.id === 'arReset') resetMine().then(() => { toast('결투장 진행을 지웠어요'); renderLobby(); }); });
 
   window.AppArena = {
-    open, TYPES, MON_TYPE, SKILLS, SIG, BOTS, BAL, typeOf, mult, traitOf,
+    open, TYPES, MON_TYPE, SKILLS, SIG, BAL, typeOf, mult, traitOf, CHAMPS,
+    get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
     skillBox,   // 몬스터 상세(monster.js)의 기술 고르기 상자: skillBox(몬스터, 단계, 다시 그리기)
     openTut,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null

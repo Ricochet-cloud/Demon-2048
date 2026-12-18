@@ -37,7 +37,7 @@
 .arroad__b--ok { border-color: #5fbf5a; }
 .arroad__b--ok span { color: #9be08b; }
 .arroad__b--now { border-color: #ffcf4a; box-shadow: 0 0 8px rgba(255, 207, 74, .7); color: #ffe08a; }
-.arroad__b--lock img:first-child { filter: grayscale(1) brightness(.3); }
+.arroad__b--lock img:first-child { filter: grayscale(.7) brightness(.55); }   /* 12/18: 안 깬 챔피언도 얼굴·이름이 보여요 (누르면 팀 보기, 도전만 막힘) */
 .arroad__b--lock .arroad__ty { opacity: .35; }
 .arroad__b.on { outline: 2px solid #fff; outline-offset: 1px; }
 .ardet { margin-top: 10px; padding: 10px; background: rgba(0, 0, 0, .22); border: 2px dashed rgba(240, 185, 90, .35); }
