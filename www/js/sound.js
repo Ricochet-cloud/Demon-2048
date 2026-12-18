@@ -510,7 +510,7 @@
   }
   // ---------- 효과음 파일 (2단계: audio/sfx/<이름>.mp3) ----------
   // FILES 에 이름을 적으면 그 파일을 써요. 기술은 'sk-<타입>' (예: sk-fire), 나머지는 play 이름 그대로 (hit, hitHeavy → 'hit-heavy' 처럼 소문자-로)
-  const FILES = ['hit', 'hit-heavy', 'crit', 'gauge', 'sk-fire', 'sk-water', 'sk-grass', 'sk-elec', 'sk-light', 'sk-dark', 'swap', 'ko', 'dmax', 'start', 'win', 'lose'];   // 12/18 사용자가 GPT로 뽑은 16개 (4묶음을 무음으로 잘라 -3dB 맞춤, 96kbps 모노)
+  const FILES = ['hit', 'hit-heavy', 'crit', 'gauge', 'sk-fire', 'sk-water', 'sk-grass', 'sk-elec', 'sk-light', 'sk-dark', 'swap', 'ko', 'dmax', 'start', 'win', 'lose', 'shatter'];   // 12/18 사용자가 GPT로 뽑은 16개 (4묶음을 무음으로 잘라 -3dB 맞춤, 96kbps 모노) + shatter(폭주 포효 유리 깨짐, 앞뒤 무음 자름)
   const FILE_NAME = { hitHeavy: 'hit-heavy', gong: 'start', over: 'lose' };
   const FILE_OF = (name, arg) => { const k = name === 'skill' ? 'sk-' + (arg || 'cosmic') : (FILE_NAME[name] || name); return FILES.includes(k) ? k : ''; };
   const bufs = {};

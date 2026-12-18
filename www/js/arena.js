@@ -724,16 +724,27 @@
     const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', ox); c.setAttribute('cy', oy); c.setAttribute('r', Math.max(6, len * 0.022)); c.setAttribute('class', 'arrage__dent'); svg.appendChild(c);
     return svg;
   }
+  const CRACK_IMG = './images/arena/crack.webp';
   function rageBreak(side) {
     const box = $('arBattle'), mon = $(side === 'me' ? 'arbMe' : 'arbFoe'), bd = $('arbBoard'); if (!box) return;
     const rm = reduce(), my = B, R = box.getBoundingClientRect();
     const mr = mon ? mon.getBoundingClientRect() : { left: R.width / 2, top: R.height / 3, width: 0, height: 0 };
     const ov = el('div', 'arrage' + (rm ? ' arrage--rm' : ''));
-    ov.appendChild(crackSvg(R.width, R.height, mr.left - R.left + mr.width / 2, mr.top - R.top + mr.height * 0.6, rm ? 7 : 11, Math.hypot(R.width, R.height) * 0.75, 'arrage__crack'));
+    // 사용자 그림 금 (images/arena/crack.webp, 원본 monster/arena/art/crack-original.png): 몬스터 자리 가운데, 화면 끝까지 닿게 크게, 매번 돌리고 뒤집어서 같은 모양이 안 보이게
+    const cx = mr.left - R.left + mr.width / 2, cy = mr.top - R.top + mr.height * 0.6, sz = Math.hypot(Math.max(cx, R.width - cx), Math.max(cy, R.height - cy)) * 1.45;
+    const ci = el('img', 'arrage__img'); ci.src = CRACK_IMG; ci.alt = '';
+    Object.assign(ci.style, { left: cx + 'px', top: cy + 'px', width: sz + 'px', height: sz + 'px' });
+    ci.style.setProperty('--rot', Math.round(Math.random() * 360) + 'deg'); ci.style.setProperty('--fx', Math.random() < 0.5 ? -1 : 1);
+    ov.appendChild(ci);
     box.appendChild(ov); setTimeout(() => ov.remove(), 2200);
+    bsfx('shatter', side, null, 0.5);
     if (bd) {
       const b = bd.getBoundingClientRect(), bo = el('div', 'arrage arrage--board' + (rm ? ' arrage--rm' : ''));
-      bo.appendChild(crackSvg(b.width, b.height, b.width * (0.3 + Math.random() * 0.4), b.height * (0.3 + Math.random() * 0.4), rm ? 5 : 8, Math.max(b.width, b.height) * 0.75, 'arrage__crack'));
+      const bx = b.width * (0.3 + Math.random() * 0.4), by = b.height * (0.3 + Math.random() * 0.4), bi = el('img', 'arrage__img arrage__img--board'); bi.src = CRACK_IMG; bi.alt = '';
+      Object.assign(bi.style, { left: bx + 'px', top: by + 'px', width: b.width * 1.5 + 'px', height: b.width * 1.5 + 'px' });
+      bi.style.setProperty('--rot', Math.round(Math.random() * 360) + 'deg'); bi.style.setProperty('--fx', Math.random() < 0.5 ? -1 : 1);
+      bo.appendChild(bi);
+      bo.appendChild(crackSvg(b.width, b.height, bx, by, rm ? 4 : 6, Math.max(b.width, b.height) * 0.7, 'arrage__crack'));
       if (!rm) for (let k = 0; k < 10; k++) { const s = el('i', 'arrage__shard'); s.style.setProperty('--x', Math.round(Math.random() * 100) + '%'); s.style.setProperty('--y', Math.round(Math.random() * 100) + '%'); s.style.setProperty('--dx', Math.round(Math.random() * 160 - 80) + 'px'); s.style.setProperty('--dy', Math.round(-40 - Math.random() * 90) + 'px'); s.style.setProperty('--r', Math.round(Math.random() * 540 - 270) + 'deg'); bo.appendChild(s); }
       bd.appendChild(bo); setTimeout(() => bo.remove(), 2200);
       if (!rm) { bd.classList.remove('arpz--glitch'); void bd.offsetWidth; bd.classList.add('arpz--glitch'); setTimeout(() => { if (B === my) bd.classList.remove('arpz--glitch'); }, 900); }
@@ -1204,6 +1215,7 @@
   function buildBattle() {
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     try { if (window.AppSound && window.AppSound.preload) window.AppSound.preload(); } catch (e) { /* 소리는 없어도 돼요 */ }
+    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; }   // 폭주 금 그림 미리
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
     box.classList.toggle('arb--raid', !!B.raid);

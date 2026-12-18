@@ -941,3 +941,10 @@ html[data-rm='1'] .arhx--tackle { animation: arHidRm .9s ease forwards; }
 .arrage--rm::before { animation: none; opacity: .3; }
 html[data-rm='1'] .arb--quake > *, html[data-rm='1'] .arpz--glitch .arpz__t { animation: none; }
 .arrage-glow--rm, html[data-rm='1'] .arrage-glow { animation: none; }
+/* 폭주 금 그림 (사용자 그림 images/arena/crack.webp): 가운데에서 동그랗게 퍼지며 드러나고, 처음엔 하얗게 번쩍 */
+.arrage__img { position: absolute; max-width: none; translate: -50% -50%; rotate: var(--rot); scale: var(--fx) 1; pointer-events: none;
+  opacity: .92; filter: drop-shadow(0 0 5px rgba(210, 120, 255, .8)); animation: arCrackIn .38s cubic-bezier(.2, .8, .3, 1) forwards, arCrackFlash .6s ease-out; }
+@keyframes arCrackIn { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(71% at 50% 50%); } }
+@keyframes arCrackFlash { 0% { filter: drop-shadow(0 0 10px #fff) brightness(1.7); } 100% { filter: drop-shadow(0 0 5px rgba(210, 120, 255, .8)); } }
+.arrage__img--board { opacity: .9; }
+.arrage--rm .arrage__img { animation: none; }
