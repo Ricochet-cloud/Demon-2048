@@ -133,36 +133,51 @@
 
   // ============ 챔피언 로드 (봇) ============
   // say = 대사 (hi 등장 · low 체력 35% 아래 · win 봇이 이겼을 때 · lose 봇이 졌을 때). 대사는 이 게임에서 새로 쓴 것
+  // ace = 파트너가 나올 때 등장 연출 대사 (12/18 사용자 확인, aceAct = 대사 아래 작은 지문)
   // tile = 포켓몬챔피언 타일 그림(images/themes/pokechamp/<tile>.webp), mon = 파트너(팀 마지막에 나오는 에이스, 12/18 사용자: 챔피언마다 고정)
   // st·pw·iv·first·week (몬스터 단계·결투 전투력·공격 간격 ms·첫 격파·주간 골드)는 '자리' 값이에요 — 매주 순서를 섞어도 자리를 따라가요 (SLOTS)
   const CHAMPS = [
     { tile: '2', name: '그린', mon: 'wolf', st: 1, pw: 50, iv: 10000, first: 30, week: 10,
+      ace: '몸풀기는 끝났어. 가자, 파트너! 그날처럼 번개보다 먼저 달려!',
       say: { hi: '어이, 내가 먼저 왔다고! 한판 붙자!', low: '잠깐, 이게 아닌데…!', win: '봤지? 내가 한발 빨랐어!', lose: '칫… 다음엔 안 봐준다.' } },
     { tile: '4', name: '목호', mon: 'skydragon', st: 1, pw: 60, iv: 9500, first: 40, week: 10,
+      ace: '폭포를 거슬러 오른 날개다. 쉽게 꺾일 거라 생각하지 마라.',
       say: { hi: '용의 기세를 견딜 수 있겠나?', low: '용의 비늘이 흔들리다니…', win: '아직 날개가 덜 자랐군.', lose: '훌륭하다. 용과 겨룰 자격이 있다.' } },
     { tile: '8', name: '성호', mon: 'gemturtle', st: 2, pw: 70, iv: 9000, first: 50, week: 15,
+      ace: '내 가장 귀한 원석을 보여 줄게. 눈부셔도 눈 감으면 안 돼!',
       say: { hi: '반짝이는 돌처럼 단단한 승부를 보여 줄게.', low: '이 정도 압력이라니…!', win: '원석을 조금 더 갈고닦아 봐.', lose: '정말 좋은 원석을 찾은 것 같아.' } },
     { tile: '16', name: '윤진', mon: 'manta', st: 2, pw: 80, iv: 8500, first: 60, week: 15,
+      ace: '이제부터가 진짜 공연이야. 무지개 물결 속으로 초대할게.',
       say: { hi: '승부도 아름다워야지. 우아하게 가 볼까?', low: '물결이 거칠어지는군…', win: '아직 아름다움이 부족해.', lose: '아름다운 승리였어. 인정할게.' } },
     { tile: '32', name: '난천', mon: 'inkdragon', st: 2, pw: 90, iv: 8000, first: 80, week: 20,
+      ace: '기록장의 마지막 쪽을 펼칠 때가 왔어. 먹물이여, 깨어나라.',
       say: { hi: '숫자 하나에도 이야기가 깃들어 있어. 보여 줄래?', low: '…흥미로워. 조금 더 진지해져야겠네.', win: '조금만 더 깊이 생각해 봐.', lose: '멋진 승부였어. 너의 이야기는 이제 시작이야.' } },
     { tile: '64', name: '노간주', mon: 'panda', st: 2, pw: 100, iv: 7500, first: 100, week: 20,
+      ace: '허허, 여기까진 몸풀기였다! 친구야, 대나무 숲의 힘을 보여 주자!',
       say: { hi: '하하! 젊은 기운이 느껴지는군. 마음껏 덤벼라!', low: '허허, 제법인데!', win: '넘어져도 다시 일어나면 된다!', lose: '좋다, 좋아! 오늘은 너의 날이구나!' } },
     { tile: '128', name: '아이리스', mon: 'dragon', st: 2, pw: 110, iv: 7200, first: 120, week: 25,
+      ace: '우리 둘은 같은 날 태어났어. 그러니까 둘이면 절대 안 져!',
       say: { hi: '와! 너 강해 보인다! 빨리 하자!', low: '으앗, 잠깐잠깐!', win: '헤헤, 내가 이겼다!', lose: '우와… 진짜 세다! 다음엔 꼭 이길 거야!' } },
     { tile: '256', name: '카르네', mon: 'peacock', st: 2, pw: 120, iv: 7000, first: 150, week: 25,
+      ace: '조명, 음악, 준비! 오늘 밤의 진짜 주인공이 등장할 시간이야.',
       say: { hi: '무대 위에선 누구나 주인공이야. 준비됐어?', low: '관객들이 숨을 죽였네…', win: '막이 내렸어. 다음 공연을 기대할게.', lose: '브라보! 오늘의 주인공은 너야.' } },
     { tile: '512', name: '영태', mon: 'tiger', st: 3, pw: 130, iv: 6800, first: 180, week: 30,
+      ace: '땀은 거짓말을 안 하지! 우리 둘의 훈련 결과, 지금 보여 주마!',
       say: { hi: '좋은 날씨다! 땀 좀 흘려 볼까?', low: '크으, 뜨거운데!', win: '훈련이 조금 더 필요하겠는걸!', lose: '최고의 한 판이었어! 고마워!' } },
     { tile: '1024', name: '단델', mon: 'pegasus', st: 3, pw: 140, iv: 6500, first: 220, week: 30,
+      ace: '자, 하이라이트다! 하늘길은 우리가 연다! 최고의 시간을 만들자!',
       say: { hi: '자, 최고의 시간을 만들어 보자!', low: '이거… 진짜 챔피언 승부인걸!', win: '좋은 승부였어. 언제든 다시 도전해!', lose: '축하해! 넌 오늘 진짜 챔피언이야!' } },
     { tile: '2048', name: '테사', mon: 'golem', st: 3, pw: 150, iv: 6200, first: 260, week: 35,
+      ace: '계산은 끝났어. 마지막 한 수는 처음부터 이 아이였어.',
       say: { hi: '2048까지 왔구나. 여기서부턴 계산이 달라.', low: '계산이 어긋났어…', win: '한 수가 모자랐네.', lose: '완벽한 풀이였어. 인정할 수밖에.' } },
     { tile: '4096', name: '카지', mon: 'fox', st: 3, pw: 160, iv: 6000, first: 300, week: 40,
+      ace: '…그림자에서 나와라. 끝을 내자.',
       say: { hi: '…말은 필요 없지. 시작하자.', low: '…좋은 움직임이다.', win: '…아직이다.', lose: '…훌륭하다.' } },
     { tile: '8192', name: 'N', mon: 'whitedragon', st: 3, pw: 170, iv: 5800, first: 350, week: 45,
+      ace: '들려? 이 아이가 너와 싸우고 싶다고 말하고 있어.',
       say: { hi: '네 몬스터의 목소리를 듣고 싶어.', low: '이 마음… 진심이구나.', win: '몬스터와 더 이야기해 봐.', lose: '너와 몬스터는 서로를 믿고 있어. 보였어.' } },
     { tile: 'big', name: '레드', mon: 'starwhale', st: 3, pw: 180, iv: 5500, first: 500, week: 50, boss: true, rev: '…… (다시 일어선다)',
+      ace: '……', aceAct: '(모자 챙을 내리자 별이 떨어진다)',
       say: { hi: '……', low: '……!', win: '……', lose: '…… (모자를 고쳐 쓴다)' } }
   ];
   // 주간 순서 (12/18 사용자): 1~12번 자리는 매주(월요일 오전 6시, AppWeekly) 챔피언을 섞어요. N(13번)·레드(14번)는 그대로.
@@ -374,13 +389,16 @@
     };
     // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
     const intro = reduce() ? 1500 : 3000;
-    B.goAt = B.t0 + intro; B.t0 = B.goAt;
+    // 파트너 한 마리뿐인 챔피언(앞 자리)은 배틀 시작 전에 파트너 등장 연출부터 (끝나면 3·2·1)
+    const ace = !gh && ft.length === 1 ? aceMs(ft[0]) : 0;
+    B.goAt = B.t0 + ace + intro; B.t0 = B.goAt;
     B.end = B.t0 + BAL.time + TEAM_SEC * (Math.max(mt.length, ft.length) - 1);
     if (gh) { B.g = { i: 0, rep: 0, si: 0, srep: 0, base: B.t0, sPrev: B.t0 }; ghostNext(); markPend(gh); }
     else B.foe.nextAt = B.t0 + 1500 + B.foe.bot.iv * 0.4;
+    B.aceFirst = !!ace;
     buildBattle();
     nextPuzzle();
-    countdown();
+    if (ace) aceShow(B.foe, ace, () => countdown()); else countdown();
     B.tick = setInterval(loop, 100);
     document.documentElement.classList.add('arena-lock');
   }
@@ -626,6 +644,7 @@
   function useSkill(f, which) {
     const sk = which === 2 ? f.skill2 : f.skill;
     if (!B || B.over || !sk || f.gauge < 100) return;
+    if (Date.now() < B.goAt) { if (f !== B.me) { const my = B; setTimeout(() => { if (B === my) useSkill(f, which); }, B.goAt - Date.now() + 400); } return; }   // 멈춘 동안(시작 신호·파트너 등장)엔 나중에
     const now = Date.now(), o = f === B.me ? B.foe : B.me, side = f === B.me ? 'me' : 'foe';
     if ((f.fx.sealUntil || 0) > now) { if (f === B.me) floatTxt('me', '봉인됐어요!', '#c9a6ff'); return; }
     f.gauge = 0;
@@ -830,9 +849,11 @@
       if (B.ghost) delayFoe(SWAP_MS); else B.foe.nextAt = Date.now() + SWAP_MS + f.bot.iv * 0.4;
     }
     floatTxt(side, why + ' ' + f.name, '#ffe14a');
-    { const my = B; setTimeout(() => { if (B === my && !my.over) bsfx('swap', side); }, 260); }
+    const ace = side === 'foe' && isAce(f);
+    if (!ace) { const my = B; setTimeout(() => { if (B === my && !my.over) bsfx('swap', side); }, 260); }
     drawTeam(); drawBars();
-    if (side === 'foe') botDmax();
+    if (ace) { const ms = aceMs(f); hold(ms); aceShow(f, ms, () => botDmax()); }
+    else if (side === 'foe') botDmax();
   }
   // 체력바 아래 파티 얼굴 (내 쪽은 눌러서 교체)
   function drawTeam() {
@@ -974,8 +995,8 @@
     buildSkills();
     bindSwipe(board);
     drawTeam(); drawBars(); drawTime(); drawDmax();
-    setTimeout(() => say(B && B.foe.bot.say.hi), 350);
-    if (B.foeTeam && B.foeTeam.length === 1) setTimeout(() => botDmax(), 3200);
+    if (!B.aceFirst) setTimeout(() => say(B && B.foe.bot.say.hi), 350);   // 파트너 등장으로 시작하면 그 대사가 인사예요
+    if (B.foeTeam && B.foeTeam.length === 1) { const my = B; setTimeout(() => { if (B === my) botDmax(); }, Math.max(3200, my.goAt - Date.now() + 200)); }
   }
   // 기술 버튼 (3단이면 두 개, 게이지 같이 씀). 몬스터를 바꾸면 다시 만들어요
   function buildSkills() {
@@ -1159,6 +1180,80 @@
     const tx = el('div', 'arcut__t'); tx.appendChild(el('small', '', side === 'foe' ? `${f.bot.name}의 ${f.name}` : f.name)); tx.appendChild(el('b', '', sk.name + '!')); c.appendChild(tx);
     fx.appendChild(c); setTimeout(() => c.remove(), 1300);
   }
+  // ============ 챔피언 파트너 등장 (12/18 사용자) ============
+  // 챔피언 로드에서 파트너(팀 마지막 = 챔피언마다 고정인 에이스)가 나올 때: 영화 띠 + 챔피언 얼굴 + 대사 한 글자씩 → 그림자 → 빛이 터지며 모습 공개 + 금색 이름판
+  // 그동안 배틀은 멈춰요(hold: 시계·봇 공격·효과 시간을 뒤로 미룸). 화면을 누르면 넘기고, 남은 만큼 되돌려요.
+  // 레드는 침묵 + 별똥별 + 하얀 섬광. 동작 줄이기(reduce)면 흔들림·빛줄기·별 없이 얼굴·대사·이름판만 부드럽게 (짧게)
+  // 소리: start(징) → 공개 때 dmax + 타입 기술 소리. 앞 자리(파트너 한 마리)는 배틀 시작 전에 보여 주고 끝나면 3·2·1
+  const ACE = { full: 3700, boss: 4300, rm: 2000 };
+  const aceMs = (f) => (reduce() ? ACE.rm : f.bot && f.bot.boss ? ACE.boss : ACE.full);
+  function isAce(f) { return !!(B && !B.ghost && !B.raid && f && f.bot && !f.bot.ghost && B.foeTeam && f === B.foeTeam[B.foeTeam.length - 1]); }
+  // 배틀 시간을 d ms 미루기 (d 가 음수면 당기기). t0 도 같이 → 멈춘 시간은 방어 기록·경과 시간에 안 들어가요
+  function shiftTime(d) {
+    if (!B || !d) return;
+    const now = Date.now();
+    B.goAt += d; B.end += d; B.t0 += d;
+    if (B.ghost) B.g.base += d; else if (isFinite(B.foe.nextAt)) B.foe.nextAt += d;
+    if (B.lockUntil > now) B.lockUntil += d;
+    if (B.vined && B.vined > now) B.vined += d;
+    ['meTeam', 'foeTeam'].forEach((k) => (B[k] || []).forEach((f) => { for (const x in f.fx) if (/Until$/.test(x) && f.fx[x] > now) f.fx[x] += d; }));
+  }
+  // 지금부터 ms 동안 배틀 멈추기
+  function hold(ms) {
+    const now = Date.now(), from = Math.max(now, B.goAt);
+    if (now + ms > from) shiftTime(now + ms - from);
+  }
+  function aceShow(f, ms, done) {
+    const box = $('arBattle'), my = B; if (!box || !f || !f.bot) { if (done) done(); return; }
+    const rm = reduce(), bot = f.bot, boss = !!bot.boss, t0 = Date.now(), timers = [];
+    const at = (t, fn) => timers.push(setTimeout(() => { if (B === my && !my.over) fn(); }, t));
+    const ov = el('div', 'arace' + (boss ? ' arace--boss' : '') + (rm ? ' arace--rm' : ''));
+    ov.style.setProperty('--tc', TYPES[f.type].c);
+    ov.appendChild(el('i', 'arace__rays'));
+    if (boss && !rm) for (let k = 0; k < 9; k++) { const st = el('i', 'arace__star'); st.style.setProperty('--x', (14 + k * 10 + Math.random() * 6).toFixed(1) + '%'); st.style.setProperty('--d', Math.round(Math.random() * 700) + 'ms'); ov.appendChild(st); }
+    const mon = el('div', 'arace__mon'); mon.appendChild(M().sprite(f.m, f.stage, 1.9, 'idle')); ov.appendChild(mon);
+    const plate = el('div', 'arace__plate');
+    plate.appendChild(el('small', '', `챔피언 ${bot.name}의 파트너`)); plate.appendChild(el('b', '', f.name)); plate.appendChild(typeTag(f.type, true));
+    ov.appendChild(plate);
+    const who = el('div', 'arace__who'); who.appendChild(faceEl(bot, 'arace__face'));
+    const tx = el('div', 'arace__tx'); tx.appendChild(el('small', '', '챔피언 ' + bot.name));
+    const ln = el('b', 'arace__line'); tx.appendChild(ln);
+    if (bot.aceAct) tx.appendChild(el('em', 'arace__act', bot.aceAct));
+    who.appendChild(tx); ov.appendChild(who);
+    ov.appendChild(el('i', 'arace__bar arace__bar--t')); ov.appendChild(el('i', 'arace__bar arace__bar--b'));
+    ov.appendChild(el('span', 'arace__skip', '눌러서 넘기기 ▶'));
+    box.appendChild(ov);
+    // 시간표: in(띠·얼굴) → sil(그림자·레드는 별똥별) → rv(빛 터짐·공개·이름판) → out
+    const T = rm ? { rv: 700 } : boss ? { sil: 1100, rv: 2300 } : { sil: 1300, rv: 2000 };
+    const line = bot.ace || bot.say.hi || '';
+    void ov.offsetWidth; ov.classList.add('in');
+    bsfx('gong', '', null, 0.4);
+    if (rm) ln.textContent = line;
+    else {
+      const per = Math.max(18, Math.min(45, 1250 / Math.max(1, line.length)));
+      for (let k = 1; k <= line.length; k++) at(450 + k * per, () => { ln.textContent = line.slice(0, k); });
+      at(T.sil, () => ov.classList.add('sil'));
+    }
+    at(T.rv, () => {
+      ov.classList.add('rv'); ln.textContent = line;
+      bsfx('dmax', 'foe', null, 0.6);
+      at(140, () => bsfx('skill', 'foe', f.type, 0.3));
+    });
+    at(ms - 350, () => ov.classList.add('out'));
+    let ended = false;
+    const end = (skip) => {
+      if (ended) return; ended = true;
+      timers.forEach(clearTimeout);
+      if (B !== my || my.over) { ov.remove(); return; }
+      if (skip) { const left = t0 + ms - Date.now(); if (left > 0) shiftTime(-left); ov.classList.add('out'); }
+      setTimeout(() => ov.remove(), skip ? 350 : 0);
+      if (done) done();
+    };
+    timers.push(setTimeout(() => end(false), ms));
+    // 판을 밀던 손가락으로 실수로 넘기지 않게 0.6초 뒤부터
+    ov.addEventListener('click', () => { if (Date.now() - t0 > 600) end(true); });
+  }
+
   // 챔피언 말풍선 (무대 오른쪽 위 얼굴 옆)
   let sayT = 0;
   function say(text) {

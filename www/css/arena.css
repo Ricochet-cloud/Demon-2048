@@ -594,3 +594,71 @@ html[data-rm='1'] .arb__mon .mspr { transition: none; }
 .arb__dmax.on:disabled { color: #fff2a8; background: linear-gradient(#ff7ad8, #c0168e); border-color: #ffd2f2; }
 .arcut--dmax { background: linear-gradient(90deg, transparent, #5a0040 15%, #d01d9a 50%, #5a0040 85%, transparent); border-color: #ffd2f2; }
 .arcut--dmax .arcut__t b { font-size: 24px; color: #fff2a8; letter-spacing: 2px; }
+
+/* ============ 챔피언 파트너 등장 (12/18) ============
+   영화 띠 + 챔피언 얼굴·대사(아래) + 파트너 그림자 → 빛 터짐 → 공개(가운데) + 금색 이름판(위). 단계 클래스: in → sil → rv → out (arena.js aceShow)
+   동작 줄이기(html[data-rm='1'])면 움직임·빛줄기·섬광·흔들림 없이 나타났다 사라지기만 */
+.arace { position: absolute; inset: 0; z-index: 40; overflow: hidden; cursor: pointer; background: rgba(6, 4, 12, 0); transition: background .35s, opacity .35s; }
+.arace.in { background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--tc) 30%, rgba(6, 4, 12, .88)), rgba(6, 4, 12, .96) 64%); }
+.arace.out { opacity: 0; }
+.arace__bar { position: absolute; left: 0; right: 0; height: 12%; background: #000; z-index: 4; transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.arace__bar--t { top: 0; transform: translateY(-100%); border-bottom: 2px solid #ffcf4a; }
+.arace__bar--b { bottom: 0; transform: translateY(100%); border-top: 2px solid #ffcf4a; }
+.arace.in .arace__bar { transform: none; }
+.arace__rays { position: absolute; left: 50%; top: 46%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; opacity: 0; transform: scale(.5);
+  background: repeating-conic-gradient(color-mix(in srgb, var(--tc) 70%, #fff) 0 5deg, transparent 5deg 15deg);
+  -webkit-mask: radial-gradient(circle, #000 4%, transparent 42%); mask: radial-gradient(circle, #000 4%, transparent 42%);
+  transition: opacity .5s, transform .6s cubic-bezier(.2, 1.2, .4, 1); animation: arAceSpin 9s linear infinite; }
+.arace.sil .arace__rays { opacity: .35; transform: scale(.8); }
+.arace.rv .arace__rays { opacity: .85; transform: scale(1); }
+@keyframes arAceSpin { to { rotate: 360deg; } }
+.arace__mon { position: absolute; left: 50%; top: 46%; z-index: 2; opacity: 0; transform: translate(-50%, -50%) scale(.3);
+  filter: brightness(0) drop-shadow(0 0 8px var(--tc)); transition: transform .55s cubic-bezier(.2, 1.4, .4, 1), opacity .3s, filter .12s; }
+.arace__mon .mspr { transform: scaleX(-1); }
+.arace.sil .arace__mon { opacity: 1; transform: translate(-50%, -50%) scale(.82); }
+.arace.rv .arace__mon { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 16px var(--tc)); }
+.arace.rv .arace__mon .mspr { animation: arAceLand .5s ease-out; }
+@keyframes arAceLand { 0% { transform: scaleX(-1) scale(1.18); } 100% { transform: scaleX(-1); } }
+/* 빛 터짐 + 흔들림 */
+.arace::after { content: ''; position: absolute; inset: 0; z-index: 3; background: radial-gradient(circle at 50% 46%, #fff, color-mix(in srgb, var(--tc) 60%, #fff) 40%, transparent 75%); opacity: 0; pointer-events: none; }
+.arace.rv::after { animation: arAceFlash .6s ease-out; }
+@keyframes arAceFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.arace.rv { animation: arAceShake .45s ease-out; }
+@keyframes arAceShake { 15% { translate: -7px 3px; } 35% { translate: 7px -3px; } 55% { translate: -4px 2px; } 75% { translate: 3px -1px; } 100% { translate: 0 0; } }
+/* 이름판 (위) */
+.arace__plate { position: absolute; left: 50%; top: calc(12% + 14px); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 200px; padding: 7px 18px 8px;
+  background: linear-gradient(#4a3510, #1c1206); border: 2px solid #ffcf4a; box-shadow: 0 0 0 2px #000, 0 0 22px rgba(255, 207, 74, .55);
+  opacity: 0; transform: translate(-50%, -12px) scale(.7); transition: opacity .25s, transform .45s cubic-bezier(.2, 1.6, .4, 1); }
+.arace__plate small { font-size: 10px; color: #ffe9a8; letter-spacing: .5px; }
+.arace__plate b { font: 700 21px 'Galmuri', sans-serif; color: #fff; text-shadow: 2px 2px 0 #000, 0 0 10px rgba(255, 207, 74, .8); white-space: nowrap; }
+.arace.rv .arace__plate { opacity: 1; transform: translate(-50%, 0) scale(1); }
+/* 챔피언 얼굴 + 대사 (아래) */
+.arace__who { position: absolute; left: 4%; right: 4%; bottom: calc(12% + 14px); z-index: 3; display: flex; align-items: flex-end; gap: 10px; max-width: 460px; margin: 0 auto;
+  transform: translateX(-115%); transition: transform .5s cubic-bezier(.2, .9, .2, 1) .12s; }
+.arace.in .arace__who { transform: none; }
+.arace__face { flex: none; width: 82px; height: 82px; object-fit: cover; background: #120b08; border: 3px solid #ffcf4a; box-shadow: 0 0 0 2px #000, 0 0 16px color-mix(in srgb, var(--tc) 70%, transparent); }
+.arace__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 9px; background: linear-gradient(90deg, rgba(0, 0, 0, .88), rgba(0, 0, 0, .62));
+  border-left: 4px solid var(--tc); box-shadow: 0 3px 0 rgba(0, 0, 0, .5); }
+.arace__tx small { font-size: 11px; color: #ffcf4a; }
+.arace__line { min-height: 2.9em; font: 700 15px/1.45 'Galmuri', sans-serif; color: #fff; text-shadow: 2px 2px 0 #000; word-break: keep-all; }
+.arace__act { font-size: 11px; font-style: normal; color: #c9d8ff; }
+.arace__skip { position: absolute; right: 12px; bottom: 3.5%; z-index: 5; font-size: 10px; color: rgba(255, 255, 255, .55); }
+/* 레드: 푸른 밤 + 별똥별 + 하얀 섬광 크게 */
+.arace--boss.in { background: radial-gradient(circle at 50% 46%, rgba(40, 70, 130, .9), rgba(4, 8, 22, .97) 64%); }
+.arace--boss::after { background: #fff; }
+.arace--boss.rv::after { animation-duration: .9s; }
+.arace__star { position: absolute; top: -18%; left: var(--x); z-index: 1; width: 3px; height: 110px; background: linear-gradient(transparent, #cfe2ff 70%, #fff);
+  border-radius: 2px; box-shadow: 0 0 8px #9ad7ff; opacity: 0; rotate: 22deg; }
+.arace.sil .arace__star { animation: arAceStar .9s ease-in var(--d) forwards; }
+@keyframes arAceStar { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: .9; translate: -40vh 125vh; } }
+/* 동작 줄이기: 조용한 버전 */
+.arace--rm .arace__bar, .arace--rm .arace__who, .arace--rm .arace__mon, .arace--rm .arace__plate { transition: opacity .3s; }
+.arace--rm .arace__bar { transform: none; opacity: 0; }
+.arace--rm.in .arace__bar { opacity: 1; }
+.arace--rm .arace__who { transform: none; opacity: 0; }
+.arace--rm.in .arace__who { opacity: 1; }
+.arace--rm .arace__mon { transform: translate(-50%, -50%); filter: drop-shadow(0 0 12px var(--tc)); }
+.arace--rm.rv .arace__mon { transform: translate(-50%, -50%); }
+.arace--rm .arace__plate { transform: translate(-50%, 0); }
+html[data-rm='1'] .arace, html[data-rm='1'] .arace__rays, html[data-rm='1'] .arace__mon .mspr { animation: none; }
+html[data-rm='1'] .arace__rays, html[data-rm='1'] .arace__star, html[data-rm='1'] .arace::after { display: none; }
