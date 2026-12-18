@@ -193,7 +193,7 @@
     BOTS = ord.map((k, i) => Object.assign({}, CHAMPS[k], SLOTS[i], { ci: k }));   // ci = CHAMPS 번호 (응원 대사 등)
     botsWk = wk; return BOTS;
   }
-  const botImg = (b) => `./images/themes/pokechamp/${b.tile}.webp`;
+  const botImg = (b) => (b.img || `./images/themes/pokechamp/${b.tile}.webp`);
   const typeImg = (t) => `./images/arena/type-${t}.webp`;
 
   // ============ 도우미 ============
@@ -252,6 +252,92 @@
   function botFighter(i) {
     const b = BOTS[i], A = M(), m = A.monOf(b.mon), t = typeOf(b.mon);
     return { bot: b, idx: i, m, stage: b.st, name: A.nameOf(m, b.st), type: t, pow: b.pw, skill: b.st >= 2 ? SKILLS[t][0] : null };
+  }
+
+  // ============ 오늘의 도전자 (12/18, 사용자 그림 16장) ============
+  // 매일 오전 6시(G().dayKey)에 15명 중 3명이 와요: 초급(몬스터 1마리)·중급(2)·상급(3). 일요일엔 상급 자리에 '검은 양복'(4마리).
+  // 도전자는 한 타입만 데려와요(t). 강함은 내 파티 평균 전투력 × 등급 배수라 누구나 해볼 만해요. 마릿수도 내 파티보다 많지 않게.
+  // 이기면 그날 한 번 골드 + 파티 경험치, 그 뒤로 다시 이기면 경험치 절반만. 저장 owned 'mad:<날짜8자리>:<이긴 칸 비트>'
+  // 방어 기록·챔피언 진행·폭주(거다이맥스)와는 상관없어요. 그림 images/arena/npc/<id>.webp
+  const NPCS = [
+    { id: 'teo', name: '태오', role: '고글 탐험가', t: 'elec', say: { hi: '이 고글로 네 약점 다 보인다! 덤벼!', low: '어, 어라? 고글에 김이 서렸나…', win: '봤지? 탐험가의 감이라고!', lose: '다음 탐험지는 너로 정했다!' } },
+    { id: 'harin', name: '하린', role: '열혈 포니테일', t: 'fire', say: { hi: '몸 다 풀었어! 오늘은 불꽃처럼 간다!', low: '아직 안 꺼졌어!', win: '후끈했지? 더 뜨거워져서 와!', lose: '와, 너 진짜 뜨겁다…!' } },
+    { id: 'yuna', name: '유나', role: '반짝반짝 디저트 요정', t: 'light', say: { hi: '승부 끝나고 마카롱 먹을래? 이긴 사람이 사기!', low: '크림이 녹고 있어…!', win: '헤헤, 마카롱은 네가 사는 거다?', lose: '좋아, 마카롱은 내가 살게!' } },
+    { id: 'daon', name: '다온', role: '별 보는 아이', t: 'cosmic', say: { hi: '저기 봐! 오늘 별자리가 너랑 싸우래!', low: '별이 흔들려…', win: '별자리 말이 맞았지?', lose: '오늘 별은 네 편이었구나!' } },
+    { id: 'bomi', name: '보미', role: '바닷가 여행자', t: 'water', say: { hi: '파도 타러 가는 길이었어. 한판만 하고 갈까?', low: '앗, 물보라가 세다!', win: '파도는 기다려 주지 않는다구~', lose: '오늘 파도는 네 거야!' } },
+    { id: 'jun', name: '준', role: '등산 소년', t: 'grass', say: { hi: '산 정상까지 3시간 남았어. 빨리 끝내자.', low: '헉헉… 오르막이다…', win: '등산은 체력이야!', lose: '정상은 네가 먼저 밟아.' } },
+    { id: 'chan', name: '찬', role: '배달 알바생', t: 'fire', say: { hi: '배달 30분 전이야! 빨리빨리!', low: '배달 늦겠다…!', win: '배달 완료! 승리도 완료!', lose: '아… 배달 늦었다…' } },
+    { id: 'luna', name: '루나', role: '밴드 보컬', t: 'dark', say: { hi: '…공연 전에 목 좀 풀까.', low: '…음 이탈.', win: '…앙코르는 없어.', lose: '…오늘 무대는 네 거야.' } },
+    { id: 'doyun', name: '도윤', role: '동네 대장', t: 'water', say: { hi: '이 동네 결투장은 내가 대장이야!', low: '대, 대장은 원래 이 정도는 맞아!', win: '역시 대장은 나지!', lose: '오늘부터 네가 대장 해…' } },
+    { id: 'siu', name: '시우', role: '숲 지킴이', t: 'grass', say: { hi: '숲에서 시끄럽게 굴면 혼난다?', low: '나무가 흔들린다…', win: '숲을 아끼는 마음이 부족했어.', lose: '숲도 너를 인정했어.' } },
+    { id: 'kanghyuk', name: '강혁', role: '라이벌을 찾는 아이', t: 'dark', say: { hi: '드디어 찾았다, 내 라이벌!', low: '역시 내 라이벌…!', win: '라이벌이라면 더 강해져서 와!', lose: '인정한다. 넌 내 진짜 라이벌이야.' } },
+    { id: 'raon', name: '라온', role: '성질 급한 아이', t: 'elec', say: { hi: '빨리! 빨리 하자! 기다리는 거 싫어!', low: '으아, 왜 이렇게 오래 걸려!', win: '거봐, 빠른 게 이기는 거야!', lose: '벌금이다! 아니, 내가 벌금이다…' } },
+    { id: 'haejun', name: '해준', role: '사진 찍는 여행자', t: 'water', say: { hi: '승부 장면 찍어도 되지? 자, 웃어!', low: '초점이 흔들린다…', win: '오늘의 베스트 컷!', lose: '이 사진, 네 승리 기념으로 줄게.' } },
+    { id: 'serin', name: '세린', role: '번개 모델', t: 'elec', say: { hi: '런웨이처럼 짜릿하게 가 볼까?', low: '조명이 꺼졌잖아…', win: '찌릿했지? 포즈 잡아!', lose: '오늘의 주인공 자리는 양보할게.' } },
+    { id: 'soi', name: '소이', role: '뜨개질 소녀', t: 'light', say: { hi: '목도리 다 뜰 때까지만 놀아 줄게!', low: '실이 엉켰어…!', win: '한 코 한 코 정성이 이긴 거야.', lose: '이 목도리, 너 줄게!' } }
+  ];
+  const NPC_BOSS = { id: 'suit', name: '검은 양복', role: '뒷모습만 보이는 남자', t: 'dark', mix: true, boss2: true, say: { hi: '…돌아볼 필요도 없겠군.', low: '…흥, 제법이군.', win: '…아직 멀었다.', lose: '…다음 주에 다시 오지.' } };
+  // 등급: n = 몬스터 수, mul = 내 파티 평균 전투력 × 이만큼, iv = 공격 간격, st = 몬스터 단계, gold·xp = 그날 첫 승리 보상
+  const NPC_TIER = [
+    { name: '초급', n: 1, mul: 0.65, iv: 10000, st: 1, gold: 10, xp: 2000, g: ['n', 'a'] },
+    { name: '중급', n: 2, mul: 0.85, iv: 8500, st: 2, gold: 20, xp: 4000, g: ['n', 'a', 'r'] },
+    { name: '상급', n: 3, mul: 1.0, iv: 7200, st: 3, gold: 30, xp: 6000, g: ['a', 'r', 'h'] },
+    { name: '수상한 손님', n: 4, mul: 1.1, iv: 6500, st: 3, gold: 50, xp: 9000, g: ['r', 'h', 'l'] }
+  ];
+  const npcImg = (b) => `./images/arena/npc/${b.id}.webp`;
+  const npcDay = () => (G() ? G().dayKey() : new Date().toISOString().slice(0, 10)).replace(/-/g, '');
+  const isSunday = (d) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8))).getUTCDay() === 0;
+  let NPC_TODAY = null, npcDayKey = '';
+  function npcToday() {
+    const d = npcDay(); if (d === npcDayKey && NPC_TODAY) return NPC_TODAY;
+    const ord = NPCS.map((_, i) => i); let h = hashOf('npc#' + d);
+    for (let i = ord.length - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = h % (i + 1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    const list = ord.slice(0, 3).map((k, i) => Object.assign({}, NPCS[k], { npc: true, tier: i, img: npcImg(NPCS[k]) }));
+    if (isSunday(d)) list[2] = Object.assign({}, NPC_BOSS, { npc: true, tier: 3, img: npcImg(NPC_BOSS) });
+    NPC_TODAY = list; npcDayKey = d; return list;
+  }
+  // 이 타입을 이기는 타입 (코스믹은 없음)
+  const counterOf = (t) => Object.keys(BEATS).find((k) => BEATS[k] === t) || '';
+  function npcTip(b) {
+    if (b.mix) return '여러 타입을 섞어 데려와요. 상대가 나오면 상성 좋은 몬스터로 바꿔 가며 싸워요!';
+    if (b.t === 'cosmic') return '코스믹 타입만 데려와요. 받을 땐 상성이 없으니 전투력 높은 몬스터로 밀어붙여요!';
+    const c = counterOf(b.t);
+    return `${TYPES[b.t].name} 타입만 데려와요. ${TYPES[c].name} 타입 몬스터를 앞에 두면 1.5배로 때려요!`;
+  }
+  // 내 파티 평균 전투력 (없으면 1단 일반 기준)
+  function myAvgPow() { const t = myTeam(); return t.length ? t.reduce((s, f) => s + f.pow, 0) / t.length : 60; }
+  function npcTeam(k) {
+    const b = npcToday()[k], T = NPC_TIER[b.tier], A = M(), out = [];
+    const n = Math.max(1, Math.min(T.n, myTeam().length || 1)), pw = Math.max(30, Math.round(myAvgPow() * T.mul));
+    let pool = A.MONS.filter((m) => m.art && T.g.includes(m.g) && (b.mix || typeOf(m.id) === b.t));
+    if (pool.length < n) pool = A.MONS.filter((m) => m.art && (b.mix || typeOf(m.id) === b.t));
+    let h = hashOf(b.id + '#' + npcDay()); const used = new Set();
+    for (let i = 0; i < n && pool.length; i++) {
+      let m = null;
+      for (let t = 0; t < 60; t++) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const c = pool[h % pool.length]; if (!used.has(c.id)) { m = c; break; } }
+      if (!m) break; used.add(m.id);
+      const ty = typeOf(m.id), bot = Object.assign({}, b, { iv: T.iv, pw });
+      out.push({ bot, idx: -1, m, stage: T.st, name: A.nameOf(m, T.st), type: ty, pow: pw, skill: T.st >= 2 ? SKILLS[ty][0] : null });
+    }
+    return out;
+  }
+  const MAD_RE = /^mad:(\d{8}):(\d{1,2})$/;
+  function npcBeaten(owned) {
+    const d = npcDay(); let mask = 0;
+    (owned || []).forEach((x) => { const r = MAD_RE.exec(String(x)); if (r && r[1] === d) mask |= +r[2]; });
+    return mask;
+  }
+  async function claimNpc(k) {
+    let got = { gold: 0, first: false };
+    const T = NPC_TIER[npcToday()[k].tier];
+    await G().monTx((cur) => {
+      const had = npcBeaten(cur.owned), bit = 1 << k;
+      got = { gold: 0, first: false };
+      if (!(had & bit)) { got = { gold: T.gold, first: true }; cur.owned = cur.owned.filter((x) => !MAD_RE.test(String(x))); cur.owned.push(`mad:${npcDay()}:${had | bit}`); cur.gold += T.gold; }
+      return cur;
+    });
+    got.xp = got.first ? T.xp : Math.floor(T.xp / 2);
+    return got;
   }
 
   // ============ 진행·보상 (owned) ============
@@ -375,22 +461,24 @@
     return Object.assign({}, f, { tr, hp, max: hp, atk: f.pow * BAL.atk * am, gauge: 0, fx: {} });
   }
 
-  // i = 챔피언 번호(0부터), gh = 친구 고스트 { uid, u, def, f } (그땐 i 는 -1)
-  function start(i, gh) {
+  // i = 챔피언 번호(0부터), gh = 친구 고스트 { uid, u, def, f } (그땐 i 는 -1), npc = 오늘의 도전자 번호(0~2, 그땐 i 는 -1)
+  function start(i, gh, npc) {
     weekBots();
     const meT = myTeam(); if (!meT.length) return;
-    const foeT = gh ? ghostTeam(gh) : botTeam(i);
+    const isNpc = npc != null && npc >= 0;
+    const foeT = gh ? ghostTeam(gh) : isNpc ? npcTeam(npc) : botTeam(i);
+    if (!foeT.length) return;
     stop();
     const mt = meT.map(fighterState), ft = foeT.map(fighterState);
     B = {
       idx: i, meTeam: mt, foeTeam: ft, meI: 0, foeI: 0, me: mt[0], foe: ft[0], t0: Date.now(), end: 0, over: false, revived: false,
       combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
-      ghost: gh || null, dmaxUsed: { me: false, foe: false }, rec: gh ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
+      ghost: gh || null, npc: isNpc ? npc : -1, dmaxUsed: { me: false, foe: false }, rec: gh || isNpc ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
     };
     // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
     const intro = reduce() ? 1500 : 3000;
     // 파트너 한 마리뿐인 챔피언(앞 자리)은 배틀 시작 전에 파트너 등장 연출부터 (끝나면 3·2·1)
-    const ace = !gh && ft.length === 1 ? aceMs(ft[0]) : 0;
+    const ace = !gh && !isNpc && ft.length === 1 ? aceMs(ft[0]) : 0;
     B.goAt = B.t0 + ace + intro; B.t0 = B.goAt;
     B.end = B.t0 + BAL.time + TEAM_SEC * (Math.max(mt.length, ft.length) - 1);
     if (gh) { B.g = { i: 0, rep: 0, si: 0, srep: 0, base: B.t0, sPrev: B.t0 }; ghostNext(); markPend(gh); }
@@ -971,6 +1059,9 @@
     if (b.ghost) {
       try { got = await postLog(b, win); } catch (e) { console.warn('결투 기록 저장 실패', e); got = { err: '결투 기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.' }; }
       if (win && got && !got.err) { got.xp = GHOST_XP; winXp(got.xp); }
+    } else if (b.npc >= 0) {
+      if (win) { try { got = await claimNpc(b.npc); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
+      if (win && got && !got.err) winXp(got.xp);
     } else {
       if (win) { try { got = await claimWin(b.idx + 1); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
       // 챔피언을 이기면 파티 모두 경험치 (골드를 받는 판 = 첫 격파·이번 주 진행은 전부, 되풀이는 절반)
@@ -1273,7 +1364,7 @@
   // 소리: start(징) → 공개 때 dmax + 타입 기술 소리. 앞 자리(파트너 한 마리)는 배틀 시작 전에 보여 주고 끝나면 3·2·1
   const ACE = { full: 3700, boss: 4300, rm: 2000 };
   const aceMs = (f) => (reduce() ? ACE.rm : f.bot && f.bot.boss ? ACE.boss : ACE.full);
-  function isAce(f) { return !!(B && !B.ghost && !B.raid && f && f.bot && !f.bot.ghost && B.foeTeam && f === B.foeTeam[B.foeTeam.length - 1]); }
+  function isAce(f) { return !!(B && !B.ghost && !B.raid && !(B.npc >= 0) && f && f.bot && !f.bot.ghost && B.foeTeam && f === B.foeTeam[B.foeTeam.length - 1]); }
   // 배틀 시간을 d ms 미루기 (d 가 음수면 당기기). t0 도 같이 → 멈춘 시간은 방어 기록·경과 시간에 안 들어가요
   function shiftTime(d) {
     if (!B || !d) return;
@@ -1388,7 +1479,14 @@
     [['푼 퍼즐', b.solved + '개'], ['최고 콤보', '×' + b.maxCombo], ['남은 체력', Math.round(hpR * 100) + '%'], ['걸린 시간', sec + '초']].forEach(([k, v]) => { const c = el('div', 'arres__chip'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); chips.appendChild(c); });
     card.appendChild(chips);
     if (b.ghost) card.appendChild(ghostReward(b, win, got, rm));
-    else if (win) {
+    else if (b.npc >= 0 && win) {
+      const rw = el('div', 'arres__rw');
+      if (got && got.err) rw.appendChild(el('p', '', got.err));
+      else if (got && got.gold) { rw.appendChild(el('span', 'arres__coin', '🪙')); const num = el('b', '', '+0'); rw.appendChild(num); rw.appendChild(el('small', '', `오늘의 도전자 ${b.foe.bot.name} 격파!`)); countUp(num, got.gold, rm); }
+      else rw.appendChild(el('p', '', '오늘 이 도전자 골드는 이미 받았어요'));
+      if (got && got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`));
+      card.appendChild(rw);
+    } else if (win) {
       const rw = el('div', 'arres__rw');
       if (got && got.err) rw.appendChild(el('p', '', got.err));
       else if (got && got.gold) {
@@ -1399,16 +1497,16 @@
       } else { rw.appendChild(el('p', '', '이번 주 골드 보상은 이미 받았어요')); if (got && got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`)); }
       if (got && got.stamp) { const bk = el('button', 'arres__book', `📖 안내서에 ${b.foe.bot.name}의 숨은 이야기가 열렸어요`); bk.type = 'button'; bk.addEventListener('click', () => { if (window.AppChampBook) window.AppChampBook.open(b.foe.bot.ci); }); rw.appendChild(bk); }
       card.appendChild(rw);
-    } else card.appendChild(el('p', 'arres__tip', '💡 ' + TIPS[Math.floor(Math.random() * TIPS.length)]));
+    } else card.appendChild(el('p', 'arres__tip', '💡 ' + (b.npc >= 0 ? npcTip(b.foe.bot) : TIPS[Math.floor(Math.random() * TIPS.length)])));
     if (b.defSaved) card.appendChild(el('p', 'arres__tip arres__tip--def', b.defSaved === 'new' ? '🛡 방어 기록이 생겼어요! 이제 친구가 도전하면 이 판의 내 움직임이 막아 줘요' : b.defSaved === 'party' ? '🛡 방어 기록의 파티를 지금 파티로 바꿨어요' : '🛡 이번 판이 더 잘해서 방어 기록을 바꿨어요'));
-    const nx = b.ghost ? null : BOTS[b.idx + 1];
-    if (win && !nx && !b.ghost) card.appendChild(el('p', 'arres__tip', '🏆 챔피언 로드를 끝까지 깼어요! 다음 주 월요일에 다시 열려요'));
+    const nx = b.ghost || b.npc >= 0 ? null : BOTS[b.idx + 1];
+    if (win && !nx && !b.ghost && !(b.npc >= 0)) card.appendChild(el('p', 'arres__tip', '🏆 챔피언 로드를 끝까지 깼어요! 다음 주 월요일에 다시 열려요'));
     const btns = el('div', 'arres__btns');
     if (b.ghost) {
       const left = canFight(b.ghost.uid);
       if (left.ok) { const again = el('button', 'btn btn--sub', `다시 도전 (${left.per}번 남음)`); again.type = 'button'; again.addEventListener('click', () => challenge(b.ghost.uid)); btns.appendChild(again); }
     } else {
-      const again = el('button', 'btn btn--sub', win ? '다시 하기' : '다시 도전'); again.type = 'button'; again.addEventListener('click', () => start(b.idx));
+      const again = el('button', 'btn btn--sub', win ? '다시 하기' : '다시 도전'); again.type = 'button'; again.addEventListener('click', () => (b.npc >= 0 ? start(-1, null, b.npc) : start(b.idx)));
       btns.appendChild(again);
     }
     if (win && nx) { const go = el('button', 'btn', `다음: ${nx.name}`); go.type = 'button'; go.addEventListener('click', () => start(b.idx + 1)); btns.appendChild(go); }
@@ -1416,7 +1514,7 @@
     card.appendChild(btns);
     r.appendChild(card);
     box.appendChild(r);
-    if (win) renderLobby();
+    if (win) { renderLobby(); if (tab === 'npc') renderNpc(); }
   }
   function countUp(node, to, rm) {
     if (rm) { node.textContent = '+' + nf(to); return; }
@@ -1449,7 +1547,7 @@
       if (avatarFn) { try { w.appendChild(avatarFn(bot.u)); } catch (e) { w.textContent = nick(bot.u)[0]; } } else w.textContent = nick(bot.u)[0];
       return w;
     }
-    const i = el('img', cls); i.src = botImg(bot); i.alt = ''; return i;
+    const i = el('img', cls + (bot.npc ? ' arface--npc' : '')); i.src = botImg(bot); i.alt = ''; return i;
   }
 
   // 방어 기록 정리 (모자라거나 이상하면 null)
@@ -1737,12 +1835,14 @@
   // 입구 탭: 챔피언 로드 / 친구 결투
   let tab = 'road';
   function setTab(t) {
-    tab = t === 'fr' || t === 'raid' ? t : 'road';
+    tab = t === 'fr' || t === 'raid' || t === 'npc' ? t : 'road';
     document.querySelectorAll('[data-artab]').forEach((b) => b.classList.toggle('on', b.dataset.artab === tab));
     const rc = $('arRoadCard'), fc = $('arFrCard');
     if (rc) rc.hidden = tab !== 'road';
     if (fc) fc.hidden = tab !== 'fr';
     const xc = $('arRaidCard'); if (xc) xc.hidden = tab !== 'raid';
+    const nc = $('arNpcCard'); if (nc) nc.hidden = tab !== 'npc';
+    if (tab === 'npc') renderNpc();
     if (tab === 'fr') renderFriends();
     if (tab === 'raid') { raidListen(); presListen(); drawRaidCard(); } else if (!(B && B.raid)) raidStop();
   }
@@ -2107,6 +2207,32 @@
     go.addEventListener('click', () => start(i));
     box.appendChild(go);
   }
+  // '🧢 오늘의 도전자' 탭
+  function renderNpc() {
+    const box = $('arNpc'); if (!box) return;
+    box.textContent = '';
+    const me = myFighter(), list = npcToday(), done = npcBeaten(G() ? G().ownedList() : []);
+    list.forEach((b, k) => {
+      const T = NPC_TIER[b.tier], team = me ? npcTeam(k) : [], won = !!(done & (1 << k));
+      const c = el('div', 'arnpc__c arnpc__c--t' + b.tier + (won ? ' arnpc__c--won' : ''));
+      const fw = el('div', 'arnpc__fw'); const im = el('img', 'arnpc__face'); im.src = b.img; im.alt = b.name; fw.appendChild(im);
+      fw.appendChild(el('span', 'arnpc__tier', T.name)); c.appendChild(fw);
+      const info = el('div', 'arnpc__info');
+      const nm = el('div', 'arnpc__nm'); nm.appendChild(el('b', '', b.name)); nm.appendChild(el('small', '', b.role)); info.appendChild(nm);
+      const ty = el('div', 'arnpc__ty');
+      if (b.mix) ty.appendChild(el('span', 'arnpc__mix', '여러 타입')); else ty.appendChild(typeTag(b.t, true));
+      ty.appendChild(el('span', '', `몬스터 ${team.length || T.n}마리 · ${T.st}단`)); info.appendChild(ty);
+      if (team.length) info.appendChild(partyPics(team, { who: b.role + ' ' + b.name, cls: 'arnpc__team' }));
+      info.appendChild(el('p', 'arnpc__tip', '💡 ' + npcTip(b)));
+      info.appendChild(el('p', 'arnpc__rw', won ? `✓ 오늘 이겼어요 · 다시 이기면 경험치 ${nf(T.xp / 2)}` : `🪙 ${T.gold} · ⭐ 파티 경험치 ${nf(T.xp)}`));
+      const go = el('button', 'btn arnpc__go' + (won ? ' btn--sub' : ''), won ? '다시 싸우기' : '⚔️ 도전!'); go.type = 'button'; go.disabled = !me;
+      go.addEventListener('click', () => start(-1, null, k));
+      info.appendChild(go);
+      c.appendChild(info);
+      box.appendChild(c);
+    });
+    box.appendChild(el('p', 'foot', '매일 오전 6시에 새 도전자 3명이 와요. 도전자는 내 파티 힘에 맞춰 강해져요. 일요일엔 상급 자리에 수상한 손님이 와요.'));
+  }
   function renderChart() {
     const box = $('arChart'); if (!box || box.childElementCount) return;
     const ring = el('div', 'archart__ring');
@@ -2223,7 +2349,8 @@
     skillBox,   // 몬스터 상세(monster.js)의 기술 고르기 상자: skillBox(몬스터, 단계, 다시 그리기)
     openTut,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
+    npcToday, NPCS, NPC_BOSS,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

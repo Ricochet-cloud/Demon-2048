@@ -745,3 +745,27 @@ html[data-rm='1'] .ardmx__cloud, html[data-rm='1'] .ardmx__cloud::after, html[da
 .ardmx--rm.roar .ardmx__beam { width: 46px; opacity: .8; }
 .ardmx--rm.roar .ardmx__word { animation: none; opacity: 1; transition: opacity .2s; }
 .ardmx--rm .ardmx__ring, .ardmx--rm .ardmx__flash { display: none; }
+
+/* ============ 오늘의 도전자 (12/18) ============ */
+img.arface--npc { background: radial-gradient(circle at 50% 35%, #fff6dc, #e7c98a 70%, #b98a4a); object-fit: cover; }
+.arnpc__c { display: flex; gap: 10px; padding: 10px; margin: 0 0 10px; border: 2px solid #000; background: rgba(20, 12, 28, .6); box-shadow: 0 3px 0 #000; --tier: #9be08b; }
+.arnpc__c--t1 { --tier: #6ad0ff; }
+.arnpc__c--t2 { --tier: #ffcf4a; }
+.arnpc__c--t3 { --tier: #ff6a8a; background: linear-gradient(135deg, rgba(60, 8, 24, .75), rgba(20, 12, 28, .7)); }
+.arnpc__fw { position: relative; flex: none; width: 84px; }
+.arnpc__face { display: block; width: 84px; height: 84px; border: 2px solid var(--tier); image-rendering: auto;
+  background: radial-gradient(circle at 50% 35%, #fff6dc, #e7c98a 70%, #b98a4a); }
+.arnpc__c--t3 .arnpc__face { background: radial-gradient(circle at 50% 35%, #5a2a44, #1d0f1c 75%); }
+.arnpc__tier { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 1px 7px; border: 2px solid #000; background: var(--tier); color: #1a0f05; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.arnpc__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.arnpc__nm { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.arnpc__nm b { font-size: 15px; color: #fff3d6; }
+.arnpc__nm small { font-size: 11px; color: var(--muted); }
+.arnpc__ty { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; color: #e9dcc4; }
+.arnpc__mix { padding: 1px 6px; border: 1px solid #ff6a8a; color: #ff9ab0; }
+.arnpc__team { margin: 0; }
+.arnpc__tip { margin: 0; font-size: 11px; line-height: 1.45; color: #cfe8ff; }
+.arnpc__rw { margin: 0; font-size: 12px; color: #ffcf4a; }
+.arnpc__c--won .arnpc__rw { color: #9be08b; }
+.arnpc__c--won .arnpc__face { filter: saturate(.75); }
+.arnpc__go { align-self: flex-start; padding: 6px 14px; font-size: 13px; }
