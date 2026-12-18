@@ -555,4 +555,24 @@ html[data-rm='1'] .armonpop, html[data-rm='1'] .armonpop__card { animation: none
 .armonpop__x { display: block; margin-top: 6px; font-size: 9px; color: #8a7560; }
 
 /* 특성 (12/18): 배틀 이름 옆 작은 딱지 */
-.arbar__tr { display: inline-block; margin-left: 4px; padding: 0 4px; font-size: 9px; line-height: 14px; color: #e6d2ff; background: rgba(90, 60, 140, .55); border: 1px solid rgba(201, 166, 255, .6); vertical-align: middle; }
+.arbar__tr { display: inline-block; flex: none; white-space: nowrap; margin-left: 4px; padding: 0 4px; font-size: 9px; line-height: 14px; color: #e6d2ff; background: rgba(90, 60, 140, .55); border: 1px solid rgba(201, 166, 255, .6); vertical-align: middle; }
+/* 전설 고유 기술 컷인 (12/18) */
+.arcut--sig { border-color: #ffe9a0; box-shadow: 0 0 18px rgba(255, 213, 74, .7); background: linear-gradient(90deg, transparent, #7a4c00 15%, #c98a12 50%, #7a4c00 85%, transparent); }
+.arcut--sig .arcut__t b { color: #fff3b0; font-size: 22px; }
+.arcut--sig .arcut__t small::after { content: ' · 전설 기술'; color: #ffe9a0; }
+html[data-rm='1'] .arcut--sig { box-shadow: none; }
+/* 기술 고르기 (12/18, 몬스터 상세) */
+.arsk { margin-top: 8px; padding: 6px 8px 8px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .08); }
+.arsk__h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11px; color: #ffe08a; }
+.arsk__h small { color: var(--muted, #b9a58a); font-size: 9px; }
+.arsk__g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 5px 0 10px; }
+.arsk__c { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; padding: 5px 6px; text-align: left; font: inherit; color: #f3e6cf; background: rgba(255, 255, 255, .05); border: 2px solid rgba(255, 255, 255, .12); cursor: pointer; }
+.arsk__c b { font-size: 11px; font-weight: 400; }
+.arsk__c small { font-size: 9px; line-height: 1.3; color: #c9b49a; }
+.arsk__c.on { border-color: var(--tc, #ffd54a); background: color-mix(in srgb, var(--tc, #ffd54a) 22%, transparent); }
+.arsk__c.on b::before { content: '✔ '; }
+.arsk__c:disabled { cursor: default; }
+.arsk__sig { margin-top: 5px; padding: 5px 6px; font-size: 11px; border: 2px solid #ffd54a; background: rgba(255, 213, 74, .12); }
+.arsk__sig b { display: block; color: #fff3b0; font-weight: 400; }
+.arsk__sig small { font-size: 9px; color: #e8d6a8; }
+.arsk__lock { margin-top: 4px; font-size: 10px; color: #c9b49a; }

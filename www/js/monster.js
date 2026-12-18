@@ -758,6 +758,7 @@
     box.appendChild(xpBar(m, xp));
     box.appendChild(el('p', 'mdet__hint', '파티 대표 몬스터만 판마다 얻은 점수만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
       + (s === 3 ? ` · 3단 뒤로는 ${man(TRAIN)}점마다 전투력 +1, 또 뽑으면 +${DUP_POW}` : ` · 3단이 되면 전투력 ${gradeOf(m.g).pw}부터 시작해요`)));
+    if (window.AppArena && window.AppArena.skillBox) { try { box.appendChild(window.AppArena.skillBox(m, s, () => draw())); } catch (e) { console.warn('기술 상자', e); } }
     const at = st.party.indexOf(m.id), acts = el('div', 'mdet__acts');
     const act = (label, fn, msg, sub) => {
       const b = el('button', 'btn' + (sub ? ' btn--sub' : ''), label); b.type = 'button';
