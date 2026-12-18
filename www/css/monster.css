@@ -409,19 +409,93 @@ html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity:
 .mdet__acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .mdet__acts .btn { flex: 1 1 45%; margin: 0; }
 
-/* 방: 파티 4마리 배치 (12/17) — 단체 사진처럼 서 있어요 */
-.mroom--party { height: 220px; }
-/* 라인업: 같은 바닥 줄에 받침 원판 4개 */
-.mroom__ped { position: absolute; bottom: 8px; width: 74px; height: 20px; margin-left: -37px; border-radius: 50%; z-index: 1;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, .45), rgba(0, 0, 0, .25) 70%, transparent); box-shadow: 0 0 0 2px rgba(255, 255, 255, .12) inset; }
-.mroom__ped--lead { width: 84px; margin-left: -42px; background: radial-gradient(closest-side, rgba(255, 236, 160, .7), rgba(255, 200, 90, .3) 65%, transparent); animation: mspot 3.2s ease-in-out infinite; }
-@keyframes mspot { 50% { opacity: .7; } }
-html[data-rm='1'] .mroom__ped--lead { animation: none; }
-.mroom__mon--sel .mspr { filter: drop-shadow(0 0 6px rgba(255, 220, 110, .9)); }
+/* 방: 파티 무대 (12/18) — 대표 앞 가운데 + 받침대·조명, 나머지는 V자로 뒤에 (monster.js STAGE_POS)
+   방 높이는 그림 비율(3:2) 그대로라 --fd(바닥 깊이 %)가 그림 속 바닥과 맞아요 */
+.mroom--party { height: auto; aspect-ratio: 3 / 2; min-height: 220px; }
+.mroom--img { --lc: #ffe0a0; }
+/* 빛·그림자 층 (roomEl). z: 배경 0 · 바닥 웅덩이 1 · 안개 3 · 조명 4 · 받침/몬스터 8~20 · 빛 덮개 30 · 가장자리 31 · 입자 32 */
+.mroom__pool, .mroom__mist, .mroom__lt, .mroom__vg, .mroom__beam, .mroom__fx { position: absolute; pointer-events: none; }
+.mroom__pool { left: 0; right: 0; bottom: 0; height: calc(var(--fd) + 12px); z-index: 1; opacity: .4; mix-blend-mode: screen;
+  background: radial-gradient(42% 70% at 50% 82%, var(--lc), transparent); }
+/* 지평선 안개: 그림 속 벽·바닥 직선 경계를 흐려요 (천천히 옆으로 흘러요) */
+.mroom__mist { left: -20%; right: -20%; bottom: calc(var(--fd) - 26px); height: 52px; z-index: 3; opacity: .55;
+  background: radial-gradient(closest-side, var(--lc), transparent) 0 50% / 90px 100% repeat-x, linear-gradient(transparent, var(--lc) 50%, transparent);
+  -webkit-mask: linear-gradient(transparent, #000 35% 65%, transparent); mask: linear-gradient(transparent, #000 35% 65%, transparent);
+  animation: mmist 36s linear infinite; }
+.mroom__mist::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 34px;   /* 경계 바로 아래 바닥을 살짝 어둡게 → 벽에서 바닥으로 이어지는 그늘 */
+  background: linear-gradient(rgba(0, 0, 0, .28), transparent); }
+@keyframes mmist { to { transform: translateX(90px); } }
+/* 빛 덮개: 방 색이 몬스터에도 묻어요 (아래에서 비추는 방 빛 + 위쪽 그늘) */
+.mroom__lt { inset: 0; z-index: 30; mix-blend-mode: soft-light; opacity: .7;
+  background: radial-gradient(120% 75% at 50% 100%, var(--lc), transparent 70%), linear-gradient(rgba(0, 0, 0, .35), transparent 45%); }
+.mroom__vg { inset: 0; z-index: 31; background: radial-gradient(ellipse 75% 85% at 50% 58%, transparent 60%, rgba(0, 0, 0, .42)); }
+/* 대표 조명: 위에서 내려오는 빛 기둥 */
+.mroom__beam { left: 50%; top: 0; bottom: 2%; width: 44%; margin-left: -22%; z-index: 4; opacity: .3; mix-blend-mode: screen;
+  background: linear-gradient(transparent, var(--lc) 85%, transparent); -webkit-clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  animation: mbeam 4s ease-in-out infinite; }
+.mroom--n4 .mroom__beam { left: 47%; }
+.mroom--n2 .mroom__beam { left: 42%; }
+@keyframes mbeam { 50% { opacity: .18; } }
+/* 받침: 뒷줄은 발밑 그림자만, 대표는 돌 받침대 + 방 빛 테두리 */
+.mroom__ped { position: absolute; width: calc(70px * var(--ps, 1)); height: calc(16px * var(--ps, 1)); transform: translate(-50%, 50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .55), rgba(0, 0, 0, .3) 60%, transparent); }
+.mroom__ped--lead { width: calc(88px * var(--ps, 1)); height: calc(22px * var(--ps, 1));
+  background: radial-gradient(ellipse 50% 45% at 50% 40%, rgba(255, 255, 255, .28), transparent), linear-gradient(#5d5046, #3a2f28);
+  box-shadow: 0 6px 0 #231a15, 0 8px 4px rgba(0, 0, 0, .45), 0 0 0 2px rgba(255, 255, 255, .14) inset, 0 0 18px 3px var(--lc); }
+.mroom__ped--lead::after { content: ''; position: absolute; inset: 2px 6px; border-radius: 50%; border: 2px solid var(--lc); opacity: .55; }   /* 받침대 위 빛 고리 */
+.mroom__ped--lead::before { content: ''; position: absolute; inset: -60% -30%; border-radius: 50%; z-index: -1;   /* 받침대 둘레 빛 웅덩이 */
+  background: radial-gradient(closest-side, var(--lc), transparent); opacity: .35; mix-blend-mode: screen; animation: mspot 3.2s ease-in-out infinite; }
+@keyframes mspot { 50% { opacity: .25; } }
+/* 몬스터 빛: 방 빛 색 테두리(왼쪽 위) + 뒷줄은 조금 어둡고 흐리게 (멀리 있는 느낌) */
+.mroom--img .mroom__mon--p .mspr, .mroom--basic .mroom__mon--p .mspr { filter: drop-shadow(-1px -1px 0 var(--lc)) drop-shadow(0 0 5px rgba(0, 0, 0, .35)); }
+.mroom .mroom__mon--back1 .mspr { filter: drop-shadow(-1px -1px 0 var(--lc)) brightness(.86) saturate(.9); }
+.mroom .mroom__mon--back2 .mspr { filter: drop-shadow(-1px -1px 0 var(--lc)) brightness(.74) saturate(.82); }
+.mroom__mon--p.mroom__mon--left .mspr { filter: drop-shadow(1px -1px 0 var(--lc)) drop-shadow(0 0 5px rgba(0, 0, 0, .35)); }   /* 뒤집힌 그림은 빛 방향도 같이 뒤집혀서 되돌려요 */
+.mroom .mroom__mon--p.mroom__mon--sel .mspr { filter: drop-shadow(0 0 6px rgba(255, 220, 110, .9)); }
 .mroom__plate .mparty__crown { font-size: 10px; }
-.mbg__pv .mroom--party { height: 190px; }
-.mbg__pv .mroom__ped { width: 60px; margin-left: -30px; }
+.mbg__pv .mroom--party { min-height: 190px; }
 .mbg__pv .mroom__mon--p { cursor: default; }
+/* 떠다니는 입자 (roomFx): --x 가로 자리, --y 세로 자리(반짝이·먼지), --t 한 바퀴, --d 시작 어긋남, --k 크기, --dx 옆으로 흐르기 */
+.mroom__fx { inset: 0; z-index: 32; overflow: hidden; }
+.mroom__fx i { position: absolute; left: var(--x); display: block; width: calc(3px * var(--k)); height: calc(3px * var(--k)); animation: var(--t) linear var(--d) infinite; }
+/* 위로 오르는 것: 불티·디지털 조각·마법 가루·거품 */
+.mfx--ember i, .mfx--bit i, .mfx--magic i, .mfx--bubble i { bottom: -8px; animation-name: mfx-up; }
+@keyframes mfx-up { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 75% { opacity: .9; } 100% { transform: translate(var(--dx), -260px); opacity: 0; } }
+.mfx--ember i { background: #ffc860; box-shadow: 0 0 4px 1px #ff6a20; }
+.mfx--ember i:nth-child(3n) { background: #ff7a30; }
+.mfx--bit i { width: 3px; height: 3px; background: #6dffc8; box-shadow: 0 0 4px #2bffb0; animation-name: mfx-up, mfx-blink; animation-duration: var(--t), .6s; animation-timing-function: linear, steps(2); }
+@keyframes mfx-blink { 50% { visibility: hidden; } }
+.mfx--magic i { border-radius: 50%; background: #e8c8ff; box-shadow: 0 0 6px 2px #b070ff; }
+.mfx--bubble i { width: calc(6px * var(--k)); height: calc(6px * var(--k)); border-radius: 50%; border: 1px solid rgba(235, 252, 255, .85); background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .8) 0 1px, transparent 2px); animation-name: mfx-bub; }
+@keyframes mfx-bub { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 30% { transform: translate(6px, -78px); } 55% { transform: translate(-6px, -143px); } 80% { transform: translate(5px, -208px); opacity: .9; } 100% { transform: translate(0, -260px); opacity: 0; } }
+/* 위에서 내리는 것: 눈·꽃잎·낙엽·비 */
+.mfx--snow i, .mfx--petal i, .mfx--leaf i, .mfx--rain i { top: -10px; }
+.mfx--snow i { border-radius: 50%; background: #fff; box-shadow: 0 0 3px #bfefff; animation-name: mfx-snow; }
+@keyframes mfx-snow { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(calc(var(--dx) / 2 + 8px), 130px); } 100% { transform: translate(var(--dx), 270px); opacity: .7; } }
+.mfx--petal i { width: calc(5px * var(--k)); height: calc(3px * var(--k)); border-radius: 60% 0; background: #ffc0d4; animation-name: mfx-fall; }
+.mfx--leaf i { width: calc(5px * var(--k)); height: calc(4px * var(--k)); background: #e8862e; animation-name: mfx-fall; }
+.mfx--leaf i:nth-child(2n) { background: #d0502a; }
+@keyframes mfx-fall { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 8% { opacity: 1; } 35% { transform: translate(calc(var(--dx) + 14px), 90px) rotate(160deg); } 65% { transform: translate(calc(var(--dx) - 10px), 180px) rotate(300deg); } 100% { transform: translate(calc(var(--dx) + 6px), 270px) rotate(440deg); opacity: .6; } }
+.mfx--rain i { width: 1px; height: calc(12px * var(--k)); background: linear-gradient(transparent, rgba(200, 220, 255, .75)); animation-name: mfx-rain; animation-timing-function: linear; }
+.mfx--rain i:nth-child(4n) { background: linear-gradient(transparent, rgba(255, 140, 230, .8)); }
+@keyframes mfx-rain { from { transform: translate(0, 0) rotate(12deg); } to { transform: translate(-60px, 280px) rotate(12deg); } }
+/* 제자리에서: 반짝이(별 모양)·먼지·씨앗·유령 불 */
+.mfx--spark i, .mfx--dust i, .mfx--wisp i { top: var(--y); }
+.mfx--spark i { width: calc(7px * var(--k)); height: calc(7px * var(--k)); background: #fff; -webkit-clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  animation-name: mfx-twinkle; animation-timing-function: ease-in-out; }
+.mfx--spark i:nth-child(3n) { background: var(--lc); }
+@keyframes mfx-twinkle { 0%, 100% { transform: scale(0) rotate(0); opacity: 0; } 45% { transform: scale(1) rotate(45deg); opacity: 1; } 60% { transform: scale(.6) rotate(60deg); opacity: .8; } }
+.mfx--dust i { width: 2px; height: 2px; background: #fff6d8; box-shadow: 0 0 3px #fff0b0; animation-name: mfx-drift; animation-timing-function: ease-in-out; }
+@keyframes mfx-drift { 0%, 100% { transform: translate(0, 0); opacity: 0; } 30% { opacity: .9; } 50% { transform: translate(var(--dx), -18px); } 70% { opacity: .7; } }
+.mfx--seed i { top: var(--y); width: calc(4px * var(--k)); height: calc(4px * var(--k)); border-radius: 50%; background: #fff; box-shadow: 0 0 2px #fff; opacity: .9; animation-name: mfx-seed; }
+@keyframes mfx-seed { 0% { transform: translate(-40px, 0); opacity: 0; } 15% { opacity: .9; } 50% { transform: translate(30px, -16px); } 100% { transform: translate(110px, -40px); opacity: 0; } }
+.mfx--wisp i { width: calc(6px * var(--k)); height: calc(6px * var(--k)); border-radius: 50%; background: #d8ccff; box-shadow: 0 0 8px 3px #7a60ff; animation-name: mfx-wisp; animation-timing-function: ease-in-out; }
+@keyframes mfx-wisp { 0%, 100% { transform: translate(0, 0); opacity: 0; } 25% { opacity: .85; } 50% { transform: translate(var(--dx), -26px); opacity: .5; } 75% { transform: translate(calc(var(--dx) * -.5), -40px); opacity: .85; } }
+/* 동작 줄이기: 입자는 반만(roomFx) + 아주 천천히, 안개·조명·받침 빛은 멈춰요 */
+html[data-rm='1'] .mroom__fx i { animation-duration: calc(var(--t) * 2.5); }
+html[data-rm='1'] .mfx--rain i { animation-duration: calc(var(--t) * 4); }
+html[data-rm='1'] .mfx--bit i { animation-duration: calc(var(--t) * 2.5), 2s; }
+html[data-rm='1'] .mroom__mist, html[data-rm='1'] .mroom__beam, html[data-rm='1'] .mroom__ped--lead::before { animation: none; }
 /* 성장의 영약 (12/17) */
 .mdet__elx { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px; background: linear-gradient(90deg, rgba(120, 60, 200, .35), rgba(255, 200, 80, .15)); border: 2px solid #8a5ad0; }
 .mdet__elx-i { font-size: 26px; animation: melx 2s ease-in-out infinite; }

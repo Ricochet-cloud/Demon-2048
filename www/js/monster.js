@@ -225,24 +225,27 @@
   ].map((m) => Object.assign({ art: m.id }, m));
   // 시트 정보 (dot-rig bake cell 112): 줄 번호와 칸 수
   // 4단계: 몬스터 방 배경 (그림 images/monsters/rooms/<id>.webp, 고르기 칸은 <id>-s.webp). 사면 owned 'mrb:<id>', 쓰는 배경 'mrs:<id>' (없으면 기본 방)
+  // 방 빛 (12/18): fl = 그림에서 바닥이 시작하는 높이(위에서 0~1, 안개 띠·뒷줄 몬스터 자리), lc = 방 빛 색(몬스터 테두리 빛·바닥 웅덩이·안개), fx = 떠다니는 입자(roomFx)
+  //   새 배경을 넣을 때 셋 다 적어요. 안 적으면 기본 방 값(ROOM_BASIC)을 써요
   const ROOMS = [
-    { id: 'meadow', name: '모험의 시골길', price: 500 },
-    { id: 'mushroom', name: '버섯 마을', price: 500 },
-    { id: 'cottage', name: '바람 부는 툇마루', price: 500 },
-    { id: 'tavern', name: '모험가 여관', price: 1000 },
-    { id: 'candy', name: '과자 나라', price: 1000 },
-    { id: 'digital', name: '디지털 숲', price: 1000 },
-    { id: 'ocean', name: '해저 왕국', price: 1000 },
-    { id: 'space', name: '별빛 우주 정거장', price: 1500 },
-    { id: 'castle', name: '불꽃놀이 성 정원', price: 1500 },
-    { id: 'ruins', name: '고대 석판 유적', price: 1500 },
+    { id: 'meadow', name: '모험의 시골길', price: 500, fl: .76, lc: '#fff0a8', fx: 'seed' },
+    { id: 'mushroom', name: '버섯 마을', price: 500, fl: .83, lc: '#ffe2a0', fx: 'leaf' },
+    { id: 'cottage', name: '바람 부는 툇마루', price: 500, fl: .70, lc: '#ffe6b0', fx: 'dust' },
+    { id: 'tavern', name: '모험가 여관', price: 1000, fl: .66, lc: '#ffaa50', fx: 'ember' },
+    { id: 'candy', name: '과자 나라', price: 1000, fl: .76, lc: '#ffb8e6', fx: 'spark' },
+    { id: 'digital', name: '디지털 숲', price: 1000, fl: .72, lc: '#4dffbe', fx: 'bit' },
+    { id: 'ocean', name: '해저 왕국', price: 1000, fl: .76, lc: '#80e4ff', fx: 'bubble' },
+    { id: 'space', name: '별빛 우주 정거장', price: 1500, fl: .74, lc: '#b8dcff', fx: 'spark' },
+    { id: 'castle', name: '불꽃놀이 성 정원', price: 1500, fl: .73, lc: '#ffcf80', fx: 'spark' },
+    { id: 'ruins', name: '고대 석판 유적', price: 1500, fl: .68, lc: '#ffa040', fx: 'magic' },
     // 12/17 추가 5장 (사용자 그림, 원본 /mnt/project-files/monster/bg/master/<id>-original.png)
-    { id: 'shrine', name: '요괴 신사 축제', price: 1000 },
-    { id: 'neon', name: '네온 비 옥상', price: 1000 },
-    { id: 'library', name: '달빛 유령 서재', price: 1000 },
-    { id: 'lava', name: '용암 수정 동굴', price: 1500 },
-    { id: 'icepalace', name: '오로라 얼음 궁전', price: 1500 },
+    { id: 'shrine', name: '요괴 신사 축제', price: 1000, fl: .70, lc: '#ffa0c0', fx: 'petal' },
+    { id: 'neon', name: '네온 비 옥상', price: 1000, fl: .69, lc: '#ff50d8', fx: 'rain' },
+    { id: 'library', name: '달빛 유령 서재', price: 1000, fl: .85, lc: '#b8a0ff', fx: 'wisp' },
+    { id: 'lava', name: '용암 수정 동굴', price: 1500, fl: .67, lc: '#ff6420', fx: 'ember' },
+    { id: 'icepalace', name: '오로라 얼음 궁전', price: 1500, fl: .73, lc: '#90e8ff', fx: 'snow' },
   ];
+  const ROOM_BASIC = { fl: .63, lc: '#ffe0a0', fx: 'dust' };
   const roomOf = (id) => ROOMS.find((r) => r.id === id);
   const roomSrc = (id, small) => `./images/monsters/rooms/${id}${small ? '-s' : ''}.webp`;
   const MRB_RE = /^mrb:([a-z0-9]{1,12})$/, MRS_RE = /^mrs:([a-z0-9]{1,12})$/;
@@ -1012,27 +1015,58 @@
     i.style.animation = 'none'; void i.offsetWidth; i.style.animation = '';   // 처음 칸부터 다시
   }
   // 방 바탕: bg '' = 기본 방(CSS 벽지·창문·러그), 아니면 그림 배경
+  // 12/18 방 빛: 바닥 웅덩이 빛(__pool)·지평선 안개(__mist, 그림의 바닥 경계를 녹여요)·빛 덮개(__lt, 몬스터에도 방 색이 묻어요)·가장자리 어둡게(__vg)·입자(__fx)
   function roomEl(bg, night) {
+    const r = (bg && roomOf(bg)) || ROOM_BASIC;
     const room = el('div', 'mroom ' + (bg ? 'mroom--img' : 'mroom--basic') + (night ? ' mroom--night' : ''));
     if (bg) room.style.backgroundImage = `url("${roomSrc(bg)}")`;
     else { room.appendChild(el('div', 'mroom__win')); room.appendChild(el('div', 'mroom__rug')); }
+    room.style.setProperty('--fd', ((1 - (r.fl || ROOM_BASIC.fl)) * 100).toFixed(1) + '%');   // 바닥 깊이 (방 높이에 대한 %)
+    room.style.setProperty('--lc', r.lc || ROOM_BASIC.lc);
+    room.appendChild(el('i', 'mroom__pool'));
+    room.appendChild(el('i', 'mroom__mist'));
+    room.appendChild(el('i', 'mroom__lt'));
+    room.appendChild(el('i', 'mroom__vg'));
+    roomFx(room, r.fx || ROOM_BASIC.fx);
     return room;
   }
-  // 파티 배치 (12/17): 걷지 않고 단체 사진처럼 — 대표는 앞 가운데 크게(바닥 빛), 2·3번은 뒤 양옆, 4번은 대표 뒤 가운데
-  // 파티 라인업 (12/17 사용자: 4마리가 한 줄로 나란히) — 같은 바닥 줄, 단계마다 크기를 맞춰 비슷한 키로(1단 키 40·2단 70·3단 95 → 약 80px)
-  const LINE_SC = [1.75, 1.02, 0.76];
+  // 떠다니는 입자: 종류마다 개수·한 바퀴 시간(초). 동작 줄이기면 반만, 천천히 (CSS html[data-rm='1'])
+  const FX = { ember: [14, 5], snow: [18, 9], petal: [12, 8], bubble: [11, 7], rain: [24, 0.9], spark: [14, 3.2], bit: [14, 6], dust: [14, 9], leaf: [9, 9], seed: [10, 10], magic: [13, 6], wisp: [7, 11] };
+  function roomFx(room, kind) {
+    const f = FX[kind]; if (!f) return;
+    const rm = !!(window.AppMotion && window.AppMotion.reduce());
+    const box = el('div', 'mroom__fx mfx--' + kind), n = Math.round(f[0] * (rm ? 0.5 : 1)), R = Math.random;
+    for (let i = 0; i < n; i++) {
+      const p = el('i'), t = f[1] * (0.7 + R() * 0.6);
+      p.style.cssText = `--x:${(R() * 100).toFixed(1)}%;--y:${(8 + R() * 70).toFixed(1)}%;--t:${t.toFixed(2)}s;--d:${(-R() * t).toFixed(2)}s;--k:${(0.6 + R() * 0.8).toFixed(2)};--dx:${Math.round((R() - 0.5) * 60)}px`;
+      box.appendChild(p);
+    }
+    room.appendChild(box);
+  }
+  // 파티 무대 (12/18, 단체 사진 → 무대): 대표는 앞 가운데 크게 + 받침대·조명, 2·3번은 양옆 뒤로 조금 작게·높게(V자), 4번은 맨 뒤 대표 어깨 너머
+  //   b = 발 높이(바닥 깊이 --fd 에 대한 비율), sc = 크기 배율, dim = 뒤일수록 조금 어둡게(깊이)
+  const LINE_SC = [1.75, 1.02, 0.76];   // 단계마다 크기를 맞춰 비슷한 키로(1단 키 40·2단 70·3단 95 → 약 70px)
+  const STAGE_POS = {
+    1: [{ x: 50, b: 0.22, sc: 1.36 }],
+    2: [{ x: 42, b: 0.2, sc: 1.32 }, { x: 74, b: 0.62, sc: 0.86, dim: 1 }],
+    3: [{ x: 50, b: 0.2, sc: 1.32 }, { x: 21, b: 0.6, sc: 0.86, dim: 1 }, { x: 79, b: 0.6, sc: 0.86, dim: 1 }],
+    4: [{ x: 47, b: 0.18, sc: 1.3 }, { x: 18, b: 0.56, sc: 0.84, dim: 1 }, { x: 82, b: 0.56, sc: 0.84, dim: 1 }, { x: 64, b: 0.9, sc: 0.7, dim: 2 }]
+  };
   function partyStage(room, st, sleepy, onPick, scale) {
-    const k = scale || 1, mons = [], n = Math.max(1, st.party.length);
-    room.classList.add('mroom--party');
-    st.party.forEach((id, i) => {
-      const m = monOf(id), xp = st.mons[id], s = stageOf(m, xp), sc = LINE_SC[s - 1] * k, x = n === 1 ? 50 : 14 + i * (72 / (n - 1));
-      const ped = el('i', 'mroom__ped' + (i === 0 ? ' mroom__ped--lead' : '')); ped.style.left = x + '%'; room.appendChild(ped);
-      const mon = el('button', 'mroom__mon mroom__mon--p mroom__mon--p' + i); mon.type = 'button'; mon.setAttribute('aria-label', nameOf(m, s));
-      mon.style.cssText = `left:${x}%;bottom:${18 * k}px;width:${112 * sc}px;height:${112 * sc}px;margin-left:${-56 * sc}px;z-index:${10 + i}`;
+    const k = scale || 1, mons = [], n = Math.min(4, Math.max(1, st.party.length)), pos = STAGE_POS[n];
+    room.classList.add('mroom--party', 'mroom--n' + n);
+    room.appendChild(el('i', 'mroom__beam'));
+    st.party.slice(0, 4).forEach((id, i) => {
+      const m = monOf(id), xp = st.mons[id], s = stageOf(m, xp), P = pos[i], sc = LINE_SC[s - 1] * P.sc * k;
+      const bot = `calc(var(--fd) * ${P.b})`, z = 20 - Math.round(P.b * 10);
+      const ped = el('i', 'mroom__ped' + (i === 0 ? ' mroom__ped--lead' : ''));
+      ped.style.cssText = `left:${P.x}%;bottom:${bot};z-index:${z - 1};--ps:${(P.sc * k).toFixed(2)}`; room.appendChild(ped);
+      const mon = el('button', 'mroom__mon mroom__mon--p mroom__mon--p' + i + (P.dim ? ' mroom__mon--back' + P.dim : '')); mon.type = 'button'; mon.setAttribute('aria-label', nameOf(m, s));
+      mon.style.cssText = `left:${P.x}%;bottom:calc(${bot} - ${Math.round(4 * P.sc * k)}px);width:${112 * sc}px;height:${112 * sc}px;margin-left:${-56 * sc}px;z-index:${z}`;
       const spr = sprite(m, s, sc, sleepy ? 'sleep' : 'idle'); mon.appendChild(spr);
       const img = spr.querySelector('.mspr__img'); if (img) img.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
       if (sleepy) mon.classList.add('mroom__mon--zz');
-      if (n > 1 && x > 50) mon.classList.add('mroom__mon--left');   // 오른쪽 절반은 가운데를 보게
+      if (n > 1 && P.x > 55) mon.classList.add('mroom__mon--left');   // 오른쪽은 가운데를 보게
       mon.addEventListener('click', () => onPick && onPick(i, mon, spr));
       room.appendChild(mon); mons[i] = { mon, spr, m, s, xp };
     });
