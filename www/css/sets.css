@@ -245,3 +245,37 @@ html[data-rm='1'] .setfx--pharaoh i { --rmd: -2.6s; }
 @keyframes setonair { 0%, 58% { opacity: 0; } 60%, 92% { opacity: 1; } 64% { opacity: 0; } 66% { opacity: 1; } 94%, 100% { opacity: 0; } }
 html[data-rm='1'] .setfx--crush i { --rmd: -1s; }
 html[data-rm='1'] .setfx--onair i { --rmd: -2.6s; }
+
+/* 13차 몬스터 결투장 속성 세트 (12/18): 같은 속성 프레임·배경·이름을 다 입으면 배경의 속성 문장이 빛나며 혼처럼 떠오르고 속성 입자가 날려요
+   문장 그림은 결투장과 같은 images/arena/type-*.webp. i 1번 = 문장, 2~4번 = 입자 (--pt 모양, 움직임은 속성마다) */
+.setfx--arfire { --ai: url("../images/arena/type-fire.webp"); --ag: rgba(255, 110, 40, .9); --pt: radial-gradient(circle, #fff3c0 0 20%, #ffb03a 45%, rgba(255, 80, 20, 0) 70%); }
+.setfx--arwater { --ai: url("../images/arena/type-water.webp"); --ag: rgba(70, 160, 255, .9); --pt: radial-gradient(circle, transparent 0 48%, rgba(210, 245, 255, .95) 52% 66%, transparent 70%); }
+.setfx--argrass { --ai: url("../images/arena/type-grass.webp"); --ag: rgba(110, 220, 90, .9); --pt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M19 19 C8 19 1 12 2 2 C12 2 19 9 19 19Z' fill='%2388d65a' stroke='%23123f16' stroke-width='1.2'/%3E%3C/svg%3E") center / contain no-repeat; }
+.setfx--arelec { --ai: url("../images/arena/type-elec.webp"); --ag: rgba(255, 225, 60, .95); --pt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath d='M6 0 L1 9 H5 L3 16 L9 6 H5 L8 0Z' fill='%23fff59a' stroke='%23c89a00' stroke-width='.7'/%3E%3C/svg%3E") center / contain no-repeat; }
+.setfx--arlight { --ai: url("../images/arena/type-light.webp"); --ag: rgba(255, 244, 200, .95); --pt: linear-gradient(#fffbe6, #fffbe6) 50% 50% / 100% 2px no-repeat, linear-gradient(#fffbe6, #fffbe6) 50% 50% / 2px 100% no-repeat, radial-gradient(circle, #fff 0 22%, rgba(255, 240, 180, .6) 40%, transparent 65%); }
+.setfx--ardark { --ai: url("../images/arena/type-dark.webp"); --ag: rgba(140, 90, 230, .9); --pt: radial-gradient(circle, rgba(70, 30, 130, .75) 0 35%, rgba(40, 10, 80, .35) 55%, transparent 72%); }
+.setfx--arcosmic { --ai: url("../images/arena/type-cosmic.webp"); --ag: rgba(210, 120, 250, .95); --pt: linear-gradient(#fff, #fff) 50% 50% / 100% 1.5px no-repeat, linear-gradient(#fff, #fff) 50% 50% / 1.5px 100% no-repeat, radial-gradient(circle, #fff 0 20%, rgba(255, 170, 240, .7) 40%, transparent 65%); }
+.setfx--arfire i:nth-child(1), .setfx--arwater i:nth-child(1), .setfx--argrass i:nth-child(1), .setfx--arelec i:nth-child(1), .setfx--arlight i:nth-child(1), .setfx--ardark i:nth-child(1), .setfx--arcosmic i:nth-child(1) { top: 50%; left: calc(100% - 140px); width: 46px; height: 46px; margin: -23px 0 0 -23px; background: var(--ai) center / contain no-repeat; filter: brightness(1.6) drop-shadow(0 0 8px var(--ag)); mix-blend-mode: screen; animation: setarem 5s ease-out infinite; }
+@keyframes setarem { 0%, 40% { opacity: 0; transform: scale(1); } 46% { opacity: .9; transform: scale(1.08); } 75% { opacity: .35; transform: translateY(-18px) scale(1.5); } 85%, 100% { opacity: 0; transform: translateY(-24px) scale(1.7); } }
+.setfx--arfire i:nth-child(n+2), .setfx--arwater i:nth-child(n+2), .setfx--argrass i:nth-child(n+2), .setfx--arelec i:nth-child(n+2), .setfx--arlight i:nth-child(n+2), .setfx--ardark i:nth-child(n+2), .setfx--arcosmic i:nth-child(n+2) { width: 8px; height: 8px; background: var(--pt); filter: drop-shadow(0 0 3px var(--ag)); }
+/* 불씨·물방울·연기는 아래에서 위로 */
+.setfx--arfire i:nth-child(n+2), .setfx--arwater i:nth-child(n+2), .setfx--ardark i:nth-child(n+2) { bottom: -10px; animation: setarrise 3.6s ease-in infinite; }
+.setfx--ardark i:nth-child(n+2) { width: 22px; height: 22px; filter: blur(1px); }
+.setfx--arwater i:nth-child(n+2) { width: 9px; height: 9px; }
+@keyframes setarrise { 0% { opacity: 0; transform: translate(0, 0) scale(.7); } 15% { opacity: 1; } 50% { transform: translate(6px, -40px) scale(1); } 85% { opacity: .8; } 100% { opacity: 0; transform: translate(-4px, -86px) scale(1.15); } }
+/* 잎사귀는 위에서 빙글빙글 떨어져요 */
+.setfx--argrass i:nth-child(n+2) { top: -12px; width: 10px; height: 10px; animation: setarleaf 4.2s ease-in-out infinite; }
+@keyframes setarleaf { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 12% { opacity: 1; } 50% { transform: translate(14px, 40px) rotate(160deg); } 88% { opacity: .9; } 100% { opacity: 0; transform: translate(-6px, 86px) rotate(320deg); } }
+/* 전기·빛 조각·별은 제자리에서 반짝 */
+.setfx--arelec i:nth-child(n+2), .setfx--arlight i:nth-child(n+2), .setfx--arcosmic i:nth-child(n+2) { animation: setartwk 3.4s ease-in-out infinite; }
+.setfx--arelec i:nth-child(n+2) { width: 9px; height: 14px; animation-timing-function: steps(2); }
+.setfx--arlight i:nth-child(n+2), .setfx--arcosmic i:nth-child(n+2) { width: 11px; height: 11px; }
+.setfx--arelec i:nth-child(2), .setfx--arlight i:nth-child(2), .setfx--arcosmic i:nth-child(2) { top: 18%; }
+.setfx--arelec i:nth-child(3), .setfx--arlight i:nth-child(3), .setfx--arcosmic i:nth-child(3) { top: 66%; }
+.setfx--arelec i:nth-child(4), .setfx--arlight i:nth-child(4), .setfx--arcosmic i:nth-child(4) { top: 30%; }
+@keyframes setartwk { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 15% { opacity: 1; transform: scale(1.2) rotate(45deg); } 30% { opacity: 0; transform: scale(.4) rotate(90deg); } }
+.setfx--arfire i:nth-child(2), .setfx--arwater i:nth-child(2), .setfx--argrass i:nth-child(2), .setfx--arelec i:nth-child(2), .setfx--arlight i:nth-child(2), .setfx--ardark i:nth-child(2), .setfx--arcosmic i:nth-child(2) { left: 34%; animation-delay: .4s; }
+.setfx--arfire i:nth-child(3), .setfx--arwater i:nth-child(3), .setfx--argrass i:nth-child(3), .setfx--arelec i:nth-child(3), .setfx--arlight i:nth-child(3), .setfx--ardark i:nth-child(3), .setfx--arcosmic i:nth-child(3) { left: 52%; animation-delay: 1.7s; }
+.setfx--arfire i:nth-child(4), .setfx--arwater i:nth-child(4), .setfx--argrass i:nth-child(4), .setfx--arelec i:nth-child(4), .setfx--arlight i:nth-child(4), .setfx--ardark i:nth-child(4), .setfx--arcosmic i:nth-child(4) { left: 74%; animation-delay: 2.9s; }
+html[data-rm='1'] .setfx--arfire i, html[data-rm='1'] .setfx--arwater i, html[data-rm='1'] .setfx--argrass i, html[data-rm='1'] .setfx--arelec i, html[data-rm='1'] .setfx--arlight i, html[data-rm='1'] .setfx--ardark i, html[data-rm='1'] .setfx--arcosmic i { --rmd: -2.4s; }
+html[data-rm='1'] .setfx--arelec i:nth-child(n+2), html[data-rm='1'] .setfx--arlight i:nth-child(n+2), html[data-rm='1'] .setfx--arcosmic i:nth-child(n+2) { --rmd: -.5s; }

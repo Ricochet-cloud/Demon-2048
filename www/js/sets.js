@@ -32,6 +32,14 @@
     // 12차 웃긴 꾸미기 (12/11): 물건은 add-style-pack-12.js 로 shopdata 에 들어가요
     { id: 'crush', name: '압살', em: '💥', frame: 'crush', bg: 'crush', fx: 'crush', n: 2, fxName: "'압살승!' 도장이 쾅 찍혀요" },
     { id: 'onair', name: '방송 불가', em: '📺', frame: 'mosaic', bg: 'tvtest', fx: 'bleep', n: 2, fxName: '지지직… 방송 불가!' },
+    // 13차 몬스터 결투장 속성 (12/18): 물건은 add-style-pack-13.js 로 shopdata 에 들어가요. 효과는 sets.css .setfx--ar속성
+    { id: 'arfire', name: '불 속성 투사', em: '🔥', frame: 'arfire', bg: 'arfire', fx: 'arfire', n: 4, fxName: '불 문장이 떠오르고 불씨가 피어올라요' },
+    { id: 'arwater', name: '물 속성 투사', em: '💧', frame: 'arwater', bg: 'arwater', fx: 'arwater', n: 4, fxName: '물 문장이 떠오르고 물방울이 보글보글' },
+    { id: 'argrass', name: '풀 속성 투사', em: '🌿', frame: 'argrass', bg: 'argrass', fx: 'argrass', n: 4, fxName: '풀 문장이 떠오르고 잎사귀가 팔랑팔랑' },
+    { id: 'arelec', name: '번개 속성 투사', em: '⚡', frame: 'arelec', bg: 'arelec', fx: 'arelec', n: 4, fxName: '번개 문장이 떠오르고 전기가 찌릿' },
+    { id: 'arlight', name: '빛 속성 투사', em: '✨', frame: 'arlight', bg: 'arlight', fx: 'arlight', n: 4, fxName: '빛 문장이 떠오르고 빛 조각이 반짝' },
+    { id: 'ardark', name: '어둠 속성 투사', em: '🌑', frame: 'ardark', bg: 'ardark', fx: 'ardark', n: 4, fxName: '어둠 문장이 떠오르고 그림자 연기가 스멀스멀' },
+    { id: 'arcosmic', name: '코스믹 속성 투사', em: '🌌', frame: 'arcosmic', bg: 'arcosmic', fx: 'arcosmic', n: 4, fxName: '코스믹 문장이 떠오르고 별이 반짝반짝' },
     // 무한의 피라미드 50층 보상 (12/9): 상점에서 팔지 않아요(shopdata off). 물건은 tools/shop-admin/add-pyramid-titles.js 로 들어가요
     { id: 'pharaoh', name: '파라오의 후계자', em: '👑', frame: 'pharaoh', bg: 'pharaohroom', fx: 'goldsand', n: 4, fxName: '황금 모래가 흩날리고 태양이 빛나요', pyr: 50 }
   ];
