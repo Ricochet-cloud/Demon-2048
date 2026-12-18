@@ -662,3 +662,18 @@ html[data-rm='1'] .arb__mon .mspr { transition: none; }
 .arace--rm .arace__plate { transform: translate(-50%, 0); }
 html[data-rm='1'] .arace, html[data-rm='1'] .arace__rays, html[data-rm='1'] .arace__mon .mspr { animation: none; }
 html[data-rm='1'] .arace__rays, html[data-rm='1'] .arace__star, html[data-rm='1'] .arace::after { display: none; }
+
+/* 다시·판 바꾸기 (12/18): 두 버튼을 위아래로 / 같은 판 두 번 실패하면 힌트 화살표 */
+.arb__pzbtns { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.arb__foot .arb__pzbtns .btn { flex: 1; min-height: 20px; padding: 0 8px; font-size: 12px; line-height: 1.1; }
+.arb__foot .arb__swap { color: #9fd8ff; }
+.arpz__hint { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; pointer-events: none; --nx: 0px; --ny: 0px; }
+.arpz__hint b { display: grid; place-items: center; width: 42px; height: 42px; font: 700 28px/1 'Galmuri', sans-serif; color: #10202c; background: rgba(159, 216, 255, .78);
+  border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 3px #10202c, 0 0 18px #9fd8ff; animation: arHint .9s ease-in-out infinite; }
+.arpz__hint small { margin-top: 3px; padding: 1px 6px; font-size: 10px; color: #fff; background: rgba(16, 32, 44, .85); }
+.arpz__hint[data-dir='0'] { left: 6px; top: 50%; translate: 0 -50%; --nx: -6px; }
+.arpz__hint[data-dir='1'] { right: 6px; top: 50%; translate: 0 -50%; --nx: 6px; }
+.arpz__hint[data-dir='2'] { top: 6px; left: 50%; translate: -50% 0; --ny: -6px; }
+.arpz__hint[data-dir='3'] { bottom: 6px; left: 50%; translate: -50% 0; --ny: 6px; }
+@keyframes arHint { 50% { transform: translate(var(--nx), var(--ny)); } }
+html[data-rm='1'] .arpz__hint b { animation: none; }

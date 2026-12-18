@@ -416,17 +416,47 @@
     else if (B.solved >= 2) { const r = Math.random(); lv = r < PZ_MIX[0] ? 0 : r < PZ_MIX[0] + PZ_MIX[1] ? 1 : 2; if (lv === 2 && B.pz && B.pz.T === 128) lv = 1; }
     const p = makePuzzle(lv);
     if (B.me && B.me.tr === 'puzzle') p.limit += 1;
-    B.pz = p; B.pzAt = Date.now(); B.moves = 0;
+    B.pz = p; B.pzAt = Date.now(); B.moves = 0; B.fails = 0;
     B.board = p.b.map((v) => (v ? { id: ++tileSeq, v } : null));
     B.start = B.board.map((t) => (t ? t.v : 0));
-    drawBoard(true); drawGoal();
+    drawBoard(true); drawGoal(); drawHint();
+  }
+  // 판 바꾸기 (12/18 사용자: 너무 어려운 판에 갇히지 않게) — 콤보는 끊기고 잠깐 묶여요. 퍼즐 번호는 그대로
+  const PZ_SWAP_MS = 1500, HINT_AFTER = 2;
+  function swapPuzzle() {
+    if (!B || B.over || Date.now() < B.goAt) return;
+    B.combo = 0; drawCombo();
+    B.lockUntil = Math.max(B.lockUntil, Date.now() + PZ_SWAP_MS); B.lockWhy = '새 판으로 바꿔요';
+    nextPuzzle(); drawLock(Date.now());
+    floatTxt('me', '판 바꾸기', '#9fd8ff'); sfx('click');
+  }
+  // 같은 판을 두 번 실패하면 다음에 둘 방향을 화살표로 알려 줘요 (남은 수 안에 풀 수 있는 길이 있을 때만)
+  function hintDir() {
+    const cur = B.board.map((t) => (t ? t.v : 0)), left = B.pz.limit - B.moves;
+    if (left <= 0) return -1;
+    let best = -1, bestD = 99;
+    for (let dir = 0; dir < 4; dir++) {
+      const r = slideVals(cur, dir); if (!r) continue;
+      const d = r.includes(B.pz.T) ? 0 : (left > 1 ? minMoves(r, B.pz.T, left - 1) || 99 : 99);
+      if (d < bestD) { bestD = d; best = dir; }
+    }
+    return best;
+  }
+  function drawHint() {
+    const box = $('arbBoard'); if (!box || !B) return;
+    let h = box.querySelector('.arpz__hint');
+    const dir = (B.fails || 0) >= HINT_AFTER && !B.over ? hintDir() : -1;
+    if (dir < 0) { if (h) h.remove(); return; }
+    if (!h) { h = el('div', 'arpz__hint'); h.appendChild(el('b')); h.appendChild(el('small', '', '힌트')); box.appendChild(h); }
+    h.dataset.dir = dir; h.firstChild.textContent = ['←', '→', '↑', '↓'][dir];
   }
   function resetPuzzle(auto) {
-    B.combo = 0;
+    B.combo = 0; B.fails = (B.fails || 0) + 1;
     B.board = B.start.map((v) => (v ? { id: ++tileSeq, v } : null)); B.moves = 0;
     B.lockUntil = Math.max(B.lockUntil, Date.now() + BAL.resetMs); B.lockWhy = auto ? '수를 다 썼어요' : '처음부터 다시';
-    drawBoard(true); drawGoal(); drawLock(Date.now());
+    drawBoard(true); drawGoal(); drawLock(Date.now()); drawHint();
     floatTxt('me', auto ? '수 초과! 다시' : '다시', '#ffcf4a');
+    if (B.fails === HINT_AFTER) setTimeout(() => floatTxt('me', '힌트 화살표를 따라가 봐요', '#9fd8ff'), 500);
   }
 
   // 판 움직이기 (타일 id 를 따라가며)
@@ -449,6 +479,7 @@
     if (!B || B.over) return;
     const now = Date.now();
     if (now < B.goAt) return;
+    if (B.moves >= B.pz.limit) return;   // 수를 다 써서 처음으로 돌아가는 중 (그사이 더 밀면 실패가 여러 번 세어져요)
     if (now < B.lockUntil) { floatTxt('me', B.vined && now < B.vined ? '덩굴에 묶였어요!' : '잠깐!', '#9be08b'); return; }
     const r = moveBoard(dir); if (!r) return;
     B.board = r.nb; B.moves++;
@@ -458,11 +489,12 @@
     B.board.forEach((t) => { if (t) delete t.merged; });
     if (B.board.some((t) => t && t.v === B.pz.T)) { solved(); return; }
     if (B.moves >= B.pz.limit) setTimeout(() => { if (B && !B.over) resetPuzzle(true); }, 250);
-    drawGoal();
+    drawGoal(); drawHint();
   }
   function solved() {
     const dt = Date.now() - B.pzAt, fast = dt <= BAL.fast;
     B.solved++;
+    { const h = document.querySelector('#arbBoard .arpz__hint'); if (h) h.remove(); }
     const k = (PZ_MUL[B.pz.T] || 1) * (fast ? BAL.fastMul : 1) * (1 + BAL.combo * (B.me.tr === 'swarm' ? 2 : 1) * Math.min(B.combo, BAL.comboMax));
     B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);
     if (B.rec && B.rec.a.length < REC_MAX) { B.rec.a.push(Math.round((Date.now() - B.t0) / 100)); B.rec.k.push(Math.round(k * 100)); }
@@ -990,7 +1022,9 @@
     const skw = el('div', 'arb__skills'); skw.id = 'arbSkills';
     const quit = el('button', 'btn btn--sub arb__quit', B.raid ? '나가기' : '포기'); quit.type = 'button';
     quit.addEventListener('click', () => { if (B && B.raid) close(); else if (B && !B.over) finish(false); });
-    foot.appendChild(reset); foot.appendChild(skw); foot.appendChild(quit);
+    const swap = el('button', 'btn btn--sub arb__swap', '🔀 바꾸기'); swap.type = 'button'; swap.addEventListener('click', swapPuzzle);
+    const pzb = el('div', 'arb__pzbtns'); pzb.appendChild(reset); pzb.appendChild(swap);
+    foot.appendChild(pzb); foot.appendChild(skw); foot.appendChild(quit);
     box.appendChild(foot);
     buildSkills();
     bindSwipe(board);
@@ -2138,6 +2172,6 @@
     openTut,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { dynamax, endDmax, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { dynamax, endDmax, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
