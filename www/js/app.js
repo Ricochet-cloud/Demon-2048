@@ -2384,9 +2384,29 @@ function drawEvent(ev, list, ideaList) {
     };
     if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
   }
+  // 프레임 두께 맞추기: 프레임 무늬(테두리 6~11px)는 큰 사진(약 72px) 기준이라 38px 같은 중간 크기에선 사진을 거의 덮어요.
+  // 그래서 사진이 64px 보다 작으면 72px 로 그린 뒤 zoom 으로 통째로 줄여, 어느 크기든 사진 대비 테두리 비율이 같게 보이게 해요.
+  // FR_TINY 자리(대진표·관중석 등)는 app.css 의 '작은 사진' 규칙(대표 색 한 줄)이, 64px 이상은 원래 모양 그대로예요.
+  const FR_BASE = 72, FR_TINY = '.tnt__p, .seat, .tnchat__row, .evmem, .edgemini';   // FR_TINY = app.css '작은 사진' 규칙과 같은 목록
+  const frWatch = new Set();
+  const frFit = typeof ResizeObserver === 'function' ? new ResizeObserver((ents) => {
+    ents.forEach((e) => {
+      const box = e.target, w = box.offsetWidth;   // 테두리까지 포함한 크기 (border-box 라 테두리가 두꺼울수록 사진이 작아져요)
+      if (!w) { if (!box.isConnected) { frFit.unobserve(box); frWatch.delete(box); } return; }   // 아직 안 보이는 화면이면 보일 때 다시 와요
+      frFit.unobserve(box); frWatch.delete(box);
+      if (w >= 64 || w - box.clientWidth < 8 || box.style.zoom || box.closest(FR_TINY)) return;   // 테두리가 한쪽 4px 미만인 얇은 프레임(금·은 등)은 그대로
+      const k = w / FR_BASE, fs = parseFloat(getComputedStyle(box).fontSize) || 16;
+      box.style.width = box.style.height = FR_BASE + 'px';
+      box.style.fontSize = (fs / k).toFixed(1) + 'px';
+      box.style.zoom = k.toFixed(4);
+    });
+  }) : null;
+  const frSweep = () => frWatch.forEach((b) => { if (!b.isConnected) { frFit.unobserve(b); frWatch.delete(b); } });
+
   function avatarEl(id, nickname, frame, photo) {
     const box = document.createElement('div');
     box.className = 'avatar' + (frameOf(frame) ? ' fr-' + frame : '');
+    if (frameOf(frame) && frFit) { frFit.observe(box); frWatch.add(box); if (frWatch.size > 300) frSweep(); }
     const mz = frame === 'mosaic' && frameOf(frame);
     if (photo && (PHOTO_RE.test(photo) || /^images\/tn-[\w-]+\.(svg|png|webp)$/.test(photo))) {
       const img = document.createElement('img');
