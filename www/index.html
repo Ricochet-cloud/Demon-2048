@@ -453,6 +453,7 @@
         <div class="pyr-mm" id="pyrMMocha" aria-hidden="true"></div>
         <h2 id="pyrMTitle"></h2>
         <p class="modal__stats" id="pyrMStats"></p>
+        <div class="mxl" id="pyrMMonXp" hidden></div>
         <div class="pyr-mr" id="pyrMReward" hidden>
           <i class="pyr-tre__img pyr-mr__img" id="pyrMRewardImg" hidden></i>
           <b id="pyrMRewardText"></b>
@@ -536,6 +537,7 @@
       <div class="modal__card">
         <h2 id="modalTitle">게임 오버</h2>
         <p class="modal__stats" id="modalStats"></p>
+        <div class="mxl" id="modalMonXp" hidden></div>
         <p class="modal__note" id="modalNote"></p>
         <button class="btn" id="continueBtn" style="display:none;margin-bottom:8px">계속하기</button>
         <button class="btn" id="againBtn">새 판</button>
@@ -814,6 +816,7 @@
       <div class="mplaza__nav" id="plazaNav">
         <button class="btn mplaza__go" data-go="mon"><span>🥚 알뽑기 · 도감</span><small>방 배경도 여기서</small></button>
         <button class="mplaza__arena" data-go="arena" id="plazaArenaBtn" hidden><span>⚔️ 몬스터 결투장<small>친구 결투 · 💗 폭주 몬스터</small></span></button>
+        <button class="mplaza__help" type="button" id="plazaGuideBtn">❔ 몬스터 한눈에 보기</button>
       </div>
     </div>
   </section>
@@ -878,6 +881,7 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <div class="wrap">
+      <div class="card mj" id="monJourney"></div>
       <div class="card mcomp" id="monComp"></div>
       <div class="card mcare" id="monCare"></div>
       <div class="card mgacha">

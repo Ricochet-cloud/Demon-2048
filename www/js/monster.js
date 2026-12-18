@@ -495,7 +495,7 @@
   });
   const partyUp = (id) => partyTx(id, (p) => { const i = p.indexOf(id); if (i > 1) { p[i] = p[i - 1]; p[i - 1] = id; } return p; });
   // (관리자 시험용) 내 몬스터 기록 지우기
-  async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x) && !isRoomX(x)); return cur; }); }   // 산 배경도 지워요 (골드는 안 돌려줘요)
+  async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x) && !isRoomX(x) && !MNG_RE.test(String(x))); return cur; }); }   // 산 배경도 지워요 (골드는 안 돌려줘요)
 
   // ============ 그림 ============
   // 움직이는 몬스터 한 마리 (CSS steps 애니메이션). sc = 배율(정수), act = 동작
@@ -523,6 +523,7 @@
     const left = PITY - st.pity;
     $('monPity').textContent = left <= 1 ? '다음 알은 영웅 이상 확정!' : `영웅 이상 확정까지 ${left}번 · 지금까지 ${nf(st.pulls)}번 뽑았어요`;
     $('monPityBar').style.width = Math.round(st.pity / PITY * 100) + '%';
+    drawJourney(st);
     drawRates();
     drawFrag(st);
     drawComp(st);
@@ -900,6 +901,8 @@
       try { await resetAll(); pick = ''; toast('몬스터 기록을 지웠어요. 첫 알은 다시 무료예요'); } catch (e) { toast('지우지 못했어요.'); }
       draw();
     });
+    window.addEventListener('screenchange', (e) => { if (e.detail === 'mon' && !guideSeen()) setTimeout(openGuide, 400); });   // 처음 들어오면 한 장 안내도 한 번
+    if ($('plazaGuideBtn')) $('plazaGuideBtn').addEventListener('click', openGuide);
     window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; document.querySelectorAll('.mon-admin').forEach((x) => { x.hidden = !isAdm(); }); bgPick = null; bgArm = ''; draw(); } });
     window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
     window.addEventListener('game2048:xp', onXp);
@@ -956,13 +959,15 @@
     if (got.evos.length) { const q = lsGet(EVO_KEY) || []; got.evos.forEach((e) => q.push(Object.assign({ uid }, e))); lsSet(EVO_KEY, q); setTimeout(showEvo, 1400); }
     if (!quiet && !got.evos.some((e) => e.id === got.m.id)) {
       const g = gradeOf(got.m.g), s = got.after;
-      setTimeout(() => toast(`🥚 ${nameOf(got.m, s)} 경험치 +${man(got.add)}` + (s < 3 ? ` · ${s + 1}단까지 ${man(g.evo[s - 1] - got.xp)}` : ` · ⚔️ 전투력 ${nf(powerOf(got.m, got.xp))}`) + (got.mates ? ` · 파티 ${got.mates}마리 +${man(got.mateAdd)}` : '')), 1600);
+      setTimeout(() => Date.now() - lineAt > 6000 && toast(`🥚 ${nameOf(got.m, s)} 경험치 +${man(got.add)}` + (s < 3 ? ` · ${s + 1}단까지 ${man(g.evo[s - 1] - got.xp)}` : ` · ⚔️ 전투력 ${nf(powerOf(got.m, got.xp))}`) + (got.mates ? ` · 파티 ${got.mates}마리 +${man(got.mateAdd)}` : '')), 1600);
     }
     if (document.querySelector('.screen--mon.active')) draw();
   }
   function onXp(e) {
     const n = Math.min(XP_CAP, Math.max(0, Math.floor((e.detail && e.detail.score) || 0)));
     if (!n || !monOpen() || !uidNow()) return;
+    const kind = e.detail && e.detail.kind;
+    setTimeout(() => xpLine(n, kind), 60);   // 판 끝 창에 경험치 줄 (창이 먼저 떠야 해서 살짝 뒤에)
     addPending(n, !!(e.detail && e.detail.party));
     flushXp(false);
   }
@@ -1573,6 +1578,192 @@
     return card;
   }
 
+  // ============ 쉽게 알기 (12/18): 여정 카드 · 미션 보상 · 판 끝 경험치 줄 · 한 장 안내도 ============
+  // 친구들이 "2048 하면 몬스터가 자란다"를 잘 몰라서, 그 한 줄을 여러 곳에서 보여 줘요.
+  // 미션 보상 받은 표시는 owned 'mng:<미션 id>' (gold.js monTx 의 m(n[a-z]?) 로 저장돼요). 끝났는지는 몬스터 기록에서 바로 계산해요
+  // 보상 골드는 MISSIONS 의 gold 한 곳만 바꾸면 돼요
+  const MNG_RE = /^mng:([a-z0-9]{1,8})$/, MAC_RE = /^mac:(\d{1,2})$/;
+  const anyStage = (st, s) => Object.keys(st.mons).some((id) => stageOf(monOf(id), st.mons[id]) >= s);
+  const arenaBest = (owned) => (owned || []).reduce((n, x) => { const r = MAC_RE.exec(String(x)); return r ? Math.max(n, +r[1]) : n; }, 0);
+  const arenaOn = () => { try { return typeof window.ARENA_OPEN === 'function' && window.ARENA_OPEN(); } catch (e) { return false; } };
+  const MISSIONS = [
+    { id: 'egg', name: '첫 알 깨기', gold: 500, ok: (st) => Object.keys(st.mons).length > 0 },
+    { id: 'xp', name: '2048 한 판으로 경험치 받기', gold: 500, ok: (st) => Object.values(st.mons).some((x) => x > 0) },
+    { id: 'p2', name: '파티에 2마리 넣기', gold: 500, ok: (st) => st.party.length >= 2 },
+    { id: 'ar1', name: '결투장 챔피언 1명 이기기', gold: 1000, arena: true, ok: (st, o) => arenaBest(o) >= 1 },
+    { id: 'ev2', name: '2단으로 진화시키기', gold: 1500, ok: (st) => anyStage(st, 2) },
+    { id: 'care', name: '키우미집에 한 마리 맡기기', gold: 500, ok: (st) => Object.keys(st.care).length > 0 },
+    { id: 'p4', name: '파티 4마리 꽉 채우기', gold: 1000, ok: (st) => st.party.length >= 4 },
+    { id: 'ev3', name: '3단으로 진화시키기', gold: 3000, ok: (st) => anyStage(st, 3) }
+  ];
+  const missionsNow = () => MISSIONS.filter((x) => !x.arena || arenaOn());
+  // owned → [{ ms, done, got }]
+  function missionState(owned) {
+    const st = parse(owned), got = new Set();
+    (owned || []).forEach((x) => { const r = MNG_RE.exec(String(x)); if (r) got.add(r[1]); });
+    return missionsNow().map((ms) => ({ ms, done: !!ms.ok(st, owned), got: got.has(ms.id) }));
+  }
+  async function missionClaim(ms) {
+    await G().monTx((cur) => {
+      if (cur.owned.includes('mng:' + ms.id)) throw monErr('이미 받은 보상이에요.');
+      if (!ms.ok(parse(cur.owned), cur.owned)) throw monErr('아직 끝나지 않은 미션이에요.');
+      cur.gold = (cur.gold || 0) + ms.gold; cur.owned.push('mng:' + ms.id);
+      return cur;
+    });
+  }
+  const goGame = (b) => { b.dataset.go = 'game'; b.addEventListener('click', () => { try { window.Game2048.setMode('normal'); } catch (e) { /* 무시 */ } }); };   // 클릭은 app.js 의 data-go 가 받아요
+  const scrollTo = (b, sel) => b.addEventListener('click', () => { const t = document.querySelector(sel); if (!t) return; t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.classList.remove('mj-flash'); void t.offsetWidth; t.classList.add('mj-flash'); });
+  // 지금 할 일 하나: { text, hint, btn(버튼 만들기) }
+  function nextStep(st, ms) {
+    const m = st.comp && monOf(st.comp), xp = m ? st.mons[m.id] : 0, s = m ? stageOf(m, xp) : 1, g = m ? gradeOf(m.g) : null;
+    const nMons = Object.keys(st.mons).length, gold = G() ? G().gold : 0;
+    const left = (to) => (m && s < to ? `${nameOf(m, s)} ${to}단까지 ${man(g.evo[to - 2] - xp)} 남았어요` : '');
+    const morePart = (need) => (nMons >= need
+      ? { hint: '파티 빈 칸(+)을 눌러 몬스터를 넣어요. 파티 몬스터는 대표가 받는 경험치의 30%를 같이 받아요', btn: (b) => { b.textContent = '👇 파티 칸으로'; scrollTo(b, '#monComp'); } }
+      : { hint: `알을 하나 더 깨요 (${nf(PRICE)}골드${gold >= PRICE ? ' · 지금 깰 수 있어요' : ''}). 미션 보상 골드로 깰 수 있어요`, btn: (b) => { b.textContent = '👇 알 깨러 가기'; scrollTo(b, '.mgacha'); } });
+    switch (ms.id) {
+      case 'egg': return { hint: '처음 알은 무료예요. 어떤 몬스터가 나올까요?', btn: (b) => { b.textContent = '🥚 첫 알 무료로 깨기'; b.addEventListener('click', () => doPull()); } };
+      case 'xp': return { hint: '2048을 아무 모드로나 한 판 하면, 그 판 점수만큼 👑 대표 몬스터가 자라요', btn: (b) => { b.textContent = '🎮 2048 하러 가기'; goGame(b); } };
+      case 'p2': return morePart(2);
+      case 'p4': return morePart(4);
+      case 'ar1': return { hint: '2048 퍼즐을 풀면 내 몬스터가 공격해요. 1단 몬스터도 나갈 수 있어요', btn: (b) => { b.textContent = '⚔️ 결투장 가기'; b.dataset.go = 'arena'; } };
+      case 'ev2': return { hint: (left(2) || '2048을 하면 경험치가 쌓여요') + ` · 급하면 작은 영약(${nf(ELIXIR1)}골드)으로 바로`, btn: (b) => { b.textContent = '🎮 2048 하러 가기'; goGame(b); } };
+      case 'care': return { hint: `2048을 안 하는 동안에도 시간마다 경험치 ${man(CARE.perH)} (최대 ${CARE.max}시간). 맡긴 몬스터는 잠시 파티에서 빠져요`, btn: (b) => { b.textContent = '👇 키우미집으로'; scrollTo(b, '#monCare'); } };
+      case 'ev3': return { hint: (left(3) || '2단 몬스터를 더 키워요') + ` · 성장의 영약(${nf(ELIXIR)}골드)이면 2단→3단 바로`, btn: (b) => { b.textContent = '🎮 2048 하러 가기'; goGame(b); } };
+    }
+    return null;
+  }
+  let claimBusy = false;
+  function drawJourney(st) {
+    const box = $('monJourney'); if (!box) return;
+    box.textContent = '';
+    const owned = G() ? G().ownedList() : [], list = missionState(owned);
+    const head = el('div', 'mj__head'); head.appendChild(el('b', '', '내 몬스터 여정'));
+    const help = el('button', 'mj__help', '❔ 한눈에 보기'); help.type = 'button'; help.addEventListener('click', openGuide); head.appendChild(help);
+    box.appendChild(head);
+    // 길: 알 깨기 → 키우기 → 진화 → 결투장
+    const fin = (id) => { const x = list.find((y) => y.ms.id === id); return !x || x.done; };
+    const road = [['🥚', '알 깨기', fin('egg')], ['🎮', '키우기', fin('xp')], ['✨', '진화', fin('ev2')]];
+    if (arenaOn()) road.push(['⚔️', '결투장', fin('ar1')]);
+    const rd = el('div', 'mj__road'); let nowSet = false;
+    road.forEach(([ic, nm, ok]) => {
+      const s = el('div', 'mj__st' + (ok ? ' mj__st--ok' : !nowSet ? ' mj__st--now' : ''));
+      if (!ok) nowSet = true;
+      s.appendChild(el('i', '', ok ? '✔' : ic)); s.appendChild(el('span', '', nm)); rd.appendChild(s);
+    });
+    box.appendChild(rd);
+    // 받을 보상
+    list.filter((x) => x.done && !x.got).forEach((x) => {
+      const b = el('button', 'mj__claim'); b.type = 'button';
+      b.appendChild(el('span', '', '🎁 ' + x.ms.name)); b.appendChild(el('b', '', `+${nf(x.ms.gold)}골드 받기`));
+      b.addEventListener('click', async () => {
+        if (claimBusy) return; claimBusy = true; b.disabled = true;
+        try { await missionClaim(x.ms); sfx('coin'); toast(`🎁 미션 보상 ${nf(x.ms.gold)}골드를 받았어요!`); } catch (e) { toast(e && e.user ? e.message : '받지 못했어요. 잠시 뒤에 다시 해 주세요.'); }
+        claimBusy = false; draw();
+      });
+      box.appendChild(b);
+    });
+    // 지금 할 일
+    const cur = list.find((x) => !x.done);
+    const nx = el('div', 'mj__next');
+    const m = st.comp && monOf(st.comp);
+    if (m) nx.appendChild(sprite(m, stageOf(m, st.mons[m.id]), 0.6, 'idle'));
+    else { const e = el('i', 'mj__egg'); e.style.backgroundImage = `url(${eggSrc('n')})`; nx.appendChild(e); }
+    const t = el('div', 'mj__t');
+    if (cur) {
+      const ns = nextStep(st, cur.ms);
+      t.appendChild(el('small', '', `지금 할 일 · 보상 ${nf(cur.ms.gold)}골드`)); t.appendChild(el('b', '', cur.ms.name)); if (ns) t.appendChild(el('p', '', ns.hint));
+      nx.appendChild(t); box.appendChild(nx);
+      if (ns) { const b = el('button', 'btn btn--wide mj__go'); b.type = 'button'; ns.btn(b); box.appendChild(b); }
+    } else {
+      t.appendChild(el('b', '', '🎉 여정 미션을 모두 끝냈어요!')); t.appendChild(el('p', '', '3단 몬스터는 경험치 1만 점마다 전투력 +1. 결투장에서 친구와 겨뤄 봐요'));
+      nx.appendChild(t); box.appendChild(nx);
+    }
+    // 미션 목록 (받은 건 한 줄로)
+    const ul = el('ul', 'mj__list'), gotN = list.filter((x) => x.got).length;
+    if (gotN) ul.appendChild(el('li', 'mj__li mj__li--got', `✔ 보상 받은 미션 ${gotN}개`));
+    const todo = list.filter((x) => !x.got && !x.done && x !== cur), SHOW = 3;   // 지금 할 일은 위 상자에 있으니 빼요
+    if (todo.length) ul.appendChild(el('li', 'mj__li mj__li--h', '다음 미션'));
+    todo.slice(0, SHOW).forEach((x) => {
+      const li = el('li', 'mj__li');
+      li.appendChild(el('span', '', x.ms.name)); li.appendChild(el('b', '', `+${nf(x.ms.gold)}`)); ul.appendChild(li);
+    });
+    if (todo.length > SHOW) ul.appendChild(el('li', 'mj__li mj__li--more', `그 밖에 ${todo.length - SHOW}개 더 · 남은 미션 보상 모두 ${nf(list.filter((x) => !x.got).reduce((a, x) => a + x.ms.gold, 0))}골드`));
+    if (ul.childElementCount) box.appendChild(ul);
+  }
+
+  // 판이 끝난 창(게임 오버·듀얼·피라미드)에 "이 판으로 몬스터가 이만큼 자랐어요" 줄
+  const LINE_KINDS = { normal: 'modal', challenge: 'modal', duel: 'modal', tourney: 'modal', pyramid: 'pyrModal' };
+  let lineAt = 0;
+  function xpLine(n, kind) {
+    const mdId = LINE_KINDS[kind], md = mdId && $(mdId), box = md && $(mdId === 'modal' ? 'modalMonXp' : 'pyrMMonXp');
+    if (!box || !md.classList.contains('show')) return;
+    box.textContent = ''; box.hidden = false; lineAt = Date.now();
+    const st = mine(), m = st.comp && monOf(st.comp), canGo = kind === 'normal' || kind === 'challenge';
+    const t = el('div', 'mxl__t');
+    if (!m) {
+      const e = el('i', 'mj__egg'); e.style.backgroundImage = `url(${eggSrc('n')})`; box.appendChild(e);
+      t.appendChild(el('b', '', '몬스터가 있었다면 +' + man(n) + ' 자랐어요!'));
+      t.appendChild(el('small', '', st.pulls === 0 ? '첫 알은 무료예요. 판 점수만큼 몬스터가 자라요' : '알을 깨면 판 점수만큼 몬스터가 자라요'));
+    } else {
+      const g = gradeOf(m.g), x0 = st.mons[m.id], x1 = x0 + n, s0 = stageOf(m, x0), s1 = stageOf(m, x1);
+      box.appendChild(sprite(m, s0, 0.7, s1 > s0 ? 'happy' : 'idle'));   // 판 끝 창에 이미 보여 준 줄은 토스트로 또 안 띄워요(flushXp)
+      const top = el('b', ''); top.appendChild(document.createTextNode(nameOf(m, s0) + ' 경험치 ')); top.appendChild(el('em', '', '+' + man(n))); t.appendChild(top);
+      if (s1 < 3) {
+        const lo = s1 === 1 ? 0 : g.evo[0], hi = g.evo[s1 - 1], bar = el('div', 'mxl__bar'), fill = el('i');
+        fill.style.width = Math.max(2, Math.min(100, Math.round((x1 - lo) / (hi - lo) * 100))) + '%'; bar.appendChild(fill); t.appendChild(bar);
+        t.appendChild(el('small', '', (s1 > s0 ? `✨ ${s1}단 진화! · ` : '') + `${s1 + 1}단까지 ${man(hi - x1)} 남음`));
+      } else t.appendChild(el('small', '', (s1 > s0 ? '✨ 3단 진화! · ' : '') + `⚔️ 전투력 ${nf(powerOf(m, x1))}`));
+      const mates = st.party.length - 1;
+      if (mates > 0) t.appendChild(el('small', 'mxl__mates', `파티 ${mates}마리도 +${man(Math.floor(n * SHARE))}씩`));
+    }
+    box.appendChild(t);
+    if (canGo) { const b = el('button', 'btn btn--sub mxl__go', m ? '🥚 몬스터 보러 가기' : '🥚 첫 알 받으러 가기'); b.type = 'button'; b.dataset.go = 'mon'; box.appendChild(b); }
+  }
+
+  // 한 장 안내도: 몬스터 화면 '❔ 한눈에 보기'·광장 버튼, 몬스터 화면에 처음 들어오면 한 번 저절로 (game2048.monGuide)
+  const GUIDE_KEY = 'game2048.monGuide';
+  function openGuide() {
+    if (document.querySelector('.mguide')) return;
+    const ov = el('div', 'mguide'), bx = el('div', 'mguide__box');
+    bx.appendChild(el('h2', '', '몬스터, 이것만 알면 돼요'));
+    const node = (cls, title, sub) => { const d = el('div', 'mguide__nd' + (cls ? ' mguide__nd--' + cls : '')); d.appendChild(el('b', '', title)); d.appendChild(el('small', '', sub)); return d; };
+    const arrow = (txt) => el('div', 'mguide__ar', '▼' + (txt ? ' ' + txt : ''));
+    bx.appendChild(node('gold', '🪙 골드', '2048·미션·듀얼로 모아요 · 몬스터 여정 미션 보상도 있어요'));
+    bx.appendChild(arrow(`알 하나 ${nf(PRICE)}골드 (첫 알 무료)`));
+    bx.appendChild(node('', '🥚 알 깨기', `5등급 · ${PITY}번 안에 영웅 이상 확정 · 처음 나온 몬스터가 👑 대표`));
+    bx.appendChild(arrow(''));
+    const row = el('div', 'mguide__row');
+    row.appendChild(node('blue', '🎮 2048 한 판', '판 점수 = 경험치 (모든 모드)'));
+    row.appendChild(node('blue', '🏡 키우미집', `안 해도 시간마다 ${man(CARE.perH)}`));
+    bx.appendChild(row);
+    bx.appendChild(arrow(`👑 대표 100% · 파티 나머지 ${Math.round(SHARE * 100)}%`));
+    bx.appendChild(node('', '✨ 진화 1단 → 2단 → 3단', '급하면 영약(골드)으로 바로 진화'));
+    if (arenaOn()) {
+      bx.appendChild(arrow(''));
+      bx.appendChild(node('red', '⚔️ 결투장', '2048 퍼즐을 풀면 내 몬스터가 공격 · 이기면 골드 + 파티 모두 경험치'));
+    }
+    bx.appendChild(el('p', 'mguide__opt', '몰라도 되는 것: 타입 상성 · 특성 · 기술 고르기 · 폭주 · 조각 · 방 배경 — 결투장에서 막힐 때 단델 설명을 보면 돼요'));
+    const ok = el('button', 'btn btn--wide', '알겠어요'); ok.type = 'button'; bx.appendChild(ok);
+    ov.appendChild(bx); document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ok.addEventListener('click', close); ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) { /* 무시 */ }
+  }
+  const guideSeen = () => { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return true; } };
+
+  // 홈 '몬스터 광장' 버튼 아래 줄 + 갈 곳 (app.js refreshHome). 몬스터가 없거나 받을 보상이 있으면 몬스터 화면으로 바로
+  function homeLine() {
+    if (!G()) return null;
+    const owned = G().ownedList(), st = parse(owned), m = st.comp && monOf(st.comp);
+    if (!m) return { text: '🥚 첫 알 무료로 받기', go: 'mon', hot: true };
+    const claim = missionState(owned).filter((x) => x.done && !x.got);
+    if (claim.length) return { text: `🎁 몬스터 미션 보상 ${nf(claim.reduce((a, x) => a + x.ms.gold, 0))}골드 받기`, go: 'mon', hot: true };
+    const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
+    if (s < 3) { const lo = s === 1 ? 0 : g.evo[0], hi = g.evo[s - 1]; return { text: `${nameOf(m, s)} ${s + 1}단까지 ${Math.floor((xp - lo) / (hi - lo) * 100)}%`, go: 'plaza' }; }
+    return { text: `${nameOf(m, s)} · ⚔️ 전투력 ${nf(powerOf(m, xp))}`, go: 'plaza' };
+  }
+
   window.AppMonster = {
     GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, sprite, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
     plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
@@ -1582,6 +1773,8 @@
     // owned → 파티 [{ m, stage, xp }] (대표가 맨 앞, 최대 4)
     partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id] }; }); },
     PARTY, TRAITS,
+    guide: openGuide,   // 한 장 안내도 (광장 버튼)
+    homeLine,   // 홈 광장 버튼 아래 줄 (app.js refreshHome)
     _debug: { fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();

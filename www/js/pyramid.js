@@ -1263,6 +1263,7 @@
   function showModal(ok, title, stats, note, mainBtn) {
     if (!ok) showReward('', null);
     const md = $('pyrModal');
+    if ($('pyrMMonXp')) $('pyrMMonXp').hidden = true;   // 몬스터 경험치 줄은 monster.js 가 채워요
     md.classList.toggle('pyr-modal--ok', ok);
     $('pyrMTitle').textContent = title;
     $('pyrMStats').innerHTML = stats;

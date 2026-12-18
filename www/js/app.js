@@ -159,7 +159,11 @@
 
   function refreshHome() {
     $('homePlazaBtn').hidden = !MON_OPEN();   // 몬스터 광장 (공개 전엔 관리자만)
-    $('homePlazaSub').textContent = ARENA_OPEN() ? '알뽑기 · 결투장 · 💗 폭주 몬스터' : '친구들 몬스터 구경하기';
+    // 몬스터 상태에 따라 아래 줄·갈 곳이 바뀌어요 (monster.js homeLine: 첫 알 무료 / 미션 보상 / 진화까지 %)
+    const hl = MON_OPEN() && window.AppMonster && window.AppMonster.homeLine ? window.AppMonster.homeLine() : null;
+    $('homePlazaSub').textContent = hl ? hl.text : ARENA_OPEN() ? '알뽑기 · 결투장 · 💗 폭주 몬스터' : '친구들 몬스터 구경하기';
+    $('homePlazaBtn').dataset.go = hl ? hl.go : 'plaza';
+    $('homePlazaBtn').classList.toggle('menu__btn--hot', !!(hl && hl.hot));
     refreshNotice();
     document.querySelector('.menu [data-go="cafe"]').hidden = !flagOn('cafe');   // 기능 스위치로 끈 커피바
     refreshAlerts();

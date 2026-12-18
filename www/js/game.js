@@ -309,6 +309,7 @@
 
   function showModal(title, win) {
     $('modalTitle').textContent = title;
+    if ($('modalMonXp')) $('modalMonXp').hidden = true;   // 몬스터 경험치 줄은 monster.js 가 판 끝에 채워요
     if (duelCtx) {
       $('modalStats').innerHTML = `점수 <b>${score}</b> · 최고 타일 <b>${maxTile}</b>${mode === 'normal' ? `<br>최고 점수 <b>${Math.max(saved.best, score)}</b>${nr ? ' ★' : ''}` : ''}`;
       $('modalNote').textContent = runNote;
