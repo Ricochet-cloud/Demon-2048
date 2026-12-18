@@ -529,7 +529,7 @@
     const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
     lead.appendChild(sprite(m, s, 2, 'idle'));
     const info = el('div', 'mcomp__info');
-    const top = el('div', 'mparty__top'); top.appendChild(el('span', 'mparty__crown', '👑 대표')); top.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); info.appendChild(top);
+    const top = el('div', 'mparty__top'); top.appendChild(el('span', 'mparty__crown', '👑 대표')); top.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); top.appendChild(typeChip(m)); info.appendChild(top);
     info.appendChild(el('b', '', nameOf(m, s)));
     info.appendChild(el('small', '', `${s}단 · 경험치 ${man(xp)}`));
     if (TRAITS[m.tr]) info.appendChild(el('small', 'mparty__tr', `✨ 특성 ${TRAITS[m.tr].name}`));
@@ -545,6 +545,7 @@
         const ps = stageOf(pm, st.mons[id]);
         c.appendChild(sprite(pm, ps, 1, 'idle'));
         c.appendChild(el('small', '', nameOf(pm, ps)));
+        c.appendChild(typeIc(pm, 'mtyic--corner'));
         c.addEventListener('click', () => openSlot(i));
       } else {
         c.appendChild(el('span', 'mparty__plus', '+'));
@@ -658,7 +659,7 @@
     box.appendChild(head);
     if (cur) {
       const m = monOf(cur), sg = stageOf(m, st.mons[cur]), row = el('div', 'mslot__cur');
-      row.appendChild(sprite(m, sg, 0.6, 'idle')); row.appendChild(el('span', '', nameOf(m, sg)));
+      row.appendChild(sprite(m, sg, 0.6, 'idle')); row.appendChild(el('span', '', nameOf(m, sg))); row.appendChild(typeChip(m));
       const info = el('button', 'btn btn--sub', '자세히'); info.type = 'button'; info.addEventListener('click', () => { slotI = -1; drawSlot(); openPick(cur); }); row.appendChild(info);
       if (slotI > 0) { const out = el('button', 'btn btn--sub', '빼기'); out.type = 'button'; out.addEventListener('click', () => slotDo(() => partyDel(cur), '파티에서 뺐어요')); row.appendChild(out); }
       box.appendChild(row);
@@ -670,7 +671,7 @@
     const grid = el('div', 'mdexgrid mslot__grid');
     list.forEach((m) => {
       const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g); b.type = 'button';
-      b.appendChild(sprite(m, sg, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, sg)));
+      b.appendChild(sprite(m, sg, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(typeIc(m, 'mtyic--corner'));
       if (at >= 0) b.appendChild(el('span', 'mdex__tag', at === 0 ? '대표' : `${at + 1}번`));
       b.addEventListener('click', () => slotDo(() => partySet(slotI, m.id), `${nameOf(m, sg)}을(를) ${slotI === 0 ? '대표로' : `${slotI + 1}번 칸에`} 넣었어요`));
       grid.appendChild(b);
@@ -702,7 +703,13 @@
     return wrap;
   }
   // 도감 거르기 (12/17): 기본은 가진 몬스터만, 등급 칩
-  let dexAll = false, dexG = '';
+  let dexAll = false, dexG = '', dexT = '';
+  // 타입 (12/18): 결투장 타입을 도감·파티에도 보여요. 타입 이름·색은 arena.js TYPES, 그림 images/arena/type-<타입>.webp
+  const TYPE_ORDER = ['water', 'fire', 'grass', 'elec', 'light', 'dark', 'cosmic'];
+  const typeOfM = (m) => (window.AppArena && window.AppArena.typeOf ? window.AppArena.typeOf(m.id) : m.t) || 'cosmic';
+  const typeInfo = (t) => (window.AppArena && window.AppArena.TYPES && window.AppArena.TYPES[t]) || { name: t, c: '#999' };
+  function typeIc(m, cls) { const t = typeOfM(m), i = el('img', 'mtyic' + (cls ? ' ' + cls : '')); i.src = `./images/arena/type-${t}.webp`; i.alt = typeInfo(t).name; i.title = typeInfo(t).name; i.loading = 'lazy'; return i; }
+  function typeChip(m) { const t = typeOfM(m), c = el('span', 'mtytag'); c.style.setProperty('--tc', typeInfo(t).c); c.appendChild(typeIc(m)); c.appendChild(el('b', '', typeInfo(t).name)); return c; }
   function drawDex(st) {
     const box = $('monDex'); box.textContent = '';
     const have = Object.keys(st.mons).length;
@@ -716,11 +723,18 @@
       bar.appendChild(el('i', 'mdexbar__sep'));
       chip('모든 등급', !dexG, () => { dexG = ''; });
       GRADES.forEach((g) => chip(g.name, dexG === g.id, () => { dexG = dexG === g.id ? '' : g.id; }));
+      bar.appendChild(el('i', 'mdexbar__sep'));
+      chip('모든 타입', !dexT, () => { dexT = ''; });
+      TYPE_ORDER.forEach((t) => {
+        const c = el('button', 'chip mdexbar__ty' + (dexT === t ? ' on' : '')); c.type = 'button'; c.style.setProperty('--tc', typeInfo(t).c);
+        const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = ''; c.appendChild(i); c.appendChild(document.createTextNode(typeInfo(t).name));
+        c.addEventListener('click', () => { dexT = dexT === t ? '' : t; draw(); }); bar.appendChild(c);
+      });
     }
     let shown = 0;
     GRADES.forEach((g) => {
       if (dexG && dexG !== g.id) return;
-      MONS.filter((m) => m.g === g.id && (dexAll || m.id in st.mons)).forEach((m) => {
+      MONS.filter((m) => m.g === g.id && (dexAll || m.id in st.mons) && (!dexT || typeOfM(m) === dexT)).forEach((m) => {
         shown++;
         const got = m.id in st.mons, inP = st.party.includes(m.id), b = el('button', 'mdex mg-' + g.id + (got ? ' mdex--got' : '') + (inP ? ' mdex--comp' : '') + (pick === m.id ? ' mdex--pick' : ''));
         b.type = 'button';
@@ -728,6 +742,7 @@
           const s = stageOf(m, st.mons[m.id]);
           b.appendChild(sprite(m, s, 1, 'idle'));
           b.appendChild(el('small', '', nameOf(m, s)));
+          b.appendChild(typeIc(m, 'mtyic--corner'));
           if (inP) b.appendChild(el('span', 'mdex__tag', st.comp === m.id ? '대표' : '파티'));
           else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mdex__tag mdex__tag--care', '🏡'));
           b.addEventListener('click', () => openPick(m.id));
@@ -735,11 +750,12 @@
           b.disabled = true;
           const q = el('span', 'mdex__q', '?'); q.style.backgroundImage = `url(${eggSrc(g.id)})`; b.appendChild(q);
           b.appendChild(el('small', '', g.name));
+          b.appendChild(typeIc(m, 'mtyic--corner mtyic--dim'));
         }
         box.appendChild(b);
       });
     });
-    if (!shown) box.appendChild(el('p', 'mdex__none', dexAll ? '이 등급 몬스터가 없어요' : '이 등급은 아직 없어요. 알을 깨 보세요!'));
+    if (!shown) box.appendChild(el('p', 'mdex__none', dexAll ? '이 조건의 몬스터가 없어요' : '아직 없어요. 알을 깨 보세요!'));
   }
   function drawDetail(st) {
     const box = $('monDetail'), m = monOf(pick);
@@ -749,6 +765,7 @@
     const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
     const head = el('div', 'mdet__head');
     head.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
+    head.appendChild(typeChip(m));
     head.appendChild(el('b', '', nameOf(m, s)));
     box.appendChild(head);
     const tr = TRAITS[m.tr];

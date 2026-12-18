@@ -1770,7 +1770,6 @@
       box.appendChild(g);
       if (lock) box.appendChild(el('p', 'arsk__lock', lock));
     };
-    const tt = el('div', 'arsk__h'); tt.appendChild(typeTag(t, true)); box.appendChild(tt);
     sec('⚔️ 결투장 기술 (2단)', S2, cur.a, stage < 2 ? '2단이 되면 쓸 수 있어요' : '', (i) => save(i, cur.b));
     if (SIG[m.id]) { const s = el('div', 'arsk__sig'); s.appendChild(el('b', '', `👑 전설 기술 「${SIG[m.id].name}」` + (stage < 3 ? ' · 3단이 되면' : ''))); s.appendChild(el('small', '', SIG[m.id].desc)); box.appendChild(s); }
     else sec('🌟 3단 기술', S3, cur.b, stage < 3 ? '3단이 되면 하나 더 생겨요' : '', (i) => save(cur.a, i));
