@@ -115,7 +115,8 @@
     ironlord: { id: 'throne', name: '철의 왕좌', desc: '1.2배 공격 + 12초 동안 받는 피해 -40% + 상대 기술 게이지 절반 빼앗기', sig: true },
     earth: { id: 'orbit', name: '달의 수호', desc: '체력 25% 회복 + 다음에 받는 공격 3번 피해 -40%', sig: true },
     seagod: { id: 'tsunami', name: '대해일', desc: '2.5배 공격 + 상대 좋은 효과 모두 지우기 + 상대 기술 게이지 -30%', sig: true },
-    analogpc: { id: 'reboot', name: '강제 재부팅', desc: '1.5배 공격 + 상대 기술 게이지 0 + 상대 다음 공격 5초 늦춤 + 내 나쁜 효과 풀기', sig: true }
+    analogpc: { id: 'reboot', name: '강제 재부팅', desc: '1.5배 공격 + 상대 기술 게이지 0 + 상대 다음 공격 5초 늦춤 + 내 나쁜 효과 풀기', sig: true },
+    seraphant: { id: 'halo', name: '천상의 후광', desc: '나와 대기 동료 모두 체력 30% 회복 + 내 다음 공격 1.5배', sig: true }
   };
   // 고른 기술 (12/18, 무료): owned 'mns:<몬스터>:<2단 번호>:<3단 번호>'. 안 골랐으면 계정+몬스터로 정해진 기술(예전 그대로)
   const MNS_RE = /^mns:([a-z0-9]{1,12}):([0-7]):([0-7])$/;
@@ -253,9 +254,9 @@
   }
   // 챔피언 팀: 정해진 몬스터들(챔피언마다 늘 같음, 타입이 겹치지 않게) + 마지막에 대표 몬스터
   function botTeam(i) {
-    const b = BOTS[i], A = M(), n = TEAM_N[i] || 1, out = [], used = new Set([b.mon]), types = new Set([typeOf(b.mon)]);
+    const b = BOTS[i], A = M(), n = TEAM_N[i] || 1, out = [], used = new Set(CHAMPS.map((c) => c.mon)), types = new Set([typeOf(b.mon)]);
     const pool = A.MONS.filter((m) => m.art);
-    let h = hashOf(b.name + '#team');
+    let h = hashOf(b.name + '#team#' + npcDay());   // 파트너 말고 나머지 팀원은 매일 오전 6시에 바뀌어요 (12/19 사용자). 같은 날엔 모두에게 같은 팀, 챔피언 파트너 14마리는 팀원으로 안 나와요
     for (let k = 1; k < n && pool.length; k++) {
       let m = null;
       for (let t = 0; t < 80; t++) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const c = pool[h % pool.length]; if (!used.has(c.id) && (!types.has(typeOf(c.id)) || t > 60)) { m = c; break; } }
@@ -998,6 +999,7 @@
       case 'orbit': heal(f, Math.round(f.max * 0.25)); f.fx.bubble = Math.max(f.fx.bubble || 0, 3); floatTxt(side, '🌙 달의 수호!', '#cfe3ff'); break;
       case 'tsunami': dispel(o, true); o.gauge = Math.max(0, o.gauge - 30); attack(f, o, 2.5); break;
       case 'reboot': o.gauge = 0; cleanse(f); attack(f, o, 1.5); if (!B.over && o.hp > 0) slowSide(side === 'me' ? 'foe' : 'me', 5000, '재부팅'); break;
+      case 'halo': heal(f, Math.round(f.max * 0.3)); healBench(f, 0.3); f.fx.bless = true; break;
     }
     if (f.tr === 'trick' && o.hp > 0) setTimeout(() => { if (B === my && !my.over) slowSide(side === 'me' ? 'foe' : 'me', TR.trick, '장난'); }, 500);
     drawBars();
@@ -2791,7 +2793,7 @@
     box.appendChild(top);
     const team = botTeam(i);
     if (team.length > 1) {
-      const row = el('div', 'ardet__team'); row.appendChild(el('small', '', `몬스터 ${team.length}마리 · ${secTxt(BAL.time + TEAM_SEC * (team.length - 1))}`));
+      const row = el('div', 'ardet__team'); row.appendChild(el('small', '', `몬스터 ${team.length}마리 · ${secTxt(BAL.time + TEAM_SEC * (team.length - 1))} · 파트너 빼고 매일 바뀌어요`));
       row.appendChild(partyPics(team, { who: '챔피언 ' + b.name })); box.appendChild(row);
     }
     if (me) {
