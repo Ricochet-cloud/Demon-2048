@@ -701,7 +701,9 @@ html[data-rm='1'] .rk::after { animation: none; left: 38%; opacity: .45; }
 .evmem b { flex: none; }
 
 /* 1등: 프로필 카드 전체 테두리가 불타는 효과 (패왕) — 카드 배경은 건드리지 않고 테두리만 따로 그린다 */
-.rank__item--king { position: relative; border-color: transparent; animation: kingglow 1.4s ease-in-out infinite alternate; }
+.rank__item--king { position: relative; border-color: transparent; }
+/* 빛나는 그림자는 .kingglow(app.js)에 따로 그려요. 카드 자체에 animation 을 주면 움직이는 카드 배경(bg-flame 등)의 animation 을 덮어써서 배경이 멈췄어요 */
+.kingglow { position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; animation: kingglow 1.4s ease-in-out infinite alternate; }
 /* 불타는 줄은 .kingring(app.js)에 그려요. ::after 는 카드 테두리(edge-*) 장식이 쓰니까 겹치면 안 돼요 */
 .kingring { position: absolute; inset: -1px; padding: 2px; border-radius: inherit; pointer-events: none; background: linear-gradient(90deg, #ff3c00, #ffd24a, #ff6a00, #ffe27a, #ff3c00) 0 0 / 300% 100%; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: kingedge 2.2s linear infinite; }
 @keyframes kingedge { to { background-position: 300% 0; } }
@@ -719,7 +721,7 @@ html[data-rm='1'] .rk::after { animation: none; left: 38%; opacity: .45; }
 .kingflames i:nth-child(9) { left: 96%; animation-delay: .4s; height: 20px; }
 @keyframes kingflame { 0% { opacity: 0; transform: translateY(4px) scale(.5); } 25% { opacity: .95; } 100% { opacity: 0; transform: translateY(-6px) scale(1.05); } }
 .rank__name small.rank__king { padding: 0 5px; border: 1px solid #ff7a2a; border-radius: 3px; color: #ffd27a; background: rgba(160, 40, 10, .6); text-shadow: 0 0 6px #ff7a2a; }
-/* 동작 줄이기 */ html[data-rm='1'] .rank__item--king, html[data-rm='1'] .kingring, html[data-rm='1'] .kingflames i { animation: none; } html[data-rm='1'] .kingflames i { opacity: .8; }
+/* 동작 줄이기 */ html[data-rm='1'] .kingglow, html[data-rm='1'] .kingring, html[data-rm='1'] .kingflames i { animation: none; } html[data-rm='1'] .kingflames i { opacity: .8; }
 
 /* 홈 알림 카드 */
 #homeAlerts { display: grid; gap: 10px; margin: 0 0 14px; }
