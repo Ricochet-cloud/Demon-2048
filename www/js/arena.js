@@ -1000,7 +1000,7 @@
     const warn = B.foe.nextAt - now <= 1000;
     if (warn !== !!B.warned) { B.warned = warn; const f = $('arbFoe'), bd = $('arbBoard'); if (f) f.classList.toggle('warn', warn); if (bd) bd.classList.toggle('arpz--warn', warn); }
     // 폭주 몬스터: 반격 없음, 가끔 챔피언 응원
-    if (B.raid) { if (now >= B.cheerAt) cheer(); if (now >= B.beatAt) { B.beatAt = now + RAID.beatMs; presBeat(); drawParty(); } }
+    if (B.raid) { if (now >= B.cheerAt) cheer(); if (now >= B.sqAt) squad(false); if (now >= B.beatAt) { B.beatAt = now + RAID.beatMs; presBeat(); drawParty(); } }
     // 친구 고스트: 기록된 시각에 기록된 세기로 공격, 기록된 시각에 기술
     else if (B.ghost) { ghostTick(now); if (B.over) return; }
     // 봇 공격
@@ -2452,7 +2452,7 @@
     const was = B.foe.hp;
     if (prev && prev.i === d.i && d.hp < prev.hp && d.h && d.h !== myUid()) palHit(d.h, prev.hp - d.hp);
     B.foe.hp = Math.max(0, d.hp); B.foe.max = d.max;
-    if (was > d.hp && !B.saidHalf && d.hp / d.max <= 0.5) { B.saidHalf = true; cheer('half'); }
+    if (was > d.hp && !B.saidHalf && d.hp / d.max <= 0.5) { B.saidHalf = true; cheer('half'); if (!B.sqHalf) { B.sqHalf = true; B.sqAt = Math.min(B.sqAt, Date.now() + 1500); } }
     drawBars();
   }
   // 잠들었어요: 💤 + 막타 친 사람 → 3초 뒤 다음 몬스터가 폭주하며 등장
@@ -2483,6 +2483,7 @@
         old.replaceWith(nf2); setTimeout(() => nf2.classList.remove('enter'), 60);
       }
       const ob = document.querySelector('#arBattle .arbar--foe'); if (ob) ob.replaceWith(barEl('foe'));
+      B.sqHalf = false; B.sqDone = false; B.sqAt = Math.max(B.sqAt, Date.now() + SQUAD.newMs);
       drawBars(); say(RAID_SAY.hi); sfx('hype');
     }, RAID.sleepMs);
   }
@@ -2498,6 +2499,111 @@
     say(`${CHAMPS[bi].name}: ${line}`);
     B.lastCheer = now; B.cheerAt = now + 18000 + Math.random() * 10000;
   }
+  // ============ 챔피언 지원군 (12/19 사용자 아이디어) ============
+  // 폭주 몬스터 화면에 있으면 가끔 챔피언 4~5명이 파트너와 같이 달려와 한 방씩 때려요. 막타는 언제나 플레이어 몫:
+  // 체력이 stopHp 이하면 안 때리고 "마무리는 네 몫이야!", 때려도 체력은 1 아래로 안 내려가요 (규칙도 보통 공격은 hp > 0 만 받아요)
+  // 누가 오나: 챔피언 로드에서 이긴 챔피언(mab 비트) 먼저, 모자라면 다른 챔피언으로 채움. 레드는 이긴 사람에게만 가끔.
+  // 친구 화면엔 내 몬스터가 때린 것으로 보여요(raid 문서 h = 나). 기록은 안 남겨요
+  const SQUAD = { firstMs: 25000, everyMs: [50000, 70000], newMs: 12000, n: [4, 5], hit: 60, stopHp: 200, stepMs: 650, redP: 0.35, scale: 0.55 };
+  // 자리 (무대 안 % — 왼쪽·오른쪽 번갈아, 폭주 몬스터 양옆)
+  const SQ_POS = [[10, 30], [90, 30], [23, 47], [77, 44], [8, 58]];
+  // 지원 대사 [CHAMPS 번호 순서] (새로 쓴 대사)
+  const SQ_SAY = ['나도 한 방 보탠다! 늦지 않았지?', '용의 숨결을 빌려주마.', '단단한 원석 한 방, 받아!', '물결처럼 우아하게!', '오늘의 협공, 기록해 둘게.',
+    '허허, 늙은이도 한몫 거들지!', '나도 같이 할래! 간다!', '지원 무대, 막 올립니다!', '훈련의 성과다! 받아라!', '다 같이 가자! 이게 레이드지!',
+    '약점은 계산해 뒀어. 여기야.', '…거든다.', '괜찮아, 금방 잠들게 해 줄게.', '……!'];
+  const SQ_END = ['마무리는 네 몫이야!', '마지막 한 방은 네가 쳐!', '자, 막타는 네 차례야!'];
+  function squadPick() {
+    const mask = beatenMask(G() ? G().ownedList() : []), red = CHAMPS.length - 1;
+    const shuf = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const all = CHAMPS.map((_, i) => i).filter((i) => i !== red);
+    const won = shuf(all.filter((i) => mask & (1 << i))), rest = shuf(all.filter((i) => !(mask & (1 << i))));
+    const n = SQUAD.n[0] + Math.floor(Math.random() * (SQUAD.n[1] - SQUAD.n[0] + 1));
+    const out = won.concat(rest).slice(0, n);
+    if ((mask & (1 << red)) && Math.random() < SQUAD.redP) out[out.length - 1] = red;
+    return out;
+  }
+  // 한 대: 지금 몬스터(i)가 그대로고 체력이 stopHp 보다 많을 때만, 체력은 1 아래로 안 내려가요. 돌려주는 값 = 깎은 양 (0 = 안 때림)
+  function squadHit(dmg, raidI) {
+    let got = 0;
+    hitQ = hitQ.then(() => fsx().runTransaction(async (t) => {
+      got = 0;
+      const x = await t.get(raidRef()); if (!x.exists) return;
+      const d = x.data(); if (d.i !== raidI || d.hp <= SQUAD.stopHp) return;
+      const nhp = Math.max(1, d.hp - dmg); got = d.hp - nhp; if (got <= 0) return;
+      t.update(raidRef(), { hp: nhp, h: myUid() });
+    })).then(() => got).catch((e) => { console.warn('지원군 공격 실패', e); got = 0; return 0; });
+    return hitQ;
+  }
+  function squad() {
+    if (!B || !B.raid || B.over) return;
+    const my = B, now = Date.now();
+    B.sqAt = now + SQUAD.everyMs[0] + Math.random() * (SQUAD.everyMs[1] - SQUAD.everyMs[0]);
+    if (B.sleeping || B.sqOn || now < B.goAt) { B.sqAt = now + 4000; return; }
+    const stage = $('arbStage'); if (!stage || !M()) return;
+    const finishLine = (ci) => { if (B.sqDone) return; B.sqDone = true; sqFace(ci); say(`${CHAMPS[ci].name}: ${SQ_END[Math.floor(Math.random() * SQ_END.length)]}`); };
+    const list = squadPick();
+    if (B.foe.hp <= SQUAD.stopHp) { finishLine(list[0]); return; }
+    B.sqOn = true;
+    const rm = reduce(), raidI = B.raidI, foeT = B.foe.type;
+    const wrap = el('div', 'arsq' + (rm ? ' arsq--rm' : '')); wrap.id = 'arbSquad';
+    const ban = el('div', 'arsq__ban'); ban.appendChild(el('b', '', '📣 챔피언 지원군!')); ban.appendChild(el('small', '', `${list.length}명이 달려왔어요 · 막타는 내 몫`)); wrap.appendChild(ban);
+    const mates = list.map((ci, k) => {
+      const c = CHAMPS[ci], m = M().monOf(c.mon); if (!m) return null;
+      const [x, y] = SQ_POS[k % SQ_POS.length], t = typeOf(c.mon);
+      const e = el('div', 'arsq__mate' + (x < 50 ? ' arsq__mate--l' : ' arsq__mate--r'));
+      e.style.left = x + '%'; e.style.bottom = y + '%'; e.style.setProperty('--d', (k * 110) + 'ms'); e.style.setProperty('--tc', (TYPES[t] || TYPES.cosmic).c);
+      e.appendChild(M().sprite(m, c.st, SQUAD.scale, 'idle'));
+      const fc = faceEl(c, 'arsq__face'); e.appendChild(fc);
+      wrap.appendChild(e);
+      return { ci, c, t, e };
+    }).filter(Boolean);
+    stage.appendChild(wrap);
+    void wrap.offsetWidth; wrap.classList.add('in');
+    bsfx('gong', '', null, 0.35); sfx('hype');
+    const T0 = rm ? 500 : 1300;
+    let stopped = false;
+    mates.forEach((q, k) => {
+      setTimeout(() => {
+        if (B !== my || my.over || stopped || B.raidI !== raidI) return;
+        if (B.foe.hp <= SQUAD.stopHp) { stopped = true; finishLine(q.ci); return; }
+        const dmg = Math.round(SQUAD.hit * mult(q.t, foeT));
+        sqFace(q.ci); say(`${q.c.name}: ${SQ_SAY[q.ci]}`);
+        sqShot(q);
+        squadHit(dmg, raidI).then((got) => {
+          if (B !== my || my.over) return;
+          if (!got) { if (!stopped) { stopped = true; finishLine(q.ci); } return; }
+          B.foe.hp = Math.max(1, B.foe.hp - got); drawBars();
+          floatTxt('foe', '-' + got + (mult(q.t, foeT) > 1 ? ' 효과 굉장!' : ''), '#ffd54a');
+          if (B.foe.hp <= SQUAD.stopHp && k === mates.length - 1) finishLine(q.ci);
+        });
+      }, T0 + k * SQUAD.stepMs);
+    });
+    setTimeout(() => {
+      if (B === my) B.sqOn = false;
+      wrap.classList.add('out'); setTimeout(() => wrap.remove(), rm ? 0 : 600);
+    }, T0 + mates.length * SQUAD.stepMs + (rm ? 600 : 1100));
+  }
+  function sqFace(ci) {
+    const face = $('arBattle') && $('arBattle').querySelector('.arb__face');
+    if (face && face.tagName === 'IMG') { face.src = botImg(CHAMPS[ci]); face.classList.remove('pop'); void face.offsetWidth; face.classList.add('pop'); }
+    if (B) { B.lastCheer = Date.now(); B.cheerAt = Math.max(B.cheerAt, Date.now() + 9000); }
+  }
+  // 지원 한 방 연출: 파트너가 뛰어오르고 타입 아이콘이 날아가 폭주 몬스터에서 터져요
+  function sqShot(q) {
+    const fx = $('arbFx'), foe = $('arbFoe'), e = q.e, hex = (TYPES[q.t] || TYPES.cosmic).c;
+    e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop');
+    bsfx('skill', 'foe', q.t, 0.25);
+    if (!fx || reduce() || !e.animate) { fxLoad(); fxPlay('boom', 'foe', 'me', hex, false); return; }
+    const fr = fx.getBoundingClientRect(), a = e.getBoundingClientRect(), b = foe ? foe.getBoundingClientRect() : fr;
+    const shot = el('img', 'arb__palshot arsq__shot'); shot.src = typeImg(q.t); shot.alt = '';
+    const x0 = a.left + a.width / 2 - fr.left - 12, y0 = a.top + a.height * 0.3 - fr.top, x1 = b.left + b.width / 2 - fr.left - 12, y1 = b.bottom - fr.top - b.height * 0.4;
+    Object.assign(shot.style, { left: x0 + 'px', top: y0 + 'px' }); fx.appendChild(shot);
+    shot.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${x1 - x0}px, ${y1 - y0}px) scale(1.15) rotate(360deg)`, opacity: 1 }], { duration: 340, easing: 'ease-in' }).onfinish = () => shot.remove();
+    setTimeout(() => {
+      fxLoad(); fxPlay('boom', 'foe', 'me', hex, false);
+      const f = $('arbFoe'); if (f) { f.classList.remove('hit-ow'); void f.offsetWidth; f.classList.add('hit-ow'); }
+    }, 330);
+  }
   function startRaid() {
     const me = myFighter(); if (!me) { toast('함께하는 몬스터가 있어야 해요'); return; }
     const d = RS.d; if (!d) { toast('폭주 몬스터를 불러오는 중이에요'); return; }
@@ -2512,6 +2618,7 @@
     };
     const intro = reduce() ? 1500 : 3000;
     B.goAt = B.t0 + intro; B.t0 = B.goAt; B.foe.nextAt = Infinity; B.cheerAt = B.goAt + 6000; B.beatAt = Date.now() + RAID.beatMs;
+    B.sqAt = B.goAt + SQUAD.firstMs; B.sqHalf = B.saidHalf; B.sqDone = false;
     buildBattle(); drawParty();
     nextPuzzle();
     countdown();
@@ -2538,7 +2645,7 @@
     box.appendChild(el('p', 'arraid__stat', `지금까지 잠재운 몬스터 ${nf(d.i)}마리` + (d.last ? ` · 마지막 막타 ${d.last === myUid() ? '나' : nick(RS.names && RS.names.get(d.last))}` : '')));
     const go = el('button', 'btn btn--wide arraid__go', '💗 잠재우러 가기'); go.type = 'button'; go.disabled = !me;
     go.addEventListener('click', startRaid); box.appendChild(go);
-    box.appendChild(el('p', 'foot', `1단 몬스터가 커다랗게 폭주했어요! 친구들과 같이 퍼즐을 풀어 때리면 잠들어요. 반격도 시간 제한도 없으니 편하게 퍼즐 연습을 해요. 누가 얼마나 때렸는지는 남지 않아요. 막타 친 사람만 크게 뜨고, 그 사람의 함께하는 몬스터가 경험치 ${nf(RAID.killXp)}을 받아요.`));
+    box.appendChild(el('p', 'foot', `1단 몬스터가 커다랗게 폭주했어요! 친구들과 같이 퍼즐을 풀어 때리면 잠들어요. 반격도 시간 제한도 없으니 편하게 퍼즐 연습을 해요. 누가 얼마나 때렸는지는 남지 않아요. 막타 친 사람만 크게 뜨고, 그 사람의 함께하는 몬스터가 경험치 ${nf(RAID.killXp)}을 받아요. 가끔 챔피언 ${SQUAD.n[0]}~${SQUAD.n[1]}명이 파트너와 지원군으로 와서 같이 때려 줘요(챔피언 로드에서 이긴 챔피언이 먼저 와요). 막타는 언제나 내 몫이에요.`));
   }
 
   // ============ 입구 화면 ============
@@ -2830,6 +2937,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 내 보상 { k, place, eggs, done, mark } 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → { k, auto, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PV, PRIZE, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
