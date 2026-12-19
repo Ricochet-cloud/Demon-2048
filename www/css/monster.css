@@ -651,3 +651,24 @@ html[data-rm='1'] .mplaza__go.mplaza__go--hot small { animation: none; }
 .mplaza__nav > .mplaza__help { flex: 1 1 100%; padding: 6px; border-radius: 999px; background: rgba(255, 243, 223, .1); border: 1px solid rgba(255, 207, 128, .4); color: var(--paper); font: inherit; font-size: 12px; cursor: pointer; }
 .mj__li--more { justify-content: center; color: var(--gold); }
 .mj__li--h { padding-bottom: 2px; font-size: 10.5px; color: var(--lantern); border-top: 0; }
+
+/* 지난 결투 시즌 1~3등 보상 카드 (12/19, monster.js drawPrize) */
+.mprize { position: relative; overflow: hidden; border-color: #ffcf4a; background: linear-gradient(160deg, rgba(120, 70, 10, .55), rgba(40, 20, 50, .7)), #3a2618;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .5), 0 0 18px rgba(255, 207, 74, .35); }
+.mprize::before { content: ''; position: absolute; inset: -40% -10% auto; height: 120%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 220, 120, .28), transparent); animation: mprizeGlow 3.2s ease-in-out infinite; }
+html[data-rm='1'] .mprize::before { animation: none; }
+@keyframes mprizeGlow { 50% { opacity: .35; transform: translateX(8%); } }
+.mprize__head { position: relative; display: flex; align-items: center; gap: 10px; }
+.mprize__medal { flex: none; font-size: 34px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
+.mprize__t { flex: 1; min-width: 0; }
+.mprize__t b { display: block; font-size: 16px; color: #ffe08a; }
+.mprize__t small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.45; color: var(--paper); word-break: keep-all; }
+.mprize__chips { position: relative; display: flex; gap: 4px; margin-top: 10px; }
+.mprize__chips .chip { min-height: 32px; font-size: 12px; }
+.mprize__chips .chip.on { color: #1a1008; background: var(--mg); border-color: var(--mg); }
+.mprize__chips .chip:disabled { opacity: .4; cursor: default; }
+.mprize__grid { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; max-height: 290px; margin-top: 8px; overflow-y: auto; }
+.mprize__on { border-color: #ffe08a; box-shadow: 0 0 0 2px #ffe08a, 0 0 12px rgba(255, 224, 138, .7); background: rgba(255, 207, 74, .22); }
+.mprize__note { position: relative; margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: #ffe8b0; word-break: keep-all; }
+.mprize__go { position: relative; margin-top: 10px; }

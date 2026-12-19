@@ -8,6 +8,7 @@
 //     'mnc:<몬스터 id>'          함께하는 몬스터 = 파티 대표 (경험치는 이 몬스터에게만 쌓여요, 광장·폭주 몬스터에도 이 몬스터)
 //     'mnt:<2~4>:<몬스터 id>'    파티 2~4번 칸 (12/17, 결투장에 같이 데려가고 방에 같이 서 있어요)
 //     'mnf:<등급>:<개수>'         중복 조각 (12/17, 같은 등급 FRAG.need 개 → 한 등급 위 알, 전설은 FRAG.pick 개 → 고르는 전설)
+//     'mnr:<시즌 6자리>:<등수>'      지난 결투 시즌 1~3등 보상을 받은 표시 (12/19, arena.js prize). 지난 시즌 것만 남겨요
 //     'mnk:<칸>:<몬스터 id>:<맡긴 분>' 키우미집에 맡긴 몬스터 (12/17, 분 = Date.now()/60000), 'mnu:2' 키우미집 2번 칸 열림
 // - 그림: images/monsters/<그림 id>-<단계>.webp (dot-rig 로 구운 시트, 칸 112×112, 발 = 칸 바닥 가운데, 줄 = idle·walk·happy·sleep)
 //   새 몬스터 그림이 생기면 아래 MONS 에서 art 를 그 이름으로 바꾸면 돼요. art 가 없으면 '그림 준비 중' 알로 보여요
@@ -394,6 +395,37 @@
     });
     return res;
   }
+  // 결투 시즌 보상 (12/19): 1등은 영웅까지 아직 없는 몬스터 1마리(pickId), 다 있으면 전설 조각 1개 / 2·3등은 무료 알 (천장은 세고, 뽑은 횟수·첫 알 무료는 그대로)
+  // 받은 표시 'mnr:<시즌>:<등수>' 를 몬스터와 같이 저장해서 두 번 못 받아요. 결과 배열(알 개수만큼)을 돌려줘요
+  const PRIZE_G = ['n', 'a', 'r', 'h'];
+  const prizeLeft = (st) => MONS.filter((m) => PRIZE_G.includes(m.g) && !(m.id in st.mons));
+  async function prizeTx(p, pickId) {
+    let out = [];
+    await G().monTx((cur) => {
+      out = [];
+      const mk = p.mark.replace(/\d+$/, '');
+      if (cur.owned.some((x) => String(x).startsWith(mk))) throw monErr('이미 받은 보상이에요.');
+      const st = parse(cur.owned);
+      if (p.place === 1) {
+        if (!prizeLeft(st).length) { st.frag.l = (st.frag.l || 0) + 1; out.push({ fragL: true }); }
+        else {
+          const m = monOf(pickId);
+          if (!m || !PRIZE_G.includes(m.g)) throw monErr('영웅까지의 몬스터 중에서 골라 주세요.');
+          if (m.id in st.mons) throw monErr('이미 있는 몬스터예요. 다른 몬스터를 골라 주세요.');
+          out.push(Object.assign(give(st, m, false), { prize: 1 }));
+        }
+      } else {
+        for (let i = 0; i < p.eggs; i++) {
+          const r = roll(st.pity);
+          st.pity = HIGH.includes(r.g.id) ? 0 : st.pity + 1;
+          out.push(Object.assign(give(st, r.m, fragMode()), { pityHit: r.pityHit, prize: p.place }));
+        }
+      }
+      cur.owned = [...cur.owned.filter((x) => !isMon(x) && !/^mnr:/.test(String(x))), ...pack(st), p.mark];
+      return cur;
+    });
+    return out;
+  }
   // 알 뽑기 (골드 빼기와 몬스터 넣기를 한 번에 저장해요)
   async function pull() {
     let res = null;
@@ -535,6 +567,7 @@
     const left = PITY - st.pity;
     $('monPity').textContent = left <= 1 ? '다음 알은 영웅 이상 확정!' : `영웅 이상 확정까지 ${left}번 · 지금까지 ${nf(st.pulls)}번 뽑았어요`;
     $('monPityBar').style.width = Math.round(st.pity / PITY * 100) + '%';
+    drawPrize(st);
     drawJourney(st);
     drawRates();
     drawFrag(st);
@@ -590,6 +623,65 @@
       row.appendChild(c);
     }
     box.appendChild(row);
+  }
+  // 지난 결투 시즌 1~3등 보상 카드 (12/19, 맨 위). 1등은 등급 칩 → 아직 없는 몬스터 → 한 번 더 눌러 받기
+  let przG = 'h', przPick = '';
+  const AR = () => window.AppArena;
+  function drawPrize(st) {
+    const box = $('monPrize'); if (!box) return;
+    const p = AR() && AR().prize ? AR().prize() : null;
+    box.hidden = !p || p.done;
+    box.textContent = '';
+    if (box.hidden) return;
+    const mo = window.AppSeason ? window.AppSeason.monthNo(p.k) : '', until = window.AppSeason ? window.AppSeason.endsAt() : null;
+    const endTxt = until ? `${until.getMonth() + 1}월 ${until.getDate()}일 오전 6시까지` : '이번 달 안에';
+    const head = el('div', 'mprize__head');
+    head.appendChild(el('span', 'mprize__medal', ['🥇', '🥈', '🥉'][p.place - 1]));
+    const ht = el('div', 'mprize__t'); ht.appendChild(el('b', '', `${mo}월 결투 시즌 ${p.place}등!`));
+    ht.appendChild(el('small', '', p.place === 1 ? `영웅까지, 아직 없는 몬스터 중 1마리를 골라요 · ${endTxt}` : `무료 알 ${p.eggs}개를 받아요 · ${endTxt}`));
+    head.appendChild(ht); box.appendChild(head);
+    if (p.place !== 1) {
+      const b = el('button', 'btn btn--wide mprize__go', `🥚 알 ${p.eggs}개 깨기`); b.type = 'button'; b.disabled = busy;
+      b.addEventListener('click', () => prizeEggs(p));
+      box.appendChild(b); return;
+    }
+    const left = prizeLeft(st);
+    if (!left.length) {
+      const b = el('button', 'btn btn--wide mprize__go', '🧩 전설 조각 1개 받기'); b.type = 'button'; b.disabled = busy;
+      box.appendChild(el('p', 'mprize__note', '영웅까지의 몬스터를 모두 가지고 있어서 대신 전설 조각을 드려요.'));
+      b.addEventListener('click', async () => { busy = true; draw(); try { await prizeTx(p); toast('🧩 전설 조각 +1'); sfx('record'); } catch (e) { toast(e.user ? e.message : '인터넷 연결이 필요해요. 잠시 뒤에 다시 눌러 주세요.'); } busy = false; draw(); });
+      box.appendChild(b); return;
+    }
+    const chips = el('div', 'mprize__chips');
+    PRIZE_G.slice().reverse().forEach((gid) => {
+      const n = left.filter((m) => m.g === gid).length, c = el('button', 'chip mg-' + gid + (przG === gid ? ' on' : ''), `${gradeOf(gid).name} ${n}`); c.type = 'button'; c.disabled = !n;
+      c.addEventListener('click', () => { przG = gid; przPick = ''; draw(); });
+      chips.appendChild(c);
+    });
+    box.appendChild(chips);
+    if (!left.some((m) => m.g === przG)) przG = (PRIZE_G.slice().reverse().find((g) => left.some((m) => m.g === g))) || 'n';
+    const grid = el('div', 'mprize__grid');
+    left.filter((m) => m.g === przG).forEach((m) => {
+      const b = el('button', 'mdex mg-' + m.g + (przPick === m.id ? ' mprize__on' : '')); b.type = 'button';
+      b.appendChild(sprite(m, 1, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, 1)));
+      b.addEventListener('click', () => { przPick = przPick === m.id ? '' : m.id; draw(); });
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+    const pm = przPick && monOf(przPick);
+    if (pm) {
+      const AA = AR(), t = AA && AA.typeOf ? AA.typeOf(pm.id) : null, tr = AA && AA.traitOf ? AA.traitOf(pm) : null;
+      box.appendChild(el('p', 'mprize__note', `${nameOf(pm, 1)} → ${nameOf(pm, 2)} → ${nameOf(pm, 3)}` + (t && AA.TYPES && AA.TYPES[t] ? ` · ${AA.TYPES[t].name}` : '') + (tr && tr.name ? ` · 특성 ${tr.name}` : '')));
+    }
+    const go = el('button', 'btn btn--wide mprize__go', pm ? `🏆 ${nameOf(pm, 1)} 받기` : '받고 싶은 몬스터를 눌러 주세요'); go.type = 'button'; go.disabled = busy || !pm;
+    go.addEventListener('click', () => { const id = przPick; przPick = ''; doPull(() => prizeTx(p, id).then((l) => l[0]), pm.g, () => { pick = id; draw(); }); });   // 확인을 누르면 받은 몬스터 상세
+    box.appendChild(go);
+  }
+  // 2·3등: 알을 한 번에 저장하고 하나씩 깨는 연출
+  function prizeEggs(p) {
+    let rest = null;
+    const next = () => { if (rest && rest.length) doPull(() => Promise.resolve(rest.shift()), 'n', next); };
+    doPull(() => prizeTx(p).then((l) => { rest = l.slice(1); return l[0]; }), 'n', next);
   }
   // 중복 조각 (알뽑기 카드 안)
   let fragLeg = false;
@@ -863,7 +955,7 @@
   let elxArm = '';
   // 알 깨기 연출: 흔들림 → 금 → 펑 → 몬스터
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function doPull(make, eggG) {
+  async function doPull(make, eggG, then) {
     if (busy) return;
     busy = true; draw();
     const ov = $('monRes'), egg = $('monResEgg'), out = $('monResOut');
@@ -883,7 +975,7 @@
     await wait(520);
     egg.classList.add('monres__egg--pop'); ov.classList.add('monres--open');
     sfx(high ? 'hype' : res.isNew ? 'record' : 'click');
-    out.appendChild(el('span', 'mgrade mg-' + res.g.id, res.g.name + (res.pityHit ? ' · 확정!' : '') + (res.fuse ? ' · 🧩 조각 합치기' : '')));
+    out.appendChild(el('span', 'mgrade mg-' + res.g.id, res.g.name + (res.pityHit ? ' · 확정!' : '') + (res.fuse ? ' · 🧩 조각 합치기' : '') + (res.prize ? ` · ${['🥇', '🥈', '🥉'][res.prize - 1]} 결투왕 보상` : '')));
     out.appendChild(sprite(res.m, res.after, 2, 'happy'));
     out.appendChild(el('b', 'monres__name', nameOf(res.m, res.after)));
     out.appendChild(el('p', 'monres__sub', res.isNew ? '새 몬스터! 도감에 올렸어요' + (res.comp ? ' · 함께하는 몬스터가 됐어요' : '')
@@ -892,9 +984,9 @@
         : `중복! 경험치 +${man(res.add)}` + (res.after > res.before ? ` → ${res.after}단으로 진화!` : '')));
     if (res.isNew) out.appendChild(el('span', 'monres__new', 'NEW'));
     const ok = el('button', 'btn btn--wide', '확인'); ok.type = 'button';
-    ok.addEventListener('click', () => { ov.hidden = true; });
+    ok.addEventListener('click', () => { ov.hidden = true; if (typeof then === 'function') then(); });
     out.appendChild(ok);
-    busy = false; pick = res.id; draw();
+    busy = false; pick = typeof then === 'function' ? '' : res.id; draw();
   }
 
   function bind() {
@@ -917,6 +1009,7 @@
     if ($('plazaGuideBtn')) $('plazaGuideBtn').addEventListener('click', openGuide);
     window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; document.querySelectorAll('.mon-admin').forEach((x) => { x.hidden = !isAdm(); }); bgPick = null; bgArm = ''; draw(); } });
     window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
+    window.addEventListener('arena:prize', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
     window.addEventListener('game2048:xp', onXp);
     window.addEventListener('cloud:ready', () => setTimeout(() => { flushXp(true); showEvo(); }, 2500));   // 못 올린 경험치·못 본 진화
   }
@@ -1769,6 +1862,8 @@
     if (!G()) return null;
     const owned = G().ownedList(), st = parse(owned), m = st.comp && monOf(st.comp);
     if (!m) return { text: '🥚 첫 알 무료로 받기', go: 'mon', hot: true };
+    const pz = window.AppArena && window.AppArena.prize ? window.AppArena.prize() : null;
+    if (pz && !pz.done) return { text: `🏆 ${window.AppSeason ? window.AppSeason.monthNo(pz.k) + '월 ' : ''}결투왕 ${pz.place}등 보상 받기`, go: 'mon', hot: true };
     const claim = missionState(owned).filter((x) => x.done && !x.got);
     if (claim.length) return { text: `🎁 몬스터 미션 보상 ${nf(claim.reduce((a, x) => a + x.ms.gold, 0))}골드 받기`, go: 'mon', hot: true };
     const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
@@ -1787,7 +1882,7 @@
     PARTY, TRAITS,
     guide: openGuide,   // 한 장 안내도 (광장 버튼)
     homeLine,   // 홈 광장 버튼 아래 줄 (app.js refreshHome)
-    _debug: { fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { prizeTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();

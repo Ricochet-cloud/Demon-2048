@@ -996,3 +996,17 @@ html[data-rm='1'] .arst { animation: none !important; transition: none; backgrou
 html[data-rm='1'] .arst--aura, html[data-rm='1'] .arst--dot { background-position: 42.86% 0; }
 html[data-rm='1'] .arst--end { opacity: .3; }
 html[data-rm='1'] .arst--gone { opacity: 0; }
+/* 지난 시즌 결투왕 (12/19) */
+.arfr__prev { margin: 10px 0; padding: 8px; background: linear-gradient(rgba(255, 207, 74, .14), rgba(0, 0, 0, .3)); border: 2px solid rgba(255, 207, 74, .55); }
+.arfr__prev h3 { margin: 0 0 6px; }
+.arfr__pod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.arfr__podc { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 6px 4px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 255, 255, .12); }
+.arfr__podc--1 { border-color: #ffcf4a; box-shadow: inset 0 0 12px rgba(255, 207, 74, .25); }
+.arfr__podc.me { background: rgba(255, 207, 74, .16); }
+.arfr__podc i { font-style: normal; font-size: 20px; line-height: 1; }
+.arfr__podc .arfr__av { width: 34px; height: 34px; }
+.arfr__podc b { max-width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arfr__podc small { font-size: 10px; color: var(--muted); }
+.arfr__prizego { margin-top: 8px; }
+.arfr__prizedone { display: block; margin-top: 6px; font-size: 11px; color: #8fe07a; text-align: center; }
+.arfr__rnote { display: block; margin-top: 6px; font-size: 10.5px; line-height: 1.45; color: var(--muted); word-break: keep-all; }

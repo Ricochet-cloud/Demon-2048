@@ -882,6 +882,7 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <div class="wrap">
+      <div class="card mprize" id="monPrize" hidden></div>
       <div class="card mj" id="monJourney"></div>
       <div class="card mcomp" id="monComp"></div>
       <div class="card mcare" id="monCare"></div>
@@ -1287,6 +1288,19 @@
         <button class="btn btn--wide" id="admPrevSave" type="button">저장</button>
         <p class="form-err" id="admPrevErr" role="status"></p>
         <p class="admhint admhelp">자동 계산은 시즌이 끝난 뒤 4일 동안 끝난 대결(지난달에 신청한 것)까지 세요. 그래서 시즌이 끝난 순간의 1위와 다를 수 있어요. 여기서 사람을 고르면 듀얼 화면의 '지난 ○월 시즌 1위'와 챔피언 받기가 그 사람으로 바뀌어요(친구 앱은 다음에 열 때). '자동 계산대로'를 고르면 되돌아가요. 이미 받은 챔피언 테두리는 그대로라, 빼려면 '친구' 탭에서 회수해요.</p>
+      </div>
+      <div class="card admform" data-tab="etc">
+        <h2>지난 결투 시즌 1~3등 <button class="admtag admtag--head" id="admArPrevReload" type="button">새로고침</button></h2>
+        <div class="admpnlist" id="admArPrevList"></div>
+        <span class="admlbl">🥇 1등 (영웅까지 몬스터 고르기)</span>
+        <select class="field admselect" id="admArPrev1"></select>
+        <span class="admlbl">🥈 2등 (알 2개)</span>
+        <select class="field admselect" id="admArPrev2"></select>
+        <span class="admlbl">🥉 3등 (알 1개)</span>
+        <select class="field admselect" id="admArPrev3"></select>
+        <button class="btn btn--wide" id="admArPrevSave" type="button">저장</button>
+        <p class="form-err" id="admArPrevErr" role="status"></p>
+        <p class="admhint admhelp">몬스터 결투장의 지난달 결투 시즌 순위예요. 결투를 10판 이상 건 사람만 들어가고, 새 시즌이 시작되면(1일 오전 6시) 바로 정해져요. 칸을 '자동'으로 두면 자동 순위에서 나머지 사람으로 채워요. 이미 받은 보상은 그대로예요.</p>
       </div>
       <div class="card admform" data-tab="etc">
         <h2>라이벌 <button class="admtag admtag--head" id="admRivalReload" type="button">새로고침</button></h2>

@@ -3612,6 +3612,7 @@ function drawEvent(ev, list, ideaList) {
 
   // 클라우드 기록을 다 받아오면 지금 보고 있는 화면을 새로 그려요
   window.addEventListener('cloud:failed', () => { if (effective() === 'profile' || effective() === 'board') refreshProfile(); });
+  window.addEventListener('arena:prize', () => { if (effective() === 'home') refreshHome(); });   // 지난 결투 시즌 보상을 불러오면 홈 광장 버튼 줄에 띄워요 (arena.js loadPrize)
   window.addEventListener('cloud:ready', () => { const n = effective(); if (n === 'home') refreshHome(); if (n === 'profile' || n === 'board') refreshProfile(); if (n === 'dex') refreshDex(); if (n === 'event') refreshEvent(); if (n === 'vote') refreshVote(); });
 
   $('copyChatBtn').addEventListener('click', async () => {
