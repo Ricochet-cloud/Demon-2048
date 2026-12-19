@@ -2552,7 +2552,7 @@
       const [x, y] = SQ_POS[k % SQ_POS.length], t = typeOf(c.mon);
       const e = el('div', 'arsq__mate' + (x < 50 ? ' arsq__mate--l' : ' arsq__mate--r'));
       e.style.left = x + '%'; e.style.bottom = y + '%'; e.style.setProperty('--d', (k * 110) + 'ms'); e.style.setProperty('--tc', (TYPES[t] || TYPES.cosmic).c);
-      e.appendChild(M().sprite(m, c.st, SQUAD.scale, 'idle'));
+      e.appendChild(M().sprite(m, 3, SQUAD.scale, 'idle'));   // 지원군은 모두 3단 (12/19 사용자)
       const fc = faceEl(c, 'arsq__face'); e.appendChild(fc);
       wrap.appendChild(e);
       return { ci, c, t, e };
