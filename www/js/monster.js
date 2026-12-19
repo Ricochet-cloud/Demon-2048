@@ -1024,15 +1024,18 @@
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 공간 없음 */ } };
   const monOpen = () => { try { return typeof window.MON_OPEN === 'function' && window.MON_OPEN(); } catch (e) { return false; } };
   // xp = 대표 100% · 나머지 파티 SHARE, all = 파티 모두 100% (결투장 승리)
-  function addPending(n, all) {
+  // one = { 몬스터 id: 경험치 } 그 몬스터 한 마리만 (폭주 몬스터 막타 친 몬스터, 12/19)
+  function addPending(n, all, mon) {
     const p = lsGet(PEND_KEY), uid = uidNow(), same = p && p.uid === uid;
-    lsSet(PEND_KEY, { uid, xp: Math.min(9999999, (same ? p.xp | 0 : 0) + (all ? 0 : n)), all: Math.min(9999999, (same ? p.all | 0 : 0) + (all ? n : 0)) });
+    const one = Object.assign({}, same && p.one || {});
+    if (mon) one[mon] = Math.min(9999999, (one[mon] | 0) + n);
+    lsSet(PEND_KEY, { uid, xp: Math.min(9999999, (same ? p.xp | 0 : 0) + (all || mon ? 0 : n)), all: Math.min(9999999, (same ? p.all | 0 : 0) + (all ? n : 0)), one });
   }
   let flushing = false;
   async function flushXp(quiet) {
     if (flushing || !G()) return;
     const p = lsGet(PEND_KEY), uid = uidNow();
-    if (!p || !(p.xp || p.all) || p.uid !== uid) { if (p && p.uid !== uid) lsSet(PEND_KEY, null); return; }
+    if (!p || !(p.xp || p.all || (p.one && Object.keys(p.one).length)) || p.uid !== uid) { if (p && p.uid !== uid) lsSet(PEND_KEY, null); return; }
     flushing = true;
     let got = null;
     try {
@@ -1040,8 +1043,16 @@
         got = null;
         const st = parse(cur.owned), m = st.comp && monOf(st.comp);
         if (!m) return cur;   // 함께하는 몬스터가 없으면 그냥 버려요
-        const xp = p.xp | 0, all = p.all | 0, evos = [];
-        let mates = 0, mateAdd = 0;
+        const xp = p.xp | 0, all = p.all | 0, one = p.one || {}, evos = [];
+        let mates = 0, mateAdd = 0, focus = null;
+        Object.keys(one).forEach((id) => {   // 한 마리만 받는 경험치 (파티에 없어도 가진 몬스터면)
+          const om = monOf(id), add = one[id] | 0; if (!om || !(id in st.mons) || !add) return;
+          const before = stageOf(om, st.mons[id]);
+          st.mons[id] = Math.min(999999999, st.mons[id] + add);
+          const after = stageOf(om, st.mons[id]);
+          if (after > before) evos.push({ id, from: before, to: after });
+          if (!xp && !all && !focus) focus = { m: om, add, before };
+        });
         st.party.forEach((id) => {   // 대표 = party[0] 와 같아요
           const pm = monOf(id); if (!pm || !(id in st.mons)) return;
           const lead = id === st.comp, add = (lead ? xp : Math.floor(xp * SHARE)) + all;
@@ -1052,6 +1063,7 @@
           if (after > before) evos.push({ id, from: before, to: after });
           if (!lead) { mates++; mateAdd = Math.max(mateAdd, add); }
         });
+        if (focus) { got = { m: focus.m, add: focus.add, xp: st.mons[focus.m.id], before: focus.before, after: stageOf(focus.m, st.mons[focus.m.id]), evos, mates: 0, mateAdd: 0 }; cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)]; return cur; }
         const before = evos.find((e) => e.id === m.id);
         got = { m, add: xp + all, xp: st.mons[m.id], before: before ? before.from : stageOf(m, st.mons[m.id]), after: stageOf(m, st.mons[m.id]), evos, mates, mateAdd };
         cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
@@ -1073,7 +1085,7 @@
     if (!n || !monOpen() || !uidNow()) return;
     const kind = e.detail && e.detail.kind;
     setTimeout(() => xpLine(n, kind), 60);   // 판 끝 창에 경험치 줄 (창이 먼저 떠야 해서 살짝 뒤에)
-    addPending(n, !!(e.detail && e.detail.party));
+    addPending(n, !!(e.detail && e.detail.party), e.detail && typeof e.detail.mon === 'string' && monOf(e.detail.mon) ? e.detail.mon : '');
     flushXp(false);
   }
 

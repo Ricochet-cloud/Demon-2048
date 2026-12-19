@@ -1096,7 +1096,7 @@
     if (f.tr === 'ambush') { const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f && f.hp > 0) { const o = side === 'me' ? B.foe : B.me; if (o.hp > 0) { floatTxt(side, '기습!', '#ff7a7a'); attack(f, o, 1); } } }, 700); }
     const box = $(side === 'me' ? 'arbMe' : 'arbFoe');
     if (box) {
-      const old = box.querySelector('.mspr'), sp = M().sprite(f.m, f.stage, 1.05, 'idle');
+      const old = box.querySelector('.mspr'), sp = M().sprite(f.m, f.stage, B.raid && side === 'me' ? RAID.party[0] : 1.05, 'idle');
       if (old) old.replaceWith(sp); else box.appendChild(sp);
       box.classList.remove('down', 'pant', 'warn'); box.classList.add('enter');
       setTimeout(() => box.classList.remove('enter'), 60);
@@ -1106,6 +1106,7 @@
       const nm = $('arbNm-me'); if (nm) nm.textContent = f.name;
       B.lockUntil = Math.max(B.lockUntil, Date.now() + SWAP_MS); B.lockWhy = why;
       buildSkills();
+      if (B.raid) presBeat();   // 친구 화면의 내 몬스터도 바뀌게
     } else {
       B.saidLow = false;
       if (B.ghost) delayFoe(SWAP_MS); else B.foe.nextAt = Date.now() + SWAP_MS + f.bot.iv * 0.4;
@@ -2380,7 +2381,7 @@
     if (!cloudOn()) return;
     const ref = fsx().collection(PRES_COL).doc(myUid());
     if (off) { ref.delete().catch(() => { /* 무시 */ }); return; }
-    const me = myFighter(); if (!me) return;
+    const me = B && B.raid && B.me ? B.me : myFighter(); if (!me) return;
     ref.set({ at: Date.now(), m: me.m.id, st: me.stage }).catch((e) => console.warn('폭주 몬스터 신호 실패', e));
   }
   // 아래 줄: 나(가운데) 양옆으로 친구 몬스터 (최대 8)
@@ -2430,6 +2431,8 @@
   function raidHit(dmg) {
     dmg = Math.max(1, Math.min(RAID.cap, Math.round(dmg)));
     let killed = false;
+    const by = B && B.raid && B.me ? { id: B.me.m.id, name: B.me.name } : null;   // 막타 경험치는 때린 그 몬스터에게 (12/19)
+    if (by) B.lastBy = by.name;
     hitQ = hitQ.then(() => fsx().runTransaction(async (t) => {
       killed = false;
       const x = await t.get(raidRef()); if (!x.exists) return;
@@ -2438,8 +2441,8 @@
       if (nhp > 0) t.update(raidRef(), { hp: nhp, h: myUid() });   // h = 방금 때린 사람 (친구 화면에서 그 몬스터가 공격하는 모습만, 기록은 안 남겨요)
       else t.update(raidRef(), { i: d.i + 1, hp: RAID.hp, max: RAID.hp, last: myUid(), lastAt: Date.now(), h: myUid() });
     })).then(() => {
-      // 막타 보상: 함께하는 몬스터 경험치 (monster.js 가 받아요. 일반 판 한 판 최대와 같은 양까지)
-      if (killed) try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: RAID.killXp, kind: 'raid' } })); } catch (e) { /* 무시 */ }
+      // 막타 보상: 막타 친 몬스터 한 마리에게 경험치 (monster.js 가 받아요. 일반 판 한 판 최대와 같은 양까지)
+      if (killed) { try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: RAID.killXp, kind: 'raid', mon: by ? by.id : '' } })); } catch (e) { /* 무시 */ } }
     }).catch((e) => { console.warn('폭주 몬스터 때리기 실패', e); toast('공격이 전해지지 않았어요. 인터넷 연결을 확인해 주세요.'); });
     return hitQ;
   }
@@ -2465,7 +2468,7 @@
       const k = el('div', 'arb__raidko');
       k.appendChild(el('b', '', '💤 잠재웠다!'));
       k.appendChild(el('span', '', `${nameOfUid(d.last)} 막타!`));
-      if (d.last === myUid()) k.appendChild(el('em', '', `⭐ 내 몬스터 경험치 +${nf(RAID.killXp)}`));
+      if (d.last === myUid()) k.appendChild(el('em', '', `⭐ ${B.lastBy || B.me.name} 경험치 +${nf(RAID.killXp)}`));
       fx.appendChild(k); setTimeout(() => k.remove(), RAID.sleepMs);
     }
     sfx(d.last === myUid() ? 'record' : 'bell');
@@ -2612,10 +2615,11 @@
     stop();
     presListen(); presBeat(); B && (B.beatAt = 0);
     B = {
-      idx: -1, me: fighterState(me), foe: Object.assign(fighterState(foe), { hp: d.hp, max: d.max }), meI: 0, foeI: 0, t0: Date.now(), end: Infinity, over: false, revived: false,
+      idx: -1, meTeam: (myTeam().length ? myTeam() : [me]).map(fighterState), foe: Object.assign(fighterState(foe), { hp: d.hp, max: d.max }), meI: 0, foeI: 0, t0: Date.now(), end: Infinity, over: false, revived: false,
       combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
       ghost: null, rec: null, raid: true, raidI: d.i, saidHalf: d.hp / d.max <= 0.5
     };
+    B.me = B.meTeam[0];   // 레이드도 파티 교체 (12/19 사용자): 체력바 아래 얼굴을 눌러 바꿔요, 반격이 없어서 체력은 그대로
     const intro = reduce() ? 1500 : 3000;
     B.goAt = B.t0 + intro; B.t0 = B.goAt; B.foe.nextAt = Infinity; B.cheerAt = B.goAt + 6000; B.beatAt = Date.now() + RAID.beatMs;
     B.sqAt = B.goAt + SQUAD.firstMs; B.sqHalf = B.saidHalf; B.sqDone = false;
@@ -2645,7 +2649,7 @@
     box.appendChild(el('p', 'arraid__stat', `지금까지 잠재운 몬스터 ${nf(d.i)}마리` + (d.last ? ` · 마지막 막타 ${d.last === myUid() ? '나' : nick(RS.names && RS.names.get(d.last))}` : '')));
     const go = el('button', 'btn btn--wide arraid__go', '💗 잠재우러 가기'); go.type = 'button'; go.disabled = !me;
     go.addEventListener('click', startRaid); box.appendChild(go);
-    box.appendChild(el('p', 'foot', `1단 몬스터가 커다랗게 폭주했어요! 친구들과 같이 퍼즐을 풀어 때리면 잠들어요. 반격도 시간 제한도 없으니 편하게 퍼즐 연습을 해요. 누가 얼마나 때렸는지는 남지 않아요. 막타 친 사람만 크게 뜨고, 그 사람의 함께하는 몬스터가 경험치 ${nf(RAID.killXp)}을 받아요. 가끔 챔피언 ${SQUAD.n[0]}~${SQUAD.n[1]}명이 파트너와 지원군으로 와서 같이 때려 줘요(챔피언 로드에서 이긴 챔피언이 먼저 와요). 막타는 언제나 내 몫이에요.`));
+    box.appendChild(el('p', 'foot', `1단 몬스터가 커다랗게 폭주했어요! 친구들과 같이 퍼즐을 풀어 때리면 잠들어요. 반격도 시간 제한도 없으니 편하게 퍼즐 연습을 해요. 누가 얼마나 때렸는지는 남지 않아요. 막타 친 사람만 크게 뜨고, 막타를 친 몬스터가 경험치 ${nf(RAID.killXp)}을 받아요. 파티 몬스터는 체력바 아래 얼굴을 눌러 언제든 바꿀 수 있어요. 가끔 챔피언 ${SQUAD.n[0]}~${SQUAD.n[1]}명이 파트너와 지원군으로 와서 같이 때려 줘요(챔피언 로드에서 이긴 챔피언이 먼저 와요). 막타는 언제나 내 몫이에요.`));
   }
 
   // ============ 입구 화면 ============
