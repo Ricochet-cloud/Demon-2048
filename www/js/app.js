@@ -2813,7 +2813,7 @@ function drawEvent(ev, list, ideaList) {
   }
   $('meRoomBtn').addEventListener('click', () => openRoom(C.uid));
 
-  // 몬스터 광장 (js/monster.js plaza): 친구들의 함께하는 몬스터가 한곳에. 홈 커피바 아래 버튼
+  // 몬스터 광장 (js/monster.js plaza): 친구들의 함께하는 몬스터가 한곳에. 홈 메뉴 게임 시작 바로 아래 버튼
   let plazaSeq = 0;
   async function refreshPlaza() {
     const seq = ++plazaSeq, msg = $('plazaMsg'), box = $('plazaBox'), nav = $('plazaNav');
