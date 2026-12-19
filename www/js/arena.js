@@ -900,6 +900,7 @@
     f.gauge = 0;
     if (f === B.me && B.rec && B.rec.s.length < 20 && which !== 2) B.rec.s.push(Math.round((now - B.t0) / 100));
     cutIn(f, sk);
+    skillFx(f, sk);
     bsfx('skill', side, f.type, 0.45);
     const my = B;
     switch (sk.id) {
@@ -1442,6 +1443,77 @@
       const fl = el('div', 'arx__flash arx__flash--' + t); fx.appendChild(fl); setTimeout(() => fl.remove(), 450);
     }
   }
+  // ============ 기술 이펙트 (12/19) ============
+  // 공용 그림 12장(images/arena/fx/<이름>.webp, 128×128 칸 8장, 흰·회색) 에 타입 색을 입혀(캔버스, 한 번 만들고 기억) 기술마다 1~3개를 나눠 써요
+  // 원본 GPT 그림 6장(한 장에 2개)은 프로젝트 파일 monster/arena/fx/original. 그림을 바꾸면 같은 이름 webp 만 바꾸면 모든 기술에 반영
+  // FX_A: 그림마다 [한 칸 ms, 자리] — ground = 발밑에 붙여요, mid = 몸 가운데, head = 머리 위, fly = 시전자에서 상대에게 날아가요
+  const FX_A = { slash: [55, 'mid'], orb: [50, 'fly'], multi: [60, 'mid'], drop: [65, 'ground'], boom: [70, 'mid'], wave: [70, 'ground'],
+    heal: [85, 'ground'], dome: [80, 'ground'], aura: [85, 'ground'], dot: [110, 'head'], bind: [75, 'mid'], drain: [75, 'mid'] };
+  // 기술마다 [그림, 누구 쪽(s = 쓴 쪽, o = 상대), 몇 ms 뒤(없으면 0, 상대 쪽은 공격이 닿는 330ms 쯤)]
+  const FX_OF = {
+    heal: [['heal', 's']], splash: [['wave', 'o', 200], ['dome', 's', 350]], tide: [['wave', 'o', 120]], mist: [['dome', 's'], ['heal', 's', 250]],
+    cannon: [['orb', 'o']], bubble: [['dome', 's'], ['heal', 's', 300]], whirl: [['wave', 'o', 120], ['dot', 'o', 600]], spring: [['heal', 's']],
+    double: [['aura', 's']], burn: [['boom', 'o', 200], ['dot', 'o', 500]], heat: [['aura', 's'], ['slash', 'o', 260]], blast: [['boom', 'o', 220]],
+    ember: [['orb', 'o'], ['dot', 'o', 450]], rage: [['aura', 's']], erupt: [['drop', 'o', 100], ['boom', 'o', 300], ['dot', 'o', 800]], flamesh: [['dome', 's'], ['aura', 's', 200]],
+    vine: [['bind', 'o', 250]], photo: [['heal', 's']], pollen: [['heal', 's']], thorn: [['bind', 's'], ['slash', 'o', 260]],
+    seed: [['orb', 'o'], ['boom', 'o', 3000]], root: [['heal', 's'], ['bind', 's', 150]], grove: [['heal', 's']], spore: [['dot', 'o', 250], ['bind', 'o', 250]],
+    shock: [['multi', 'o', 220], ['dome', 's', 200]], haste: [['aura', 's']], chain: [['multi', 'o', 200], ['multi', 'o', 460], ['multi', 'o', 720]], charge: [['aura', 's']],
+    static: [['multi', 'o', 220], ['drain', 's', 400]], step: [['aura', 's'], ['slash', 'o', 260]], bolt: [['drop', 'o', 1750]], relay: [['aura', 's', 300]],
+    holy: [['orb', 'o']], bless: [['heal', 's'], ['aura', 's', 300]], purify: [['heal', 's']], veil: [['dome', 's'], ['heal', 's', 300]],
+    flash: [['orb', 'o'], ['bind', 'o', 450]], hope: [['heal', 's']], judge: [['drop', 'o', 80], ['slash', 'o', 280]], revive: [['drop', 's'], ['heal', 's', 400]],
+    curse: [['bind', 'o', 220]], vamp: [['slash', 'o', 260], ['drain', 's', 500]], shadow: [['slash', 'o', 260]], fear: [['drain', 's', 100]],
+    night: [['bind', 'o', 200], ['drain', 's', 450]], decoy: [['aura', 's']], soul: [['boom', 'o', 250]], seal: [['bind', 'o', 220]],
+    star: [['aura', 's']], hole: [['orb', 'o'], ['drain', 's', 450]], meteor: [['drop', 'o', 0], ['multi', 'o', 260], ['multi', 'o', 600]],
+    warp: [['bind', 'o', 150], ['aura', 's']], grav: [['drop', 'o', 80], ['bind', 'o', 360]], comet: [['orb', 'o']], nova: [['drop', 'o', 50], ['boom', 'o', 280]],
+    portal: [['aura', 's', 300]],
+    // 전설 (크게 + 금빛 + 무대 잠깐 어둡게)
+    song: [['heal', 's'], ['dome', 's', 350]], sunburst: [['drop', 'o', 40], ['boom', 'o', 290], ['dot', 'o', 800]], gattai: [['multi', 'o', 200], ['multi', 'o', 500], ['multi', 'o', 800], ['multi', 'o', 1100]],
+    genesis: [['drop', 's'], ['heal', 's', 400]], flies: [['multi', 'o', 220], ['dot', 'o', 500]], heaven: [['drop', 's'], ['dome', 's', 300]],
+    breath: [['orb', 'o'], ['boom', 'o', 330]], eight: [['multi', 'o', 150], ['multi', 'o', 450], ['multi', 'o', 750], ['multi', 'o', 1050]],
+    eclipse: [['slash', 'o', 260], ['bind', 'o', 500], ['aura', 's', 200]], storm: [['aura', 's'], ['wave', 'o', 200]], pearl: [['heal', 's'], ['orb', 's', 0]],
+    wish: [['heal', 's'], ['orb', 'o', 200]], gallop: [['orb', 'o'], ['boom', 'o', 330], ['dot', 'o', 800]], throne: [['dome', 's'], ['drain', 's', 400], ['slash', 'o', 260]],
+    orbit: [['heal', 's'], ['dome', 's', 350]], tsunami: [['wave', 'o', 120], ['wave', 'o', 520]], reboot: [['bind', 'o', 200], ['multi', 'o', 260]]
+  };
+  const FX_IMG = {}, FX_TINT = {};
+  function fxLoad() {
+    Object.keys(FX_A).forEach((n) => { if (FX_IMG[n]) return; const im = new Image(); im.src = 'images/arena/fx/' + n + '.webp?v=1'; FX_IMG[n] = im; });
+  }
+  // 회색 그림에 색 입히기: 중간 회색 → 타입 색, 흰색 → 흰색, 어두운 곳 → 짙은 타입 색 (오버레이)
+  function fxTint(n, hex) {
+    const key = n + hex; if (FX_TINT[key]) return FX_TINT[key];
+    const im = FX_IMG[n]; if (!im || !im.complete || !im.naturalWidth) return null;
+    try {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+      const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+      const ov = (cc, L) => (L < 0.5 ? cc * 2 * L : cc + (1 - cc) * (2 * L - 1)) * 255;
+      for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const L = p[i] / 255; p[i] = ov(r, L); p[i + 1] = ov(g, L); p[i + 2] = ov(b, L); }
+      x.putImageData(d, 0, 0);
+      return (FX_TINT[key] = c.toDataURL());
+    } catch (e) { return null; }
+  }
+  // 한 번 재생: side = 그림이 나올 쪽('me'|'foe'), from = 쓴 쪽, hex = 색, sig = 전설
+  function fxPlay(n, side, from, hex, sig) {
+    const fx = $('arbFx'), url = fxTint(n, hex); if (!fx || !url) return;
+    const [ms, at] = FX_A[n], rm = reduce();
+    const e = el('div', `arfx arfx--${at} arfx--${side}` + (sig ? ' arfx--sig' : '') + (from === 'foe' ? ' arfx--flip' : ''));
+    e.style.backgroundImage = `url(${url})`; e.style.setProperty('--fd', (ms * 8) + 'ms');
+    if (at === 'fly') { e.classList.add('arfx--from-' + from); if (side === from) e.classList.add('arfx--stay'); }
+    fx.appendChild(e); setTimeout(() => e.remove(), rm ? 700 : ms * 8 + 120);
+  }
+  function skillFx(f, sk) {
+    const list = FX_OF[sk.id]; if (!list || !B) return;
+    const side = f === B.me ? 'me' : 'foe', other = side === 'me' ? 'foe' : 'me', my = B;
+    const hex = sk.sig ? '#ffd54a' : (TYPES[f.type] || TYPES.cosmic).c;
+    fxLoad();
+    if (sk.sig && !reduce()) { const fx = $('arbFx'); if (fx) { const d = el('div', 'arfx-dim'); fx.appendChild(d); setTimeout(() => d.remove(), 900); } }
+    list.forEach(([n, who, at]) => {
+      const go = () => { if (B === my && !my.over) fxPlay(n, who === 's' ? side : other, side, sk.sig && n !== 'heal' && n !== 'dome' ? (TYPES[f.type] || TYPES.cosmic).c : hex, !!sk.sig); };
+      if (at) setTimeout(go, at); else go();
+    });
+  }
+
   // 기술 컷인: 무대를 가로지르는 띠 (타입 색) + 몬스터 이름 + 기술 이름
   function cutIn(f, sk) {
     sk = sk || f.skill;
@@ -2603,6 +2675,7 @@
 
   // opts.avatar = 프로필 사진 만들기 (app.js avatarEl)
   function open(opts) {
+    fxLoad();   // 기술 이펙트 그림 미리 받기
     if (opts && opts.avatar) avatarFn = opts.avatar;
     if (B && !B.over) return;
     if ($('arBattle')) { $('arBattle').hidden = true; $('arBattle').textContent = ''; }

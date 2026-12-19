@@ -948,3 +948,30 @@ html[data-rm='1'] .arb--quake > *, html[data-rm='1'] .arpz--glitch .arpz__t { an
 @keyframes arCrackFlash { 0% { filter: drop-shadow(0 0 10px #fff) brightness(1.7); } 100% { filter: drop-shadow(0 0 5px rgba(210, 120, 255, .8)); } }
 .arrage__img--board { opacity: .9; }
 .arrage--rm .arrage__img { animation: none; }
+
+/* ============ 기술 이펙트 (12/19, arena.js skillFx) ============
+   공용 그림 12장 × 8칸을 타입 색으로 칠한 data: 그림. 칸 넘기기는 steps(8, jump-none) 로 0% → 100% */
+.arb__fx { --fz: clamp(96px, 17vh, 150px); }
+.arfx { position: absolute; width: var(--fz); height: var(--fz); background-size: 800% 100%; background-repeat: no-repeat; background-position: 0 0;
+  image-rendering: pixelated; pointer-events: none; z-index: 3; animation: arfxPlay var(--fd, 560ms) steps(8, jump-none) forwards; }
+@keyframes arfxPlay { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+.arfx--me { left: 21%; transform: translateX(-50%); }
+.arfx--foe { left: 79%; transform: translateX(-50%); }
+.arfx--flip { scale: -1 1; }
+.arfx--ground { bottom: 0; }
+.arfx--mid, .arfx--fly { bottom: calc(26% - var(--fz) / 2); }
+.arfx--head { bottom: 50%; width: calc(var(--fz) * .6); height: calc(var(--fz) * .6); }
+.arfx--sig { width: calc(var(--fz) * 1.35); height: calc(var(--fz) * 1.35); filter: drop-shadow(0 0 5px #ffd54a) drop-shadow(0 0 1px #fff); }
+.arfx--sig.arfx--mid, .arfx--sig.arfx--fly { bottom: calc(26% - var(--fz) * .675); }
+/* 날아가는 구슬: 쓴 쪽에서 상대 쪽으로 (마지막 두 칸은 맞은 자리에서 터짐) */
+.arfx--fly.arfx--from-me:not(.arfx--stay) { animation: arfxPlay var(--fd) steps(8, jump-none) forwards, arfxFlyR calc(var(--fd) * .75) ease-in forwards; }
+.arfx--fly.arfx--from-foe:not(.arfx--stay) { animation: arfxPlay var(--fd) steps(8, jump-none) forwards, arfxFlyL calc(var(--fd) * .75) ease-in forwards; }
+@keyframes arfxFlyR { from { left: 21%; } to { left: 79%; } }
+@keyframes arfxFlyL { from { left: 79%; } to { left: 21%; } }
+.arfx-dim { position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse at 50% 60%, rgba(255, 220, 120, .12), rgba(12, 6, 24, .6) 75%); animation: arfxDim .9s ease-out forwards; }
+@keyframes arfxDim { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+/* 동작 줄이기: 날아가기·칸 넘기기 없이 가운데 칸만 잠깐 */
+html[data-rm='1'] .arfx, html[data-rm='1'] .arfx--fly.arfx--from-me, html[data-rm='1'] .arfx--fly.arfx--from-foe { background-position: 57.14% 0; animation: arfxFade .7s ease-out forwards; }
+html[data-rm='1'] .arfx--fly.arfx--from-me:not(.arfx--stay) { left: 79%; }
+html[data-rm='1'] .arfx--fly.arfx--from-foe:not(.arfx--stay) { left: 21%; }
+@keyframes arfxFade { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
