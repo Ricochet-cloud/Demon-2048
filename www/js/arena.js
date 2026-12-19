@@ -30,7 +30,7 @@
   const SWAP_MS = 1500, TEAM_SEC = 0;
   const TEAM_N = [1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4];
   // 폭주 (12/18, 사용자 아이디어): 한 판에 한 번, 싸우는 몬스터가 DMAX.ms 동안 커지고 체력 ×hp(최대·지금 모두), 공격 ×atk, 기술 게이지 ×gauge, 그동안 교체 못 함
-  // 챔피언은 DMAX.botFrom 번째(0부터)부터 마지막 몬스터가 체력 절반 아래면 폭주, 레드(boss)는 마지막 몬스터가 나오자마자. 고스트·폭주 몬스터 레이드는 없음
+  // 챔피언은 DMAX.botFrom 번째(0부터)부터 마지막 몬스터가 체력 절반 아래면 폭주, 레드(boss)는 마지막 몬스터가 나오자마자. 친구 고스트(12/19)도 마지막 몬스터가 체력 절반 아래면 자동 폭주(기록에 폭주 시각이 없어서). 폭주 몬스터 레이드는 없음
   const DMAX = { ms: 20000, hp: 1.5, atk: 1.3, gauge: 2, botFrom: 8, botAt: 0.5 };   // 1단·2단 결투 전투력 = 등급 기본값 × 이 값
 
   // ============ 타입 ============
@@ -701,7 +701,6 @@
   function dynamax(side) {
     if (!B || B.over || B.raid || !B.dmaxUsed || B.dmaxUsed[side]) return;
     const f = B[side]; if (!f || f.hp <= 0) return;
-    if (side === 'foe' && B.ghost) return;
     const rm = reduce(), ms = rm ? DMX_RM_MS : DMX_MS, my = B;
     B.dmaxUsed[side] = true;
     f.fx.dmaxUntil = Date.now() + DMAX.ms;
@@ -839,8 +838,9 @@
     b.textContent = on && Date.now() < B.goAt ? '🔥 변신 중…' : on ? `🔥 폭주 중 ${Math.max(0, Math.ceil((B.me.fx.dmaxUntil - Date.now()) / 1000))}초` : used ? '폭주 끝' : '🔥 폭주';
   }
   // 챔피언 폭주: 마지막 몬스터가 체력 절반 아래로 (레드는 나오자마자)
+  // 친구 고스트도 (12/19 사용자): 몇 번째 결투든 마지막 몬스터가 체력 절반 아래로 떨어지면 한 번
   function botDmax() {
-    if (!B || B.over || B.raid || B.ghost || B.dmaxUsed.foe || B.idx < DMAX.botFrom) return;
+    if (!B || B.over || B.raid || B.dmaxUsed.foe || (!B.ghost && B.idx < DMAX.botFrom)) return;
     const t = B.foeTeam; if (!t || B.foeI !== t.length - 1 || B.foe.hp <= 0) return;
     if (!(B.foe.bot.boss || B.foe.hp / B.foe.max < DMAX.botAt) || B.dmaxPend) return;
     // 파트너 비기 예고·발동 중이면 그게 끝난 뒤에 폭주 (두 연출이 겹치지 않게)
@@ -1791,7 +1791,7 @@
     if (!B || !d) return;
     const now = Date.now();
     B.goAt += d; B.end += d; B.t0 += d;
-    if (B.ghost) B.g.base += d; else if (isFinite(B.foe.nextAt)) B.foe.nextAt += d;
+    if (B.ghost) { B.g.base += d; ghostNext(); } else if (isFinite(B.foe.nextAt)) B.foe.nextAt += d;
     if (B.lockUntil > now) B.lockUntil += d;
     if (B.vined && B.vined > now) B.vined += d;
     ['meTeam', 'foeTeam'].forEach((k) => (B[k] || []).forEach((f) => { for (const x in f.fx) if (/Until$/.test(x) && f.fx[x] > now) f.fx[x] += d; }));
