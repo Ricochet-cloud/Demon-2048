@@ -1024,7 +1024,7 @@
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 공간 없음 */ } };
   const monOpen = () => { try { return typeof window.MON_OPEN === 'function' && window.MON_OPEN(); } catch (e) { return false; } };
   // xp = 대표 100% · 나머지 파티 SHARE, all = 파티 모두 100% (결투장 승리)
-  // one = { 몬스터 id: 경험치 } 그 몬스터 한 마리만 (폭주 몬스터 막타 친 몬스터, 12/19)
+  // one = { 몬스터 id: 경험치 } 그 몬스터가 100%, 나머지 파티는 SHARE (폭주 몬스터 막타 친 몬스터, 12/19)
   function addPending(n, all, mon) {
     const p = lsGet(PEND_KEY), uid = uidNow(), same = p && p.uid === uid;
     const one = Object.assign({}, same && p.one || {});
@@ -1052,6 +1052,14 @@
           const after = stageOf(om, st.mons[id]);
           if (after > before) evos.push({ id, from: before, to: after });
           if (!xp && !all && !focus) focus = { m: om, add, before };
+          st.party.forEach((pid) => {   // 나머지 파티는 평소처럼 SHARE (막타 3만이면 9천씩)
+            const pm = monOf(pid), padd = Math.floor(add * SHARE); if (pid === id || !pm || !(pid in st.mons) || !padd) return;
+            const pb = stageOf(pm, st.mons[pid]);
+            st.mons[pid] = Math.min(999999999, st.mons[pid] + padd);
+            const pa = stageOf(pm, st.mons[pid]);
+            if (pa > pb) evos.push({ id: pid, from: pb, to: pa });
+            mates++; mateAdd = Math.max(mateAdd, padd);
+          });
         });
         st.party.forEach((id) => {   // 대표 = party[0] 와 같아요
           const pm = monOf(id); if (!pm || !(id in st.mons)) return;
@@ -1063,7 +1071,7 @@
           if (after > before) evos.push({ id, from: before, to: after });
           if (!lead) { mates++; mateAdd = Math.max(mateAdd, add); }
         });
-        if (focus) { got = { m: focus.m, add: focus.add, xp: st.mons[focus.m.id], before: focus.before, after: stageOf(focus.m, st.mons[focus.m.id]), evos, mates: 0, mateAdd: 0 }; cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)]; return cur; }
+        if (focus) { got = { m: focus.m, add: focus.add, xp: st.mons[focus.m.id], before: focus.before, after: stageOf(focus.m, st.mons[focus.m.id]), evos, mates, mateAdd }; cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)]; return cur; }
         const before = evos.find((e) => e.id === m.id);
         got = { m, add: xp + all, xp: st.mons[m.id], before: before ? before.from : stageOf(m, st.mons[m.id]), after: stageOf(m, st.mons[m.id]), evos, mates, mateAdd };
         cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
