@@ -159,10 +159,11 @@
 
   function refreshHome() {
     $('homePlazaBtn').hidden = !MON_OPEN();   // 몬스터 광장 (공개 전엔 관리자만)
-    // 몬스터 상태에 따라 아래 줄·갈 곳이 바뀌어요 (monster.js homeLine: 첫 알 무료 / 미션 보상 / 진화까지 %)
+    // 몬스터 상태에 따라 아래 줄이 바뀌어요 (monster.js homeLine: 첫 알 무료 / 미션 보상 / 진화까지 %)
+    // 버튼은 늘 광장으로 가요. 할 일(hot)이 있으면 광장의 '알뽑기 · 도감' 버튼이 대신 반짝여요 (refreshPlaza)
     const hl = MON_OPEN() && window.AppMonster && window.AppMonster.homeLine ? window.AppMonster.homeLine() : null;
     $('homePlazaSub').textContent = hl ? hl.text : ARENA_OPEN() ? '알뽑기 · 결투장 · 💗 폭주 몬스터' : '친구들 몬스터 구경하기';
-    $('homePlazaBtn').dataset.go = hl ? hl.go : 'plaza';
+    $('homePlazaBtn').dataset.go = 'plaza';
     $('homePlazaBtn').classList.toggle('menu__btn--hot', !!(hl && hl.hot));
     refreshNotice();
     document.querySelector('.menu [data-go="cafe"]').hidden = !flagOn('cafe');   // 기능 스위치로 끈 커피바
@@ -2820,6 +2821,11 @@ function drawEvent(ev, list, ideaList) {
     box.textContent = '';
     $('plazaArenaBtn').hidden = !ARENA_OPEN();   // 몬스터 결투장 (공개 전엔 관리자만)
     if (!MON_OPEN()) return;
+    // 첫 알 무료·미션 보상처럼 몬스터 화면에서 할 일이 있으면 '알뽑기 · 도감' 버튼에 그 줄을 띄우고 반짝여요
+    const hl = window.AppMonster && window.AppMonster.homeLine ? window.AppMonster.homeLine() : null, hot = !!(hl && hl.hot);
+    const goBtn = nav.querySelector('.mplaza__go'), goSub = goBtn && goBtn.querySelector('small');
+    if (goBtn) goBtn.classList.toggle('mplaza__go--hot', hot);
+    if (goSub) goSub.textContent = hot ? hl.text : '방 배경도 여기서';
     if (ARENA_OPEN()) window.AppArena.loadRank();   // 게시판 '⚔️ 결투왕' 탭용 (불러오면 탭이 다시 그려져요)
     if (C.failed) { msg.textContent = '기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
     if (!C.loaded) { msg.textContent = '불러오는 중이에요...'; return; }

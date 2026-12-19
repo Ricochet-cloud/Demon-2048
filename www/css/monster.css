@@ -644,6 +644,8 @@ html[data-rm='1'] .mj__st--now i { animation: none; box-shadow: 0 0 0 4px rgba(2
 .menu__btn.menu__btn--plaza.menu__btn--hot .menu__sub { color: #ffe08a; animation: mjHot 1.4s ease-in-out infinite; }
 @keyframes mjHot { 50% { color: #fff; text-shadow: 0 0 8px #ffcf80; } }
 html[data-rm='1'] .menu__btn.menu__btn--plaza.menu__btn--hot .menu__sub { animation: none; }
+.mplaza__go.mplaza__go--hot small { color: #ffe08a; font-weight: 700; opacity: 1; animation: mjHot 1.4s ease-in-out infinite; }
+html[data-rm='1'] .mplaza__go.mplaza__go--hot small { animation: none; }
 /* 광장 '❔ 몬스터 한눈에 보기' */
 .mplaza__nav { flex-wrap: wrap; }
 .mplaza__nav > .mplaza__help { flex: 1 1 100%; padding: 6px; border-radius: 999px; background: rgba(255, 243, 223, .1); border: 1px solid rgba(255, 207, 128, .4); color: var(--paper); font: inherit; font-size: 12px; cursor: pointer; }
