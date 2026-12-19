@@ -975,3 +975,24 @@ html[data-rm='1'] .arfx, html[data-rm='1'] .arfx--fly.arfx--from-me, html[data-r
 html[data-rm='1'] .arfx--fly.arfx--from-me:not(.arfx--stay) { left: 79%; }
 html[data-rm='1'] .arfx--fly.arfx--from-foe:not(.arfx--stay) { left: 21%; }
 @keyframes arfxFade { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+/* 몸에 남는 상태 (drawSt): 그림의 일부 칸만 되풀이. 돔 4~8칸 왕복, 묶기 6~8칸 왕복, 오라·지속 피해 8칸 반복 */
+.arst { position: absolute; width: var(--fz); height: var(--fz); background-size: 800% 100%; background-repeat: no-repeat; image-rendering: pixelated;
+  pointer-events: none; z-index: 1; animation: arstIn .25s ease-out; transition: opacity .3s; }
+.arst--dome { opacity: .45; background-position: 100% 0; animation: arstIn .25s ease-out, arstDome 1s steps(5, jump-none) .25s infinite alternate; }
+@keyframes arstDome { from { background-position: 42.86% 0; } to { background-position: 100% 0; } }
+.arst--bind { opacity: .62; background-position: 100% 0; animation: arstIn .25s ease-out, arstBind .7s steps(3, jump-none) .25s infinite alternate; }
+@keyframes arstBind { from { background-position: 71.43% 0; } to { background-position: 100% 0; } }
+.arst--aura { opacity: .6; animation: arstIn .25s ease-out, arfxPlay .9s steps(8, jump-none) infinite; }
+.arst--dot { opacity: .9; width: calc(var(--fz) * .5); height: calc(var(--fz) * .5); bottom: 40%; animation: arfxPlay .9s steps(8, jump-none) infinite; }
+.arst--end { opacity: .3; animation: arstBlink .35s steps(2, jump-none) infinite alternate !important; }
+.arst--dome.arst--end, .arst--bind.arst--end { background-position: 100% 0; }
+@keyframes arstBlink { from { opacity: .15; } to { opacity: .75; } }
+.arst--ping { filter: brightness(1.8) drop-shadow(0 0 6px #fff); }
+.arst--gone { animation: arstGone .38s ease-out forwards !important; }
+@keyframes arstIn { from { opacity: 0; transform: translateX(-50%) scale(.7); } }
+@keyframes arstGone { to { opacity: 0; transform: translateX(-50%) scale(1.35); filter: brightness(2); } }
+/* 동작 줄이기: 움직이지 않는 한 칸 + 끝날 때만 흐려짐 */
+html[data-rm='1'] .arst { animation: none !important; transition: none; background-position: 100% 0; }
+html[data-rm='1'] .arst--aura, html[data-rm='1'] .arst--dot { background-position: 42.86% 0; }
+html[data-rm='1'] .arst--end { opacity: .3; }
+html[data-rm='1'] .arst--gone { opacity: 0; }

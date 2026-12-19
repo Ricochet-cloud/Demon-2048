@@ -1053,6 +1053,7 @@
     });
     if (B.over) return;
     drawLock(now);
+    drawSt(now);
     if (now >= B.end) { finish(teamR(B, 'me') > teamR(B, 'foe')); return; }
     drawTime();
   }
@@ -1141,6 +1142,7 @@
     if (B.over) return;
     const b = B; stop();
     b.over = true;
+    if (b.st) ['me', 'foe'].forEach((k) => Object.values(b.st[k]).forEach((e) => e.remove()));   // 몸에 남은 상태 그림
     const ko = b.me.hp <= 0 || b.foe.hp <= 0, quit = !win && !ko && Date.now() < b.end;
     if (!quit) koFx(b, win, ko);
     const wait = new Promise((r) => setTimeout(r, quit ? 0 : reduce() ? 700 : 1500));
@@ -1413,6 +1415,7 @@
     }
     setTimeout(() => {
       if (!rm) { b.classList.remove('hit-ow'); void b.offsetWidth; b.classList.add('hit-ow'); }
+      stPing(to);
       if (dmg) burst(to, t, strong, rm);
       // 강한 공격: 화면이 아주 잠깐 멈칫(히트스톱) 했다가 흔들려요 — 소리와 같은 순간
       if (strong && !rm && stage) { stage.classList.remove('shake'); stage.classList.add('hitstop'); setTimeout(() => { stage.classList.remove('hitstop'); void stage.offsetWidth; stage.classList.add('shake'); }, 70); }
@@ -1513,6 +1516,56 @@
       if (at) setTimeout(go, at); else go();
     });
   }
+
+  // ============ 몸에 남는 상태 표시 (12/19) ============
+  // 효과가 걸린 동안 몬스터에 그림이 붙어 있어요: 묶기(봉인·저주·덩굴) > 지속 피해(머리 위) > 방패 돔 > 힘 오라 순서로 한 몬스터에 최대 2개
+  // 남은 시간 3초 아래면 깜빡, 방패가 사라지면 깨지듯 퍼지며 없어짐. loop(0.1초)에서 바뀐 것만 고쳐요
+  const ST_END = 3000;
+  function stOf(f, side, now) {
+    const fx = f.fx, out = [], T = (k) => fx[k] || 0;
+    const pick = (list) => { let best = null; list.forEach(([on, until, c]) => { if (on && (!best || until > best.until)) best = { until, c }; }); return best; };
+    const bind = pick([[T('sealUntil') > now, T('sealUntil'), TYPES.dark.c], [T('curseUntil') > now, T('curseUntil'), '#9a5ad0'], [side === 'me' && B.vined > now, B.vined, TYPES.grass.c]]);
+    if (bind) out.push(Object.assign({ n: 'bind' }, bind));
+    const dot = pick([[T('burnUntil') > now, T('burnUntil'), TYPES.fire.c], [T('blazeUntil') > now, T('blazeUntil'), '#ff8a3a'], [T('poisonUntil') > now, T('poisonUntil'), '#b07fe0'],
+      [T('sporeUntil') > now, T('sporeUntil'), '#b07fe0'], [T('fliesUntil') > now, T('fliesUntil'), '#a8a860'], [T('whirlUntil') > now, T('whirlUntil'), TYPES.water.c]]);
+    if (dot) out.push(Object.assign({ n: 'dot' }, dot));
+    const INF = now + 1e9;   // 횟수형(다음 공격 막기 등)은 끝나는 시각이 없어요
+    const dome = pick([[T('heavenUntil') > now, T('heavenUntil'), '#ffd54a'], [T('veilUntil') > now, T('veilUntil'), TYPES.light.c], [T('throneUntil') > now, T('throneUntil'), TYPES.dark.c],
+      [T('songUntil') > now, T('songUntil'), TYPES.cosmic.c], [T('mistUntil') > now, T('mistUntil'), TYPES.water.c], [T('flameUntil') > now, T('flameUntil'), TYPES.fire.c],
+      [T('thornUntil') > now, T('thornUntil'), TYPES.grass.c], [!!fx.shield, INF, TYPES.water.c], [fx.bubble > 0, INF, '#8fd0ff'], [!!fx.block, INF, TYPES.elec.c], [!!fx.decoy, INF, TYPES.dark.c]]);
+    if (dome) out.push(Object.assign({ n: 'dome' }, dome));
+    const aura = pick([[T('eclipseUntil') > now, T('eclipseUntil'), TYPES.dark.c], [T('stormUntil') > now, T('stormUntil'), TYPES.cosmic.c], [T('heatUntil') > now, T('heatUntil'), TYPES.fire.c],
+      [T('stepUntil') > now, T('stepUntil'), TYPES.elec.c], [T('photoUntil') > now, T('photoUntil'), TYPES.grass.c], [T('rootUntil') > now, T('rootUntil'), TYPES.grass.c],
+      [!!fx.rage, INF, '#ff5a3a'], [!!fx.double, INF, TYPES.fire.c], [!!fx.bless, INF, TYPES.light.c], [!!fx.star, INF, TYPES.cosmic.c], [!!fx.relay, INF, TYPES.elec.c]]);
+    if (aura) out.push(Object.assign({ n: 'aura' }, aura));
+    return out.slice(0, 2);
+  }
+  function drawSt(now) {
+    const fx = $('arbFx'); if (!fx || !B) return;
+    if (!B.st) B.st = { me: {}, foe: {} };
+    fxLoad();
+    ['me', 'foe'].forEach((side) => {
+      const f = B[side], have = B.st[side], want = f && f.hp > 0 && !B.over ? stOf(f, side, now) : [], keep = {};
+      want.forEach((w) => {
+        keep[w.n] = 1;
+        let e = have[w.n];
+        if (e && e.dataset.c !== w.c) { e.remove(); e = null; }
+        if (!e) {
+          const url = fxTint(w.n, w.c); if (!url) return;
+          e = el('div', `arst arst--${w.n} arfx--${side} arfx--${FX_A[w.n][1]}`); e.style.backgroundImage = `url(${url})`; e.dataset.c = w.c;
+          fx.appendChild(e); have[w.n] = e;
+        }
+        e.classList.toggle('arst--end', w.until - now < ST_END);
+      });
+      Object.keys(have).forEach((n) => {
+        if (keep[n]) return;
+        const e = have[n]; delete have[n];
+        e.classList.add('arst--gone'); setTimeout(() => e.remove(), 400);
+      });
+    });
+  }
+  // 방패가 있는 쪽이 맞으면 돔이 번쩍
+  function stPing(side) { const e = B && B.st && B.st[side] && B.st[side].dome; if (e) { e.classList.remove('arst--ping'); void e.offsetWidth; e.classList.add('arst--ping'); setTimeout(() => e.classList.remove('arst--ping'), 180); } }
 
   // 기술 컷인: 무대를 가로지르는 띠 (타입 색) + 몬스터 이름 + 기술 이름
   function cutIn(f, sk) {
