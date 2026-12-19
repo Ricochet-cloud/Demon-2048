@@ -510,6 +510,12 @@ span.arbar__pm .mspr { transform: scale(.66); }
 .arbar__pm.out { filter: grayscale(1) brightness(.5); }
 .arbar__pm.out::after { content: '✕'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #ff6a5a; font-size: 14px; text-shadow: 1px 1px 0 #000; }
 .arbar__pm:disabled { cursor: default; }
+/* 지금 상대에게 상성 좋은 내 몬스터 (12/19) */
+.arbar__slot { position: relative; display: block; flex: none; }
+.arbar__pm.good { outline: 2px solid #6dff8a; outline-offset: 1px; }
+.arbar__good { position: absolute; right: -6px; top: -5px; z-index: 2; padding: 0 3px; font-style: normal; font-size: 8px; line-height: 11px; font-weight: 700; color: #0d2a12; background: #6dff8a; border: 1px solid #0d2a12; border-radius: 6px; pointer-events: none; white-space: nowrap; animation: arGood 1.2s ease-in-out infinite; }
+@keyframes arGood { 50% { transform: translateY(-2px); } }
+html[data-rm='1'] .arbar__good { animation: none; }
 .armine__team, .ardet__team { width: 100%; margin-top: 8px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, .15); }
 .armine__team small, .ardet__team small { display: block; font-size: 10px; color: var(--muted); }
 .armine__pics { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }

@@ -1143,7 +1143,9 @@
       if (!t || t.length < 2) { box.hidden = true; return; }
       box.hidden = false;
       t.forEach((f, k) => {
-        const b = el(side === 'me' ? 'button' : 'span', 'arbar__pm' + (k === B[side + 'I'] ? ' on' : '') + (f.hp <= 0 ? ' out' : ''));
+        // 내 쪽: 지금 상대 몬스터에게 상성 좋은(내 공격 ×1.5) 살아 있는 몬스터에 '유리' 표시 — 없으면 아무것도 안 붙어요
+        const good = side === 'me' && f.hp > 0 && B.foe && B.foe.hp > 0 && mult(f.type, B.foe.type) > 1;
+        const b = el(side === 'me' ? 'button' : 'span', 'arbar__pm' + (k === B[side + 'I'] ? ' on' : '') + (f.hp <= 0 ? ' out' : '') + (good ? ' good' : ''));
         b.style.setProperty('--tc', TYPES[f.type].c);
         b.appendChild(M().sprite(f.m, f.stage, 0.3, 'idle'));
         if (side === 'me') {
@@ -1151,7 +1153,8 @@
           b.disabled = f.hp <= 0 || k === B.meI;
           b.addEventListener('click', () => { if (!B || B.over || Date.now() < B.goAt || Date.now() < B.lockUntil || f.hp <= 0 || k === B.meI) return; if ((B.me.fx.rootUntil || 0) > Date.now()) { floatTxt('me', '뿌리를 내려서 못 바꿔요', '#9be08b'); return; } if (dmaxOn(B.me)) { floatTxt('me', '폭주 중엔 못 바꿔요', '#ff8a8a'); return; } sfx('click'); swapIn('me', k, '교체!'); });
         }
-        box.appendChild(b);
+        if (good) { const w = el('span', 'arbar__slot'); w.appendChild(b); w.appendChild(el('i', 'arbar__good', '유리')); box.appendChild(w); }
+        else box.appendChild(b);
       });
     });
   }
