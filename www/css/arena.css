@@ -1046,3 +1046,6 @@ html[data-rm='1'] .arsq__mate.hop .mspr { animation: none; }
 .arb--raid .arfx--foe.arfx--mid, .arb--raid .arfx--foe.arfx--fly { bottom: calc(52% - var(--fz) / 2); }
 .arb--raid .arfx--foe.arfx--ground { bottom: 30%; }
 .arb--raid .arfx--foe.arfx--head { bottom: 72%; }
+/* 챔피언 상세: 내 파티 상성 한 줄 + 맞춰 바꾸기 (12/19) */
+.ardet__party { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font-size: 11px; }
+.ardet__party .btn { width: auto; margin: 0; padding: 5px 9px; font-size: 11px; }

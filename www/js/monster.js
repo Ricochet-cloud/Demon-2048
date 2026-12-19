@@ -772,45 +772,122 @@
     busy = false; draw();
   }
   // 상세는 화면 아래에서 올라오는 창으로 (도감이 길어도 바로 보여요)
-  // 파티 칸 고르기 창: 그 칸에 넣을 몬스터를 바로 골라요 (이미 파티에 있으면 자리 바꾸기)
-  let slotI = -1;
-  function openSlot(i) { slotI = i; drawSlot(); }
+  // ============ 파티 바꾸기 창 (12/19 사용자 "파티 바꾸는 게 복잡해") ============
+  // 한 창에서 4칸을 다 바꿔요: 칸을 고르고 아래 몬스터를 누르면 넣기(창은 안 닫히고 다음 빈 칸으로),
+  // 칸을 고른 채 다른 칸을 누르면 두 칸 자리 바꾸기. 몬스터마다 단계·결투 전투력·타입, 타입 칩으로 거르기.
+  // 결투장에서 열면(AppMonster.openParty) 상대 타입(vs)을 받아 유리·불리 표시, 닫으면 onClose (결투장 다시 그리기)
+  let slotI = -1, ed = null;
+  function openSlot(i, opts) {
+    ed = Object.assign({ vs: [], vsName: '', onClose: null, tf: '' }, opts || {});
+    slotI = i; drawSlot();
+  }
+  function closeSlot() {
+    const cb = ed && ed.onClose; slotI = -1; ed = null; drawSlot();
+    if (cb) try { cb(); } catch (e) { /* 무시 */ }
+  }
+  const STAGE_MUL = [0.6, 0.8];
+  const bPow = (m, xp) => { const s = stageOf(m, xp); return s === 3 ? powerOf(m, xp) : Math.round(gradeOf(m.g).pw * STAGE_MUL[s - 1]); };   // 결투 전투력 (arena.js battlePow 와 같아요)
+  // 상대 타입 목록과 비교: 1 유리, -1 불리, 0 보통
+  function vsOf(m) {
+    const A = window.AppArena; if (!ed || !ed.vs.length || !A || !A.mult) return 0;
+    const t = typeOfM(m); if (t === 'cosmic') return 0;
+    let good = 0, bad = 0;
+    ed.vs.forEach((f) => { if (f === 'cosmic') return; if (A.mult(t, f) > 1) good++; if (A.mult(f, t) > 1) bad++; });
+    return good > bad ? 1 : bad > good ? -1 : 0;
+  }
+  function vsTag(m) { const v = vsOf(m); return v ? el('span', 'mped__vs mped__vs--' + (v > 0 ? 'up' : 'dn'), v > 0 ? '유리' : '불리') : null; }
   function drawSlot() {
     let ov = $('monSlot');
-    if (slotI < 0) { if (ov) ov.remove(); return; }
-    if (!ov) { ov = el('div', 'mslot'); ov.id = 'monSlot'; ov.addEventListener('click', (e) => { if (e.target === ov) { slotI = -1; drawSlot(); } }); document.body.appendChild(ov); }
+    if (!ed) { if (ov) ov.remove(); return; }
+    if (!ov) { ov = el('div', 'mslot'); ov.id = 'monSlot'; ov.addEventListener('click', (e) => { if (e.target === ov) closeSlot(); }); document.body.appendChild(ov); }
+    const keepScroll = ov.querySelector('.mslot__box') ? ov.querySelector('.mslot__box').scrollTop : 0;
     ov.textContent = '';
-    const st = mine(), cur = st.party[slotI], box = el('div', 'mslot__box');
-    const head = el('div', 'mslot__head'); head.appendChild(el('b', '', slotI === 0 ? '👑 대표 칸' : `파티 ${slotI + 1}번 칸`));
-    const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.addEventListener('click', () => { slotI = -1; drawSlot(); }); head.appendChild(x);
+    const st = mine(), box = el('div', 'mslot__box mped');
+    const head = el('div', 'mslot__head'); head.appendChild(el('b', '', '✏️ 파티 바꾸기'));
+    const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closeSlot); head.appendChild(x);
     box.appendChild(head);
-    if (cur) {
-      const m = monOf(cur), sg = stageOf(m, st.mons[cur]), row = el('div', 'mslot__cur');
-      row.appendChild(sprite(m, sg, 0.6, 'idle')); row.appendChild(el('span', '', nameOf(m, sg))); row.appendChild(typeChip(m));
-      const info = el('button', 'btn btn--sub', '자세히'); info.type = 'button'; info.addEventListener('click', () => { slotI = -1; drawSlot(); openPick(cur); }); row.appendChild(info);
-      if (slotI > 0) { const out = el('button', 'btn btn--sub', '빼기'); out.type = 'button'; out.addEventListener('click', () => slotDo(() => partyDel(cur), '파티에서 뺐어요')); row.appendChild(out); }
-      box.appendChild(row);
+    if (ed.vs.length) {
+      const v = el('div', 'mped__vsline'); v.appendChild(el('span', '', `상대 ${ed.vsName || ''}`));
+      [...new Set(ed.vs)].forEach((t) => { const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = typeInfo(t).name; i.title = typeInfo(t).name; v.appendChild(i); });
+      v.appendChild(el('small', '', '· 유리 = 상대 타입을 더 많이 이겨요'));
+      box.appendChild(v);
     }
-    box.appendChild(el('small', 'mslot__hint', cur ? '바꿀 몬스터를 눌러요 (파티에 있던 몬스터면 자리만 바꿔요)' : '이 칸에 넣을 몬스터를 눌러요'));
+    // 파티 4칸 (1번 = 대표 = 결투에서 먼저 나가요)
+    const row = el('div', 'mped__row');
+    for (let k = 0; k < PARTY; k++) {
+      const id = st.party[k], m = id && monOf(id), c = el('button', 'mped__slot' + (k === slotI ? ' on' : '') + (m ? ' mg-' + m.g : ' mped__slot--empty')); c.type = 'button';
+      c.appendChild(el('i', 'mped__no', k ? String(k + 1) : '👑'));
+      if (m) {
+        const sg = stageOf(m, st.mons[id]);
+        c.appendChild(sprite(m, sg, 1, 'idle'));
+        c.appendChild(el('small', '', nameOf(m, sg)));
+        c.appendChild(el('em', '', `${sg}단 ⚔️${nf(bPow(m, st.mons[id]))}`));
+        c.appendChild(typeIc(m, 'mtyic--corner'));
+        const vt = vsTag(m); if (vt) c.appendChild(vt);
+      } else { c.appendChild(el('span', 'mparty__plus', '+')); c.appendChild(el('small', '', '빈 칸')); }
+      c.addEventListener('click', () => {
+        if (busy) return;
+        if (slotI >= 0 && slotI !== k && st.party[slotI] && m) {   // 두 칸 자리 바꾸기
+          const a = slotI; edDo(() => partySet(k, st.party[a]), k === 0 || a === 0 ? '대표가 바뀌었어요' : '자리를 바꿨어요', -1);
+          return;
+        }
+        slotI = slotI === k ? -1 : (m || k <= st.party.length ? Math.min(k, st.party.length) : st.party.length); drawSlot();
+      });
+      row.appendChild(c);
+    }
+    box.appendChild(row);
+    const cur = slotI >= 0 && st.party[slotI];
+    const hint = el('div', 'mped__hint');
+    hint.appendChild(el('small', '', slotI < 0 ? (st.party.length < PARTY ? '아래 몬스터를 누르면 빈 칸에 들어가요 · 칸을 누르면 그 칸을 바꿔요' : '바꿀 칸을 먼저 눌러요')
+      : cur ? `${slotI ? slotI + 1 + '번' : '대표'} 칸: 아래 몬스터로 바꾸거나, 다른 칸을 눌러 자리 바꾸기` : '이 칸에 넣을 몬스터를 아래에서 눌러요'));
+    if (cur) {
+      const info = el('button', 'btn btn--sub', '자세히'); info.type = 'button'; info.addEventListener('click', () => { const id = cur; closeSlot(); openPick(id); }); hint.appendChild(info);
+      if (slotI > 0) { const out = el('button', 'btn btn--sub', '빼기'); out.type = 'button'; out.addEventListener('click', () => edDo(() => partyDel(cur), '파티에서 뺐어요', -1)); hint.appendChild(out); }
+    }
+    box.appendChild(hint);
+    // 타입 거르기
     const caring = Object.values(st.care).map((c) => c.id);
-    const list = Object.keys(st.mons).map(monOf).filter((m) => m && m.id !== cur && !caring.includes(m.id))
-      .sort((a, b) => GRADES.findIndex((g) => g.id === b.g) - GRADES.findIndex((g) => g.id === a.g) || stageOf(b, st.mons[b.id]) - stageOf(a, st.mons[a.id]) || st.mons[b.id] - st.mons[a.id]);
+    const all = Object.keys(st.mons).map(monOf).filter((m) => m && !caring.includes(m.id));
+    const have = new Set(all.map(typeOfM));
+    const chips = el('div', 'mped__chips');
+    const chip = (t, label) => { const c = el('button', 'chip' + (ed.tf === t ? ' on' : '')); c.type = 'button'; if (t) { c.style.setProperty('--tc', typeInfo(t).c); const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = ''; c.appendChild(i); } c.appendChild(document.createTextNode(label)); c.addEventListener('click', () => { ed.tf = t; drawSlot(); }); chips.appendChild(c); };
+    chip('', '전체');
+    TYPE_ORDER.forEach((t) => { if (have.has(t)) chip(t, typeInfo(t).name); });
+    box.appendChild(chips);
+    // 몬스터 목록: 유리 먼저(상대가 있을 때), 그다음 결투 전투력 높은 순
+    const list = all.filter((m) => !ed.tf || typeOfM(m) === ed.tf)
+      .sort((a, b) => vsOf(b) - vsOf(a) || bPow(b, st.mons[b.id]) - bPow(a, st.mons[a.id]) || st.mons[b.id] - st.mons[a.id]);
     const grid = el('div', 'mdexgrid mslot__grid');
     list.forEach((m) => {
-      const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g); b.type = 'button';
-      b.appendChild(sprite(m, sg, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(typeIc(m, 'mtyic--corner'));
+      const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g + (at >= 0 ? ' mped__in' : '')); b.type = 'button';
+      b.appendChild(sprite(m, sg, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(el('em', 'mped__pw', `${sg}단 ⚔️${nf(bPow(m, st.mons[m.id]))}`)); b.appendChild(typeIc(m, 'mtyic--corner'));
       if (at >= 0) b.appendChild(el('span', 'mdex__tag', at === 0 ? '대표' : `${at + 1}번`));
-      b.addEventListener('click', () => slotDo(() => partySet(slotI, m.id), `${nameOf(m, sg)}을(를) ${slotI === 0 ? '대표로' : `${slotI + 1}번 칸에`} 넣었어요`));
+      const vt = vsTag(m); if (vt) b.appendChild(vt);
+      b.addEventListener('click', () => {
+        if (busy) return;
+        let k = slotI;
+        if (k < 0) { if (st.party.length >= PARTY) { toast('바꿀 칸을 먼저 눌러요'); row.classList.remove('mped__row--ask'); void row.offsetWidth; row.classList.add('mped__row--ask'); return; } k = st.party.length; }
+        if (k === at) return;
+        edDo(() => partySet(k, m.id), at >= 0 ? '자리를 바꿨어요' : `${nameOf(m, sg)}을(를) ${k ? k + 1 + '번 칸에' : '대표로'} 넣었어요`, 'next');
+      });
       grid.appendChild(b);
     });
     if (!list.length) grid.appendChild(el('p', 'mdex__none', '넣을 수 있는 몬스터가 없어요'));
     box.appendChild(grid);
+    const done = el('button', 'btn btn--wide mped__done', '완료'); done.type = 'button'; done.addEventListener('click', closeSlot);
+    box.appendChild(done);
     ov.appendChild(box);
+    box.scrollTop = keepScroll;
   }
-  async function slotDo(fn, msg) {
+  // 창은 열어 둔 채 저장하고 다시 그려요. sel = 다음에 고를 칸 (-1 없음, 'next' 다음 빈 칸)
+  async function edDo(fn, msg, sel) {
     if (busy) return;
     busy = true;
-    try { await fn(); toast(msg); sfx('click'); slotI = -1; } catch (e) { toast(e && e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
+    try {
+      await fn(); toast(msg); sfx('click');
+      const p = mine().party;
+      slotI = sel === 'next' ? (p.length < PARTY ? p.length : -1) : sel;
+    } catch (e) { toast(e && e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
     busy = false; drawSlot(); draw();
   }
   function openPick(id) { pick = id; draw(); }
@@ -992,7 +1069,7 @@
   function bind() {
     if (!$('monScreen')) return;
     const det = $('monDetail'); if (det) { det.classList.add('card'); document.body.appendChild(det); det.addEventListener('click', (e) => { if (e.target === det) closePick(); }); }   // 상세 창은 화면 위에 떠요
-    window.addEventListener('screenchange', () => { if (!document.querySelector('.screen--mon.active')) { if (pick) { pick = ''; document.documentElement.classList.remove('mdet-open'); const d = $('monDetail'); if (d) d.hidden = true; } if (slotI >= 0) { slotI = -1; drawSlot(); } } });
+    window.addEventListener('screenchange', () => { if (!document.querySelector('.screen--mon.active')) { if (pick) { pick = ''; document.documentElement.classList.remove('mdet-open'); const d = $('monDetail'); if (d) d.hidden = true; } } if (ed) { slotI = -1; ed = null; drawSlot(); } });
     $('monPullBtn').addEventListener('click', doPull);
     const isAdm = () => !!(window.AppAdmin && window.AppAdmin.isAdmin());
     if ($('monBgBtn')) $('monBgBtn').addEventListener('click', bgAct);
@@ -1744,7 +1821,7 @@
     const nMons = Object.keys(st.mons).length, gold = G() ? G().gold : 0;
     const left = (to) => (m && s < to ? `${nameOf(m, s)} ${to}단까지 ${man(g.evo[to - 2] - xp)} 남았어요` : '');
     const morePart = (need) => (nMons >= need
-      ? { hint: '파티 빈 칸(+)을 눌러 몬스터를 넣어요. 파티 몬스터는 대표가 받는 경험치의 30%를 같이 받아요', btn: (b) => { b.textContent = '👇 파티 칸으로'; scrollTo(b, '#monComp'); } }
+      ? { hint: '파티 빈 칸(+)을 눌러 몬스터를 넣어요. 파티 몬스터는 대표가 받는 경험치의 30%를 같이 받아요', btn: (b) => { b.textContent = '👆 파티 칸으로'; scrollTo(b, '#monComp'); } }
       : { hint: `알을 하나 더 깨요 (${nf(PRICE)}골드${gold >= PRICE ? ' · 지금 깰 수 있어요' : ''}). 미션 보상 골드로 깰 수 있어요`, btn: (b) => { b.textContent = '👇 알 깨러 가기'; scrollTo(b, '.mgacha'); } });
     switch (ms.id) {
       case 'egg': return { hint: '처음 알은 무료예요. 어떤 몬스터가 나올까요?', btn: (b) => { b.textContent = '🥚 첫 알 무료로 깨기'; b.addEventListener('click', () => doPull()); } };
@@ -1898,6 +1975,7 @@
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null
     compOf(owned) { const st = parse(owned), m = st.comp && monOf(st.comp); return m ? { m, stage: stageOf(m, st.mons[m.id]), xp: st.mons[m.id] } : null; },
     // owned → 파티 [{ m, stage, xp }] (대표가 맨 앞, 최대 4)
+    openParty(opts) { openSlot(-1, opts); },   // 결투장에서 파티 바꾸기 창 (12/19): opts { vs: [타입], vsName, onClose }
     partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id] }; }); },
     PARTY, TRAITS,
     guide: openGuide,   // 한 장 안내도 (광장 버튼)

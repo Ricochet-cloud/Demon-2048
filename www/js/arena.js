@@ -236,6 +236,21 @@
     const list = A.partyOf ? A.partyOf(G().ownedList()) : [A.compOf(G().ownedList())].filter(Boolean);
     return list.filter((c) => c && c.m).map(fighterOf);
   }
+  // 파티 바꾸기 창 (monster.js openParty): 지금 탭의 상대 타입을 넘겨 유리·불리 표시, 닫으면 로비 다시 그리기 (12/19)
+  function vsOne(t, list) {
+    if (t === 'cosmic') return 0; let up = 0, dn = 0;
+    list.forEach((f) => { if (f === 'cosmic') return; if (mult(t, f) > 1) up++; if (mult(f, t) > 1) dn++; });
+    return up > dn ? 1 : dn > up ? -1 : 0;
+  }
+  function openPartyEd() {
+    const A = M(); if (!A || !A.openParty) { if (window.AppApp && window.AppApp.go) window.AppApp.go('mon'); return; }
+    let vs = [], vsName = '';
+    try {
+      if (tab === 'road' && pickIdx >= 0) { vs = botTeam(pickIdx).map((x) => x.type); vsName = '챔피언 ' + weekBots()[pickIdx].name; }
+      else if (tab === 'raid' && RS.d) { vs = [typeOf(raidMon(RS.d.i).id)]; vsName = '폭주 몬스터'; }
+    } catch (e) { vs = []; }
+    A.openParty({ vs, vsName, onClose: () => { renderLobby(); if (tab === 'fr') renderFriends(); if (tab === 'raid') drawRaidCard(); } });
+  }
   // 챔피언 팀: 정해진 몬스터들(챔피언마다 늘 같음, 타입이 겹치지 않게) + 마지막에 대표 몬스터
   function botTeam(i) {
     const b = BOTS[i], A = M(), n = TEAM_N[i] || 1, out = [], used = new Set([b.mon]), types = new Set([typeOf(b.mon)]);
@@ -2740,7 +2755,7 @@
       const team = myTeam(), row = el('div', 'armine__team');
       row.appendChild(el('small', '', team.length > 1 ? `파티 ${team.length}마리가 같이 싸워요` : '몬스터 화면에서 파티를 4마리까지 꾸릴 수 있어요'));
       row.appendChild(partyPics(team, { crown: true, who: '내 파티' }));
-      if (team.length < 4) { const g = el('button', 'btn btn--sub armine__go', '파티 꾸리기'); g.type = 'button'; g.dataset.go = 'mon'; row.appendChild(g); }
+      const g = el('button', 'btn btn--sub armine__go', team.length < 4 ? '✏️ 파티 꾸리기' : '✏️ 파티 바꾸기'); g.type = 'button'; g.addEventListener('click', () => openPartyEd()); row.appendChild(g);
       mine.appendChild(row);
     }
     const p = progress(G() ? G().ownedList() : []);
@@ -2781,7 +2796,13 @@
     }
     if (me) {
       const give = me.type === 'cosmic' ? '공격마다 운' : '×' + mult(me.type, f.type), take = f.type === 'cosmic' ? '공격마다 운' : '×' + mult(f.type, me.type);
-      box.appendChild(el('p', 'ardet__mu', `상성: 내 공격 ${give} · 받는 공격 ${take}`));
+      box.appendChild(el('p', 'ardet__mu', `상성(파트너와 내 대표): 내 공격 ${give} · 받는 공격 ${take}`));
+      // 내 파티 전체가 이 챔피언 팀에 유리한지 (12/19)
+      const vs = team.map((x) => x.type), mt = myTeam(), sum = mt.reduce((a, x) => { const v = vsOne(x.type, vs); if (v > 0) a.up++; else if (v < 0) a.dn++; return a; }, { up: 0, dn: 0 });
+      const pr = el('div', 'ardet__party');
+      pr.appendChild(el('span', '', `내 파티 ${mt.length}마리: ` + (sum.up || sum.dn ? [sum.up ? `유리 ${sum.up}` : '', sum.dn ? `불리 ${sum.dn}` : ''].filter(Boolean).join(' · ') : '상성 보통')));
+      const eb = el('button', 'btn btn--sub', '✏️ 맞춰 바꾸기'); eb.type = 'button'; eb.addEventListener('click', () => openPartyEd()); pr.appendChild(eb);
+      box.appendChild(pr);
     }
     const n = i + 1;
     const rw = n > p.best ? `첫 격파 🪙 ${b.first}` : n === p.week + 1 ? `이번 주 🪙 ${b.week}` : '이번 주 보상 받음';

@@ -672,3 +672,35 @@ html[data-rm='1'] .mprize::before { animation: none; }
 .mprize__on { border-color: #ffe08a; box-shadow: 0 0 0 2px #ffe08a, 0 0 12px rgba(255, 224, 138, .7); background: rgba(255, 207, 74, .22); }
 .mprize__note { position: relative; margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: #ffe8b0; word-break: keep-all; }
 .mprize__go { position: relative; margin-top: 10px; }
+
+/* ===== 파티 바꾸기 창 (12/19): 4칸 + 타입 칩 + 몬스터 목록, 칸끼리 눌러 자리 바꾸기 ===== */
+.mped { max-height: 86vh; padding-bottom: 0; }
+.mped__vsline { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; font-size: 11px; color: var(--paper); }
+.mped__vsline img { width: 18px; height: 18px; }
+.mped__vsline small { font-size: 9px; color: var(--muted); }
+.mped__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.mped__row--ask { animation: mpedAsk .5s ease-out; }
+@keyframes mpedAsk { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+.mped__slot { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 14px 2px 5px; font: inherit; color: var(--paper); cursor: pointer;
+  background: rgba(0, 0, 0, .32); border: 2px solid rgba(255, 255, 255, .14); }
+.mped__slot.on { border-color: #ffe14a; background: rgba(255, 225, 74, .16); box-shadow: 0 0 0 2px rgba(255, 225, 74, .35), 0 0 12px rgba(255, 225, 74, .45); }
+.mped__slot--empty { border-style: dashed; }
+.mped__slot .mparty__plus { height: 56px; }
+.mped__slot small { display: block; width: 100%; overflow: hidden; font-size: 9px; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.mped__slot em, .mped__pw { display: block; font-size: 8px; font-style: normal; color: var(--lantern); white-space: nowrap; }
+.mped__no { position: absolute; top: 1px; left: 3px; font-size: 10px; font-style: normal; color: var(--gold); }
+.mped__vs { position: absolute; bottom: 30px; right: 2px; z-index: 1; padding: 0 3px; font-size: 8px; line-height: 13px; color: #fff; border: 1px solid rgba(0, 0, 0, .5); }
+.mped__vs--up { background: #2f9a4a; }
+.mped__vs--dn { background: #b8343a; }
+.mped__hint { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; min-height: 30px; }
+.mped__hint small { flex: 1; min-width: 0; font-size: 10px; color: var(--lantern); }
+.mped__hint .btn { width: auto; margin: 0; padding: 5px 9px; font-size: 11px; }
+.mped__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.mped__chips .chip { display: inline-flex; align-items: center; gap: 2px; }
+.mped__chips .chip img { width: 14px; height: 14px; }
+.mped .mdex.mped__in { outline: 2px solid rgba(255, 207, 74, .55); outline-offset: -2px; }
+.mped__done { position: sticky; bottom: 0; margin: 8px 0 0 !important; z-index: 2; box-shadow: 0 -10px 12px #2a1d15; margin-bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
+html[data-rm='1'] .mped__row--ask { animation: none; }
+.mped__slot .mspr { --s: .75; margin: -6px 0 -4px; }
+.mped__chips .chip { flex: none; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 3px 8px; font-size: 10px; line-height: 14px; }
+.mped__slot { padding-top: 12px; }
