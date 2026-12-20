@@ -1281,6 +1281,7 @@
     const n = Math.min(XP_CAP, Math.max(0, Math.floor((e.detail && e.detail.score) || 0)));
     if (!n || !monOpen() || !uidNow()) return;
     const kind = e.detail && e.detail.kind;
+    if (kind === 'arena' || kind === 'raid') lineAt = Date.now();   // 결투장은 결과 카드·막타 글자에 경험치 보드가 있어서 토스트는 안 띄워요 (12/20)
     setTimeout(() => xpLine(n, kind), 60);   // 판 끝 창에 경험치 줄 (창이 먼저 떠야 해서 살짝 뒤에)
     addPending(n, !!(e.detail && e.detail.party), e.detail && typeof e.detail.mon === 'string' && monOf(e.detail.mon) ? e.detail.mon : '');
     flushXp(false);
@@ -1290,6 +1291,7 @@
   let evoOn = false;
   async function showEvo() {
     if (evoOn) return;
+    if (document.querySelector('.arxp--run')) { setTimeout(showEvo, 800); return; }   // 결투장 경험치 바가 다 차고 나서 (12/20)
     const q = (lsGet(EVO_KEY) || []).filter((x) => x.uid === uidNow() && monOf(x.id));
     if (!q.length) { lsSet(EVO_KEY, null); return; }
     const it = q.shift(); lsSet(EVO_KEY, q.length ? q : null);
@@ -2089,7 +2091,7 @@
     // owned → 파티 [{ m, stage, xp }] (대표가 맨 앞, 최대 4)
     openParty(opts) { openSlot(-1, opts); },   // 결투장에서 파티 바꾸기 창 (12/19): opts { vs: [타입], vsName, onClose }
     partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id] }; }); },
-    PARTY, TRAITS,
+    PARTY, TRAITS, XP_CAP, SHARE, TRAIN,   // 결투장 경험치 보드(arena.js xpBoard)가 계산할 때
     guide: openGuide,   // 한 장 안내도 (광장 버튼)
     homeLine,   // 홈 광장 버튼 아래 줄 (app.js refreshHome)
     _debug: { doPull, prizeTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }

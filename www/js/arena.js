@@ -399,7 +399,7 @@
   const champXp = (n) => 3000 + (n - 1) * 1500;   // 그린 3천 … 레드 2만 2천5백
   // 결투장에서 이기면 매번 파티 모두 경험치 (12/18): 골드 받는 판은 champXp, 같은 챔피언 되풀이는 절반, 친구 결투 승리는 GHOST_XP
   const GHOST_XP = 8000;
-  const winXp = (xp) => { try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: xp, kind: 'arena', party: true } })); } catch (e) { /* 무시 */ } };
+  const winXp = (xp) => { if (B) B.xpPre = xpSnap(); try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: xp, kind: 'arena', party: true } })); } catch (e) { /* 무시 */ } };
   async function resetMine() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !MAC_RE.test(String(x)) && !MAW_RE.test(String(x))); return cur; }); }
 
   // ============ 퍼즐 ============
@@ -2002,7 +2002,6 @@
       if (got && got.err) rw.appendChild(el('p', '', got.err));
       else if (got && got.gold) { rw.appendChild(el('span', 'arres__coin', '🪙')); const num = el('b', '', '+0'); rw.appendChild(num); rw.appendChild(el('small', '', `오늘의 도전자 ${b.foe.bot.name} 격파!`)); countUp(num, got.gold, rm); }
       else rw.appendChild(el('p', '', '오늘 이 도전자 골드는 이미 받았어요'));
-      if (got && got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`));
       card.appendChild(rw);
     } else if (win) {
       const rw = el('div', 'arres__rw');
@@ -2010,12 +2009,12 @@
       else if (got && got.gold) {
         const coin = el('span', 'arres__coin', '🪙'); rw.appendChild(coin);
         const num = el('b', '', '+0'); rw.appendChild(num); rw.appendChild(el('small', '', got.first ? `${b.foe.bot.name} 첫 격파!` : '이번 주 진행 보상'));
-        if (got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`));
         countUp(num, got.gold, rm);
-      } else { rw.appendChild(el('p', '', '이번 주 골드 보상은 이미 받았어요')); if (got && got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`)); }
+      } else { rw.appendChild(el('p', '', '이번 주 골드 보상은 이미 받았어요')); }
       if (got && got.stamp) { const bk = el('button', 'arres__book', `📖 안내서에 ${b.foe.bot.name}의 숨은 이야기가 열렸어요`); bk.type = 'button'; bk.addEventListener('click', () => { if (window.AppChampBook) window.AppChampBook.open(b.foe.bot.ci); }); rw.appendChild(bk); }
       card.appendChild(rw);
     } else card.appendChild(el('p', 'arres__tip', '💡 ' + (b.npc >= 0 ? npcTip(b.foe.bot) : TIPS[Math.floor(Math.random() * TIPS.length)])));
+    if (win && got && !got.err && got.xp && b.xpPre && b.xpPre.length) card.appendChild(xpBoard(b.xpPre.map((p) => ({ m: p.m, xp: p.xp, add: xpAdd(got.xp), lead: p.lead })), rm, '⭐ 파티 모두 경험치'));
     if (b.defSaved) card.appendChild(el('p', 'arres__tip arres__tip--def', b.defSaved === 'new' ? '🛡 방어 기록이 생겼어요! 이제 친구가 도전하면 이 판의 내 움직임이 막아 줘요' : b.defSaved === 'party' ? '🛡 방어 기록의 파티를 지금 파티로 바꿨어요' : '🛡 이번 판이 더 잘해서 방어 기록을 바꿨어요'));
     const nx = b.ghost || b.npc >= 0 ? null : BOTS[b.idx + 1];
     if (win && !nx && !b.ghost && !(b.npc >= 0)) card.appendChild(el('p', 'arres__tip', '🏆 챔피언 로드를 끝까지 깼어요! 다음 주 월요일에 다시 열려요'));
@@ -2042,6 +2041,73 @@
       node.textContent = '+' + nf(Math.round(to * (1 - Math.pow(1 - k, 3))));
       if (k < 1) requestAnimationFrame(step); else { node.parentNode.classList.add('done'); sfx('record'); }
     })(performance.now());
+  }
+  // 경험치 보드 (12/20): 몬스터마다 +N 이 튀어나오고 → 바가 차오르고 → '○단까지 N 남음'. 진화·전투력이 오르면 바가 끝까지 찼다가 번쩍하고 새 단계에서 다시 차요
+  // 동작 줄이기(html[data-rm='1'])면 움직임 없이 처음부터 다 채운 모습: 이번에 받은 양은 밝은 색 칸으로만 보여요
+  // 경험치는 monster.js 가 따로 저장해요(game2048:xp). 여기는 받기 바로 전 파티 모습(b.xpPre = xpSnap)으로 계산만 해요
+  function xpSnap() {
+    try { const A = M(), G0 = G(); if (!A || !G0 || !A.partyOf) return []; return A.partyOf(G0.ownedList()).filter((p) => p.m).map((p, i) => ({ m: p.m, xp: p.xp | 0, lead: i === 0 })); } catch (e) { return []; }
+  }
+  const xpAdd = (n) => Math.min((M() && M().XP_CAP) || 50000, Math.max(0, Math.floor(n || 0)));
+  const xman = (n) => (n >= 10000 ? (n % 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') : n / 10000) + '만' : nf(n));
+  // 지금 칸: 1·2단은 다음 진화까지, 3단은 전투력 +1 까지 (TRAIN 마다 1)
+  function xpSeg(m, x) {
+    const A = M(), g = A.gradeOf(m.g), s = A.stageOf(m, x);
+    if (s < 3) { const lo = s === 1 ? 0 : g.evo[0], hi = g.evo[s - 1]; return { s, lo, hi, k: (x - lo) / (hi - lo) }; }
+    const T = A.TRAIN || 10000, lo = g.evo[1] + Math.floor((x - g.evo[1]) / T) * T;
+    return { s, lo, hi: lo + T, k: (x - lo) / T, pow: A.powerOf(m, x) };
+  }
+  const pct = (k) => Math.max(0, Math.min(100, k * 100)).toFixed(1) + '%';
+  function xpLeft(m, x) {
+    const g = xpSeg(m, x);
+    return g.s < 3 ? `${g.s + 1}단 진화까지 ${xman(g.hi - x)} 남음` : `⚔️ 전투력 ${nf(g.pow)} · 다음 +1까지 ${xman(g.hi - x)}`;
+  }
+  const faceSc = (s, mini) => [0.85, 0.6, 0.46][s - 1] * (mini ? 0.8 : 1);   // 단계마다 그림 키가 달라서 (1단 40·2단 70·3단 95) 얼굴 칸에 비슷하게 차도록
+  function xpBoard(rows, rm, title, mini) {
+    const A = M(), box = el('div', 'arxp' + (mini ? ' arxp--mini' : '') + (rm ? '' : ' arxp--run'));
+    if (title) box.appendChild(el('div', 'arxp__h', title));
+    let last = 0;
+    rows.forEach((r, i) => {
+      const x0 = r.xp, x1 = x0 + r.add, a = xpSeg(r.m, x0), z = xpSeg(r.m, x1), up = z.s > a.s || (z.s === 3 && z.pow > a.pow);
+      const row = el('div', 'arxp__row mg-' + r.m.g + (r.lead ? ' arxp__row--lead' : ''));
+      const face = el('div', 'arxp__face'); face.appendChild(A.sprite(r.m, a.s, faceSc(a.s, mini), 'idle')); row.appendChild(face);
+      const col = el('div', 'arxp__col');
+      const top = el('div', 'arxp__top');
+      const nm = el('b', 'arxp__nm', (r.lead ? '👑 ' : '') + A.nameOf(r.m, a.s)); top.appendChild(nm);
+      const st = el('span', 'arxp__st', a.s + '단'); top.appendChild(st);
+      const plus = el('em', 'arxp__plus', '+' + xman(r.add)); top.appendChild(plus);
+      col.appendChild(top);
+      const bar = el('div', 'arxp__bar'), gain = el('i', 'arxp__gain'), old = el('i', 'arxp__old');
+      bar.appendChild(gain); bar.appendChild(old); col.appendChild(bar);
+      const left = el('small', 'arxp__left', xpLeft(r.m, x0)); col.appendChild(left);
+      row.appendChild(col); box.appendChild(row);
+      const done = () => {   // 다 찬 모습 (동작 줄이기는 처음부터 이것)
+        if (z.s !== a.s) { const sp = face.querySelector('.mspr'); if (sp) sp.replaceWith(A.sprite(r.m, z.s, faceSc(z.s, mini), 'happy')); nm.textContent = (r.lead ? '👑 ' : '') + A.nameOf(r.m, z.s); st.textContent = z.s + '단'; }
+        old.style.width = up ? '0%' : pct(a.k); gain.style.width = pct(z.k); left.textContent = xpLeft(r.m, x1);
+        if (up) { row.classList.add('arxp__row--up'); const t = el('span', 'arxp__up', z.s > a.s ? `✨ ${z.s}단 진화!` : `⚔️ +${z.pow - a.pow}`); left.prepend(t, ' · '); }
+      };
+      if (rm) { done(); return; }
+      old.style.width = pct(a.k); gain.style.width = pct(a.k);
+      const d0 = mini ? 250 + i * 250 : 700 + i * 380;   // 한 줄씩 차례로
+      setTimeout(() => {   // +N 튀어나옴 → 바가 차오르고 남은 양이 줄어요
+        plus.classList.add('on');
+        gain.classList.add('go'); gain.style.width = up ? '100%' : pct(z.k);
+        const end = up ? a.hi : x1, t0 = performance.now(), dur = 900;
+        (function step(now) {
+          const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+          left.textContent = xpLeft(r.m, Math.min(end - (up ? 1 : 0), Math.round(x0 + (end - x0) * e)));
+          if (k < 1 && box.isConnected) requestAnimationFrame(step);
+        })(t0);
+      }, d0);
+      if (up) {
+        setTimeout(() => { row.classList.add('arxp__row--flash'); sfx('gauge'); }, d0 + 950);
+        setTimeout(() => { gain.classList.remove('go'); old.style.width = '0%'; gain.style.width = '0%'; }, d0 + 1150);
+        setTimeout(() => { gain.classList.add('go'); done(); }, d0 + 1220);
+      } else setTimeout(done, d0 + 950);
+      last = d0 + (up ? 2100 : 1000);
+    });
+    if (!rm) setTimeout(() => box.classList.remove('arxp--run'), last + 200);   // 진화 연출(monster.js showEvo)은 이게 끝나고 나와요
+    return box;
   }
   function close() { if (B && B.raid) presBeat(true); stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); if (tab === 'fr') renderFriends(); }
 
@@ -2300,7 +2366,6 @@
     }
     const d = got.r1 - got.r0;
     rw.appendChild(el('small', '', `결투 점수 ${nf(got.r0)} → ${nf(got.r1)} (${d >= 0 ? '+' : ''}${d})` + (got.gErr ? ' · 골드는 받지 못했어요' : '')));
-    if (got.xp) rw.appendChild(el('em', 'arres__xp', `⭐ 파티 모두 경험치 +${nf(got.xp)}`));
     return rw;
   }
 
@@ -2548,7 +2613,7 @@
     dmg = Math.max(1, Math.min(RAID.cap, Math.round(dmg)));
     let killed = false;
     const by = B && B.raid && B.me ? { id: B.me.m.id, name: B.me.name } : null;   // 막타 경험치는 때린 그 몬스터에게 (12/19)
-    if (by) B.lastBy = by.name;
+    if (by) { B.lastBy = by.name; B.lastById = by.id; B.xpPre = xpSnap(); }   // 막타면 받기 전 파티 모습으로 경험치 보드
     hitQ = hitQ.then(() => fsx().runTransaction(async (t) => {
       killed = false;
       const x = await t.get(raidRef()); if (!x.exists) return;
@@ -2584,8 +2649,17 @@
       const k = el('div', 'arb__raidko');
       k.appendChild(el('b', '', '💤 잠재웠다!'));
       k.appendChild(el('span', '', `${nameOfUid(d.last)} 막타!`));
-      if (d.last === myUid()) k.appendChild(el('em', '', `⭐ ${B.lastBy || B.me.name} 경험치 +${nf(RAID.killXp)}`));
-      fx.appendChild(k); setTimeout(() => k.remove(), RAID.sleepMs);
+      if (d.last === myUid()) {
+        const pre = B.xpPre || [], kid = B.lastById, sh = (M() && M().SHARE) || 0.3;
+        const rows = pre.filter((p) => p.m.id === kid).concat(pre.filter((p) => p.m.id !== kid)).map((p) => ({ m: p.m, xp: p.xp, add: p.m.id === kid ? xpAdd(RAID.killXp) : Math.floor(xpAdd(RAID.killXp) * sh), lead: p.m.id === kid }));
+        if (rows.length && rows[0].m.id === kid) {   // 배틀 무대가 낮아서 막타 친 몬스터 한 줄 + 나머지는 한 줄 글자로
+          const bd = xpBoard(rows.slice(0, 1), reduce(), '', true);
+          if (rows.length > 1) bd.appendChild(el('small', 'arxp__mates', `파티 ${rows.length - 1}마리도 +${xman(rows[1].add)}씩`));
+          k.appendChild(bd);
+        }
+        else k.appendChild(el('em', '', `⭐ ${B.lastBy || B.me.name} 경험치 +${nf(RAID.killXp)}`));
+      }
+      fx.appendChild(k); setTimeout(() => k.remove(), RAID.sleepMs + (d.last === myUid() ? 700 : 0));   // 내 막타면 경험치 바가 다 찰 때까지 조금 더
     }
     sfx(d.last === myUid() ? 'record' : 'bell');
     cheer('kill');
@@ -3063,6 +3137,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 내 보상 { k, place, eggs, done, mark } 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → { k, auto, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PV, PRIZE, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
