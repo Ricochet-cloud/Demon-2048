@@ -1941,7 +1941,7 @@ function drawEvent(ev, list, ideaList) {
     bg: { 2: 'deep', 3: 'cloud', 4: 'polar', 5: 'blueprint', 6: 'latte', 7: 'plaid', 8: 'gukhwa' },
     fx: { 2: 'mint', 3: 'pink', 4: 'lavender', 5: 'retro3d', 6: 'cherry', 8: 'soul' }
   };
-  const PACK_NAME = { 1: '1차 · 처음 나온 것', 8: '8차 · 개그', 9: '9차 · 겨울·연말', 10: '10차 · 해적 대모험', 11: '11차 · 음식', 12: '12차 · 웃긴 꾸미기', 13: '13차 · 몬스터 결투장' };
+  const PACK_NAME = { 1: '1차 · 처음 나온 것', 8: '8차 · 개그', 9: '9차 · 겨울·연말', 10: '10차 · 해적 대모험', 11: '11차 · 음식', 12: '12차 · 웃긴 꾸미기', 13: '13차 · 몬스터 결투장', 14: '14차 · 새해 맞이' };
   function packsOf(kind, all) {
     const start = {};
     Object.keys(PACK_START[kind] || {}).forEach((n) => { start[PACK_START[kind][n]] = +n; });

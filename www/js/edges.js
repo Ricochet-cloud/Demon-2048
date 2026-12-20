@@ -31,6 +31,10 @@
     { id: 'melon', name: '수박', price: 200, desc: '빨간 속에 까만 씨, 수박 한 조각이 살랑' },
     { id: 'donut', name: '도넛', price: 250, desc: '분홍 글레이즈에 스프링클, 주르륵 흘러요' },
     { id: 'rail', name: '기찻길', price: 300, desc: '레일 위로 작은 기차가 칙칙폭폭 지나가요' },
+    // 4차 크리스마스 (12/20)
+    { id: 'ginger', name: '진저브레드', price: 250, desc: '생강쿠키 둘레에 흰 아이싱이 물결치고, 진저맨이 손을 흔들어요' },
+    { id: 'chimney', name: '굴뚝에 낀 산타', price: 300, desc: '눈 덮인 지붕 굴뚝에 산타가 거꾸로 끼어 다리만 버둥버둥' },
+    { id: 'nutcracker', name: '호두까기 병정', price: 300, desc: '빨간 제복 병정 인형들이 북을 메고 뚜벅뚜벅 행진해요' },
     { id: 'truechamp', name: '진정한 챔피언', price: 0, gift: true, desc: '진짜 1위에게 관리자가 직접 주는 챔피언 벨트예요' },   // gift: 관리자 화면에서만 줘요 (사기·받기 없음)
     { id: 'champ', name: '챔피언', price: 0, champ: true, desc: '지난 시즌 듀얼 1위가 받아요. 한 번 받으면 계속 가질 수 있어요' },
     { id: 'trophy', name: '우승 트로피', price: 0, tourney: true, desc: '토너먼트에서 우승한 사람만 받을 수 있어요' },
