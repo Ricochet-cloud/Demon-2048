@@ -512,6 +512,7 @@
   function stop() {
     if (B && B.tick) clearInterval(B.tick);
     if (B) B.over = true;
+    if (B && B.rvBgm) { B.rvBgm = false; bgmRate(1); }   // 레드 부활로 빨라진 배경음악 되돌리기
     document.documentElement.classList.remove('arena-lock');
   }
 
@@ -1076,6 +1077,7 @@
   }
   function checkEnd() {
     if (!B || B.over || B.raid) return;
+    if (B.rvUntil) { if (B.foe.hp <= 0) B.foe.hp = 0; return; }   // 레드 부활 연출 중엔 승부를 미뤄요 (끝나면 다시 봐요)
     ['me', 'foe'].forEach((s) => { if (B[s].hp <= 0 && dmaxOn(B[s])) endDmax(B[s]); });
     // 특성 부활: 한 판에 한 번
     for (const s of ['me', 'foe']) {
@@ -1086,10 +1088,7 @@
       }
     }
     const fn = nextAlive('foe');
-    if (B.foe.hp <= 0 && fn < 0 && B.foe.bot.boss && !B.revived) {
-      B.revived = true; B.foe.hp = Math.round(B.foe.max * 0.5);
-      floatTxt('foe', '다시 일어났다!', '#ffcf4a', true); say(B.foe.bot.rev || '아직이다!'); drawBars(); return;
-    }
+    if (B.foe.hp <= 0 && fn < 0 && B.foe.bot.boss && !B.revived) { redRevive(B.foe); return; }
     if (B.foe.hp <= 0) { if (fn >= 0) { bsfx('ko', 'foe', null, 0.4); swapIn('foe', fn, '쓰러졌다!'); } else finish(true); }
     else if (B.me.hp <= 0) { const mn = nextAlive('me'); if (mn >= 0) { bsfx('ko', 'me', null, 0.4); swapIn('me', mn, '다음 몬스터!'); } else finish(false); }
   }
@@ -1235,7 +1234,7 @@
   function koFx(b, win, ko) {
     const fx = $('arbFx'), st = $('arbStage'); if (!fx) return;
     const loser = $(win ? 'arbFoe' : 'arbMe');
-    if (loser && ko) loser.classList.add('down');
+    if (loser && ko) { loser.classList.add('down'); loser.classList.remove('rv-aura'); const au = loser.querySelector('.arrv-aura'); if (au) au.remove(); }   // 각성 오라는 쓰러지면 꺼져요
     if (st) st.classList.add('arb__stage--end');
     fx.appendChild(el('div', 'arb__ko' + (ko ? '' : ' arb__ko--time'), ko ? 'K.O.!' : 'TIME UP!'));
     if (ko) bsfx('ko', win ? 'foe' : 'me', null, 0.6); else sfx('bell');
@@ -1247,6 +1246,7 @@
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
     box.classList.toggle('arb--raid', !!B.raid);
+    box.classList.remove('arb--blood', 'arb--quake', 'arb--rvfreeze');
     const head = el('div', 'arb__head');
     head.appendChild(barEl('me')); head.appendChild(el('div', 'arb__vs', 'VS')); head.appendChild(barEl('foe'));
     box.appendChild(head);
@@ -1625,7 +1625,7 @@
   const hxWall = (t) => !!(t && (t.rock || (hxOn('crystal') && B.hx.ids.has(t.id))));
   function hidTick(now) {
     if (B.hidUsed || !isAce(B.foe) || B.foe.hp <= 0) return;
-    if (B.dmaxPend || now < B.goAt + 800) return;   // 폭주 변신이 곧 나오거나 방금 끝났으면 잠깐 기다렸다가 (연출이 겹치지 않게)
+    if (B.dmaxPend || now < B.goAt + 800 || now < (B.rvCalm || 0)) return;   // 폭주 변신이 곧 나오거나 방금 끝났으면 잠깐 기다렸다가 (연출이 겹치지 않게)  레드 부활 직후 2.5초(rvCalm)도
     const f = B.foe; if (!hidOf(f)) return;
     if (!f.fx.inAt) f.fx.inAt = now;
     if (f.hp / f.max < HID_AT || now - f.fx.inAt >= HID_SEC) hidden(f);
@@ -1851,6 +1851,102 @@
     timers.push(setTimeout(() => end(false), ms));
     // 판을 밀던 손가락으로 실수로 넘기지 않게 0.6초 뒤부터
     ov.addEventListener('click', () => { if (Date.now() - t0 > 600) end(true); });
+  }
+
+  // ============ 레드 마지막 몬스터 부활 (12/20 사용자: 추천 1~5 모두) ============
+  // ① 쓰러진 순간 0.5초 정지·흑백 → 심장박동 세 번(빨간 실루엣) → 색이 돌아오며 ⑤ 결투장이 붉은 하늘로 + 배경음악 빠르게
+  // ② 레드 컷인(화면을 가로지르는 빨간 띠 + 얼굴 + 대사 한 줄) ③ 바닥에 금 → 불기둥 → 체력 0에서 50%까지 차오름 → 「각성」 도장
+  // ④ 부활한 몬스터는 쓰러질 때까지 빨간 오라 + 눈빛. 그동안 배틀은 멈춰요(hold), 0.6초 뒤부터 눌러서 넘기기
+  // 동작 줄이기(reduce)면 흔들림·불티·맥박 없이 흑백 페이드 → 컷인 → 불빛 → 도장만 (짧게)
+  const RV = { full: 6400, rm: 3000, hp: 0.5, line: '……아직 안 끝났어.', rate: 1.12 };
+  const RV_T = {
+    full: { gray: 0, beat: [650, 1350, 2050], color: 2350, cut: 2450, cutOut: 3650, crack: 3800, pillar: 4050, fill: [4300, 5200], stamp: 5400, out: 6000 },
+    rm: { gray: 0, beat: [], color: 450, cut: 450, cutOut: 1350, crack: 1450, pillar: 1450, fill: [1550, 2250], stamp: 2300, out: 2650 }
+  };
+  const bgmRate = (r) => { try { if (window.AppSound && window.AppSound.music.rate) window.AppSound.music.rate(r); } catch (e) { /* 소리는 없어도 돼요 */ } };
+  const bgmHush = (r, sec) => { try { if (window.AppSound && window.AppSound.music.hush) window.AppSound.music.hush(r, sec); } catch (e) { /* 소리는 없어도 돼요 */ } };
+  function redRevive(f) {
+    const box = $('arBattle'), st = $('arbStage'), mon = $('arbFoe'), my = B, rm = reduce(), T = RV_T[rm ? 'rm' : 'full'], ms = rm ? RV.rm : RV.full, t0 = Date.now();
+    B.revived = true; B.rvUntil = t0 + ms + 1000;
+    f.hp = 0; ['burnUntil', 'poisonUntil', 'whirlUntil', 'sporeUntil', 'fliesUntil', 'blazeUntil'].forEach((k) => { f.fx[k] = 0; });
+    hold(ms);
+    drawBars();
+    const goal = Math.max(1, Math.round(f.max * RV.hp)), timers = [];
+    const at = (t, fn) => timers.push(setTimeout(() => { if (B === my && !my.over) fn(); }, t));
+    if (!box || !st || !mon) { finishRv(f, goal); return; }
+    const BR = box.getBoundingClientRect(), sp = mon.querySelector('.mspr'), sr = (sp || mon).getBoundingClientRect(), stR = st.getBoundingClientRect();
+    // 화면 전체 덮개: 흑백(뒤를 흑백으로) + 빨간 실루엣 + 컷인 띠
+    const ov = el('div', 'arrv' + (rm ? ' arrv--rm' : ''));
+    ov.appendChild(el('i', 'arrv__gray'));
+    const sil = el('div', 'arrv__sil'); sil.appendChild(M().sprite(f.m, f.stage, 1.05, 'idle'));
+    Object.assign(sil.style, { left: (sr.left - BR.left) + 'px', top: (sr.top - BR.top) + 'px', width: sr.width + 'px', height: sr.height + 'px' });
+    ov.appendChild(sil);
+    ov.appendChild(el('i', 'arrv__pulse'));
+    const cut = el('div', 'arrv__cut');
+    cut.style.top = Math.round(stR.bottom - BR.top + 8) + 'px';
+    cut.appendChild(el('i', 'arrv__lines'));
+    cut.appendChild(faceEl(f.bot, 'arrv__face'));
+    const tx = el('div', 'arrv__tx'); tx.appendChild(el('small', '', '최종 챔피언 ' + f.bot.name)); tx.appendChild(el('b', '', RV.line)); cut.appendChild(tx);
+    ov.appendChild(cut);
+    ov.appendChild(el('span', 'arrv__skip', '눌러서 넘기기 ▶'));
+    box.appendChild(ov);
+    // 무대 안: 붉은 하늘(⑤, 몬스터 뒤) · 바닥 금 · 불기둥 · 각성 도장
+    const mx = stR.width ? ((sr.left + sr.width / 2 - stR.left) / stR.width) * 100 : 75;
+    const sky = st.querySelector('.arrv-sky') || el('div', 'arrv-sky' + (rm ? ' arrv-sky--rm' : ''));
+    if (!sky.parentNode) { sky.appendChild(el('i', 'arrv-sky__moon')); sky.appendChild(el('i', 'arrv-sky__cloud')); st.insertBefore(sky, st.firstChild); }
+    const pil = el('div', 'arrv-pil' + (rm ? ' arrv-pil--rm' : '')); pil.style.setProperty('--mx', mx.toFixed(1) + '%');
+    const ci = el('img', 'arrv-pil__crack'); ci.src = CRACK_IMG; ci.alt = ''; pil.appendChild(ci);
+    pil.appendChild(el('i', 'arrv-pil__fire'));
+    if (!rm) for (let k = 0; k < 16; k++) { const p = el('i', 'arrv-pil__p'); p.style.setProperty('--x', Math.round(Math.random() * 70 - 35) + 'px'); p.style.setProperty('--d', Math.round(Math.random() * 1100) + 'ms'); p.style.setProperty('--h', Math.round(60 + Math.random() * 90) + 'px'); pil.appendChild(p); }
+    const stamp = el('b', 'arrv-stamp', '각성'); pil.appendChild(stamp);
+    st.appendChild(pil);
+    if (!rm) mon.classList.add('rv-hide');   // 실루엣이 대신 서요 (동작 줄이기는 실루엣 없이 흑백 몬스터 그대로)
+    const shake = () => { if (rm) return; st.classList.remove('shake', 'shake--big'); void st.offsetWidth; st.classList.add('shake--big'); };
+    box.classList.add('arb--rvfreeze');
+    void ov.offsetWidth; ov.classList.add('in');
+    // ① 정지·흑백 → 심장박동
+    bsfx('ko', 'foe', null, 0.5);
+    bgmHush(0.8, (T.color - T.gray) / 1000);
+    T.beat.forEach((t, i) => at(t, () => { ov.classList.remove('beat'); void ov.offsetWidth; ov.classList.add('beat'); bsfx('heart', 'foe', i); }));
+    // 색이 돌아오고 붉은 하늘·빠른 배경음악
+    at(T.color, () => { box.classList.remove('arb--rvfreeze'); ov.classList.add('color'); mon.classList.remove('rv-hide'); box.classList.add('arb--blood'); my.rvBgm = true; bgmRate(RV.rate); });
+    // ② 레드 컷인
+    at(T.cut, () => { ov.classList.add('cut'); bsfx('rvCut', '', null, 0.4); });
+    at(T.cutOut, () => ov.classList.add('cutout'));
+    // ③ 금 → 불기둥 → 체력 차오름 → 각성 도장
+    at(T.crack, () => { pil.classList.add('crack'); if (!rm) bsfx('dmaxStep', 'foe', 2, 0.4); shake(); });
+    at(T.pillar, () => { pil.classList.add('fire'); mon.classList.add('rv-rise'); bsfx('pillar', 'foe', null, 0.5); });
+    const [f0, f1] = T.fill, steps = rm ? 6 : 15;
+    for (let k = 1; k <= steps; k++) at(f0 + ((f1 - f0) * k) / steps, () => { f.hp = Math.round((goal * k) / steps); drawBars(); });
+    at(T.stamp, () => { pil.classList.add('stamp'); bsfx('awaken', 'foe', null, 0.6); shake(); say(f.bot.rev || '……'); });
+    at(T.out, () => { ov.classList.add('out'); pil.classList.add('out'); mon.classList.remove('rv-rise'); auraOn(mon, rm); });
+    let ended = false;
+    const end = (skip) => {
+      if (ended) return; ended = true;
+      timers.forEach(clearTimeout);
+      if (B !== my || my.over) { ov.remove(); pil.remove(); return; }
+      if (skip) { const left = t0 + ms - Date.now(); if (left > 0) shiftTime(-left); }
+      ov.classList.add('out'); pil.classList.add('out');
+      setTimeout(() => { ov.remove(); pil.remove(); }, 400);
+      mon.classList.remove('rv-hide', 'rv-rise'); box.classList.remove('arb--rvfreeze'); box.classList.add('arb--blood'); if (!my.rvBgm) { my.rvBgm = true; bgmRate(RV.rate); }
+      auraOn(mon, rm);
+      finishRv(f, goal);
+    };
+    timers.push(setTimeout(() => end(false), ms));
+    ov.addEventListener('click', () => { if (Date.now() - t0 > 600) end(true); });
+  }
+  function finishRv(f, goal) {
+    if (!B) return;
+    B.rvUntil = 0; B.rvCalm = Date.now() + 2500; f.hp = goal; f.fx.awake = true;
+    floatTxt('foe', '각성! 체력 ' + Math.round(RV.hp * 100) + '%', '#ff5a4a', true);
+    drawBars(); checkEnd();
+  }
+  // ④ 각성 오라: 몸 뒤 빨간 불꽃 + 가끔 눈빛 반짝 (쓰러지면 koFx 에서 치워요)
+  function auraOn(mon, rm) {
+    if (!mon || mon.querySelector('.arrv-aura')) return;
+    mon.classList.add('rv-aura');
+    const a = el('i', 'arrv-aura' + (rm ? ' arrv-aura--rm' : '')); mon.insertBefore(a, mon.firstChild);
+    mon.appendChild(el('i', 'arrv-eye' + (rm ? ' arrv-eye--rm' : '')));
   }
 
   // 챔피언 말풍선 (무대 오른쪽 위 얼굴 옆)
@@ -2967,6 +3063,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 내 보상 { k, place, eggs, done, mark } 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → { k, auto, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PV, PRIZE, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

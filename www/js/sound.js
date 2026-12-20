@@ -29,6 +29,7 @@
   let ctx = null, musicBus = null, sfxBus = null, noiseBuf = null;
   let duckBus = null, verb = null, PK = 1;   // 12/18 결투장: duckBus = 큰 공격 때 배경음악 잠깐 줄이기, verb = 콜로세움 울림, PK = 지금 소리 높낮이 배율
   let cur = null;             // 재생 중인 곡 { idx, src, gain, t0, dur }
+  let rate = 1;               // 화면 전용 곡 빠르기 (12/20 결투장 레드 부활 때 1.12, 화면을 나가면 1)
   let token = 0, armT = 0;
   const loading = {};         // 곡 번호 -> 디코딩 Promise
 
@@ -107,6 +108,7 @@
 
   function startTrack(i, buf, when, rise) {
     const src = ctx.createBufferSource();
+    if (typeof i === 'string' && rate !== 1) src.playbackRate.value = rate;   // 화면 전용 곡만 빠르기를 바꿔요 (결투장 레드 부활)
     src.buffer = buf; src.loop = (s.mode === 'one' || typeof i === 'string');   // 이음새를 맞춰 둔 곡이라 한 곡 반복은 끊김 없이 돌아요
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + rise);
@@ -172,7 +174,18 @@
     arm();
   }
 
-  window.addEventListener('screenchange', (e) => { scene = SCENE_OF[e.detail] || ''; syncMusic(); });   // 화면이 바뀌어도 곡은 끊기지 않고 이어져요
+  window.addEventListener('screenchange', (e) => { scene = SCENE_OF[e.detail] || ''; if (scene !== 'arena') setRate(1); syncMusic(); });
+  // 화면 전용 곡 빠르기: 0.6초 동안 부드럽게 바꿔요 (재생 빠르기라 음도 조금 높아져요)
+  function setRate(r) {
+    rate = Math.min(1.5, Math.max(0.5, Number(r) || 1));
+    if (cur && ctx && typeof cur.idx === 'string') { const p = cur.src.playbackRate; p.cancelScheduledValues(ctx.currentTime); p.setValueAtTime(p.value, ctx.currentTime); p.linearRampToValueAtTime(rate, ctx.currentTime + 0.6); }
+  }
+  // 배경음악을 r 만큼 줄여 sec 초 동안 두었다가 되돌려요 (레드 부활 심장박동 동안 조용하게)
+  function hush(r, sec) {
+    if (!duckBus || !ctx) return;
+    const t = ctx.currentTime, g = duckBus.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(1 - r, t + 0.12); g.setValueAtTime(1 - r, t + Math.max(0.12, sec)); g.linearRampToValueAtTime(1, t + Math.max(0.12, sec) + 0.4);
+  }   // 화면이 바뀌어도 곡은 끊기지 않고 이어져요
 
   // ---------- 효과음 합성 ----------
   const SCALE = [0, 2, 4, 7, 9];                       // 도레미솔라(장조 펜타토닉) — 배경음악(다장조)과 어떤 음을 눌러도 어울려요
@@ -466,6 +479,29 @@
       const t = ctx.currentTime, k = 1 + (i || 0) * 0.35;
       osc('sine', 95, 34, t, 0.55, 0.42 * k, sfxBus, 0.002); noise(t, 0.12, 0.3 * k, 380, 0.8, 'lowpass');
     },
+    heart(i) {                                         // 레드 부활 (12/20): 심장박동 '두-근' (낮은 쿵 두 번, 박동마다 조금씩 세져요)
+      const t = ctx.currentTime, k = 1 + (i || 0) * 0.3;
+      osc('sine', 78, 38, t, 0.32, 0.75 * k, sfxBus, 0.004); noise(t, 0.06, 0.18 * k, 260, 0.8, 'lowpass');
+      osc('sine', 64, 32, t + 0.2, 0.4, 0.55 * k, sfxBus, 0.004); noise(t + 0.2, 0.06, 0.12 * k, 220, 0.8, 'lowpass');
+    },
+    rvCut() {                                          // 레드 컷인: 빨간 띠가 '쉬익' 가로지르고 낮은 '둥'
+      const t = ctx.currentTime;
+      noise(t, 0.32, 0.22, 1800, 0.9, 'bandpass'); noise(t + 0.04, 0.26, 0.1, 5200, 1.1, 'bandpass');
+      osc('sine', 90, 45, t + 0.12, 0.7, 0.4, sfxBus, 0.004); osc('triangle', 220, 210, t + 0.12, 0.8, 0.05, sfxBus, 0.01);
+    },
+    pillar() {                                         // 불기둥: 땅속에서 '우르릉' 올라와 '화르륵' 솟는 불길
+      const t = ctx.currentTime;
+      osc('sawtooth', 36, 80, t, 1.2, 0.1, sfxBus, 0.5); osc('sine', 50, 140, t, 1.1, 0.16, sfxBus, 0.4);
+      noise(t, 1.3, 0.2, 260, 0.7, 'lowpass');
+      [0.2, 0.42, 0.6, 0.8, 1.0].forEach((d, k) => noise(t + d, 0.35, 0.11 + k * 0.015, 900 + k * 300, 0.6, 'bandpass'));
+      noise(t + 0.25, 1.1, 0.06, 3800, 0.8, 'highpass');
+    },
+    awaken() {                                         // 「각성」 도장: 무거운 '쾅' + 쇳소리 울림
+      const t = ctx.currentTime;
+      osc('sine', 130, 34, t, 0.7, 1.0, sfxBus, 0.002); taiko(t, 0.6); noise(t, 0.3, 0.5, 700, 0.6, 'lowpass');
+      [523, 784, 1047].forEach((f, k) => osc('triangle', f, f * 0.99, t + 0.04, 1.2 - k * 0.2, 0.06, sfxBus, 0.006));
+      noise(t + 0.02, 0.9, 0.08, 4200, 0.7, 'highpass');
+    },
     gong() {                                           // 배틀 시작: 징 '징~' + 관중 함성
       const t = ctx.currentTime;
       [[110, 0.5], [163, 0.25], [227, 0.2], [301, 0.12], [388, 0.08]].forEach(([f, pk]) => osc('sine', f, f * 0.99, t, 2.2, pk, sfxBus, 0.004));
@@ -577,7 +613,9 @@
     step(dir) { music.select(pickNext(s.track, dir)); },
     setOn(on) { unlock(); if (on) { s.music = true; s.muted = false; } else s.music = false; save(); applyVolumes(); syncMusic(); changed(); },
     setMode(id) { if (!MODES.includes(id)) return; s.mode = id; save(); syncMusic(); changed(); },
-    setVol(v) { set('musicVol', v); }
+    setVol(v) { set('musicVol', v); },
+    rate: (r) => setRate(r),
+    hush: (r, sec) => hush(r, sec)
   };
 
   document.addEventListener('click', (e) => {

@@ -1055,3 +1055,103 @@ html[data-rm='1'] .arsq__mate.hop .mspr { animation: none; }
 /* 챔피언 상세: 내 파티 상성 한 줄 + 맞춰 바꾸기 (12/19) */
 .ardet__party { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font-size: 11px; }
 .ardet__party .btn { width: auto; margin: 0; padding: 5px 9px; font-size: 11px; }
+/* ============ 레드 마지막 몬스터 부활 (12/20, arena.js redRevive) ============
+   .arrv = 화면 덮개(흑백·빨간 실루엣·심장 맥박·컷인 띠), .arrv-sky = 붉은 하늘(무대 안, 몬스터 뒤), .arrv-pil = 바닥 금·불기둥·불티·각성 도장
+   부활한 몬스터는 .rv-aura + .arrv-aura(몸 뒤 빨간 불꽃) + .arrv-eye(눈빛 반짝). 동작 줄이기는 아래 html[data-rm='1'] 묶음 */
+.arb--rvfreeze .mspr, .arb--rvfreeze .mspr__img, .arb--rvfreeze .arb__stage::after { animation-play-state: paused !important; }
+.arrv { position: absolute; inset: 0; z-index: 40; overflow: hidden; cursor: pointer; }
+.arrv__gray { position: absolute; inset: 0; opacity: 0; background: rgba(0, 0, 0, .28);
+  -webkit-backdrop-filter: grayscale(1) brightness(.55) contrast(1.15); backdrop-filter: grayscale(1) brightness(.55) contrast(1.15); transition: opacity .12s; }
+.arrv.in .arrv__gray { opacity: 1; }
+.arrv.color .arrv__gray { opacity: 0; transition: opacity .5s ease-out; }
+.arrv__sil { position: absolute; opacity: .35; transition: opacity .12s; }
+.arrv__sil .mspr { transform: scaleX(-1); animation: none; filter: brightness(0) saturate(100%) invert(14%) sepia(98%) saturate(6500%) hue-rotate(356deg) brightness(92%); }
+.arrv__sil .mspr__img { animation-play-state: paused; }
+.arrv.beat .arrv__sil { animation: arRvBeat .6s ease-out; }
+@keyframes arRvBeat { 0% { opacity: .35; transform: scale(1); } 14% { opacity: 1; transform: scale(1.09); } 30% { opacity: .7; transform: scale(1.02); } 44% { opacity: 1; transform: scale(1.06); } 100% { opacity: .4; transform: scale(1); } }
+.arrv.color .arrv__sil { opacity: 0 !important; transition: opacity .45s; animation: none; }
+.arrv__pulse { position: absolute; inset: 0; opacity: 0; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(220, 10, 10, .85); }
+.arrv.beat .arrv__pulse { animation: arRvPulse .6s ease-out; }
+@keyframes arRvPulse { 0% { opacity: 0; } 14% { opacity: 1; } 30% { opacity: .4; } 44% { opacity: .9; } 100% { opacity: 0; } }
+/* 컷인: 화면을 가로지르는 빨간 띠 + 레드 얼굴 + 대사 */
+.arrv__cut { position: absolute; left: -4%; right: -4%; height: 86px; display: flex; align-items: center; gap: 12px; padding: 0 9%; overflow: hidden;
+  background: linear-gradient(90deg, #5a0006, #c3101a 30%, #e01a22 55%, #8a040c); clip-path: polygon(0 20%, 100% 0, 100% 80%, 0 100%);
+  box-shadow: 0 0 0 3px #000; transform: translateX(-115%); opacity: 0; }
+.arrv.cut .arrv__cut { transform: none; opacity: 1; transition: transform .24s cubic-bezier(.2, .9, .3, 1.05), opacity .1s; }
+.arrv.cutout .arrv__cut { transform: translateX(115%); opacity: 1; transition: transform .26s ease-in; }
+.arrv__lines { position: absolute; inset: 0; opacity: .35; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 18px, rgba(255, 220, 200, .5) 18px 20px, transparent 20px 46px, rgba(0, 0, 0, .4) 46px 49px); animation: arRvLines .35s linear infinite; }
+@keyframes arRvLines { to { background-position: -98px 0; } }
+.arrv__face { position: relative; flex: none; width: 60px; height: 60px; border: 3px solid #000; outline: 2px solid #ffcf4a; background: #2a0a0a; image-rendering: pixelated; object-fit: cover;
+  box-shadow: 0 0 14px rgba(255, 210, 120, .7); }
+.arrv__tx { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.arrv__tx small { font: 700 10px 'Galmuri', sans-serif; color: #ffd8c8; letter-spacing: 1px; text-shadow: 1px 1px 0 #000; }
+.arrv__tx b { font: 700 21px 'Galmuri', sans-serif; color: #fff; text-shadow: 2px 2px 0 #3a0004, 0 0 10px rgba(255, 120, 90, .8); white-space: nowrap; }
+.arrv.cut .arrv__tx b { animation: arRvLine .7s ease-out; }
+@keyframes arRvLine { 0% { letter-spacing: 6px; opacity: 0; } 60% { opacity: 1; } 100% { letter-spacing: 0; } }
+.arrv__skip { position: absolute; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 14px); font: 700 10px 'Galmuri', sans-serif; color: rgba(255, 230, 220, .7); opacity: 0; transition: opacity .3s .6s; }
+.arrv.in .arrv__skip { opacity: 1; }
+.arrv.out { opacity: 0; transition: opacity .35s; }
+/* ⑤ 붉은 하늘: 결투장 배경도 어둡고 붉게, 무대엔 핏빛 달과 흐르는 붉은 구름 */
+.arb.arb--blood { background: linear-gradient(rgba(36, 2, 6, .74), rgba(110, 8, 16, .5) 45%, rgba(24, 2, 4, .78)), url("../images/arena/battle-bg.webp") 50% 72% / cover no-repeat, #1a0406; }
+.arb--blood .arb__stage { border-color: #2a0004; box-shadow: 0 0 0 1px #8a0a12, 0 0 18px rgba(255, 30, 30, .35); }
+.arrv-sky { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1s ease-out;
+  background: linear-gradient(rgba(40, 0, 6, .9), rgba(170, 14, 24, .62) 58%, rgba(70, 0, 6, .5)); mix-blend-mode: multiply; }
+.arb--blood .arrv-sky { opacity: 1; }
+.arrv-sky__moon { position: absolute; left: 14%; top: 9%; width: 34px; height: 34px; border-radius: 50%; mix-blend-mode: normal;
+  background: radial-gradient(circle at 38% 36%, #ffb0a0, #e0302a 45%, #7a0a0a 80%); box-shadow: 0 0 18px 6px rgba(255, 40, 30, .55), 0 0 50px 16px rgba(200, 10, 10, .35); }
+.arrv-sky__cloud { position: absolute; left: -40%; right: -40%; top: 4%; height: 46%; opacity: .7;
+  background: radial-gradient(ellipse 22% 26% at 20% 50%, rgba(60, 0, 6, .9), transparent 70%), radial-gradient(ellipse 18% 22% at 52% 40%, rgba(80, 4, 10, .85), transparent 70%),
+    radial-gradient(ellipse 24% 24% at 82% 55%, rgba(50, 0, 4, .9), transparent 70%); animation: arRvCloud 14s linear infinite; }
+@keyframes arRvCloud { from { translate: -12% 0; } to { translate: 12% 0; } }
+/* ③ 바닥 금 → 불기둥 → 각성 도장 (불기둥은 몬스터 뒤, 도장은 맨 앞) */
+.arrv-pil { position: absolute; inset: 0; pointer-events: none; --mx: 75%; }
+.arrv-pil__crack { position: absolute; z-index: 1; left: var(--mx); bottom: 3%; width: 230px; height: 230px; opacity: 0;
+  transform: translate(-50%, 50%) scaleY(.28); filter: sepia(1) saturate(7) hue-rotate(-28deg) brightness(1.05) drop-shadow(0 0 6px #ff2a1a); clip-path: circle(0 at 50% 50%); }
+.arrv-pil.crack .arrv-pil__crack { opacity: 1; clip-path: circle(50% at 50% 50%); transition: clip-path .35s ease-out, opacity .1s; }
+.arrv-pil__fire { position: absolute; z-index: 1; left: var(--mx); bottom: 0; width: 104px; height: 108%; transform: translateX(-50%) scaleY(0); transform-origin: 50% 100%;
+  border-radius: 46% 46% 0 0 / 22% 22% 0 0; opacity: .95; mix-blend-mode: screen; filter: blur(1.5px);
+  background: linear-gradient(to top, #fff2b8, #ffb040 16%, #ff5a1a 38%, rgba(225, 20, 20, .8) 68%, rgba(160, 0, 0, 0)); box-shadow: 0 0 30px 10px rgba(255, 60, 20, .55); }
+.arrv-pil.fire .arrv-pil__fire { transform: translateX(-50%) scaleY(1); transition: transform .32s cubic-bezier(.2, 1.3, .4, 1); animation: arRvFlick .16s steps(2) infinite; }
+@keyframes arRvFlick { 50% { width: 92px; opacity: .82; } }
+.arrv-pil.stamp .arrv-pil__fire { transform: translateX(-50%) scaleY(.15); opacity: 0; transition: transform .5s ease-in, opacity .5s ease-in; }
+.arrv-pil__p { position: absolute; z-index: 3; left: var(--mx); bottom: 6%; width: 4px; height: 4px; background: #ffcf6a; box-shadow: 0 0 6px #ff6a1a; opacity: 0; }
+.arrv-pil.fire .arrv-pil__p { animation: arRvEmber 1s ease-out var(--d) infinite; }
+@keyframes arRvEmber { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--x), calc(-1 * var(--h))); } }
+.arrv-pil.stamp .arrv-pil__p { animation-iteration-count: 1; }
+.arrv-stamp { position: absolute; z-index: 6; left: 50%; top: 58%; padding: 3px 12px 5px; border: 4px solid #e8141c; outline: 2px solid rgba(255, 240, 230, .7); outline-offset: 2px;
+  font: 700 40px 'Galmuri', sans-serif; letter-spacing: 6px; color: #ff2a2a; background: rgba(40, 0, 4, .55); text-shadow: 2px 2px 0 #2a0002, 0 0 12px rgba(255, 50, 40, .9);
+  transform: translate(-50%, -50%) rotate(-9deg) scale(2.6); opacity: 0; }
+.arrv-pil.stamp .arrv-stamp { animation: arRvStamp .38s cubic-bezier(.5, 0, .7, .4) forwards; }
+@keyframes arRvStamp { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-9deg) scale(2.6); } 70% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(.94); } 100% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(1); } }
+.arrv-pil.out .arrv-pil__crack, .arrv-pil.out .arrv-stamp { opacity: 0 !important; transition: opacity .5s; animation: none; transform: translate(-50%, -50%) rotate(-9deg) scale(1); }
+.arrv-pil.out .arrv-pil__crack { transform: translate(-50%, 50%) scaleY(.28); }
+.arb__mon.rv-hide { opacity: 0; }
+.arb__mon.rv-rise { translate: 0 -16px; transition: translate .55s cubic-bezier(.2, 1, .4, 1), transform .6s ease-out; }
+.arb__mon.rv-rise .mspr { filter: brightness(1.35) drop-shadow(0 0 6px #ffcf6a) drop-shadow(0 0 14px #ff3a1a); }
+/* ④ 각성 오라 + 눈빛 (쓰러질 때까지) */
+.arb__mon.rv-aura .mspr { filter: drop-shadow(0 0 2px #ff2a1a) drop-shadow(0 0 7px rgba(255, 30, 20, .75)); }
+.arrv-aura { position: absolute; left: -26%; right: -26%; bottom: -6%; height: 118%; z-index: -1; pointer-events: none; border-radius: 50% 50% 42% 42% / 60% 60% 40% 40%;
+  background: radial-gradient(ellipse at 50% 78%, rgba(255, 120, 60, .55), rgba(230, 20, 20, .42) 40%, rgba(160, 0, 0, 0) 70%); filter: blur(2px); animation: arRvAura .9s ease-in-out infinite alternate; }
+@keyframes arRvAura { 0% { transform: scale(1, .96); opacity: .75; } 100% { transform: scale(1.08, 1.06); opacity: 1; } }
+.arrv-eye { position: absolute; z-index: 3; left: 30%; top: 34%; width: 26px; height: 26px; translate: -50% -50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #fff 0 2px, rgba(255, 60, 40, .9) 3px, transparent 7px), linear-gradient(90deg, transparent 0 46%, rgba(255, 90, 70, .95) 46% 54%, transparent 54%) 50% 50% / 100% 3px no-repeat,
+    linear-gradient(0deg, transparent 0 46%, rgba(255, 90, 70, .95) 46% 54%, transparent 54%) 50% 50% / 3px 100% no-repeat;
+  animation: arRvEye 2.8s ease-out 1s infinite; }
+@keyframes arRvEye { 0%, 70% { opacity: 0; transform: scale(.3) rotate(0); } 78% { opacity: 1; transform: scale(1.2) rotate(45deg); } 90% { opacity: .6; transform: scale(.9) rotate(80deg); } 100% { opacity: 0; transform: scale(.3) rotate(90deg); } }
+/* 동작 줄이기: 흔들림·불티·맥박·띠 미끄러짐 없이 페이드와 도장만 */
+html[data-rm='1'] .arrv__sil, html[data-rm='1'] .arrv__pulse, html[data-rm='1'] .arrv-pil__p, html[data-rm='1'] .arrv-sky__cloud, html[data-rm='1'] .arrv__lines { display: none; }
+html[data-rm='1'] .arrv__cut { transform: none; transition: opacity .3s; }
+html[data-rm='1'] .arrv.cut .arrv__cut { transform: none; transition: opacity .3s; }
+html[data-rm='1'] .arrv.cutout .arrv__cut { transform: none; opacity: 0; transition: opacity .3s; }
+html[data-rm='1'] .arrv.cut .arrv__tx b { animation: none; }
+html[data-rm='1'] .arrv-pil__crack { transform: translate(-50%, 50%) scaleY(.28); clip-path: none; transition: opacity .4s; }
+html[data-rm='1'] .arrv-pil__fire { transform: translateX(-50%); opacity: 0; transition: opacity .4s; animation: none !important; }
+html[data-rm='1'] .arrv-pil.fire .arrv-pil__fire { transform: translateX(-50%); opacity: .7; }
+html[data-rm='1'] .arrv-pil.stamp .arrv-pil__fire { opacity: 0; }
+html[data-rm='1'] .arrv-stamp { transform: translate(-50%, -50%) rotate(-9deg); transition: opacity .3s; }
+html[data-rm='1'] .arrv-pil.stamp .arrv-stamp { animation: none; opacity: 1; }
+html[data-rm='1'] .arb__mon.rv-rise { translate: none; transition: none; }
+html[data-rm='1'] .arrv-aura { animation: none; opacity: .85; }
+html[data-rm='1'] .arrv-eye { animation: arRvEyeRm 4s ease-in-out infinite; transform: none; }
+@keyframes arRvEyeRm { 0%, 60%, 100% { opacity: 0; } 80% { opacity: .8; } }
