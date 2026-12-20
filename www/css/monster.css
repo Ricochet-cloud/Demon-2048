@@ -95,34 +95,102 @@ html[data-rm='1'] .mgacha__egg { animation-duration: 5.2s; }
 .card + p.mon-admin, p.mon-admin { margin: 14px 0 0; font-size: 10px; color: var(--muted); text-align: center; }
 .mon-admin .linkbtn { padding: 0; font: inherit; color: var(--lantern); text-decoration: underline; background: none; border: 0; cursor: pointer; }
 
-/* 알 깨기 결과 */
-.monres { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 6, 4, .92); }
+/* 알 깨기 (12/20): 둥지 그림(hatch-bg, 1024×1536) 위에 알 → 톡톡 두드려 깨기 → 등급 도장 → 몬스터
+   둥지 안 알 바닥 = 그림 위에서 915px(59.6%). background-position 도 59.6% 라서 화면 비율이 달라도 그 줄이 화면 59.6% 에 와요.
+   --k = 그림 1px 이 화면에서 몇 px 인지(cover), 알 크기 = 그림 300px. 둥지 앞 테두리(hatch-front)를 알 위에 덮어서 둥지에 쏙 앉아요 */
+.monres { --lk: #f4f1e8; --top: 59.6%; --k: max(calc(100vw / 1024), calc(100vh / 1536)); --ek: min(calc(var(--k) * 300), 300px);
+  position: fixed; inset: 0; z-index: 60; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  background: #1a1230 url(../images/monsters/hatch-bg.webp) center 59.6% / cover no-repeat; }
 .monres[hidden] { display: none; }
-.monres__box { position: relative; width: min(320px, 86vw); min-height: 300px; display: flex; align-items: center; justify-content: center; }
-.monres--open .monres__box::before { content: ''; position: absolute; left: 50%; top: 40%; width: 360px; height: 360px; margin: -180px 0 0 -180px; z-index: -1;
-  background: repeating-conic-gradient(from 0deg, var(--mg) 0 10deg, transparent 10deg 30deg); opacity: .35; border-radius: 50%; animation: mrays 8s linear infinite;
-  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); }
-@keyframes mrays { to { transform: rotate(360deg); } }
-html[data-rm='1'] .monres--open .monres__box::before { animation: none; }
-.monres__egg { position: absolute; left: 50%; top: 50%; width: 176px; height: 176px; margin: -110px 0 0 -88px; background: center / contain no-repeat; transform-origin: 50% 80%; animation: mshake .18s linear infinite; }
-@keyframes mshake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
-html[data-rm='1'] .monres__egg { animation-duration: .5s; }
-.monres__egg--glow { animation: mshake .3s linear infinite; filter: drop-shadow(0 0 14px var(--mg)); }
-.monres__egg--crack { animation: none; filter: drop-shadow(0 0 22px var(--mg)) brightness(1.15); }
-.monres__egg--crack::after { content: ''; position: absolute; left: 30%; right: 30%; top: 48%; height: 12px; background: #2a1d15;
-  clip-path: polygon(0 40%, 14% 0, 28% 70%, 42% 10%, 56% 80%, 70% 0, 84% 70%, 100% 30%, 100% 60%, 84% 100%, 70% 30%, 56% 100%, 42% 40%, 28% 100%, 14% 30%, 0 70%); }
-.monres__egg--pop { animation: mpop .35s ease-out forwards; }
-@keyframes mpop { to { transform: scale(1.6); opacity: 0; } }
-.monres__out { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; opacity: 0; }
-.monres--open .monres__out { animation: mshow .4s .2s ease-out forwards; }
-@keyframes mshow { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
-html[data-rm='1'] .monres--open .monres__out { animation: mshowq .3s forwards; }
-@keyframes mshowq { to { opacity: 1; } }
-.monres__out .mgrade { font-size: 13px; padding: 2px 10px; }
+.monres::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% calc(var(--top) - var(--ek) * .45), var(--mg, transparent), transparent 46%); opacity: 0; transition: opacity .6s; }
+.monres--brk::before { opacity: .38; }
+.monres__front { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: url(../images/monsters/hatch-front.webp) center 59.6% / cover no-repeat; }
+/* 알 */
+.monres__hatch { position: absolute; z-index: 1; left: 50%; top: var(--top); width: 0; height: 0; }
+.monres__egg, .monres__half { position: absolute; left: calc(var(--ek) / -2); bottom: 0; width: var(--ek); height: var(--ek); background: center bottom / contain no-repeat; transform-origin: 50% 90%; }
+.monres__egg { cursor: pointer; --lv: 0; animation: msway 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 calc(4px + var(--lv) * 5px) var(--lk)) drop-shadow(0 4px 2px rgba(0, 0, 0, .45)); transition: filter .25s; }
+@keyframes msway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 60% { transform: rotate(2.5deg); } }
+.monres__egg--tap { animation: mtap .32s ease-out; }
+@keyframes mtap { 0% { transform: rotate(0) scale(1); } 20% { transform: rotate(-10deg) scale(.96, 1.04); } 45% { transform: rotate(8deg) scale(1.03, .97); } 70% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
+.monres__egg--hold { animation: mhold .09s linear infinite; }
+@keyframes mhold { 50% { transform: translateX(2px); } }
+.monres__egg--up { filter: drop-shadow(0 0 30px var(--lk)) drop-shadow(0 0 10px #fff) brightness(1.2); transition: filter .5s; }
+.monres__crk { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.monres__crk path { fill: none; opacity: 0; transition: opacity .12s; stroke-linecap: round; stroke-linejoin: round; }
+.monres__crk .lk { stroke: var(--lk); stroke-width: 8; filter: blur(3px); transition: opacity .12s, stroke .4s; }
+.monres__crk .ln { stroke: #2a1d15; stroke-width: 2.6; }
+.lk-n { --lk: #f4f1e8; } .lk-a { --lk: #6fd08a; } .lk-r { --lk: #6fb6ff; } .lk-h { --lk: #c08aff; } .lk-l { --lk: #ffcf4a; }
+/* 깨짐: 두 쪽 */
+.monres__half { filter: drop-shadow(0 0 16px var(--lk)); }
+.monres__half--t { animation: mhalfT .7s cubic-bezier(.2, .7, .3, 1) forwards; }
+.monres__half--b { animation: mhalfB .7s ease-in forwards; }
+@keyframes mhalfT { to { transform: translate(-70px, -120px) rotate(-55deg); opacity: 0; } }
+@keyframes mhalfB { 30% { transform: translateY(6px); } to { transform: translateY(14px); opacity: 0; } }
+/* 입자·빛 */
+.monres__fx { position: absolute; z-index: 3; left: 50%; top: calc(var(--top) - var(--ek) * .45); width: 0; height: 0; pointer-events: none; }
+.mfx-shard { position: absolute; left: -5px; top: -5px; width: 10px; height: 7px; background: #f3ead6; border: 1px solid #2a1d15; clip-path: polygon(0 30%, 60% 0, 100% 60%, 30% 100%); animation: mshard .75s ease-out forwards; }
+@keyframes mshard { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+.mfx-ring { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; border: 4px solid var(--mg); box-shadow: 0 0 18px var(--mg), inset 0 0 12px var(--mg); animation: mring .8s ease-out forwards; }
+@keyframes mring { to { transform: scale(4.2); opacity: 0; border-width: 1px; } }
+.mfx-pillar { position: absolute; left: -46px; bottom: -60px; width: 92px; height: 120vh; transform-origin: 50% 100%;
+  background: linear-gradient(90deg, transparent, var(--mg) 30%, #fff 50%, var(--mg) 70%, transparent); filter: blur(4px); opacity: .85; animation: mpillar 1.4s ease-out forwards; }
+@keyframes mpillar { 0% { transform: scaleX(.1) scaleY(0); } 25% { transform: scaleX(1) scaleY(1); opacity: .9; } 100% { transform: scaleX(1.6) scaleY(1); opacity: 0; } }
+.monres--flash::after { content: ''; position: absolute; z-index: 5; inset: 0; background: #fff; pointer-events: none; animation: mflash .9s ease-out forwards; }
+@keyframes mflash { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
+.mfx-dust { --sz: 4px; position: absolute; z-index: 3; top: -12px; width: var(--sz); height: var(--sz); background: #ffe27a; box-shadow: 0 0 6px #ffcf4a; pointer-events: none; animation: mdust 2.4s linear infinite; }
+@keyframes mdust { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(24px, 110vh) rotate(360deg); opacity: .2; } }
+.monres--up::after { content: ''; position: absolute; z-index: 3; left: 50%; top: calc(var(--top) - var(--ek) * .45); width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: var(--mg); filter: blur(8px); pointer-events: none; animation: mupring .9s ease-out forwards; }
+@keyframes mupring { to { transform: scale(9); opacity: 0; } }
+/* 안내 글·바로 깨기 */
+.monres__hint { position: absolute; z-index: 4; left: 0; right: 0; top: calc(var(--top) + var(--k) * 250); margin: 0; text-align: center; font-size: 15px; font-weight: 700; color: var(--paper); text-shadow: 2px 2px 0 #000; pointer-events: none; }
+.monres__hint--poke { animation: mpoke 1s ease-in-out infinite; }
+@keyframes mpoke { 50% { transform: translateY(-4px); color: var(--lantern); } }
+.monres__hint--up { font-size: 26px; color: var(--mg); animation: mupt .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes mupt { from { transform: scale(2.2); opacity: 0; } }
+.monres__skip { position: absolute; z-index: 4; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); padding: 6px 12px; font: inherit; font-size: 12px; color: var(--paper); background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .3); cursor: pointer; }
+.monres__skip[hidden] { display: none; }
+/* 등급 도장 */
+.monres__stamp { position: absolute; z-index: 4; left: 50%; top: max(calc(var(--top) - 330px), calc(14px + var(--sat, 0px))); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 16px; transform: translateX(-50%) rotate(-7deg);
+  color: var(--mg); border: 3px double var(--mg); background: rgba(10, 6, 4, .55); opacity: 0; pointer-events: none; text-shadow: 0 0 8px var(--mg); white-space: nowrap; }
+.monres__stamp:empty { display: none; }
+.monres__stamp b { font-size: 22px; letter-spacing: 2px; }
+.monres__stamp span { font-size: 15px; color: var(--paper); }
+.monres__stamp small { font-size: 11px; color: var(--lantern); text-shadow: none; }
+.monres__stamp--big { border-width: 5px; padding: 8px 22px; }
+.monres__stamp--big b { font-size: 34px; }
+.monres__stamp--on { animation: mstamp .38s cubic-bezier(.5, 1.7, .6, 1) forwards; }
+@keyframes mstamp { from { opacity: 0; transform: translateX(-50%) rotate(-20deg) scale(2.6); } to { opacity: 1; transform: translateX(-50%) rotate(-7deg) scale(1); } }
+/* 몬스터 */
+.monres__out { position: absolute; z-index: 1; left: 50%; top: var(--top); width: 0; height: 0; }
+.monres__infobox { position: absolute; z-index: 4; left: 50%; top: var(--top); width: 0; height: 0; }   /* 글 상자는 둥지 앞, 몬스터 발은 둥지 안 */
+.monres__mon { position: absolute; left: -112px; bottom: -8px; }
+.monres__mon .mspr { transition: filter .6s; }
+.monres--open .monres__mon { animation: mrise .45s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes mrise { from { transform: translateY(30px) scale(.6); opacity: 0; } }
+.monres__mon--sil .mspr { filter: brightness(0) drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px var(--mg)); }
+.monres__mon--fill .mspr { filter: drop-shadow(0 0 10px var(--mg)); }
+.monres__new { position: absolute; left: -90px; top: -150px; width: 180px; padding: 4px 0; text-align: center; font-size: 18px; font-weight: 700; letter-spacing: 3px; color: #fff; background: linear-gradient(90deg, transparent, #e0452c 14% 86%, transparent);
+  text-shadow: 2px 2px 0 #2a1d15; transform: rotate(-4deg); animation: mband .45s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes mband { from { transform: rotate(-4deg) scaleX(0); } }
+.monres__plus { position: absolute; left: -100px; top: -180px; width: 200px; text-align: center; font-size: 22px; font-weight: 700; color: var(--mg); text-shadow: 2px 2px 0 #000, 0 0 10px var(--mg); animation: mplus .9s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes mplus { 0% { transform: translateY(40px) scale(.4); opacity: 0; } 60% { transform: translateY(-6px) scale(1.15); opacity: 1; } 100% { transform: none; } }
+.monres__info { position: absolute; left: -140px; top: 18px; width: 280px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 12px 12px; text-align: center;
+  background: rgba(10, 6, 4, .72); border: 2px solid var(--mg-d, #444); opacity: 0; transition: opacity .3s, transform .3s; transform: translateY(8px); }
+.monres__info--on { opacity: 1; transform: none; }
 .monres__name { font-size: 20px; color: var(--paper); text-shadow: 2px 2px 0 #000; }
 .monres__sub { margin: 0; font-size: 12px; color: var(--lantern); word-break: keep-all; }
-.monres__new { position: absolute; top: 34px; right: 4px; padding: 2px 6px; font-size: 12px; font-weight: 700; color: #fff; background: #e0452c; transform: rotate(12deg); border: 2px solid #2a1d15; }
-.monres__out .btn { margin-top: 8px; }
+.monres__info .btn { margin-top: 6px; }
+/* 동작 줄이기: 흔들림·번쩍임·입자 없이 빛 색 변화와 도장만 */
+html[data-rm='1'] .monres__egg, html[data-rm='1'] .monres__egg--tap, html[data-rm='1'] .monres__egg--hold { animation: none; }
+html[data-rm='1'] .monres__fx, html[data-rm='1'] .mfx-dust, html[data-rm='1'] .monres--flash::after, html[data-rm='1'] .monres--up::after { display: none; }
+html[data-rm='1'] .monres__half { animation: mfade .5s forwards; }
+@keyframes mfade { to { opacity: 0; } }
+html[data-rm='1'] .monres__stamp--on { animation: mstampq .3s forwards; }
+@keyframes mstampq { from { opacity: 0; } to { opacity: 1; } }
+html[data-rm='1'] .monres--open .monres__mon, html[data-rm='1'] .monres__new, html[data-rm='1'] .monres__plus, html[data-rm='1'] .monres__hint--poke, html[data-rm='1'] .monres__hint--up { animation: mstampq .3s both; }
+html[data-rm='1'] .monres__info { transform: none; }
+@keyframes mrays { to { transform: rotate(360deg); } }
 
 /* ============ 2단계: 내 방의 몬스터 방 (monster.js roomCard) ============
    기본 방 = 벽지·창문·나무 바닥 (CSS). 4단계에서 산 그림 배경은 .mroom--img + background-image */

@@ -1038,39 +1038,143 @@
   }
 
   let elxArm = '';
-  // 알 깨기 연출: 흔들림 → 금 → 펑 → 몬스터
+  // ============ 알 깨기 연출 (12/20) ============
+  // 톡톡 두드려 깨기(등급이 높을수록 많이) → 금 사이로 새는 빛 색으로 등급 예고(전설은 보라 → 금 '승급!', 영웅도 가끔 파랑 → 보라)
+  // → 등급별 깨짐(일반·고급 껍질만 / 희귀 빛 고리 / 영웅 빛기둥 / 전설 번쩍 + 금가루) + 등급 도장 → 처음이면 NEW! 실루엣 → 색, 중복이면 +경험치
+  // 동작 줄이기(html[data-rm='1'])면 흔들림·번쩍임·입자는 빼고 빛 색 변화와 도장만 (CSS 에서 막아요)
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const TAPS = { n: 3, a: 3, r: 4, h: 5, l: 5 };
+  // 금(192×192 알 그림 기준): 1~4는 두드릴 때마다 늘고, 5는 알을 가르는 마지막 줄
+  const CRACKS = [
+    'M96 62 L102 76 L94 88 L100 98',
+    'M100 98 L88 104 L80 98 L70 106',
+    'M100 98 L112 106 L122 98 L130 108',
+    'M70 106 L60 100 L52 110 M130 108 L140 102 M94 88 L84 80',
+    'M48 104 L58 96 L70 106 L80 98 L90 108 L100 98 L112 106 L122 98 L132 108 L144 100'
+  ];
+  const HALF_T = 'polygon(0 0, 100% 0, 100% 52%, 75% 56%, 69% 51%, 63% 55%, 58% 51%, 52% 56%, 47% 51%, 42% 55%, 36% 51%, 30% 55%, 25% 50%, 0 54%)';
+  const HALF_B = 'polygon(0 54%, 25% 50%, 30% 55%, 36% 51%, 42% 55%, 47% 51%, 52% 56%, 58% 51%, 63% 55%, 69% 51%, 75% 56%, 100% 52%, 100% 100%, 0 100%)';
+  let hatchAuto = false, bgPre = null;   // '바로 깨기'를 누르면 이어지는 알(결투왕 보상 여러 개)도 바로
+  function svgCracks() {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 192 192'); svg.setAttribute('class', 'monres__crk');
+    ['lk', 'ln'].forEach((cls) => CRACKS.forEach((d, i) => { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('class', `${cls} k${i + 1}`); svg.appendChild(p); }));
+    return svg;
+  }
+  function hatchFx(ov, g) {   // 깨질 때 입자·빛 (동작 줄이기면 CSS 가 숨겨요)
+    const fx = $('monResFx'); fx.textContent = '';
+    for (let i = 0; i < 10; i++) {   // 껍질 조각
+      const s = el('i', 'mfx-shard'); const a = (i / 10) * Math.PI * 2 + Math.random() * .4, d = 70 + Math.random() * 60;
+      s.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px'); s.style.setProperty('--dy', Math.round(Math.sin(a) * d - 30) + 'px'); s.style.setProperty('--r', Math.round(Math.random() * 540 - 270) + 'deg');
+      fx.appendChild(s);
+    }
+    if (g === 'r' || g === 'h' || g === 'l') fx.appendChild(el('i', 'mfx-ring'));
+    if (g === 'h' || g === 'l') fx.appendChild(el('i', 'mfx-pillar'));
+    if (g === 'l') {
+      for (let i = 0; i < 28; i++) {   // 금가루
+        const d = el('i', 'mfx-dust'); d.style.left = Math.round(Math.random() * 100) + '%';
+        d.style.animationDelay = Math.round(Math.random() * 1400) + 'ms'; d.style.animationDuration = Math.round(1800 + Math.random() * 1600) + 'ms';
+        d.style.setProperty('--sz', (3 + Math.round(Math.random() * 4)) + 'px'); ov.appendChild(d);
+      }
+      ov.classList.add('monres--flash');
+    }
+  }
   async function doPull(make, eggG, then) {
     if (busy) return;
     busy = true; draw();
-    const ov = $('monRes'), egg = $('monResEgg'), out = $('monResOut');
+    const ov = $('monRes'), stage = $('monResHatch'), out = $('monResOut'), hint = $('monResHint'), skip = $('monResSkip'), stamp = $('monResStamp');
     let res = null, err = null;
     const job = (typeof make === 'function' ? make() : pull()).then((r) => { res = r; }, (e) => { err = e; });
-    ov.hidden = false; ov.className = 'monres'; out.textContent = ''; egg.className = 'monres__egg'; egg.style.backgroundImage = `url(${eggSrc(eggG || 'n')})`;
-    sfx('roll');
-    await wait(1100);
+    ov.querySelectorAll('.mfx-dust').forEach((x) => x.remove());
+    ov.hidden = false; ov.className = 'monres';
+    out.textContent = ''; $('monResInfo').textContent = ''; stamp.textContent = ''; stamp.className = 'monres__stamp'; $('monResFx').textContent = '';
+    stage.textContent = '';
+    const eg = eggG || 'n', egg = el('div', 'monres__egg lk-' + eg);
+    egg.style.backgroundImage = `url(${eggSrc(eg)})`; egg.setAttribute('role', 'button'); egg.setAttribute('aria-label', '알 두드리기');
+    egg.appendChild(svgCracks()); stage.appendChild(egg);
+    hint.textContent = '알을 톡톡 눌러서 깨 보세요!'; hint.className = 'monres__hint';
+    skip.hidden = false;
+    // 두드리기: 결과가 오기 전엔 2번까지만 금이 가요 (등급마다 횟수가 달라서)
+    let n = 0, need = 0, wake = null, idle = 0, fake = '', real = '';
+    const lkOf = (k) => (eggG ? eggG : k <= 1 ? 'n' : (need && k >= need) ? real : (fake || real || 'n'));
+    const show = (k) => {
+      const tot = need || 5, st = Math.min(4, Math.ceil(k * 4 / tot));
+      egg.querySelectorAll('path').forEach((p) => { const i = +p.getAttribute('class').slice(-1); p.style.opacity = i <= st && i < 5 ? 1 : 0; });
+      egg.className = 'monres__egg lk-' + lkOf(k); egg.style.setProperty('--lv', st);
+      void egg.offsetWidth; egg.classList.add('monres__egg--tap');
+    };
+    const tap = (auto) => {
+      if (!res && !err && n >= 2) { egg.classList.remove('monres__egg--tap'); void egg.offsetWidth; egg.classList.add('monres__egg--tap'); sfx('tok', 0); return; }
+      if (need && n >= need) return;
+      n++; show(n); sfx('tok', n); clearTimeout(idle);
+      hint.textContent = ['톡!', '톡톡!', '조금만 더!', '거의 다 됐어요!', '빛이 새어 나와요…'][Math.min(4, n - 1)];
+      if (!auto) idle = setTimeout(() => { hint.textContent = '계속 눌러 주세요!'; hint.classList.add('monres__hint--poke'); }, 3500);
+      if (wake) { const w = wake; wake = null; w(); }
+    };
+    egg.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(false); });
+    skip.onclick = () => { hatchAuto = true; skip.hidden = true; if (wake) { const w = wake; wake = null; w(); } };
     await job;
-    if (err) { ov.hidden = true; busy = false; toast(err.user ? err.message : '인터넷 연결이 필요해요. 잠시 뒤에 다시 눌러 주세요.'); draw(); return; }
-    const high = HIGH.includes(res.g.id);
-    ov.classList.add('mg-' + res.g.id);
-    // 흔들리던 흰 알이 등급 알로 바뀌어요 (일반이면 그대로) → 금 → 펑
-    if (res.g.id !== 'n') { egg.style.backgroundImage = `url(${eggSrc(res.g.id)})`; egg.classList.add('monres__egg--glow'); sfx(high ? 'bell' : 'click'); await wait(high ? 1000 : 650); }
-    egg.classList.add('monres__egg--crack');
-    sfx('smash');
-    await wait(520);
-    egg.classList.add('monres__egg--pop'); ov.classList.add('monres--open');
-    sfx(high ? 'hype' : res.isNew ? 'record' : 'click');
-    out.appendChild(el('span', 'mgrade mg-' + res.g.id, res.g.name + (res.pityHit ? ' · 확정!' : '') + (res.fuse ? ' · 🧩 조각 합치기' : '') + (res.prize ? ` · ${['🥇', '🥈', '🥉'][res.prize - 1]} 결투왕 보상` : '')));
-    out.appendChild(sprite(res.m, res.after, 2, 'happy'));
-    out.appendChild(el('b', 'monres__name', nameOf(res.m, res.after)));
-    out.appendChild(el('p', 'monres__sub', res.isNew ? '새 몬스터! 도감에 올렸어요' + (res.comp ? ' · 함께하는 몬스터가 됐어요' : '')
+    if (err) { clearTimeout(idle); ov.hidden = true; busy = false; skip.onclick = null; toast(err.user ? err.message : '인터넷 연결이 필요해요. 잠시 뒤에 다시 눌러 주세요.'); draw(); return; }
+    real = res.g.id; need = TAPS[real] || 3;
+    if (!eggG) fake = real === 'l' ? 'h' : (real === 'h' && Math.random() < .35) ? 'r' : '';   // 승급 깜짝 연출
+    if (n >= 2) show(n);   // 결과 전에 두 번 눌렀으면 그때 빛 색을 맞춰요
+    while (n < need) {
+      if (hatchAuto) { skip.hidden = true; await wait(n ? 260 : 450); tap(true); continue; }
+      await new Promise((r) => { wake = r; });
+    }
+    clearTimeout(idle); skip.hidden = true; skip.onclick = null; hint.classList.remove('monres__hint--poke');
+    ov.classList.add('mg-' + real);
+    if (fake) {   // 승급: 멈칫 → 빛이 한 단계 위 색으로 확
+      egg.className = 'monres__egg monres__egg--hold lk-' + fake; egg.style.setProperty('--lv', 4);
+      hint.textContent = '…어?'; await wait(750);
+      egg.className = 'monres__egg monres__egg--hold monres__egg--up lk-' + real; ov.classList.add('monres--up');
+      hint.textContent = '승급!'; hint.classList.add('monres__hint--up'); sfx('gauge'); await wait(real === 'l' ? 1100 : 850);
+    } else await wait(HIGH.includes(real) ? 420 : 200);
+    // 깨짐: 마지막 줄 금 → 두 쪽으로 갈라져요
+    egg.querySelectorAll('.k5').forEach((p) => { p.style.opacity = 1; });
+    await wait(160);
+    const top = el('div', 'monres__half monres__half--t lk-' + real), bot = el('div', 'monres__half monres__half--b lk-' + real);
+    [top, bot].forEach((h, i) => { h.style.backgroundImage = egg.style.backgroundImage; h.style.clipPath = i ? HALF_B : HALF_T; h.style.webkitClipPath = h.style.clipPath; stage.appendChild(h); });
+    egg.remove(); hint.textContent = '';
+    hatchFx(ov, real); ov.classList.add('monres--brk');
+    sfx(real === 'l' ? 'boom' : 'hatch');
+    await wait(real === 'l' ? 650 : real === 'h' ? 480 : 300);
+    // 등급 도장 (전설은 이름까지)
+    stamp.className = 'monres__stamp mg-' + real + (real === 'l' ? ' monres__stamp--big' : '');
+    stamp.appendChild(el('b', '', res.g.name + '!'));
+    if (real === 'l') stamp.appendChild(el('span', '', nameOf(res.m, res.after)));
+    const tags = [res.pityHit ? '확정!' : '', res.fuse ? '🧩 조각 합치기' : '', res.prize ? `${['🥇', '🥈', '🥉'][res.prize - 1]} 결투왕 보상` : ''].filter(Boolean);
+    if (tags.length) stamp.appendChild(el('small', '', tags.join(' · ')));
+    stamp.classList.add('monres__stamp--on');
+    if (HIGH.includes(real) || real === 'r') sfx('stamp');
+    await wait(260);
+    // 몬스터 등장: 처음이면 NEW! + 실루엣 → 색, 중복이면 +경험치
+    ov.classList.add('monres--open');
+    const mon = el('div', 'monres__mon' + (res.isNew ? ' monres__mon--sil' : ''));
+    mon.appendChild(sprite(res.m, res.after, 2, 'happy'));
+    out.appendChild(mon);
+    const info = el('div', 'monres__info');
+    info.appendChild(el('b', 'monres__name', nameOf(res.m, res.after)));
+    info.appendChild(el('p', 'monres__sub', res.isNew ? '새 몬스터! 도감에 올렸어요' + (res.comp ? ' · 함께하는 몬스터가 됐어요' : '')
       : res.frag ? `중복! 🧩 ${gradeOf(res.frag).name} 조각 +1 (지금 ${mine().frag[res.frag] || 0}개)`
       : res.pow ? `이미 3단이라 전투력 +${res.pow}! (⚔️ ${powerOf(res.m, res.xp)})`
         : `중복! 경험치 +${man(res.add)}` + (res.after > res.before ? ` → ${res.after}단으로 진화!` : '')));
-    if (res.isNew) out.appendChild(el('span', 'monres__new', 'NEW'));
     const ok = el('button', 'btn btn--wide', '확인'); ok.type = 'button';
-    ok.addEventListener('click', () => { ov.hidden = true; if (typeof then === 'function') then(); });
-    out.appendChild(ok);
+    ok.addEventListener('click', () => { ov.hidden = true; if (typeof then === 'function') then(); else hatchAuto = false; });
+    info.appendChild(ok);
+    if (res.isNew) {
+      out.appendChild(el('span', 'monres__new', 'NEW!'));
+      sfx('record');
+      await wait(900);
+      mon.classList.remove('monres__mon--sil'); mon.classList.add('monres__mon--fill');
+      await wait(350);
+    } else {
+      const plus = res.frag ? '🧩 +1' : res.pow ? `⚔️ +${res.pow}` : `+${man(res.add)} EXP`;
+      out.appendChild(el('span', 'monres__plus', plus));
+      sfx(HIGH.includes(real) ? 'hype' : 'click');
+      await wait(300);
+    }
+    $('monResInfo').appendChild(info); void info.offsetWidth; info.classList.add('monres__info--on');
     busy = false; pick = typeof then === 'function' ? '' : res.id; draw();
   }
 
@@ -1092,7 +1196,7 @@
     });
     window.addEventListener('screenchange', (e) => { if (e.detail === 'mon' && !guideSeen()) setTimeout(openGuide, 400); });   // 처음 들어오면 한 장 안내도 한 번
     if ($('plazaGuideBtn')) $('plazaGuideBtn').addEventListener('click', openGuide);
-    window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; document.querySelectorAll('.mon-admin').forEach((x) => { x.hidden = !isAdm(); }); bgPick = null; bgArm = ''; draw(); } });
+    window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; hatchAuto = false; if (!bgPre) { bgPre = new Image(); bgPre.src = './images/monsters/hatch-bg.webp'; new Image().src = './images/monsters/hatch-front.webp'; } document.querySelectorAll('.mon-admin').forEach((x) => { x.hidden = !isAdm(); }); bgPick = null; bgArm = ''; draw(); } });
     window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
     window.addEventListener('arena:prize', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
     window.addEventListener('game2048:xp', onXp);
@@ -1988,7 +2092,7 @@
     PARTY, TRAITS,
     guide: openGuide,   // 한 장 안내도 (광장 버튼)
     homeLine,   // 홈 광장 버튼 아래 줄 (app.js refreshHome)
-    _debug: { prizeTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { doPull, prizeTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();

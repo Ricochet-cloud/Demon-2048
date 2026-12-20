@@ -280,6 +280,18 @@
       for (let i = 0; i < 4; i++) noise(t + 0.1 + i * 0.05, 0.04, 0.14 - i * 0.025, 2800 + i * 400, 1.1);   // 작은 조각들
       pluck(noteFreq(12), t + 0.13, 0.12);
     },
+    tok(i) {                                           // 알 톡톡 두드리기: 껍질을 손톱으로 '톡' (두드릴수록 조금씩 높고 금 가는 '찌직'이 섞여요)
+      const t = ctx.currentTime, n = Math.max(0, Math.min(6, i || 0));
+      osc('triangle', 1250 + n * 120, 700, t, 0.05, 0.3, sfxBus, 0.001);
+      noise(t, 0.025, 0.22, 3200 + n * 300, 1.2, 'bandpass');
+      if (n > 1) for (let k = 0; k < n; k++) noise(t + 0.04 + k * 0.022, 0.018, 0.05 + n * 0.012, 4200 + k * 350, 1.4, 'bandpass');   // 찌직
+    },
+    hatch() {                                          // 알이 깨질 때: 껍질 '파삭' + 맑은 종 화음이 피어올라요
+      const t = ctx.currentTime;
+      noise(t, 0.12, 0.45, 2600, 0.9, 'bandpass'); osc('sine', 220, 90, t, 0.2, 0.4, sfxBus, 0.002);
+      for (let i = 0; i < 6; i++) noise(t + 0.05 + i * 0.03, 0.03, 0.12 - i * 0.015, 3600 + i * 500, 1.3, 'bandpass');
+      [7, 9, 12, 14].forEach((n, i) => pluck(noteFreq(n), t + 0.12 + i * 0.07, 0.14 - i * 0.02));
+    },
     pound(i) {                                         // 압살: 망치로 두들겨 패는 "퍽" (칠수록 조금씩 낮고 세져요)
       const t = ctx.currentTime, n = Math.max(0, Math.min(5, i || 0));
       osc('sine', 150 - n * 8, 50, t, 0.16, 0.5 + n * 0.04, sfxBus, 0.002);
