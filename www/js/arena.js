@@ -2577,7 +2577,7 @@
   // 잠들었어요: 💤 + 막타 친 사람 → 3초 뒤 다음 몬스터가 폭주하며 등장
   function raidSleep(d) {
     const my = B; B.raidI = d.i; B.sleeping = true; B.saidHalf = false;
-    B.foe.hp = 0; drawBars();
+    B.foe.hp = 0; drawTeam(); drawBars();   // 쓰러진 동안은 '유리' 표시도 내려요
     const foe = $('arbFoe'), fx = $('arbFx');
     if (foe) { const sp = foe.querySelector('.mspr'); if (sp) sp.replaceWith(M().sprite(B.foe.m, 1, RAID.scale, 'sleep')); foe.classList.add('asleep'); }
     if (fx) {
@@ -2603,7 +2603,7 @@
       }
       const ob = document.querySelector('#arBattle .arbar--foe'); if (ob) ob.replaceWith(barEl('foe'));
       B.sqHalf = false; B.sqDone = false; B.sqAt = Math.max(B.sqAt, Date.now() + SQUAD.newMs);
-      drawBars(); say(RAID_SAY.hi); sfx('hype');
+      drawTeam(); drawBars(); say(RAID_SAY.hi); sfx('hype');   // 새 몬스터 타입에 맞춰 '유리' 표시 다시
     }, RAID.sleepMs);
   }
   // 챔피언 응원: 얼굴을 바꾸고 말풍선
