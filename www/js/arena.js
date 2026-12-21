@@ -266,15 +266,22 @@
   }
   // 챔피언 난이도 자동 맞추기 (12/21 사용자): 전투력 = 내 파티 평균 전투력 × 자리 배율 (첫 자리 0.8 → N 1.25, 레드 1.35)
   // 최저선 = 원래 전투력 × 0.6 (레드는 0.7 — 끝판왕 느낌), 최고 = 원래 × 1.6. 보상 골드·경험치도 '맞춘 전투력 ÷ 원래 전투력'만큼 오르내려요
-  // 약한 몬스터를 일부러 넣어 쉽게 깨도 최저선 아래로는 안 내려가고 보상도 같이 줄어요. 공격 간격(iv)·몬스터 단계(st)·마릿수는 자리 값 그대로
-  const TUNE = { lo: 0.8, hi: 1.25, boss: 1.35, floor: 0.6, bossFloor: 0.7, cap: 1.6 };
+  // 약한 몬스터를 일부러 넣어 쉽게 깨도 최저선 아래로는 안 내려가고 보상도 같이 줄어요. 공격 간격(iv)은 자리 값 그대로
+  // 몬스터 단계·마릿수도 내 파티에 맞춰요 (12/21 사용자 "3단 4마리면 처음부터 3단"): 단계 = 내 파티 평균 단계(반올림), 마릿수 = 내 파티 마릿수. 레드만 둘 다 +1 (최대 3단·4마리)
+  // 전투력 최고선은 원래의 3배(강한 파티도 첫 챔피언부터 해볼 만하게), 보상 배율은 최대 2배
+  const TUNE = { lo: 0.8, hi: 1.25, boss: 1.35, floor: 0.6, bossFloor: 0.7, cap: 3, gcap: 2 };
+  function myShape() {
+    const t = myTeam(); if (!t.length) return { st: 1, n: 1 };
+    return { st: Math.max(1, Math.min(3, Math.round(t.reduce((s, f) => s + f.stage, 0) / t.length))), n: Math.min(4, t.length) };
+  }
   const tuneMul = (i, b) => b.boss ? TUNE.boss : TUNE.lo + (TUNE.hi - TUNE.lo) * Math.min(1, i / Math.max(1, BOTS.length - 2));
   const gold5 = (x) => x < 20 ? Math.max(1, Math.round(x)) : Math.round(x / 5) * 5;
   function tunedBot(i) {
     const b = weekBots()[i]; if (!b) return b;
     const base = b.pw, lo = base * (b.boss ? TUNE.bossFloor : TUNE.floor), hi = base * TUNE.cap;
-    const pw = Math.round(Math.min(hi, Math.max(lo, myAvgPow() * tuneMul(i, b)))), rr = pw / base;
-    return Object.assign({}, b, { pw, basePw: base, rr, first: gold5(b.first * rr), week: gold5(b.week * rr) });
+    const pw = Math.round(Math.min(hi, Math.max(lo, myAvgPow() * tuneMul(i, b)))), rr = Math.min(TUNE.gcap, pw / base), sh = myShape();
+    const st = b.boss ? Math.min(3, sh.st + 1) : sh.st, tn = b.boss ? Math.min(4, sh.n + 1) : sh.n;
+    return Object.assign({}, b, { pw, basePw: base, rr, st, tn, first: gold5(b.first * rr), week: gold5(b.week * rr) });
   }
   const botImg = (b) => (b.img || `./images/themes/pokechamp/${b.tile}.webp`);
   const typeImg = (t) => `./images/arena/type-${t}.webp`;
@@ -333,7 +340,7 @@
   }
   // 챔피언 팀: 정해진 몬스터들(챔피언마다 늘 같음, 타입이 겹치지 않게) + 마지막에 대표 몬스터
   function botTeam(i) {
-    const b = tunedBot(i), A = M(), n = TEAM_N[i] || 1, out = [], used = new Set(CHAMPS.map((c) => c.mon)), types = new Set([typeOf(b.mon)]);
+    const b = tunedBot(i), A = M(), n = b.tn || TEAM_N[i] || 1, out = [], used = new Set(CHAMPS.map((c) => c.mon)), types = new Set([typeOf(b.mon)]);
     const pool = A.MONS.filter((m) => m.art);
     let h = hashOf(b.name + '#team#' + npcDay());   // 파트너 말고 나머지 팀원은 매일 오전 6시에 바뀌어요 (12/19 사용자). 같은 날엔 모두에게 같은 팀, 챔피언 파트너 14마리는 팀원으로 안 나와요
     for (let k = 1; k < n && pool.length; k++) {
