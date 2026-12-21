@@ -1221,8 +1221,8 @@ html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
 .arfx--rage.arfx--mid { bottom: calc(26% - var(--fz) * 1.1); }
 .arfx--rage.arfx--ground { bottom: -6%; }
 .arfx--rage.arfx--head { bottom: 40%; width: calc(var(--fz) * 1.2); height: calc(var(--fz) * 1.2); }
-.arrgfx { position: absolute; bottom: calc(26% - var(--fz) * 1.4); width: calc(var(--fz) * 2.8); height: calc(var(--fz) * 2.8); z-index: 4; pointer-events: none;
+.arrgfx { position: absolute; bottom: -4%; height: 104%; width: auto; aspect-ratio: 1; z-index: 4; pointer-events: none;
   background-size: 1600% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: arrgPlay var(--fd) steps(16, jump-none) forwards; }
 @keyframes arrgPlay { from { background-position: 0% 0; } to { background-position: 100% 0; } }
-.arrgfx--rm, html[data-rm='1'] .arrgfx { background-position: 40% 0; animation: arfxFade .9s ease-out forwards; }
+.arrgfx--rm, html[data-rm='1'] .arrgfx { background-position: 46.67% 0; animation: arfxFade .9s ease-out forwards; }
 .arb--raid .arrgfx { left: 50%; }

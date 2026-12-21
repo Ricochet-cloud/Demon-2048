@@ -1077,9 +1077,9 @@
     elec: [['drop', 380], ['drop', 760], ['drop', 1140]], light: [['drop', 280], ['slash', 700], ['boom', 760]], dark: [['drain', 0], ['bind', 360], ['slash', 700]],
     cosmic: [['drain', 0], ['boom', 600], ['multi', 760]]
   };
-  function rageLoad() {
+  function rageLoad(types) {   // 그림이 장마다 200KB 쯤이라 이번 배틀에 나오는 타입만
     fxLoad();
-    Object.keys(RAGE_SK).forEach((t) => { if (RG_ART[t]) return; const im = new Image(); im.onerror = () => { im.bad = true; }; im.src = 'images/arena/rage/' + t + '.webp?v=' + RG_V; RG_ART[t] = im; });
+    (types || Object.keys(RAGE_SK)).forEach((t) => { if (!RAGE_SK[t]) return; if (RG_ART[t]) return; const im = new Image(); im.onerror = () => { im.bad = true; }; im.src = 'images/arena/rage/' + t + '.webp?v=' + RG_V; RG_ART[t] = im; });
   }
   function rageFx(f, sk) {
     const rm = reduce(), hitAt = rm ? RG_HIT_RM : RG_HIT, side = f === B.me ? 'me' : 'foe', other = side === 'me' ? 'foe' : 'me', my = B, t = sk.t;
@@ -1096,10 +1096,10 @@
     }
     if (st && !rm) setTimeout(() => { if (B !== my || my.over) return; st.classList.remove('shake', 'shake--big'); void st.offsetWidth; st.classList.add('shake--big'); }, hitAt);
     if (!fx) return hitAt;
-    rageLoad();
+    rageLoad([t]);
     const im = RG_ART[t];
-    if (im && im.complete && im.naturalWidth && !im.bad) {   // 사용자 그림: 16칸 (앞 4칸 모으기 → 5칸째가 맞는 순간)
-      const fr = rm ? 0 : Math.round(hitAt / 4.5), e = el('div', 'arrgfx arfx--' + other + (rm ? ' arrgfx--rm' : ''));
+    if (im && im.complete && im.naturalWidth && !im.bad) {   // 사용자 그림: 16칸 (앞 5칸 모으기 → 6칸째가 맞는 순간, 칸마다 hitAt/6)
+      const fr = rm ? 0 : Math.round(hitAt / 6), e = el('div', 'arrgfx arfx--' + other + (rm ? ' arrgfx--rm' : ''));
       e.style.backgroundImage = `url(${im.src})`; e.style.setProperty('--fd', (fr * 16 || 900) + 'ms');
       if (side === 'foe') e.classList.add('arfx--flip');
       fx.appendChild(e); setTimeout(() => e.remove(), (fr * 16 || 900) + 150);
@@ -1370,7 +1370,7 @@
   function buildBattle() {
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     try { if (window.AppSound && window.AppSound.preload) window.AppSound.preload(); } catch (e) { /* 소리는 없어도 돼요 */ }
-    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; rageLoad(); }   // 폭주 금 그림 미리
+    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; rageLoad([...new Set((B.meTeam || []).concat(B.foeTeam || []).map((f) => f.type))]); }   // 폭주 금 그림 미리
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
     box.classList.toggle('arb--raid', !!B.raid);
