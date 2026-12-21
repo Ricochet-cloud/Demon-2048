@@ -2229,8 +2229,7 @@
     const rm = reduce(), hpR = teamR(b, 'me'), stars = !win ? 0 : hpR >= 0.7 ? 3 : hpR >= 0.35 ? 2 : 1;
     const r = el('div', 'arres' + (win ? ' arres--win' : ' arres--lose'));
     if (win && !rm) {
-      r.appendChild(el('div', 'arres__rays'));
-      const cf = el('div', 'arres__conf');
+      const cf = el('div', 'arres__conf'); cf.appendChild(el('div', 'arres__rays'));   // 빛줄기(900px)도 잘리는 층 안에: 결과 화면이 옆으로 밀리지 않게 (12/21)
       for (let i = 0; i < 26; i++) { const p = el('i'); p.style.left = (Math.random() * 100) + '%'; p.style.background = ['#ffcf4a', '#ff6a4a', '#6ad0ff', '#9be08b', '#ff8ad9'][i % 5]; p.style.animationDelay = (Math.random() * 0.9) + 's'; p.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg'); cf.appendChild(p); }
       r.appendChild(cf);
     }

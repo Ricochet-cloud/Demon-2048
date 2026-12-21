@@ -208,7 +208,9 @@ html[data-rm='1'] .arcut { transform: skewY(-4deg); }
 html[data-rm='1'] .arx__ic { animation: arFlash .7s ease-out forwards; }
 
 /* ============ 결과 ============ */
-.arres { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: calc(var(--sat, 0px) + 10px) 14px 14px; overflow-y: auto; background: rgba(14, 8, 6, .9); }
+/* 12/21 폰에서 결과 카드가 화면보다 크면: 위가 잘리지 않게 margin:auto 로 가운데(넘치면 위부터), 가로 스크롤 막기 (빛줄기는 .arres__conf 안에서 잘려요) */
+.arres { position: absolute; inset: 0; z-index: 10; display: flex; padding: calc(var(--sat, 0px) + 30px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; background: rgba(14, 8, 6, .9); }
+.arres > .arres__card { margin: auto; flex: none; min-width: 0; }
 .arres__rays { position: absolute; left: 50%; top: 38%; width: 900px; height: 900px; margin: -450px 0 0 -450px; pointer-events: none; opacity: .35;
   background: repeating-conic-gradient(from 0deg, rgba(255, 207, 74, .55) 0 7deg, transparent 7deg 20deg); border-radius: 50%;
   -webkit-mask: radial-gradient(circle, #000 15%, transparent 62%); mask: radial-gradient(circle, #000 15%, transparent 62%); animation: arRays 18s linear infinite; }
@@ -1247,3 +1249,23 @@ html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
 .arbk__c.arm { border-color: #ffd54a; background: rgba(255, 213, 74, .16); }
 .arbk__c.arm .arbk__foot { color: #fff3b0; }
 .arsk__sig--off { display: block; width: 100%; text-align: left; font: inherit; color: inherit; opacity: .7; cursor: pointer; border-style: dashed; }
+
+/* 12/21 좁은·낮은 폰: 결과 카드 줄이기 (받침대·칩·경험치 줄) */
+@media (max-width: 430px), (max-height: 760px) {
+  .arres__card { padding: 14px 10px 10px; }
+  .arres__stars i { font-size: 24px; }
+  .arres__stars i:nth-child(2) { font-size: 30px; }
+  .arres__ped { height: 112px; }
+  .arres__ped .mspr { zoom: .8; }
+  .arres__quote { margin: 4px 0 8px; }
+  .arres__quote img { width: 38px; height: 38px; }
+  .arres__chip { padding: 4px 1px; }
+  .arres__chip b { font-size: 13px; }
+  .arres__rw { margin-top: 8px; padding: 6px; flex-wrap: wrap; gap: 2px 8px; }
+  .arres__rw b { font-size: 20px; }
+  .arres__rw small { flex-basis: 100%; }
+  .arxp { margin-top: 8px; padding: 5px 6px 6px; }
+  .arxp__face { width: 36px; height: 36px; }
+  .arxp__face .mspr { zoom: .8; }
+  .arres__btns { margin-top: 10px; }
+}
