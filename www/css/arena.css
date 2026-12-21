@@ -1226,3 +1226,20 @@ html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
 @keyframes arrgPlay { from { background-position: 0% 0; } to { background-position: 100% 0; } }
 .arrgfx--rm, html[data-rm='1'] .arrgfx { background-position: 46.67% 0; animation: arfxFade .9s ease-out forwards; }
 .arb--raid .arrgfx { left: 50%; }
+
+/* 비급서 (12/21): 골드로 배우는 3단 칸 기술 */
+.arbk { margin-top: 4px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, .14); }
+.arbk__info { margin: 3px 0 5px; font-size: 9px; line-height: 1.4; color: #c9b49a; }
+.arbk__info--far { color: #ffcf8a; }
+.arbk__chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.arbk__chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; font: inherit; font-size: 10px; color: #f3e6cf; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; cursor: pointer; }
+.arbk__chip img { width: 12px; height: 12px; image-rendering: pixelated; }
+.arbk__chip.on { color: #2a1d10; background: var(--tc, #dfe4ee); border-color: var(--tc, #dfe4ee); }
+.arbk__g { margin-bottom: 4px; }
+.arbk__c { position: relative; }
+.arbk__foot { margin-top: 3px; font-style: normal; font-size: 9px; color: #ffe08a; }
+.arbk__c--have .arbk__foot { color: #9be08b; }
+.arbk__c.on .arbk__foot { color: #fff; }
+.arbk__c.arm { border-color: #ffd54a; background: rgba(255, 213, 74, .16); }
+.arbk__c.arm .arbk__foot { color: #fff3b0; }
+.arsk__sig--off { display: block; width: 100%; text-align: left; font: inherit; color: inherit; opacity: .7; cursor: pointer; border-style: dashed; }
