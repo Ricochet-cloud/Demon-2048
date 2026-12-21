@@ -67,7 +67,7 @@
     rebirth: { name: '부활', desc: '한 판에 한 번, 쓰러지면 체력 35%로 일어나요' }
   };
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
-  // 몬스터 목록 166마리 (일반 40 · 고급 42 · 희귀 43 · 영웅 23 · 전설 18, 12/15 14마리 · 12/17 98마리 · 12/18 15+11마리 · 12/19 7마리 추가). names = 1·2·3단 이름, art = 그림 이름
+  // 몬스터 목록 179마리 (일반 42 · 고급 45 · 희귀 46 · 영웅 26 · 전설 20, 12/15 14마리 · 12/17 98마리 · 12/18 15+11마리 · 12/19 7마리 · 12/21 13마리 추가). names = 1·2·3단 이름, art = 그림 이름
   // 그림: 직접 뽑은 3단 진화 그림(한 장에 1·2·3단) → 단계별로 잘라 도트로 줄이고(1단 키 40·2단 70·3단 최대 95, 폭 104 이하) dot-rig v2.6 whole 로 구움
   // 시트는 모두 오른쪽을 보게 맞춰 둠(걸을 때 왼쪽으로 가면 CSS 가 뒤집어요). 왼쪽을 보던 그림(퍼프 1~3단, 펭귄 1단, 불새 1단, 해골 2단, 버섯 2단, 임프 1~3단, 드래곤 1~3단, 수호자 2단, 은하 고래, 메카 3단, 애벌레, 떠돌이 무사 1단)은 칸마다 좌우 반전
   // id 는 계정에 저장돼요: 한 번 정하면 바꾸지 말 것 (목록에서 빠진 id 는 계정에서 조용히 사라져요)
@@ -243,6 +243,20 @@
     { id: 'chandelier', g: 'h', tr: 'drain', t: 'fire', names: ['촛불 정령', '촛대 귀부인', '유령 샹들리에'] },
     { id: 'maskghost', g: 'h', tr: 'ambush', t: 'dark', names: ['가면 꼬마', '가면 자객', '천의 가면 유령'] },
     { id: 'seraphant', g: 'l', tr: 'cheer', t: 'light', names: ['아기 천사 코끼리', '구름 날개 코끼리', '세라판트'] },
+    // 12/21 6차 13마리 (사용자 그림)
+    { id: 'paladin', g: 'l', tr: 'guard', t: 'light', names: ['꼬마 성기사', '맹세의 성기사', '빛과 어둠의 양면 기사'] },
+    { id: 'timecat', g: 'l', tr: 'focus', t: 'cosmic', names: ['회중시계 냥', '모래시계 냥', '시간신 고양이'] },
+    { id: 'crtghost', g: 'h', tr: 'trick', t: 'elec', names: ['꼬마 브라운관', '브라운관 귀신', '지지직 귀신 여왕'] },
+    { id: 'stagsamurai', g: 'h', tr: 'crit', t: 'grass', names: ['흑철 사슴벌레', '사슴벌레 무사', '흑철 쌍검 사무라이'] },
+    { id: 'leviathan', g: 'h', tr: 'giant', t: 'water', names: ['아기 해룡', '산호뿔 해룡', '심해 레비아탄'] },
+    { id: 'opalflame', g: 'r', tr: 'passion', t: 'fire', names: ['모닥불 꼬마', '푸른 도깨비불', '오팔 날개 불꽃'] },
+    { id: 'emotion', g: 'r', tr: 'cheer', t: 'light', names: ['기분 방울 셋', '감정 소용돌이', '다섯 감정의 정령'] },
+    { id: 'peachdevil', g: 'r', tr: 'drain', t: 'dark', names: ['복숭아 꼬마 악마', '복숭아 마녀', '복숭아 대악마'] },
+    { id: 'spaceclimber', g: 'a', tr: 'agile', t: 'cosmic', names: ['꼬마 우주 등반가', '운석 산악인', '은하 정상 정복자'] },
+    { id: 'steamdino', g: 'a', tr: 'first', t: 'fire', names: ['증기 꼬마 공룡', '증기 박치기 공룡', '증기기관 박치기 대룡'] },
+    { id: 'guitarape', g: 'a', tr: 'slow', t: 'elec', names: ['우쿨렐레 꼬마', '기타 오랑우탄', '록스타 오랑우탄'] },
+    { id: 'banana', g: 'n', tr: 'poison', t: 'grass', names: ['바나나 봉투', '쓰레기 봉투 괴물', '쓰레기산 거인'] },
+    { id: 'coingent', g: 'n', tr: 'gamble', t: 'light', names: ['동전 꼬마', '금화 신사', '황금 코인 백작'] },
   ].map((m) => Object.assign({ art: m.id }, m));
   // 시트 정보 (dot-rig bake cell 112): 줄 번호와 칸 수
   // 4단계: 몬스터 방 배경 (그림 images/monsters/rooms/<id>.webp, 고르기 칸은 <id>-s.webp). 사면 owned 'mrb:<id>', 쓰는 배경 'mrs:<id>' (없으면 기본 방)

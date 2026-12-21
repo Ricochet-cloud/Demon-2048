@@ -132,7 +132,9 @@
     earth: { id: 'orbit', name: '달의 수호', desc: '체력 25% 회복 + 다음에 받는 공격 3번 피해 -40%', sig: true },
     seagod: { id: 'tsunami', name: '대해일', desc: '2.5배 공격 + 상대 좋은 효과 모두 지우기 + 상대 기술 게이지 -30%', sig: true },
     analogpc: { id: 'reboot', name: '강제 재부팅', desc: '1.5배 공격 + 상대 기술 게이지 0 + 상대 다음 공격 5초 늦춤 + 내 나쁜 효과 풀기', sig: true },
-    seraphant: { id: 'halo', name: '천상의 후광', desc: '나와 대기 동료 모두 체력 30% 회복 + 내 다음 공격 1.5배', sig: true }
+    seraphant: { id: 'halo', name: '천상의 후광', desc: '나와 대기 동료 모두 체력 30% 회복 + 내 다음 공격 1.5배', sig: true },
+    paladin: { id: 'duality', name: '빛과 어둠의 심판', desc: '상성 무시 2배 공격 + 상대 좋은 효과 모두 지우기 + 체력 20% 회복', sig: true },
+    timecat: { id: 'chrono', name: '시간 정지', desc: '상대 다음 공격 6초 늦춤 + 남은 시간 +10초 + 기술 게이지 절반 돌려받기', sig: true }
   };
   // ============ 비급서 (12/21, 골드로 배우는 기술) ============
   // 3단 칸에만 끼워요(전설은 고유 기술 대신 끼울 수도 있어요). 산 비급서는 계정에 남고, 한 번에 한 마리만 쓸 수 있어요(옮기기 무료)
@@ -1124,6 +1126,8 @@
       case 'tsunami': dispel(o, true); o.gauge = Math.max(0, o.gauge - 30); attack(f, o, 2.5); break;
       case 'reboot': o.gauge = 0; cleanse(f); attack(f, o, 1.5); if (!B.over && o.hp > 0) slowSide(side === 'me' ? 'foe' : 'me', 5000, '재부팅'); break;
       case 'halo': heal(f, Math.round(f.max * 0.3)); healBench(f, 0.3); f.fx.bless = true; break;
+      case 'duality': dispel(o, true); heal(f, Math.round(f.max * 0.2)); attack(f, o, 2, { holy: true }); break;
+      case 'chrono': if (f === B.me && isFinite(B.end)) B.end += 10000; floatTxt(side, '⏱ 시간 정지!', '#c08aff'); f.gauge = Math.max(f.gauge, 50); slowSide(side === 'me' ? 'foe' : 'me', 6000, '시간 정지'); break;
       // 비급서 무속성 기술 (12/21)
       case 'nfocus': f.fx.bless = true; setTimeout(() => { if (B === my && !my.over) { f.gauge = Math.max(f.gauge, 50); floatTxt(side, '기 모으기! 게이지 +50', '#e8ecf5'); drawBars(); } }, 50); break;
       case 'nendure':
@@ -1746,6 +1750,7 @@
     eclipse: [['slash', 'o', 260], ['bind', 'o', 500], ['aura', 's', 200]], storm: [['aura', 's'], ['wave', 'o', 200]], pearl: [['heal', 's'], ['orb', 's', 0]],
     wish: [['heal', 's'], ['orb', 'o', 200]], gallop: [['orb', 'o'], ['boom', 'o', 330], ['dot', 'o', 800]], throne: [['dome', 's'], ['drain', 's', 400], ['slash', 'o', 260]],
     orbit: [['heal', 's'], ['dome', 's', 350]], tsunami: [['wave', 'o', 120], ['wave', 'o', 520]], reboot: [['bind', 'o', 200], ['multi', 'o', 260]],
+    halo: [['heal', 's'], ['aura', 's', 300]], duality: [['drop', 'o', 60], ['slash', 'o', 300], ['heal', 's', 500]], chrono: [['bind', 'o', 150], ['aura', 's', 300]],
     // 비급서 무속성 (은색)
     nfocus: [['aura', 's']], nendure: [['dome', 's']], npass: [['drain', 's'], ['bind', 'o', 320]], nmimic: [['aura', 's']], nhelp: [['orb', 'o']], ncoin: [['drop', 'o', 60], ['boom', 'o', 300]]
   };
