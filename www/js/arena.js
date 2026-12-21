@@ -32,6 +32,22 @@
   // 폭주 (12/18, 사용자 아이디어): 한 판에 한 번, 싸우는 몬스터가 DMAX.ms 동안 커지고 체력 ×hp(최대·지금 모두), 공격 ×atk, 기술 게이지 ×gauge, 그동안 교체 못 함
   // 챔피언은 DMAX.botFrom 번째(0부터)부터 마지막 몬스터가 체력 절반 아래면 폭주, 레드(boss)는 마지막 몬스터가 나오자마자. 친구 고스트(12/19)도 마지막 몬스터가 체력 절반 아래면 자동 폭주(기록에 폭주 시각이 없어서). 폭주 몬스터 레이드는 없음
   const DMAX = { ms: 20000, hp: 1.5, atk: 1.3, gauge: 2, botFrom: 8, botAt: 0.5 };   // 1단·2단 결투 전투력 = 등급 기본값 × 이 값
+  // 폭주 기술 (12/21 사용자: 일반·전설 등급 격차 줄이기). 폭주하는 동안은 일반 기술 대신 타입마다 폭주 기술 하나만 (1단도 써요)
+  // 피해는 고정 숫자(dmg): 전투력·등급·단계·특성·폭주 공격 ×1.3 모두 무시, 상성만 (빛·코스믹은 상성도 무시). 장막·막기·분신·피하기·방패로도 못 막아요
+  // 방어: 맞는 쪽도 폭주 중이면 피해 ×RAGE.vs(맞불), 한 번에 맞는 쪽 최대 체력의 RAGE.cap 까지만(한 방 상한)
+  // 횟수: 변신이 끝나면 게이지 100 으로 바로 1번, 2번째는 게이지를 다시 채우면(폭주 게이지 2배 없이). 최대 RAGE.max 번
+  // 챔피언·친구 고스트는 변신 뒤 RAGE.botAt 에 1번, 레드(boss)만 RAGE.boss2 에 한 번 더. 폭주 전 게이지는 따로 두었다가 폭주가 끝나면 돌려줘요
+  const RAGE = { vs: 0.6, cap: 0.5, max: 2, botAt: 1500, boss2: 11000, burn: 5 };
+  const RAGE_SK = {
+    water: { id: 'rgWater', name: '해구의 포효', desc: '110 고정 피해 + 상대 기술 게이지 0', dmg: 110 },
+    fire: { id: 'rgFire', name: '태양 낙하', desc: '130 고정 피해 + 6초 화상', dmg: 130 },
+    grass: { id: 'rgGrass', name: '세계수의 분노', desc: '100 고정 피해 + 내 체력 25% 회복', dmg: 100 },
+    elec: { id: 'rgElec', name: '천벌 낙뢰', desc: '45 고정 피해 3번 (합 135)', dmg: 45, n: 3 },
+    light: { id: 'rgLight', name: '천상의 창', desc: '120 고정 피해 (상성 무시) + 상대 좋은 효과 모두 지우기', dmg: 120, holy: true },
+    dark: { id: 'rgDark', name: '심연의 아가리', desc: '120 고정 피해 + 준 피해 40% 회복', dmg: 120 },
+    cosmic: { id: 'rgCosmic', name: '빅뱅', desc: '80~180 고정 피해 (무작위)', dmg: 80, rnd: 100 }
+  };
+  Object.keys(RAGE_SK).forEach((k) => { RAGE_SK[k].rage = true; RAGE_SK[k].t = k; });
 
   // ============ 타입 ============
   const TYPES = {
@@ -705,6 +721,8 @@
     const rm = reduce(), ms = rm ? DMX_RM_MS : DMX_MS, my = B;
     B.dmaxUsed[side] = true;
     f.fx.dmaxUntil = Date.now() + DMAX.ms;
+    f.fx.gaugePre = f.gauge; f.gauge = 100; f.fx.rageN = 0;   // 폭주 기술 게이지 (폭주 전 게이지는 끝나면 돌려줘요)
+    if (side === 'me') buildSkills();
     f.max = Math.round(f.max * DMAX.hp); f.hp = Math.round(f.hp * DMAX.hp);
     hold(ms); B.goAt = Math.max(B.goAt, Date.now() + ms);   // 배틀 중이면 goAt 이 지나 있어서 hold 만으론 판·봇이 안 멈춰요
     drawDmax(); drawBars();
@@ -713,7 +731,12 @@
       if (B !== my || my.over) return;
       const st = $('arbStage'); if (st) st.classList.add('arb__stage--dmax');
       floatTxt(side, '폭주! 체력 ×' + DMAX.hp, '#ff7ad8', true);
-      drawDmax();
+      drawDmax(); drawBars();
+      if (side === 'foe') {   // 챔피언·고스트: 변신 뒤 조금 있다가 폭주 기술, 레드는 한 번 더
+        const go = () => { if (B === my && !my.over && B.foe === f && dmaxOn(f)) { f.gauge = 100; useRage(f); } };
+        setTimeout(go, RAGE.botAt);
+        if (f.bot && f.bot.boss) setTimeout(go, RAGE.boss2);
+      }
     });
   }
   // 폭주 포효 순간 (12/18 사용자 "화면 전체랑 타일도 깨지고 흔들리게, 보랏빛으로"):
@@ -812,7 +835,9 @@
     f.fx.dmaxUntil = 0;
     { const o = f === B.me ? B.foe : B.me, g = $('arBattle') && $('arBattle').querySelector('.arrage-glow'); if (!(o && dmaxOn(o))) { if (g) g.remove(); const bd = $('arbBoard'); if (bd) bd.classList.remove('arpz--rage'); } }   // 둘 다 끝났으면 보랏빛 맥박 끄기
     f.max = Math.round(f.max / DMAX.hp); f.hp = f.hp > 0 ? Math.max(1, Math.round(f.hp / DMAX.hp)) : 0;
+    f.gauge = f.fx.gaugePre || 0; f.fx.gaugePre = 0;
     const side = f === B.me ? 'me' : f === B.foe ? 'foe' : '';
+    if (side === 'me') buildSkills();
     const box = side && $(side === 'me' ? 'arbMe' : 'arbFoe');
     if (box) {
       box.classList.remove('dmax', 'dmx1', 'dmx2');
@@ -830,7 +855,16 @@
     if (side && f.hp > 0) { floatTxt(side, '폭주가 끝났다', '#ffb3b3'); bsfx('swap', side); }
     drawDmax(); drawBars();
   }
+  function drawRage() {
+    const rg = $('arbRage'); if (!rg || !B) return;
+    const s = rageOf(B.me), left = rageLeft(B.me), ok = left > 0 && B.me.gauge >= 100 && !B.over && Date.now() >= B.goAt;
+    rg.disabled = !ok; rg.classList.toggle('on', ok); rg.style.setProperty('--tc', TYPES[B.me.type].c);
+    const t = left <= 0 ? '폭주 기술 다 씀' : ok ? `💥 ${s.name}!` : `💥 ${s.name} ${B.me.gauge}%`;
+    if (rg.textContent !== t) rg.textContent = t;
+    rg.dataset.left = left > 0 ? '남은 ' + left + '번' : '';
+  }
   function drawDmax() {
+    drawRage();
     const b = $('arbDmax'); if (!b || !B) return;
     const on = dmaxOn(B.me), used = B.dmaxUsed && B.dmaxUsed.me;
     b.hidden = !!B.raid;
@@ -904,11 +938,12 @@
     if (f === B.me && B.vined && Date.now() < B.vined) { B.vined = 0; B.lockUntil = Date.now(); }
     floatTxt(f === B.me ? 'me' : 'foe', '깨끗해졌다!', '#fff2a8');
   }
-  function gain(f, n) { if ((f.fx.whirlUntil || 0) > Date.now()) return; if (f.tr === 'focus') n *= TR.focus; if (dmaxOn(f)) n *= DMAX.gauge; const was = f.gauge; f.gauge = Math.min(100, Math.round(f.gauge + n)); if (was < 100 && f.gauge >= 100 && B && f === B.me) bsfx('gauge', 'me'); drawBars(); }
+  function gain(f, n) { if ((f.fx.whirlUntil || 0) > Date.now()) return; if (f.tr === 'focus') n *= TR.focus; const was = f.gauge; f.gauge = Math.min(100, Math.round(f.gauge + n)); if (was < 100 && f.gauge >= 100 && B && f === B.me) bsfx('gauge', 'me'); drawBars(); }
 
   // 기술 쓰기 (me 또는 foe)
   // which = 2 면 3단 두 번째 기술. 게이지는 같이 써요
   function useSkill(f, which) {
+    if (B && dmaxOn(f)) return;   // 폭주 중엔 폭주 기술만 (useRage)
     const sk = which === 2 ? f.skill2 : f.skill;
     if (!B || B.over || !sk || f.gauge < 100) return;
     if (Date.now() < B.goAt) { if (f !== B.me) { const my = B; setTimeout(() => { if (B === my) useSkill(f, which); }, B.goAt - Date.now() + 400); } return; }   // 멈춘 동안(시작 신호·파트너 등장)엔 나중에
@@ -1004,6 +1039,99 @@
     }
     if (f.tr === 'trick' && o.hp > 0) setTimeout(() => { if (B === my && !my.over) slowSide(side === 'me' ? 'foe' : 'me', TR.trick, '장난'); }, 500);
     drawBars();
+  }
+
+  // ============ 폭주 기술 (12/21) ============
+  const rageOf = (f) => RAGE_SK[f.type] || RAGE_SK.cosmic;
+  const rageLeft = (f) => (dmaxOn(f) ? RAGE.max - (f.fx.rageN || 0) : 0);
+  function useRage(f) {
+    if (!B || B.over || B.raid || !dmaxOn(f) || rageLeft(f) <= 0 || f.gauge < 100 || f.hp <= 0) return;
+    if (Date.now() < B.goAt) { if (f !== B.me) { const my = B; setTimeout(() => { if (B === my) useRage(f); }, B.goAt - Date.now() + 400); } return; }
+    const sk = rageOf(f), side = f === B.me ? 'me' : 'foe', my = B;
+    f.gauge = 0; f.fx.rageN = (f.fx.rageN || 0) + 1;
+    cutIn(f, sk);
+    const hitAt = rageFx(f, sk);
+    hold(hitAt + 300);   // 연출 동안 배틀 잠깐 멈춤 (판·봇·시계, 폭주 남은 시간도 같이 밀려요)
+    const n = sk.n || 1;
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => {
+        if (B !== my || my.over || B[side] !== f || f.hp <= 0) return;
+        const o = side === 'me' ? B.foe : B.me;
+        const dmg = rageHit(f, o, sk.dmg + (sk.rnd ? Math.round(Math.random() * sk.rnd) : 0), sk, n > 1 ? `${i + 1}/${n}` : '');
+        if (B.over || !dmg) return;
+        if (sk.id === 'rgWater') { o.gauge = 0; floatTxt(side === 'me' ? 'foe' : 'me', '기술 게이지 0!', '#9ad7ff'); }
+        if (sk.id === 'rgFire' && o.hp > 0) { o.fx.burnUntil = Math.max(o.fx.burnUntil || 0, Date.now() + 6000); o.fx.burnBy = { atk: RAGE.burn / 0.3 }; }
+        if (sk.id === 'rgGrass') heal(f, Math.round(f.max * 0.25));
+        if (sk.id === 'rgLight' && o.hp > 0) dispel(o, true);
+        if (sk.id === 'rgDark') heal(f, Math.max(1, Math.round(dmg * 0.4)));
+        drawBars();
+      }, hitAt + i * 380);
+    }
+    drawBars();
+  }
+  // 폭주 기술 연출: 화면이 어두워지며 타입 색으로 모였다가(모으기) → 맞는 순간 번쩍·크게 흔들림 → 사라짐. 맞는 시각(ms)을 돌려줘요
+  // 그림: images/arena/rage/<타입>.webp (가로 16칸 한 줄, 칸은 정사각형. 사용자가 GPT로 뽑은 4×4 그림을 잘라 붙여요) — 없으면 공용 기술 그림(FX_A)을 크게 겹쳐서 대신
+  const RG_ART = {}, RG_V = 1, RG_HIT = 900, RG_HIT_RM = 450;
+  const RG_FALLBACK = {
+    water: [['wave', 0], ['wave', 320], ['boom', 620]], fire: [['drop', 120], ['boom', 560], ['dot', 1000]], grass: [['bind', 100], ['slash', 560], ['boom', 680]],
+    elec: [['drop', 380], ['drop', 760], ['drop', 1140]], light: [['drop', 280], ['slash', 700], ['boom', 760]], dark: [['drain', 0], ['bind', 360], ['slash', 700]],
+    cosmic: [['drain', 0], ['boom', 600], ['multi', 760]]
+  };
+  function rageLoad() {
+    fxLoad();
+    Object.keys(RAGE_SK).forEach((t) => { if (RG_ART[t]) return; const im = new Image(); im.onerror = () => { im.bad = true; }; im.src = 'images/arena/rage/' + t + '.webp?v=' + RG_V; RG_ART[t] = im; });
+  }
+  function rageFx(f, sk) {
+    const rm = reduce(), hitAt = rm ? RG_HIT_RM : RG_HIT, side = f === B.me ? 'me' : 'foe', other = side === 'me' ? 'foe' : 'me', my = B, t = sk.t;
+    const box = $('arBattle'), fx = $('arbFx'), st = $('arbStage'), c = TYPES[t].c;
+    bsfx('skill', side, t, 0.5); bsfx('pillar', side, null, 0.5);
+    setTimeout(() => { if (B === my && !my.over) bsfx('boom', other, null, 0.6); }, hitAt);
+    if (box) {
+      const ov = el('div', 'arrg' + (rm ? ' arrg--rm' : '')); ov.style.setProperty('--tc', c); ov.style.setProperty('--hit', hitAt + 'ms');
+      box.appendChild(ov); setTimeout(() => ov.remove(), hitAt + 1400);
+    }
+    if (st) {   // 맞는 순간 무대에 타입 색 번쩍 (맞는 쪽 중심)
+      const fl = el('i', 'arrg__flash'); fl.style.setProperty('--tc', c); fl.style.setProperty('--hit', hitAt + 'ms'); fl.dataset.side = other;
+      st.appendChild(fl); setTimeout(() => fl.remove(), hitAt + 900);
+    }
+    if (st && !rm) setTimeout(() => { if (B !== my || my.over) return; st.classList.remove('shake', 'shake--big'); void st.offsetWidth; st.classList.add('shake--big'); }, hitAt);
+    if (!fx) return hitAt;
+    rageLoad();
+    const im = RG_ART[t];
+    if (im && im.complete && im.naturalWidth && !im.bad) {   // 사용자 그림: 16칸 (앞 4칸 모으기 → 5칸째가 맞는 순간)
+      const fr = rm ? 0 : Math.round(hitAt / 4.5), e = el('div', 'arrgfx arfx--' + other + (rm ? ' arrgfx--rm' : ''));
+      e.style.backgroundImage = `url(${im.src})`; e.style.setProperty('--fd', (fr * 16 || 900) + 'ms');
+      if (side === 'foe') e.classList.add('arfx--flip');
+      fx.appendChild(e); setTimeout(() => e.remove(), (fr * 16 || 900) + 150);
+    } else {   // 그림 오기 전: 공용 그림을 크게
+      fxLoad();
+      (RG_FALLBACK[t] || RG_FALLBACK.cosmic).forEach(([n, at]) => setTimeout(() => {
+        if (B !== my || my.over) return;
+        const url = fxTint(n, c); if (!url) return;
+        const [ms, pos] = FX_A[n], e = el('div', `arfx arfx--rage arfx--${pos === 'fly' ? 'mid' : pos} arfx--${other}` + (side === 'foe' ? ' arfx--flip' : ''));
+        e.style.backgroundImage = `url(${url})`; e.style.setProperty('--fd', (ms * 8) + 'ms');
+        fx.appendChild(e); setTimeout(() => e.remove(), rm ? 700 : ms * 8 + 120);
+      }, rm ? Math.min(at, hitAt) : at));
+    }
+    return hitAt;
+  }
+  // 고정 피해: 상성만, 맞불(맞는 쪽도 폭주 중)·한 방 상한. 근성 특성은 그대로
+  function rageHit(a, b, base, sk, lab) {
+    const who = a === B.me ? 'me' : 'foe', tgt = a === B.me ? 'foe' : 'me', t = sk.t;
+    const mu = sk.holy ? 1 : mult(t, b.type);
+    let dmg = base * mu; const tags = [];
+    if (dmaxOn(b)) { dmg *= RAGE.vs; tags.push('맞불!'); }
+    const cap = Math.max(1, Math.round(b.max * RAGE.cap));
+    if (dmg > cap) { dmg = cap; tags.push('버텼다!'); }
+    dmg = Math.max(1, Math.round(dmg));
+    b.hp = Math.max(0, b.hp - dmg);
+    if (b.hp <= 0 && b.tr === 'guts' && !b.fx.gutsUsed) { b.fx.gutsUsed = true; b.hp = 1; setTimeout(() => floatTxt(tgt, '근성으로 버텼다!', '#ffcf4a'), 300); }
+    anim(who, tgt, t, dmg, [lab, mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].concat(tags).filter(Boolean).join(' '), true);
+    if (b === B.foe && !B.saidLow && b.hp > 0 && b.hp / b.max < 0.35) { B.saidLow = true; say(b.bot.say.low); }
+    drawBars();
+    checkEnd();
+    if (!B.over && b === B.foe) botDmax();
+    return dmg;
   }
 
   function loop() {
@@ -1242,7 +1370,7 @@
   function buildBattle() {
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     try { if (window.AppSound && window.AppSound.preload) window.AppSound.preload(); } catch (e) { /* 소리는 없어도 돼요 */ }
-    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; }   // 폭주 금 그림 미리
+    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; rageLoad(); }   // 폭주 금 그림 미리
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
     box.classList.toggle('arb--raid', !!B.raid);
@@ -1292,6 +1420,11 @@
   function buildSkills() {
     const skw = $('arbSkills'); if (!skw) return;
     skw.textContent = ''; skw.classList.remove('arb__skills--two');
+    if (dmaxOn(B.me)) {   // 폭주 중: 폭주 기술 버튼 하나
+      const rg = el('button', 'arb__skill arb__skill--rage'); rg.type = 'button'; rg.id = 'arbRage';
+      rg.addEventListener('click', () => useRage(B.me)); skw.appendChild(rg);
+      drawBars(); return;
+    }
     const sk = el('button', 'arb__skill'); sk.type = 'button'; sk.id = 'arbSkill';
     sk.addEventListener('click', () => useSkill(B.me)); skw.appendChild(sk);
     if (B.me.skill2) {
@@ -1324,7 +1457,7 @@
       if (tr) tr.style.width = (r * 100) + '%';
       if (tr2) tr2.style.width = (r * 100) + '%';
       if (mon) mon.classList.toggle('pant', r > 0 && r < 0.3);
-      g.style.width = (f.skill ? f.gauge : 0) + '%';
+      g.style.width = (f.skill || dmaxOn(f) ? f.gauge : 0) + '%'; g.parentNode.classList.toggle('arbar__gauge--rage', dmaxOn(f));
       const fx = [];
       if (f.fx.shield) fx.push('💧방패'); if (f.fx.block) fx.push('⚡막기'); if (f.fx.double) fx.push('🔥×2'); if (f.fx.bless) fx.push('✨×1.5'); if (f.fx.vamp) fx.push('🌑흡혈'); if (f.fx.star) fx.push('🌌별자리');
       const nw = Date.now();
@@ -1342,6 +1475,7 @@
       sk.style.setProperty('--tc', TYPES[B.me.type].c);
       sk.classList.toggle('on', !!s && B.me.gauge >= 100);
     });
+    drawRage();
   }
   function secTxt(ms) { const s = Math.round(ms / 1000), m = Math.floor(s / 60), r = s % 60; return m ? m + '분' + (r ? ' ' + r + '초' : '') : r + '초'; }
   function drawTime() {
@@ -2184,7 +2318,7 @@
       g.i++; if (g.i >= d.a.length) { g.i = 0; g.rep++; }
       ghostNext();
     }
-    if (B.foe.skill && d.s.length) {
+    if (B.foe.skill && d.s.length && !dmaxOn(B.foe)) {   // 폭주 중엔 폭주 기술 (기록된 기술은 쉬어요)
       const at = ghostSkillAt();
       if (now >= at) {
         g.sPrev = at; g.si++; if (g.si >= d.s.length) { g.si = 0; g.srep++; }
@@ -3137,6 +3271,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 내 보상 { k, place, eggs, done, mark } 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → { k, auto, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PV, PRIZE, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

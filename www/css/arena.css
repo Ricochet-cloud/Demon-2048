@@ -1196,3 +1196,33 @@ html[data-rm='1'] .arxp__row--flash::after { display: none; }
 .arb__raidko:has(.arxp) { top: 10%; gap: 2px; }
 .arb__raidko:has(.arxp) > b { font-size: 26px; }
 .arb__raidko:has(.arxp) > span { padding: 1px 10px; font-size: 13px; }
+
+/* ============ 폭주 기술 (12/21, arena.js useRage·rageFx) ============
+   폭주 중 기술 버튼 = 폭주 기술 하나(.arb__skill--rage, 남은 횟수 data-left), 게이지는 분홍(.arbar__gauge--rage)
+   연출: .arrg 화면 덮개(어두워짐 → --hit 순간 타입 색 번쩍) + 맞는 쪽에 크게 .arrgfx(사용자 그림 16칸) 또는 .arfx--rage(공용 그림 2.2배) */
+.arb__skill--rage { position: relative; border-color: #ff7ad8; background: linear-gradient(180deg, rgba(90, 0, 64, .75), rgba(30, 0, 24, .8)); color: #ffd2f2; }
+.arb__skill--rage.on { color: #1c0716; background: linear-gradient(180deg, #fff2a8, var(--tc) 55%, #ff4fc8); border-color: #fff; box-shadow: 0 0 10px #ff4fc8, 0 0 18px var(--tc); }
+.arb__skill--rage[data-left]:not([data-left=''])::after { content: attr(data-left); position: absolute; right: 4px; top: -9px; padding: 0 4px; font: 700 9px 'Galmuri', sans-serif;
+  color: #fff; background: #d01d9a; border: 1px solid #ffd2f2; }
+.arbar__gauge--rage { border-color: #ff7ad8; }
+.arbar__gauge--rage i { background: linear-gradient(90deg, #ff4fc8, #fff2a8) !important; }
+
+.arrg { position: absolute; inset: 0; z-index: 28; pointer-events: none; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 25%, rgba(10, 0, 18, .25) 10%, rgba(10, 0, 18, .78) 75%); animation: arrgDim calc(var(--hit) + 1300ms) ease-out forwards; }
+@keyframes arrgDim { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+.arrg__flash { position: absolute; inset: 0; z-index: 5; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle at var(--fxx, 79%) 62%, #fff 0, var(--tc) 20%, transparent 58%); animation: arrgFlash .7s ease-out var(--hit) forwards; }
+.arrg__flash[data-side='me'] { --fxx: 21%; }
+html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
+@keyframes arrgFlash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+.arrg--rm { animation-duration: calc(var(--hit) + 900ms); }
+
+.arfx--rage { width: calc(var(--fz) * 2.2); height: calc(var(--fz) * 2.2); z-index: 4; filter: drop-shadow(0 0 6px #ff4fc8) brightness(1.15); }
+.arfx--rage.arfx--mid { bottom: calc(26% - var(--fz) * 1.1); }
+.arfx--rage.arfx--ground { bottom: -6%; }
+.arfx--rage.arfx--head { bottom: 40%; width: calc(var(--fz) * 1.2); height: calc(var(--fz) * 1.2); }
+.arrgfx { position: absolute; bottom: calc(26% - var(--fz) * 1.4); width: calc(var(--fz) * 2.8); height: calc(var(--fz) * 2.8); z-index: 4; pointer-events: none;
+  background-size: 1600% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: arrgPlay var(--fd) steps(16, jump-none) forwards; }
+@keyframes arrgPlay { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+.arrgfx--rm, html[data-rm='1'] .arrgfx { background-position: 40% 0; animation: arfxFade .9s ease-out forwards; }
+.arb--raid .arrgfx { left: 50%; }
