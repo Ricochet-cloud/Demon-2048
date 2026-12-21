@@ -2,7 +2,7 @@
 'use strict';
 
 const KIND = { ta: '타임어택', ml: '수 제한', nm: '일반' };
-const kindOf = (d) => KIND[d && d.m] || '듀얼';
+const kindOf = (d) => (d && d.rt ? '실시간 ' : '') + (KIND[d && d.m] || '듀얼');
 const num = (n) => Number(n || 0).toLocaleString('ko-KR');
 
 // 앱의 하루 기준과 같아요: 새벽 6시에 하루가 바뀌어요 (한국 시간)
@@ -33,7 +33,10 @@ function duelMessages(before, after, id, nameOf) {
     if (after.st === 'p') out.push({ to: b, title: '듀얼 신청이 왔어요', body: `${na}님이 ${kind} 듀얼을 신청했어요. 48시간 안에 답해 주세요!`, tag: tag + '-new', go: '#duel' });
     return out;
   }
-  if (was.st === 'p' && after.st === 'a') out.push({ to: a, title: '듀얼이 시작됐어요', body: `${nb}님이 ${kind} 듀얼을 받아들였어요. 지금 도전해 보세요!`, tag: tag + '-ok', go: '#duel' });
+  if (was.st === 'p' && after.st === 'a') {
+    if (after.rt) out.push({ to: a, title: '⚡ 실시간 듀얼 대기 중', body: `${nb}님이 ${kind} 듀얼을 받고 대기실에서 기다려요. 5분 안에 들어오세요!`, tag: tag + '-ok', go: '#duel' });
+    else out.push({ to: a, title: '듀얼이 시작됐어요', body: `${nb}님이 ${kind} 듀얼을 받아들였어요. 지금 도전해 보세요!`, tag: tag + '-ok', go: '#duel' });
+  }
   if (was.st === 'p' && after.st === 'd') out.push({ to: a, title: '듀얼을 거절당했어요', body: `${nb}님이 ${kind} 듀얼을 받지 않았어요.`, tag: tag + '-no', go: '#duel' });
 
   if (after.st === 'a') {
@@ -64,6 +67,24 @@ function duelMessages(before, after, id, nameOf) {
     }
   }
   return out;
+}
+
+// 실시간 듀얼 대기실(12/21): 내 중계 문서(game2048_duel_live/{대결id}_{a|b})에 대기실 들어온 시각(ent)이 새로 찍히면 상대에게 '기다려요' 알림
+// before·after: 중계 문서, duel: 대결 문서, opp: 상대 중계 문서(없으면 null), now: 서버 시각(ms), nameOf(uid). 보낼 게 없으면 null
+// - 상대가 이미 대기실에 있으면(20초 안 신호) 안 보내요 · 방금(90초 안) 수락하면서 들어온 거면 수락 알림이 이미 갔어요 · 10분 안에 다시 들어와도 또 안 보내요
+const LIVE_HERE_MS = 20e3, LIVE_AGAIN_MS = 10 * 60e3, OPEN_MS = 48 * 3600e3;
+function duelLiveMessage(before, after, duel, opp, now, nameOf) {
+  const ms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : typeof t === 'number' ? t : 0);
+  if (!after || !duel || !duel.rt || duel.st !== 'a') return null;
+  const ent = ms(after.ent), was = before ? ms(before.ent) : 0;
+  if (!ent || ent === was) return null;
+  if (was && ent - was < LIVE_AGAIN_MS) return null;
+  const sd = after.sd, os = sd === 'a' ? 'b' : 'a', me = duel[sd], to = duel[os];
+  if (!me || !to || after.u !== me) return null;
+  if (duel['s' + sd] != null || duel['s' + os] != null) return null;   // 이미 시작한 대결
+  if (opp && ms(opp.w) && now - ms(opp.w) < LIVE_HERE_MS) return null;   // 상대가 대기실에 있어요
+  if (sd === 'b' && duel.dl && now - (duel.dl - OPEN_MS) < 90e3) return null;   // 수락 알림이 방금 갔어요
+  return { to, title: '⚡ 실시간 듀얼 대기 중', body: `${nameOf(me)}님이 ${kindOf(duel)} 듀얼 대기실에서 기다려요. 5분 안에 들어오세요!`, tag: 'duel-' + after.d + '-live', go: '#duel' };
 }
 
 // 저녁 복귀 알림: 오늘 한 판도 안 했으면 보내요. user = game2048_users 문서, now = 지금 시각
@@ -228,4 +249,4 @@ function rivalLinkMessage(uid, before, after, target, name) {
   };
 }
 
-module.exports = { weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+module.exports = { weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

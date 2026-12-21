@@ -419,8 +419,8 @@
   // ============ 기록 도전 (타임어택 · 수 제한) ============
   let runNote = '';
   function stopClock() { clearInterval(runTimer); runTimer = null; }
-  function startClock() {
-    runStart = Date.now();
+  function startClock(at) {
+    runStart = at || Date.now();   // 실시간 듀얼은 정해진 시작 시각(at)부터 시간이 가요
     stopClock();
     runTimer = setInterval(() => {
       if (!$('screen-game').classList.contains('active')) { stopClock(); runStart = 0; return; }   // 화면을 나가면 그 판은 없던 일이에요
@@ -452,6 +452,7 @@
     runMoves = 0; runStart = 0;
     if (duelCtx) rngState = duelCtx.seed >>> 0;
     addRandomTile(); addRandomTile();
+    if (duelCtx && duelCtx.go && mode === 'timeattack') startClock(duelCtx.go);   // 실시간 듀얼: 첫 수를 기다리지 않고 둘이 같은 시각부터
     updateHud();
   }
   function runAfterMove() {
@@ -495,6 +496,13 @@
     if (!duelCtx) return;
     try { localStorage.setItem('game2048.duelLive', JSON.stringify({ id: duelCtx.id, score })); } catch (e) { /* 저장 공간 없음 */ }   // 앱이 갑자기 꺼져도 다음에 이 점수로 끝낼 수 있게
     const gain = Math.max(0, score - dsc); dsc = score; if (gain) emit('game2048:dscore', { gain });
+    if (duelCtx.rt) emit('game2048:rtmove', snap());   // 실시간 듀얼: 새 타일까지 놓인 보드를 상대에게 (duel-live.js)
+  }
+  // 지금 보드 한 줄 요약 { b: 16칸(칸마다 log2 를 36진수 한 글자, 빈칸 '0'), s: 점수, mt: 최고 타일, n: 움직인 수 }
+  function snap() {
+    const g = new Array(SIZE * SIZE).fill('0');
+    tiles.forEach((t) => { g[t.r * SIZE + t.c] = Math.round(Math.log2(t.v)).toString(36); });
+    return { b: g.join(''), s: score, mt: maxTile, n: runMoves };
   }
   function clearBoard() { pend = ''; $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; bb = 0; nr = false; board().classList.remove('picking'); }
   function applyModeUI() {
@@ -502,6 +510,7 @@
     const title = document.querySelector('#screen-game .topbar__title'), hint = document.querySelector('#screen-game .hint');
     const sg = $('screen-game');   // 듀얼·토너먼트·오늘의 도전 판이면 화면 배경을 그 모드 색으로 (app.css '판 두는 화면') — 보드·타일은 그대로
     if (sg) sg.dataset.play = duelCtx ? (duelCtx.tn ? 'tn' : 'duel') : ch ? 'ch' : '';
+    if (sg) sg.dataset.rt = duelCtx && duelCtx.rt ? '1' : '';   // 실시간 듀얼: 위쪽에 상대 미니 보드·점수 줄다리기 (duel-live.css)
     if (title) title.textContent = duelCtx ? (duelCtx.tn ? '토너먼트' : '듀얼') : ch ? '오늘의 도전' : mode === 'timeattack' ? '타임어택' : mode === 'limit' ? '수 제한' : '2048';
     if (hint) hint.textContent = duelCtx ? `${duelCtx.label} · ${mode === 'timeattack' ? `${RUN_SECONDS / 60}분, 첫 수부터 시간이 가요` : mode === 'limit' ? `딱 ${RUN_MOVES}수` : '더 못 움직일 때까지'} · 단 한 번이에요!` : ch ? '오늘 하루 한 판만! 모두 같은 시작 배치로 겨뤄요.' : mode === 'timeattack' ? `${RUN_SECONDS / 60}분 안에 최고 점수! 첫 수를 움직이면 시간이 시작돼요.` : mode === 'limit' ? `딱 ${RUN_MOVES}수! 수가 다 떨어지기 전에 최고 점수를 만들어요.` : '밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!';
     $('restartBtn').style.display = ch || duelCtx ? 'none' : '';
@@ -653,6 +662,8 @@
     // 이번 시즌 최고 점수와 플레이 횟수를 0으로 (최고 타일·지난 시즌 기록·주간 모드 기록은 그대로)
     resetRecord() { saved.best = 0; saved.bestJk = false; saved.plays = 0; save(); updateHud(); },
     get duel() { return duelCtx; },
+    snap,   // 실시간 듀얼: 지금 보드 요약 (duel-live.js)
+    get over() { return over; },
     // 판 도중에 실수로 화면을 나가지 않게 막을 때 쓰는 값: 'duel'(듀얼 진행 중) | 'run'(타임어택·수 제한 진행 중) | ''(막을 필요 없음)
     get leaveGuard() { if (over) return ''; if (duelCtx) return 'duel'; if (isRun() && runMoves > 0) return 'run'; return ''; },
     // 듀얼 화면을 떠나면 그 판은 끝난 걸로 해요 (돌아와서 시간을 다시 쓰지 못하게)

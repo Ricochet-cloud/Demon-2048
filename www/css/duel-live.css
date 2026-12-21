@@ -1,0 +1,70 @@
+/* 실시간 듀얼 (12/21, js/duel-live.js) — 대기실 + 판 화면 위쪽(B 배치) 상대 미니 보드·점수 줄다리기 */
+
+/* ---------- 판 화면: 힌트·점수판 대신 위쪽 한 줄 ---------- */
+#screen-game[data-rt='1'] .hint, #screen-game[data-rt='1'] .hud { display: none; }
+.rtp { display: flex; align-items: stretch; gap: 10px; margin: 0 0 10px; text-align: left; }
+.rtp[hidden] { display: none; }
+.rtp__opp { flex: none; width: 104px; }
+.rtp__who { display: flex; align-items: center; gap: 4px; height: 20px; margin-bottom: 3px; font-size: 11px; color: var(--paper); }
+.rtp__who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rtp__av { flex: none; width: 18px; height: 18px; }
+.rtp__av .avatar { width: 18px !important; height: 18px !important; font-size: 10px; }
+.rtp__live { flex: none; margin-left: auto; padding: 1px 4px; font: 700 9px 'Galmuri', sans-serif; font-style: normal; color: #fff; background: #d23a2a; border-radius: 4px; animation: rtLive 1.4s ease-in-out infinite; }
+.rtp__live--end { background: #5a6b3a; animation: none; }
+.rtp__live--lost { background: #6a5a50; animation: none; }
+@keyframes rtLive { 50% { opacity: .55; } }
+
+/* 미니 보드: 내 보드와 같은 타일 모양을 작게 (움직임 없이 바뀐 칸만 다시 그려요) */
+.board.board--rt { --gap: 3px; width: 104px; margin: 0; padding: 3px; border-width: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4), 2px 2px 0 rgba(0, 0, 0, .5); touch-action: auto; }
+.board--rt .tile { transition: none; }
+.board--rt .tile[hidden] { display: none; }
+.board--rt .tile span { font-size: 11px; border-width: 1px; box-shadow: 1px 1px 0 rgba(0, 0, 0, .45); }
+.board--rt .tile.long span { font-size: 8px; }
+.board--rt .cell { border-width: 0; }
+.board--rt.flash { animation: rtFlash .9s ease-out; }
+@keyframes rtFlash { 0% { box-shadow: 0 0 0 2px #fff3c4, 0 0 22px 6px rgba(255, 214, 120, .95); } 100% { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4), 2px 2px 0 rgba(0, 0, 0, .5); } }
+.rtp__lost { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; margin: 0; font-size: 11px; color: #fff; background: rgba(20, 12, 8, .72); }
+.rtp__lost[hidden] { display: none; }
+
+/* 오른쪽: 점수 → 줄다리기 → 남은 시간 */
+.rtp__side { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-top: 20px; }
+.rtp__sc { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); }
+.rtp__sc b { font-size: 18px; color: var(--lantern); }
+.rtp__sc span + span b { color: #f3a08a; }
+.rtp__tug { position: relative; height: 14px; overflow: hidden; background: #6a2418; border: 2px solid #2a120a; box-shadow: inset 0 2px 0 rgba(0, 0, 0, .35); }
+.rtp__tug i { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #ffd27a, #f08a3c); transition: width .35s ease-out; }
+.rtp__tug i::after { content: ''; position: absolute; right: -2px; top: -2px; bottom: -2px; width: 3px; background: #fff; box-shadow: 0 0 6px #fff; }
+.rtp--ahead .rtp__tug i { background: linear-gradient(90deg, #ffe08a, #ffb44a); }
+.rtp__time { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; font-size: 11px; color: var(--muted); }
+.rtp__time b { font-size: 20px; color: var(--paper); letter-spacing: 1px; }
+.rtp__time.low b { color: #ff6a4a; animation: rtLive .8s ease-in-out infinite; }
+
+/* 역전!·256! 글자: 줄다리기 위에 잠깐 */
+.rtp__flip { position: absolute; left: 0; right: 0; top: 30px; z-index: 2; margin: 0; text-align: center; font: 700 18px 'Galmuri', sans-serif; opacity: 0; pointer-events: none; text-shadow: 0 2px 0 #000, 0 0 10px rgba(255, 190, 90, .8); }
+.rtp__flip--me { color: #ffe08a; }
+.rtp__flip--opp { color: #ff8a6a; }
+.rtp__flip.show { animation: rtPop 1.4s ease-out both; }
+@keyframes rtPop { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; transform: scale(1.25); } 30% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+
+/* 키가 작은 폰: 내 보드를 조금 줄여서 화면 안에 다 들어오게 (게임 화면은 스크롤이 잠겨 있어요) */
+@media (max-height: 700px) { #screen-game[data-rt='1'] #board { max-width: 300px; margin-left: auto; margin-right: auto; } }
+
+/* ---------- 듀얼 화면 ---------- */
+.chip.chip--rt { flex-basis: 100%; color: #ffe08a; border-color: #f08a3c; background: linear-gradient(180deg, rgba(150, 50, 24, .9), rgba(90, 30, 16, .9)); }
+.duelrow__txt small.duelrow__opp--wait { opacity: 1; color: #ffe08a; font-weight: 700; animation: rtLive 1.4s ease-in-out infinite; }
+
+/* ---------- 대기실 (3·2·1 화면과 같은 틀) ---------- */
+.rtlobby { gap: 16px; }
+.rtlobby__head { margin: 0; font-size: 18px; color: #ffe08a; text-shadow: 0 0 12px rgba(240, 138, 60, .8), 0 2px 0 #000; }
+.rtl__st { padding: 2px 8px; border: 1px solid rgba(255, 255, 255, .25); opacity: .7 !important; }
+.rtl__st--in { opacity: 1 !important; color: #fbe7c0; border-color: rgba(240, 185, 90, .6); }
+.rtl__st--ok { opacity: 1 !important; color: #1a0f0a; font-weight: 700; background: #ffd27a; border-color: #ffd27a; }
+.rtlobby__msg { min-height: 2.6em; max-width: 320px; margin: 0; font-size: 13px; line-height: 1.4; text-align: center; color: #fbe7c0; }
+.rtlobby__btns { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 260px; }
+.rtlobby__left { font-size: 11px; opacity: .7; }
+
+/* 동작 줄이기: 깜빡임·튀어나옴 없이 */
+html[data-rm='1'] .rtp__live, html[data-rm='1'] .rtp__time.low b, html[data-rm='1'] .duelrow__txt small.duelrow__opp--wait { animation: none; }
+html[data-rm='1'] .board--rt.flash { animation: none; outline: 2px solid #ffe08a; }
+html[data-rm='1'] .rtp__flip.show { animation: none; opacity: 1; }
+html[data-rm='1'] .rtp__tug i { transition: none; }

@@ -1,7 +1,7 @@
 // 알림 내용 시험: node test.js
 'use strict';
 const assert = require('assert');
-const { weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, dailyMessage, dayKey, tourneyMessages, statsSnapshot, announceMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, tourneyMessages, statsSnapshot, announceMessage } = require('./logic');
 const nm = (u) => ({ a: '켄시', b: '대장' }[u] || '?');
 
 // 새 신청
@@ -137,4 +137,24 @@ assert.strictEqual(rivalLinkMessage('A', { r: 'B' }, null, null, '대장'), null
 assert.strictEqual(rivalLinkMessage('A', null, { r: 'A' }, null, '대장'), null);                        // 나 자신
 assert.ok(rivalLinkMessage('A', null, { r: 'B' }, { r: 'C' }, '').title.includes('친구'));
 assert.deepStrictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd0', n: RIVAL_DAY_MAX, t: { r: 1e9 } }, 1e9, 'd1').log, { d: 'd1', n: 1, t: { r: 1e9 } });   // 날이 바뀌면 다시
+
+// 실시간 듀얼 (12/21): 수락 알림 문구 · 대기실 들어오면 상대에게 알림
+{
+  const nmx = (u) => ({ a: '켄시', b: '대장' })[u] || '친구';
+  let x = duelMessages({ a: 'a', b: 'b', m: 'ta', st: 'p', rt: true }, { a: 'a', b: 'b', m: 'ta', st: 'a', rt: true }, 'd9', nmx);
+  assert.strictEqual(x.length, 1); assert.ok(x[0].title.includes('실시간')); assert.ok(x[0].body.includes('실시간 타임어택'));
+  const T = 1e12, duel = { a: 'a', b: 'b', m: 'ta', st: 'a', rt: true, dl: T - 3600e3 + 48 * 3600e3, sa: null, sb: null };
+  const live = (sd, ent, w) => ({ d: 'd9', sd, u: sd, ent, w });
+  let m = duelLiveMessage(null, live('a', T, T), duel, null, T, nmx);
+  assert.strictEqual(m.to, 'b'); assert.ok(m.body.includes('켄시')); assert.strictEqual(m.tag, 'duel-d9-live');
+  assert.strictEqual(duelLiveMessage(live('a', T, T), Object.assign(live('a', T, T + 8e3)), duel, null, T, nmx), null);   // 신호만 바뀜
+  assert.strictEqual(duelLiveMessage(live('a', T - 60e3, null), live('a', T, T), duel, null, T, nmx), null);   // 10분 안에 다시 들어옴
+  assert.ok(duelLiveMessage(live('a', T - 11 * 60e3, null), live('a', T, T), duel, null, T, nmx));             // 10분 지나 다시
+  assert.strictEqual(duelLiveMessage(null, live('a', T, T), duel, live('b', T - 100, T - 5e3), T, nmx), null);  // 상대가 이미 대기실에
+  assert.ok(duelLiveMessage(null, live('a', T, T), duel, live('b', T - 100, T - 60e3), T, nmx));               // 상대 신호가 오래됨
+  assert.strictEqual(duelLiveMessage(null, live('b', T, T), Object.assign({}, duel, { dl: T - 30e3 + 48 * 3600e3 }), null, T, nmx), null);   // 방금 수락하며 들어옴
+  assert.strictEqual(duelLiveMessage(null, live('a', T, T), Object.assign({}, duel, { sa: 0 }), null, T, nmx), null);   // 이미 시작
+  assert.strictEqual(duelLiveMessage(null, live('a', T, T), Object.assign({}, duel, { rt: false }), null, T, nmx), null);
+  assert.strictEqual(duelLiveMessage(null, Object.assign(live('a', T, T), { u: 'x' }), duel, null, T, nmx), null);   // 다른 사람
+}
 console.log('모두 통과');

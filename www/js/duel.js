@@ -4,6 +4,7 @@
 //   → 둘 다 한 번씩 도전(시작하면 sa/sb 가 0 이 되고, 끝나면 점수와 fa/fb 가 올라가요) → 점수가 높은 쪽 승
 // - 레이팅은 문서에 따로 저장하지 않고, 이번 시즌의 끝난 대결을 시간순으로 다시 계산해요 (두 사람이 따로 고쳐서 어긋날 일이 없어요)
 //   · 처음 1000점, 이기면 올라가고 지면 내려가는 Elo 방식(K=24) · 시즌(매달 1일 오전 6시)마다 1000점부터 다시 시작해요
+// - 실시간 듀얼(rt: true, 12/21): 타임어택만. 수락하면 둘이 대기실에서 만나 같은 시각에 시작하고 서로 보드를 봐요 (duel-live.js). 점수·레이팅은 보통 듀얼과 같아요
 // - 마감까지 한 사람만 끝냈으면 그 사람이 이겨요(기권승). 둘 다 안 했거나 수락을 안 한 신청(48시간)은 없던 일이에요
 (() => {
   'use strict';
@@ -303,7 +304,8 @@
   // ---------- 하는 일 ----------
   const mission = () => { if (window.AppGold) window.AppGold.mission('duel'); };   // 오늘 미션: 듀얼 신청·수락·한 판
   const asking = new Set();   // 지금 신청을 올리는 중인 상대 (연타나 두 화면에서 동시에 눌러도 한 번만 올라가요)
-  async function challenge(toUid, kind) {
+  async function challenge(toUid, kind, rt) {
+    if (rt && kind !== 'ta') throw new Error('실시간 듀얼은 타임어택만 돼요.');
     if (!on()) throw new Error('로그인 후에 쓸 수 있어요.');
     if (!KINDS[kind] || !toUid || toUid === me()) throw new Error('신청할 수 없어요.');
     if (asking.has(toUid)) throw new Error('신청을 올리는 중이에요.');
@@ -315,6 +317,7 @@
       const out = mine();
       if (out.outgoing.length >= MAX_OPEN) throw new Error(`동시에 ${MAX_OPEN}명까지만 신청할 수 있어요.`);
       const d = { a: me(), b: toUid, m: kind, season: SE.key(), seed: Math.floor(Math.random() * 2147483647), st: 'p', at: Date.now(), dl: 0, sa: null, sb: null, fa: false, fb: false, ea: 0, eb: 0 };
+      if (rt) d.rt = true;
       const ref = await col().add(d);
       if (!cache.list.some((x) => x.id === ref.id)) cache.list.push(Object.assign({ id: ref.id }, d));   // 실시간 구독이 먼저 이 문서를 보내왔으면 또 넣지 않아요 (같은 신청이 두 줄로 보이던 문제)
       rebuild(); fire();

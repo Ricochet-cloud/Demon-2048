@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="./css/monster.css">
   <link rel="stylesheet" href="./css/arena.css">
   <link rel="stylesheet" href="./css/champbook.css">
+  <link rel="stylesheet" href="./css/duel-live.css">
 </head>
 <body>
 
@@ -506,6 +507,26 @@
     </div>
     <main class="app">
       <p class="hint">밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!</p>
+
+      <!-- 실시간 듀얼: 상대 미니 보드 + 점수 줄다리기 + 남은 시간 (duel-live.js, 이때는 힌트·점수판을 숨겨요) -->
+      <div class="rtp" id="rtPanel" hidden>
+        <div class="rtp__opp">
+          <div class="rtp__who"><span class="rtp__av" id="rtAv"></span><b id="rtName"></b><i class="rtp__live" id="rtLive">LIVE</i></div>
+          <div class="board board--rt" id="rtBoard">
+            <div class="board__inner">
+              <div class="board__cells" id="rtCells"></div>
+              <div class="board__tiles" id="rtTiles"></div>
+            </div>
+            <p class="rtp__lost" id="rtLost" hidden>연결 끊김…</p>
+          </div>
+        </div>
+        <div class="rtp__side">
+          <div class="rtp__sc"><span>나 <b id="rtMe">0</b></span><span><b id="rtOpp">0</b></span></div>
+          <div class="rtp__tug"><i id="rtTug"></i></div>
+          <p class="rtp__flip" id="rtFlip"></p>
+          <div class="rtp__time"><small>남은 시간</small><b id="rtTime">3:00</b></div>
+        </div>
+      </div>
 
       <div class="hud">
         <div class="hud__box">점수<b id="score">0</b></div>
@@ -1410,6 +1431,20 @@
   </div>
   <div class="duelvs__count" id="vsCount"></div>
 </div>
+<div class="duelvs rtlobby" id="rtLobby" hidden>
+  <p class="rtlobby__head">⚡ 실시간 듀얼 대기실</p>
+  <div class="duelvs__box">
+    <div class="duelvs__side duelvs__side--l" id="rlMe"></div>
+    <div class="duelvs__mid"><b>VS</b><small id="rlMode"></small></div>
+    <div class="duelvs__side duelvs__side--r" id="rlOpp"></div>
+  </div>
+  <p class="rtlobby__msg" id="rlMsg"></p>
+  <div class="rtlobby__btns">
+    <button type="button" class="btn" id="rlReady">준비 완료</button>
+    <button type="button" class="btn btn--sub" id="rlLeave">나가기</button>
+  </div>
+  <small class="rtlobby__left" id="rlLeft"></small>
+</div>
 <div class="duelrv" id="duelRv" hidden>
   <div class="duelrv__box">
     <p class="duelrv__head" id="rvHead">듀얼 결과</p>
@@ -1449,6 +1484,7 @@
   <script src="./js/sets.js"></script>
   <script src="./js/push.js"></script>
   <script src="./js/duel.js"></script>
+  <script src="./js/duel-live.js"></script>
   <script src="./js/rival.js"></script>
   <script src="./js/tourney.js"></script>
   <script src="./js/tnhost.js"></script>

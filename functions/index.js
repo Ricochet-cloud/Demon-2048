@@ -13,7 +13,7 @@ const admin = require('firebase-admin');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -64,6 +64,22 @@ exports.g2048DuelPush = onDocumentWritten('game2048_duels/{id}', async (event) =
   for (const m of list) {
     try { await sendTo(m.to, 'duel', m); } catch (e) { logger.error('듀얼 푸시 실패', e); }
   }
+});
+
+// 실시간 듀얼 대기실(12/21): 대기실에 들어오면 상대에게 '기다려요' 알림. 보드 중계 쓰기(대부분)는 ent 가 그대로라 읽기 없이 바로 끝나요
+exports.g2048DuelLivePush = onDocumentWritten('game2048_duel_live/{id}', async (event) => {
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  if (!after || !after.ent || !after.d || (before && before.ent && before.ent.isEqual && before.ent.isEqual(after.ent))) return;
+  try {
+    const ds = await db.collection('game2048_duels').doc(after.d).get();
+    if (!ds.exists) return;
+    const duel = ds.data(), os = after.sd === 'a' ? 'b' : 'a';
+    const op = await db.collection('game2048_duel_live').doc(after.d + '_' + os).get();
+    const name = await nickOf(after.u);
+    const m = duelLiveMessage(before, after, duel, op.exists ? op.data() : null, Date.now(), () => name);
+    if (m) await sendTo(m.to, 'duel', m);
+  } catch (e) { logger.error('실시간 듀얼 대기 푸시 실패', e); }
 });
 
 // 라이벌 추월: game2048_users 문서가 바뀔 때 이번 주 점수(week.s)가 올랐으면, 이 사람을 라이벌로 찍은 친구를 앞질렀는지 봐요

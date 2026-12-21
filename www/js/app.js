@@ -257,6 +257,7 @@
 
 
   // ---------- 듀얼 (친구와 1:1 대결) ----------
+  const RT = window.AppDuelLive;   // 실시간 듀얼 (대기실·보드 중계)
   const DUEL_ERR = (e) => (/permission|insufficient/i.test(String(e && (e.code || e.message))) ? '듀얼을 쓰려면 보안 규칙을 먼저 넣어야 해요.' : (e && e.message) || '잠시 뒤에 다시 해 주세요.');
   // 다른 사람 줄에 붙는 '듀얼 신청' 버튼 (눌러서 종류를 고르면 바로 신청돼요)
   function duelAsk(u) {
@@ -266,16 +267,18 @@
     const busy = D.ready && !D.failed && D.openWith(u.uid);
     btn.textContent = busy ? '듀얼 진행 중' : '⚔ 듀얼 신청'; btn.disabled = !!busy || (D.ready && D.failed);
     btn.addEventListener('click', () => { opts.hidden = !opts.hidden; });
-    Object.keys(D.KINDS).forEach((k) => {
-      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = `${D.KINDS[k].name} ${D.KINDS[k].rule}`;
+    const ask = (label, k, rt) => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip' + (rt ? ' chip--rt' : ''); c.textContent = label;
       c.addEventListener('click', async () => {
         if (btn.disabled) return;   // 연타 막기
         opts.hidden = true; btn.disabled = true;
-        try { await D.challenge(u.uid, k); btn.textContent = '듀얼 신청했어요'; showMsg(`${u.nickname || '친구'}님에게 듀얼을 신청했어요!`); }
+        try { await D.challenge(u.uid, k, rt); btn.textContent = '듀얼 신청했어요'; showMsg(`${u.nickname || '친구'}님에게 ${rt ? '실시간 ' : ''}듀얼을 신청했어요!`); }
         catch (err) { btn.disabled = false; showMsg(DUEL_ERR(err)); }
       });
       opts.appendChild(c);
-    });
+    };
+    Object.keys(D.KINDS).forEach((k) => ask(`${D.KINDS[k].name} ${D.KINDS[k].rule}`, k, false));
+    if (RT) ask(`⚡ 실시간 ${D.KINDS.ta.name} ${D.KINDS.ta.rule}`, 'ta', true);   // 둘이 같은 시각에, 서로 보드를 보며 (duel-live.js)
     wrap.appendChild(btn); wrap.appendChild(opts);
     return wrap;
   }
@@ -573,7 +576,7 @@
     return wrap;
   }
   const duBtn = (text, fn, sub) => { const b = el('button', 'btn ' + (sub ? 'btn--sub ' : '') + 'duelrow__btn', text); b.type = 'button'; b.addEventListener('click', fn); return b; };
-  const duKind = (d) => `${D.KINDS[d.m].name} ${D.KINDS[d.m].rule}`;
+  const duKind = (d) => `${d.rt ? '⚡ 실시간 ' : ''}${D.KINDS[d.m].name} ${D.KINDS[d.m].rule}`;
   const duAct = (fn) => async () => { try { await fn(); } catch (e) { showMsg(DUEL_ERR(e)); } };
 
   // 듀얼 대치·결과 화면의 프로필 한 칸: 사진 → 이름 한 줄 → 등급 배지 줄 (이름 길이·배지 유무와 상관없이 좌우가 같은 높이에 와요)
@@ -610,6 +613,69 @@
     await playVs(d, other);
     window.Game2048.setMode(D.KINDS[d.m].mode, { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}` } });
     go('game');
+  }
+
+  // ---------- 실시간 듀얼 대기실 → 3·2·1 → 동시에 시작 (duel-live.js) ----------
+  // 둘 다 대기실에 들어와 '준비'를 누르면, 두 준비 시각 중 늦은 쪽 + 4.5초(서버 시각)에 같이 시작해요
+  // 5분 안에 안 모이면 대기실만 닫고 대결은 그대로 둬요 (마감 48시간 안에 다시 만나면 돼요)
+  let rtOpen = null;
+  function closeLobby(stay) {
+    $('rtLobby').hidden = true;
+    if (!stay && rtOpen && RT) RT.leave();
+    rtOpen = null;
+  }
+  async function openLobby(d) {
+    if (!RT || rtOpen) return;
+    const other = d.a === C.uid ? d.b : d.a;
+    rtOpen = d;
+    let started = false;
+    const fill = (box, uid) => { const u = duUser(uid); box.textContent = ''; duelProfile(box, u); const p = el('small', 'rtl__st', ''); box.appendChild(p); return p; };
+    const pMe = fill($('rlMe'), C.uid), pOpp = fill($('rlOpp'), other);
+    $('rlMode').textContent = `${D.KINDS.ta.name} ${D.KINDS.ta.rule}`;
+    $('rlMsg').textContent = '대기실에 들어가는 중이에요...'; $('rlLeft').textContent = ''; $('rlReady').disabled = true;
+    $('rtLobby').hidden = false;
+    const draw = (st) => {
+      if (!st || started || rtOpen !== d) return;
+      if (st.go) { started = true; rtGo(d, other, st.goLocal); return; }
+      if (st.left <= 0) { closeLobby(); showMsg('상대가 오지 않아 대기실을 닫았어요. 대결은 그대로 남아 있어요.'); return; }
+      $('rlReady').disabled = false;
+      pMe.textContent = st.meReady ? '준비 완료!' : '대기실에 있어요'; pMe.className = 'rtl__st' + (st.meReady ? ' rtl__st--ok' : ' rtl__st--in');
+      pOpp.textContent = st.oppReady ? '준비 완료!' : st.oppHere ? '대기실에 있어요' : '아직 안 왔어요'; pOpp.className = 'rtl__st' + (st.oppReady ? ' rtl__st--ok' : st.oppHere ? ' rtl__st--in' : '');
+      $('rlReady').textContent = st.meReady ? '준비 취소' : '준비 완료';
+      $('rlReady').classList.toggle('btn--sub', st.meReady);
+      $('rlMsg').textContent = !st.oppHere ? `${duName(other)}님에게 알림을 보냈어요. 들어오면 같이 준비를 눌러요.`
+        : st.meReady ? (st.oppReady ? '곧 시작해요!' : `${duName(other)}님이 준비를 누르면 바로 시작해요.`)
+        : st.oppReady ? `${duName(other)}님은 준비됐어요! 준비를 누르면 시작해요.` : '둘 다 준비를 누르면 3·2·1 뒤에 동시에 시작해요.';
+      const s = Math.ceil(st.left / 1000);
+      $('rlLeft').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} 뒤에 대기실이 닫혀요`;
+    };
+    try { await RT.enter(d, draw); } catch (e) { closeLobby(true); showMsg(DUEL_ERR(e)); }
+  }
+  $('rlReady').addEventListener('click', () => { const st = RT && RT.lobby(); if (st) RT.ready(!st.meReady); });
+  $('rlLeave').addEventListener('click', () => closeLobby());
+  // 3·2·1 을 시작 시각에 맞춰 보여주고, 그 시각에 판을 열어요
+  function rtGo(d, other, goLocal) {
+    closeLobby(true);
+    const fill = (box, uid) => { const u = duUser(uid); box.textContent = ''; duelProfile(box, u); box.appendChild(el('small', '', `레이팅 ${D.stat(uid).r}`)); };
+    fill($('vsMe'), C.uid); fill($('vsOpp'), other);
+    $('vsMode').textContent = duKind(d);
+    const cnt = $('vsCount'); cnt.textContent = '';
+    $('duelVs').hidden = false;
+    const at = (ms, fn) => setTimeout(fn, Math.max(0, goLocal + ms - Date.now()));
+    const say = (t) => { cnt.textContent = ''; cnt.appendChild(el('span', '', t)); };
+    [['3', -3000], ['2', -2000], ['1', -1000], ['시작!', 0]].forEach(([t, ms]) => at(ms, () => say(t)));
+    let began = null;
+    at(-1200, () => { began = D.begin(d.id).then(() => true, (e) => { showMsg(DUEL_ERR(e)); return false; }); });   // 시작 표시(0점)는 조금 먼저 올려 둬요
+    at(150, async () => {
+      const ok = await (began || D.begin(d.id).then(() => true, (e) => { showMsg(DUEL_ERR(e)); return false; }));
+      $('duelVs').hidden = true;
+      if (!ok) { RT.stop(); return; }
+      duelSure = '';
+      window.Game2048.setMode('timeattack', { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}`, rt: true, go: goLocal } });
+      go('game');
+      const u = duUser(other);
+      RT.play(d, goLocal, { name: duName(other), av: avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
+    });
   }
 
   // ---------- 결과 공개 연출: 처음 보는 결과가 있으면 화면을 열 때 한 번 보여줘요 ----------
@@ -1288,7 +1354,11 @@
     M.incoming.forEach(({ d, s }) => {
       const row = el('div', 'duelrow'); row.appendChild(duelWho(d.a, `${duKind(d)} · ${D.leftText(s.left)}`));
       const act = el('div', 'duelrow__act');
-      act.appendChild(duBtn('수락', duAct(async () => { await D.accept(d.id); showMsg('수락했어요! 48시간 안에 도전하세요.'); })));
+      act.appendChild(duBtn('수락', duAct(async () => {
+        await D.accept(d.id);
+        if (d.rt && RT) { showMsg('수락했어요! 대기실에서 만나 동시에 시작해요.'); openLobby(d); }   // 실시간이면 바로 대기실로 (신청한 친구에게 알림이 가요)
+        else showMsg('수락했어요! 48시간 안에 도전하세요.');
+      })));
       act.appendChild(duBtn('거절', duAct(() => D.decline(d.id)), true));
       row.appendChild(act); inBox.appendChild(row);
     });
@@ -1301,10 +1371,15 @@
       const row = el('div', 'duelrow'); row.appendChild(duelWho(other, `${duKind(d)} · ${D.leftText(s.left)}`));
       // 상대가 어디까지 했는지도 보여줘요 (상대가 먼저 끝냈으면 그 점수가 목표예요. 알림이 안 와도 여기서 알 수 있어요)
       const oppDone = d['f' + o] === true;
-      const opp = el('small', 'duelrow__opp' + (oppDone ? ' duelrow__opp--done' : ''), oppDone ? `상대 ${nf(d['s' + o] || 0)}점으로 끝냈어요` : d['s' + o] != null ? '상대가 하는 중이에요' : '상대는 아직 안 했어요');
+      const oppWait = !!(d.rt && RT && mine == null && d['s' + o] == null && RT.waiting(d.id, o));   // 실시간: 상대가 대기실에서 기다리는 중
+      const opp = el('small', 'duelrow__opp' + (oppDone ? ' duelrow__opp--done' : '') + (oppWait ? ' duelrow__opp--wait' : ''), oppDone ? `상대 ${nf(d['s' + o] || 0)}점으로 끝냈어요` : d['s' + o] != null ? '상대가 하는 중이에요' : oppWait ? '⚡ 상대가 대기실에서 기다려요!' : d.rt ? '대기실에서 만나 동시에 시작해요' : '상대는 아직 안 했어요');
       row.querySelector('.duelrow__txt').appendChild(opp);
       const act = el('div', 'duelrow__act');
-      if (mine == null) {
+      if (mine == null && d.rt && RT) {
+        // 실시간: 대기실로. 상대가 이미 시작해 버렸으면(드물게 한쪽만 시작) 보통 타임어택처럼 혼자 도전해요
+        if (d['s' + o] != null) act.appendChild(duBtn(duelSure === d.id ? '한 번뿐이에요! 시작' : '혼자 도전하기', () => { if (duelSure === d.id) startDuel(d); else { duelSure = d.id; drawDuel(); } }));
+        else act.appendChild(duBtn(oppWait ? '⚡ 지금 들어가기' : '⚡ 대기실로', () => openLobby(d)));
+      } else if (mine == null) {
         const sure = duelSure === d.id;
         act.appendChild(duBtn(sure ? '한 번뿐이에요! 시작' : '도전하기', () => { if (duelSure === d.id) startDuel(d); else { duelSure = d.id; drawDuel(); } }));
       } else if (done) {
@@ -1320,6 +1395,7 @@
       row.appendChild(act); pBox.appendChild(row);
     });
     show('duelPlay', M.active.length);
+    if (RT) RT.watch(M.active.filter((x) => x.d.rt && x.d['s' + D.sideOf(x.d)] == null).map((x) => x.d.id), () => { if (effective() === 'duel' && !rtOpen) drawDuel(); });   // 상대가 대기실에 들어오면 바로 보여요
     // 보낸 신청
     const oBox = $('duelOutList'); oBox.textContent = '';
     M.outgoing.forEach(({ d, s }) => {
@@ -3387,6 +3463,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'modes') { if (A.enabled && A.user && C.loaded) TN.listen(); refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
     if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) (isTn(lv.id) ? TN : D).finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
     if (name === 'duel') refreshDuel();
+    if (name !== 'duel') { if (rtOpen) closeLobby(); if (RT) RT.watch([]); }   // 실시간 듀얼 대기실은 듀얼 화면에서만
     if (name === 'tourney') refreshTourney();
     if (name === 'tips') showTip(0); else if (tipStop) { tipStop(); tipStop = null; }
     if (name === 'profile' || name === 'board') refreshProfile();
