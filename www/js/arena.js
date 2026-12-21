@@ -264,6 +264,18 @@
     BOTS = ord.map((k, i) => Object.assign({}, CHAMPS[k], SLOTS[i], { ci: k }));   // ci = CHAMPS 번호 (응원 대사 등)
     botsWk = wk; return BOTS;
   }
+  // 챔피언 난이도 자동 맞추기 (12/21 사용자): 전투력 = 내 파티 평균 전투력 × 자리 배율 (첫 자리 0.8 → N 1.25, 레드 1.35)
+  // 최저선 = 원래 전투력 × 0.6 (레드는 0.7 — 끝판왕 느낌), 최고 = 원래 × 1.6. 보상 골드·경험치도 '맞춘 전투력 ÷ 원래 전투력'만큼 오르내려요
+  // 약한 몬스터를 일부러 넣어 쉽게 깨도 최저선 아래로는 안 내려가고 보상도 같이 줄어요. 공격 간격(iv)·몬스터 단계(st)·마릿수는 자리 값 그대로
+  const TUNE = { lo: 0.8, hi: 1.25, boss: 1.35, floor: 0.6, bossFloor: 0.7, cap: 1.6 };
+  const tuneMul = (i, b) => b.boss ? TUNE.boss : TUNE.lo + (TUNE.hi - TUNE.lo) * Math.min(1, i / Math.max(1, BOTS.length - 2));
+  const gold5 = (x) => x < 20 ? Math.max(1, Math.round(x)) : Math.round(x / 5) * 5;
+  function tunedBot(i) {
+    const b = weekBots()[i]; if (!b) return b;
+    const base = b.pw, lo = base * (b.boss ? TUNE.bossFloor : TUNE.floor), hi = base * TUNE.cap;
+    const pw = Math.round(Math.min(hi, Math.max(lo, myAvgPow() * tuneMul(i, b)))), rr = pw / base;
+    return Object.assign({}, b, { pw, basePw: base, rr, first: gold5(b.first * rr), week: gold5(b.week * rr) });
+  }
   const botImg = (b) => (b.img || `./images/themes/pokechamp/${b.tile}.webp`);
   const typeImg = (t) => `./images/arena/type-${t}.webp`;
 
@@ -321,7 +333,7 @@
   }
   // 챔피언 팀: 정해진 몬스터들(챔피언마다 늘 같음, 타입이 겹치지 않게) + 마지막에 대표 몬스터
   function botTeam(i) {
-    const b = BOTS[i], A = M(), n = TEAM_N[i] || 1, out = [], used = new Set(CHAMPS.map((c) => c.mon)), types = new Set([typeOf(b.mon)]);
+    const b = tunedBot(i), A = M(), n = TEAM_N[i] || 1, out = [], used = new Set(CHAMPS.map((c) => c.mon)), types = new Set([typeOf(b.mon)]);
     const pool = A.MONS.filter((m) => m.art);
     let h = hashOf(b.name + '#team#' + npcDay());   // 파트너 말고 나머지 팀원은 매일 오전 6시에 바뀌어요 (12/19 사용자). 같은 날엔 모두에게 같은 팀, 챔피언 파트너 14마리는 팀원으로 안 나와요
     for (let k = 1; k < n && pool.length; k++) {
@@ -332,11 +344,11 @@
       const t = typeOf(m.id);
       out.push({ bot: b, idx: i, m, stage: b.st, name: A.nameOf(m, b.st), type: t, pow: Math.round(b.pw * 0.9), skill: b.st >= 2 ? SKILLS[t][0] : null, skill2: botSkill2(b.name, m, t, b.st) });
     }
-    out.push(botFighter(i));
+    out.push(botFighter(i, b));
     return out;
   }
-  function botFighter(i) {
-    const b = BOTS[i], A = M(), m = A.monOf(b.mon), t = typeOf(b.mon);
+  function botFighter(i, tb) {
+    const b = tb || tunedBot(i), A = M(), m = A.monOf(b.mon), t = typeOf(b.mon);
     return { bot: b, idx: i, m, stage: b.st, name: A.nameOf(m, b.st), type: t, pow: b.pw, skill: b.st >= 2 ? SKILLS[t][0] : null, skill2: botSkill2(b.name, m, t, b.st) };
   }
 
@@ -447,10 +459,12 @@
     return mask;
   }
   // n번째(1부터) 챔피언을 이겼을 때: 첫 격파면 첫 격파 골드, 아니면 이번 주 새 진행일 때 주간 골드
-  async function claimWin(n) {
+  // tb = 싸울 때 맞춘 챔피언 (tunedBot) — 보상 골드는 판 시작 때 세기 기준이에요
+  async function claimWin(n, tb) {
     let got = { gold: 0, first: false };
+    const b = tb || tunedBot(n - 1);
     await G().monTx((cur) => {
-      const p = progress(cur.owned), b = weekBots()[n - 1];
+      const p = progress(cur.owned);
       got = { gold: 0, first: false };
       if (n > p.best) { got = { gold: b.first, first: true }; cur.owned = cur.owned.filter((x) => !MAC_RE.test(String(x))); cur.owned.push('mac:' + n); }
       else if (n === p.week + 1) got = { gold: b.week, first: false };
@@ -463,7 +477,7 @@
     });
     return got;
   }
-  const champXp = (n) => 3000 + (n - 1) * 1500;   // 그린 3천 … 레드 2만 2천5백
+  const champXp = (n, rr) => Math.round((3000 + (n - 1) * 1500) * (rr || 1) / 100) * 100;   // 원래 그린 3천 … 레드 2만 2천5백, 난이도 맞춘 만큼 × rr
   // 결투장에서 이기면 매번 파티 모두 경험치 (12/18): 골드 받는 판은 champXp, 같은 챔피언 되풀이는 절반, 친구 결투 승리는 GHOST_XP
   const GHOST_XP = 8000;
   const winXp = (xp) => { if (B) B.xpPre = xpSnap(); try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: xp, kind: 'arena', party: true } })); } catch (e) { /* 무시 */ } };
@@ -1395,9 +1409,10 @@
       if (win) { try { got = await claimNpc(b.npc); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
       if (win && got && !got.err) winXp(got.xp);
     } else {
-      if (win) { try { got = await claimWin(b.idx + 1); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
+      const tb = b.foeTeam[b.foeTeam.length - 1].bot;   // 판 시작 때 맞춘 챔피언 (마지막 = 파트너)
+      if (win) { try { got = await claimWin(b.idx + 1, tb); } catch (e) { got = { err: e.user ? e.message : '보상을 받지 못했어요. 인터넷 연결을 확인해 주세요.' }; } }
       // 챔피언을 이기면 파티 모두 경험치 (골드를 받는 판 = 첫 격파·이번 주 진행은 전부, 되풀이는 절반)
-      if (win && got && !got.err) { got.xp = got.gold > 0 ? champXp(b.idx + 1) : Math.floor(champXp(b.idx + 1) / 2); winXp(got.xp); }
+      if (win && got && !got.err) { got.xp = got.gold > 0 ? champXp(b.idx + 1, tb.rr) : Math.floor(champXp(b.idx + 1, tb.rr) / 2); winXp(got.xp); }
       if (!quit) { try { b.defSaved = await saveDef(b); } catch (e) { console.warn('방어 기록 저장 실패', e); } }
     }
     await wait;
@@ -2239,7 +2254,7 @@
       if (got && got.err) rw.appendChild(el('p', '', got.err));
       else if (got && got.gold) {
         const coin = el('span', 'arres__coin', '🪙'); rw.appendChild(coin);
-        const num = el('b', '', '+0'); rw.appendChild(num); rw.appendChild(el('small', '', got.first ? `${b.foe.bot.name} 첫 격파!` : '이번 주 진행 보상'));
+        const num = el('b', '', '+0'); rw.appendChild(num); rw.appendChild(el('small', '', (got.first ? `${b.foe.bot.name} 첫 격파!` : '이번 주 진행 보상') + (b.foe.bot.rr && Math.abs(b.foe.bot.rr - 1) > 0.005 ? ` · 난이도 ×${b.foe.bot.rr.toFixed(2)}` : '')));
         countUp(num, got.gold, rm);
       } else { rw.appendChild(el('p', '', '이번 주 골드 보상은 이미 받았어요')); }
       if (got && got.stamp) { const bk = el('button', 'arres__book', `📖 안내서에 ${b.foe.bot.name}의 숨은 이야기가 열렸어요`); bk.type = 'button'; bk.addEventListener('click', () => { if (window.AppChampBook) window.AppChampBook.open(b.foe.bot.ci); }); rw.appendChild(bk); }
@@ -3248,15 +3263,16 @@
   }
   function renderDetail(me, p) {
     const box = $('arDet'); box.textContent = '';
-    const i = pickIdx, b = BOTS[i], f = botFighter(i), open = i <= p.week;
+    const i = pickIdx, b = tunedBot(i), f = botFighter(i, b), open = i <= p.week;
     const top = el('div', 'ardet__top');
     const face = el('img', 'ardet__face'); face.src = botImg(b); face.alt = ''; top.appendChild(face);
     const s = el('button', 'ardet__spr'); s.type = 'button'; s.setAttribute('aria-label', f.name + ' 정보'); s.appendChild(M().sprite(f.m, f.stage, 0.75, 'idle')); s.addEventListener('click', () => monPop(f, '챔피언 ' + b.name)); top.appendChild(s);
     const info = el('div', 'ardet__info');
     const nm = el('div', 'armine__name'); nm.appendChild(el('b', '', `${b.boss ? '최종 ' : ''}챔피언 ${b.name}`)); info.appendChild(nm);
     const ml = el('div', 'armine__name'); ml.appendChild(el('span', '', f.name)); ml.appendChild(typeTag(f.type, true)); info.appendChild(ml);
-    info.appendChild(el('p', '', `⚔️ ${b.pw} · ${(b.iv / 1000).toFixed(1)}초마다 공격` + (f.skill ? ` · 기술 「${f.skill.name}」` : '') + (f.skill2 ? ` · ${f.skill2.sig ? '👑 ' : ''}「${f.skill2.name}」` : '')));
+    info.appendChild(el('p', '', `⚔️ ${b.pw}${b.basePw && b.basePw !== b.pw ? ` (원래 ${b.basePw})` : ''} · ${(b.iv / 1000).toFixed(1)}초마다 공격` + (f.skill ? ` · 기술 「${f.skill.name}」` : '') + (f.skill2 ? ` · ${f.skill2.sig ? '👑 ' : ''}「${f.skill2.name}」` : '')));
     if (b.boss) info.appendChild(el('p', '', '마지막 몬스터는 체력이 0이 되면 한 번 다시 일어나요'));
+    info.appendChild(tuneLine(b));
     top.appendChild(info);
     box.appendChild(top);
     const team = botTeam(i);
@@ -3284,6 +3300,14 @@
     go.disabled = !open || !me;
     go.addEventListener('click', () => start(i));
     box.appendChild(go);
+  }
+  // 난이도 맞춤 안내 한 줄 (12/21): 내 파티 평균 → 이 챔피언 세기, 보상 배율
+  function tuneLine(b) {
+    const p = el('p', 'ardet__tune'), pct = Math.round(b.rr * 100);
+    const how = b.pw <= Math.round(b.basePw * (b.boss ? TUNE.bossFloor : TUNE.floor)) ? ' · 최저선' : b.pw >= Math.round(b.basePw * TUNE.cap) ? ' · 최고선' : '';
+    p.appendChild(el('span', '', `🎯 내 파티 평균 ⚔️ ${nf(Math.round(myAvgPow()))}에 맞춘 세기${how}`));
+    p.appendChild(el('b', 'ardet__tunerw' + (pct > 100 ? ' up' : pct < 100 ? ' dn' : ''), `보상 ×${(b.rr).toFixed(2)}`));
+    return p;
   }
   // '🧢 오늘의 도전자' 탭
   function renderNpc() {
@@ -3432,6 +3456,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 내 보상 { k, place, eggs, done, mark } 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → { k, auto, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PV, PRIZE, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

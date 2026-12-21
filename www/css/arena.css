@@ -49,6 +49,10 @@
 .ardet__mu, .ardet__rw { margin-top: 6px !important; text-align: center; }
 .ardet__rw { color: #ffd97a !important; }
 .ardet__go { margin-top: 8px; }
+.ardet__info .ardet__tune { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 3px; font-size: 10px; color: #cfe6ff; }   /* 12/21 난이도 자동 맞춤 */
+.ardet__tunerw { padding: 0 5px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .3); color: #fff; font-weight: 400; }
+.ardet__tunerw.up { color: #ffd97a; border-color: rgba(255, 217, 122, .6); }
+.ardet__tunerw.dn { color: #9fb4c8; }
 
 /* 상성표 */
 .archart__ring { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 8px; }
