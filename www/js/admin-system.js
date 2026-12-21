@@ -45,7 +45,7 @@
       const got = users.filter((u) => (u.owned || []).includes('gf:' + g.id)).length;
       const sm = document.createElement('small');
       const span = g.start || g.end ? `${g.start ? dayTxt(g.start) : '지금'}~${g.end ? dayTxt(g.end) : ''}` : '기간 없음';
-      sm.textContent = `${g.gold ? `골드 ${nf(g.gold)}` : ''}${g.item ? `${g.gold ? ' + ' : ''}칭호` : ''} · ${span} · ${got}명 받음`;
+      sm.textContent = `${g.gold ? `골드 ${nf(g.gold)}` : ''}${g.item ? `${g.gold ? ' + ' : ''}${g.item === 'mon:l' ? '전설 선택권' : '칭호'}` : ''} · ${span} · ${got}명 받음`;
       t.appendChild(h); t.appendChild(sm); row.appendChild(t);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'admtag';
       b.textContent = g.on ? '끄기' : '켜기';
@@ -64,6 +64,7 @@
   function fillTitles() {
     const sel = $('admGiftItem'); sel.textContent = '';
     const none = document.createElement('option'); none.value = ''; none.textContent = '칭호 없이 골드만'; sel.appendChild(none);
+    const mon = document.createElement('option'); mon.value = 'mon:l'; mon.textContent = '🐉 전설 몬스터 선택권 (받은 사람이 전설 1마리 고르기)'; sel.appendChild(mon);
     ((window.SHOP && window.SHOP.titles) || []).forEach((t) => { const o = document.createElement('option'); o.value = 'title:' + t.id; o.textContent = t.name + (t.sponsor ? ' · 후원자' : ''); sel.appendChild(o); });
   }
   async function makeGift() {
@@ -75,7 +76,7 @@
     if (!title) { err.textContent = '선물 제목을 써 주세요.'; return; }
     if (!(gold >= (item ? 0 : 1)) || gold > 100000) { err.textContent = item ? '골드는 0 ~ 100,000 사이로 적어 주세요.' : '골드는 1 ~ 100,000 사이로 적어 주세요.'; return; }
     if (start && end && end < start) { err.textContent = '마지막 날은 첫날보다 뒤로 정해 주세요.'; return; }
-    const what = [item ? `칭호 '${$('admGiftItem').selectedOptions[0].textContent}'` : '', gold ? `골드 ${nf(gold)}` : ''].filter(Boolean).join(' + ');
+    const what = [item === 'mon:l' ? '전설 몬스터 선택권' : item ? `칭호 '${$('admGiftItem').selectedOptions[0].textContent}'` : '', gold ? `골드 ${nf(gold)}` : ''].filter(Boolean).join(' + ');
     if (!window.confirm(`모두에게 ${what} 선물을 보낼까요?\n${start ? dayTxt(start) : '지금'}부터 ${end ? dayTxt(end) + '까지' : '계속'} 홈에 선물 카드가 떠요.`)) return;
     const d = new Date(), id = `a${String(d.getFullYear()).slice(2)}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
     try {

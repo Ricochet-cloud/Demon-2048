@@ -434,6 +434,24 @@
     });
     return out;
   }
+  // 전설 몬스터 선택권 (12/21 생일 선물, gift.js item 'mon:l'): owned 'mnv:l:<선물id>' 한 장 = 전설 1마리 골라 받기
+  // 이미 있는 전설을 고르면 중복과 같아요 (경험치, 3단이면 전투력 +20). 쓰면 그 표시를 지워요 (천장·뽑은 횟수는 그대로)
+  const MNV_RE = /^mnv:l:[a-z0-9]{1,20}$/;
+  const tickets = (owned) => (owned || []).filter((x) => MNV_RE.test(String(x)));
+  async function ticketTx(pickId) {
+    let res = null;
+    await G().monTx((cur) => {
+      const tk = tickets(cur.owned)[0];
+      if (!tk) throw monErr('이미 쓴 선택권이에요.');
+      const m = monOf(pickId);
+      if (!m || m.g !== 'l') throw monErr('전설 몬스터를 골라 주세요.');
+      const st = parse(cur.owned);
+      res = Object.assign(give(st, m, false), { ticket: true });
+      cur.owned = [...cur.owned.filter((x) => !isMon(x) && x !== tk), ...pack(st)];
+      return cur;
+    });
+    return res;
+  }
   // 알 뽑기 (골드 빼기와 몬스터 넣기를 한 번에 저장해요)
   async function pull() {
     let res = null;
@@ -575,6 +593,7 @@
     const left = PITY - st.pity;
     $('monPity').textContent = left <= 1 ? '다음 알은 영웅 이상 확정!' : `영웅 이상 확정까지 ${left}번 · 지금까지 ${nf(st.pulls)}번 뽑았어요`;
     $('monPityBar').style.width = Math.round(st.pity / PITY * 100) + '%';
+    drawTicket(st);
     drawPrize(st);
     drawJourney(st);
     drawRates();
@@ -683,6 +702,39 @@
     }
     const go = el('button', 'btn btn--wide mprize__go', pm ? `🏆 ${nameOf(pm, 1)} 받기` : '받고 싶은 몬스터를 눌러 주세요'); go.type = 'button'; go.disabled = busy || !pm;
     go.addEventListener('click', () => { const id = przPick; przPick = ''; doPull(() => prizeTx(p, id).then((l) => l[0]), pm.g, () => { pick = id; draw(); }); });   // 확인을 누르면 받은 몬스터 상세
+    box.appendChild(go);
+  }
+  // 전설 몬스터 선택권 카드 (몬스터 화면 맨 위)
+  let tkPick = '';
+  function drawTicket(st) {
+    const box = $('monTicket'); if (!box) return;
+    const n = tickets(G() ? G().ownedList() : []).length;
+    box.hidden = !n; box.textContent = '';
+    if (!n) { tkPick = ''; return; }
+    const head = el('div', 'mprize__head');
+    head.appendChild(el('span', 'mprize__medal', '🎂'));
+    const ht = el('div', 'mprize__t'); ht.appendChild(el('b', '', '전설 몬스터 선택권' + (n > 1 ? ` ×${n}` : '')));
+    ht.appendChild(el('small', '', '전설 몬스터 중 원하는 1마리를 골라 바로 받아요 · 기한 없음'));
+    head.appendChild(ht); box.appendChild(head);
+    const legs = MONS.filter((m) => m.g === 'l').sort((a, b) => (a.id in st.mons) - (b.id in st.mons));   // 아직 없는 것 먼저
+    const grid = el('div', 'mprize__grid');
+    legs.forEach((m) => {
+      const had = m.id in st.mons;
+      const b = el('button', 'mdex mg-l mtk' + (tkPick === m.id ? ' mprize__on' : '') + (had ? ' mtk--had' : '')); b.type = 'button';
+      b.appendChild(sprite(m, 1, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, 1)));
+      if (had) b.appendChild(el('i', 'mtk__had', '있음'));
+      b.addEventListener('click', () => { tkPick = tkPick === m.id ? '' : m.id; draw(); });
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+    const pm = tkPick && monOf(tkPick);
+    if (pm) {
+      const AA = AR(), t = AA && AA.typeOf ? AA.typeOf(pm.id) : null, tr = AA && AA.traitOf ? AA.traitOf(pm) : null;
+      box.appendChild(el('p', 'mprize__note', `${nameOf(pm, 1)} → ${nameOf(pm, 2)} → ${nameOf(pm, 3)}` + (t && AA.TYPES && AA.TYPES[t] ? ` · ${AA.TYPES[t].name}` : '') + (tr && tr.name ? ` · 특성 ${tr.name}` : '')));
+      if (pm.id in st.mons) box.appendChild(el('p', 'mprize__note mtk__warn', stageOf(pm, st.mons[pm.id]) === 3 ? `이미 3단이라 전투력 +${DUP_POW} 으로 들어가요.` : `이미 있어서 경험치 +${man(gradeOf('l').dup)} 으로 들어가요.`));
+    }
+    const go = el('button', 'btn btn--wide mprize__go', pm ? `🐉 ${nameOf(pm, 1)} 받기` : '받고 싶은 전설 몬스터를 눌러 주세요'); go.type = 'button'; go.disabled = busy || !pm;
+    go.addEventListener('click', () => { const id = tkPick; tkPick = ''; doPull(() => ticketTx(id), 'l', () => { pick = id; draw(); }); });
     box.appendChild(go);
   }
   // 2·3등: 알을 한 번에 저장하고 하나씩 깨는 연출
@@ -2072,6 +2124,7 @@
   function homeLine() {
     if (!G()) return null;
     const owned = G().ownedList(), st = parse(owned), m = st.comp && monOf(st.comp);
+    if (tickets(owned).length) return { text: '🐉 전설 몬스터 선택권 쓰기', go: 'mon', hot: true };
     if (!m) return { text: '🥚 첫 알 무료로 받기', go: 'mon', hot: true };
     const pz = window.AppArena && window.AppArena.prize ? window.AppArena.prize() : null;
     if (pz && !pz.done) return { text: `🏆 ${window.AppSeason ? window.AppSeason.monthNo(pz.k) + '월 ' : ''}결투왕 ${pz.place}등 보상 받기`, go: 'mon', hot: true };
@@ -2094,7 +2147,7 @@
     PARTY, TRAITS, XP_CAP, SHARE, TRAIN,   // 결투장 경험치 보드(arena.js xpBoard)가 계산할 때
     guide: openGuide,   // 한 장 안내도 (광장 버튼)
     homeLine,   // 홈 광장 버튼 아래 줄 (app.js refreshHome)
-    _debug: { doPull, prizeTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { doPull, prizeTx, ticketTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();

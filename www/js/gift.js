@@ -1,5 +1,6 @@
 // 선물 — 관리자가 보낸 선물이 홈에 카드로 떠요. "받기"를 누르면 골드(와 칭호)가 들어오고, 선물마다 한 번만 받아요
-// - item 이 있으면 그 물건도 줘요 (지금은 'title:<칭호id>' 만. 후원자 칭호처럼 골드로 못 사는 칭호를 이걸로 보내요). 물건 선물은 골드가 0 이에요
+// - item 이 있으면 그 물건도 줘요: 'title:<칭호id>'(후원자 칭호처럼 골드로 못 사는 칭호) 또는 'mon:l'(전설 몬스터 선택권, 12/21 생일 선물). 물건 선물은 골드가 0 이어도 돼요
+//   선택권은 owned 에 'mnv:l:<선물id>' 로 남고, 몬스터 화면 맨 위 카드에서 전설 몬스터 1마리를 골라 쓰면 지워져요 (monster.js ticketTx)
 // - 내용은 events/gifts.json (관리 도구의 "선물" 탭이 만들어 줘요). 웹의 최신 파일을 먼저 읽어서 새 APK 없이 바뀌어요
 // - to 가 없으면 로그인한 모든 사람, 있으면 그 uid 의 사람만 볼 수 있어요
 // - 받은 표시는 사용자 문서의 owned 목록에 'gf:선물id' 로 남아요 (gold.js 의 claimGift)
@@ -26,11 +27,13 @@
     if (g.item && !item) return null;   // 이 앱이 모르는 물건이면 안 보여줘요 (받기만 하고 물건을 놓치지 않게)
     if (!Number.isInteger(gold) || gold < (item ? 0 : 1) || gold > 100000 || !title) return null;
     const to = Array.isArray(g.to) ? g.to.map((u) => clean(u, 60)).filter(Boolean).slice(0, 50) : [];
-    return { id: String(g.id), gold, item: item ? item.key : '', itemName: item ? item.name : '', title, text: clean(g.text, 100), to,
+    return { id: String(g.id), gold, item: item ? item.key : '', itemName: item ? item.name : '', itemMon: !!(item && item.mon), title, text: clean(g.text, 100), to,
       start: DAY_RE.test(g.start || '') ? g.start : '', end: DAY_RE.test(g.end || '') ? g.end : '' };
   };
-  // 'title:<id>' → { key, name } (shopdata.js 에 있는 칭호만)
+  // 'title:<id>' → { key, name } (shopdata.js 에 있는 칭호만) · 'mon:l' → 전설 몬스터 선택권
+  const MON_ITEMS = { 'mon:l': '전설 몬스터 선택권' };
   const itemOf = (v) => {
+    if (MON_ITEMS[String(v || '')] && window.AppMonster) return { key: String(v), name: MON_ITEMS[String(v)], mon: true };
     const m = /^title:([A-Za-z0-9_-]{1,40})$/.exec(String(v || ''));
     const t = m && window.SHOP && Array.isArray(window.SHOP.titles) ? window.SHOP.titles.find((x) => x.id === m[1]) : null;
     return t ? { key: 'title:' + t.id, name: t.name } : null;
@@ -81,7 +84,7 @@
       card.appendChild(head); card.appendChild(h);
       if (g.text) { const p = document.createElement('p'); p.textContent = g.text; card.appendChild(p); }
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--sub homealert__btn';
-      b.textContent = (g.item ? `'${g.itemName}' 칭호` + (g.gold ? ` + 골드 ${g.gold.toLocaleString('ko-KR')}` : '') : `골드 ${g.gold.toLocaleString('ko-KR')}`) + ' 받기';
+      b.textContent = (g.item ? (g.itemMon ? `🐉 ${g.itemName}` : `'${g.itemName}' 칭호`) + (g.gold ? ` + 골드 ${g.gold.toLocaleString('ko-KR')}` : '') : `골드 ${g.gold.toLocaleString('ko-KR')}`) + ' 받기';
       const err = document.createElement('p'); err.className = 'homegift__err'; err.hidden = true;
       b.addEventListener('click', async () => {
         b.disabled = true; err.hidden = true;
@@ -110,5 +113,5 @@
   }
   if (window.AppAuth) { window.AppAuth.onChange(watch); if (window.AppAuth.ready) watch(); }
 
-  window.AppGift = { load, pending, render, norm };
+  window.AppGift = { load, pending, render, norm, MON_ITEMS };
 })();

@@ -275,7 +275,7 @@
 
   // 끝까지 한 판 수 (게임 오버로 끝난 판). 서버 기록과 합친 값이라 기기를 바꿔도 이어져요
   const playsNow = () => { try { return (window.Game2048 && window.Game2048.records().plays) || 0; } catch (e) { return 0; } };
-  const GIFT_ITEM_RE = /^title:[A-Za-z0-9_-]{1,40}$/;   // 선물로 줄 수 있는 물건 (지금은 칭호만)
+  const GIFT_ITEM_RE = /^(title:[A-Za-z0-9_-]{1,40}|mon:l)$/;   // 선물로 줄 수 있는 물건: 칭호 · 전설 몬스터 선택권(mon:l → owned 'mnv:l:<선물id>', monster.js 에서 골라 써요)
 
   window.AppGold = {
     dayKey,
@@ -631,7 +631,8 @@
         if (cur.owned.includes(mark)) throw userError('이미 받았어요.');
         if ((cur.gold || 0) + amount > 1000000) throw userError('골드가 너무 많아서 더 받을 수 없어요.');
         const owned = [...cur.owned, mark];
-        if (it && !owned.includes(it)) owned.push(it);
+        const key = it === 'mon:l' ? 'mnv:l:' + (id.replace(/[^a-z0-9]/g, '').slice(0, 20) || 'gift') : it;   // 선택권은 선물마다 한 장씩
+        if (key && !owned.includes(key)) owned.push(key);
         return Object.assign(cur, { gold: (cur.gold || 0) + amount, owned });
       });
       return amount;

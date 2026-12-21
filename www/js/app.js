@@ -148,6 +148,10 @@
       owns: (k) => G.owns(k),
       claim: (id, gold, item) => G.claimGift(id, gold, item),
       done: (gold, item) => {
+        if (item === 'mon:l') {   // 전설 몬스터 선택권: 받자마자 몬스터 화면 맨 위 카드에서 고르게
+          toastMsg(`선물! 🐉 전설 몬스터 선택권${gold ? `과 골드 ${gold.toLocaleString('ko-KR')}` : ''}을 받았어요. 원하는 전설 몬스터를 골라요!`);
+          refreshHome(); go('mon'); return;
+        }
         const t = item && /^title:/.test(item) ? titleOf(item.slice(6)) : null;
         const parts = [t ? `'${t.name}' 칭호` : '', gold ? `골드 ${gold.toLocaleString('ko-KR')}` : ''].filter(Boolean);
         toastMsg(`선물! ${parts.join('와 ')}을 받았어요${t ? ' (프로필에서 달 수 있어요)' : ''}`);
