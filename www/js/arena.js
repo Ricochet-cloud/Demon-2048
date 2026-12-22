@@ -1553,7 +1553,7 @@
   function buildBattle() {
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     try { if (window.AppSound && window.AppSound.preload) window.AppSound.preload(); } catch (e) { /* 소리는 없어도 돼요 */ }
-    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; rageLoad([...new Set((B.meTeam || []).concat(B.foeTeam || []).map((f) => f.type))]); }   // 폭주 금 그림 미리
+    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; rageLoad([...new Set((B.meTeam || []).concat(B.foeTeam || []).map((f) => f.type))]); sigLoad((B.meTeam || []).concat(B.foeTeam || [])); }   // 폭주 금 그림 미리
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
     box.classList.toggle('arb--raid', !!B.raid);
@@ -1849,12 +1849,35 @@
     if (at === 'fly') { e.classList.add('arfx--from-' + from); if (side === from) e.classList.add('arfx--stay'); }
     fx.appendChild(e); setTimeout(() => e.remove(), rm ? 700 : ms * 8 + 120);
   }
+  // 전설 고유 기술 전용 그림 (12/22, 사용자 GPT 그림 21장 — 원본 프로젝트 파일 monster/arena/fx/legend-original, 프롬프트 legend-prompts.md)
+  // images/arena/sig/<기술 id>.webp = 가로 16칸(160px). 양면 전환은 빛 duality-l·어둠 duality-d. 그림이 없으면 공용 그림(FX_OF)
+  // SIG_AT: 그림이 나올 쪽 (s = 쓴 쪽, o = 상대). 그림을 바꾸면 SIG_V 올리기
+  const SIG_V = 1, SIG_MS = 1250, SIG_ART = {};
+  const SIG_AT = { song: 's', sunburst: 'o', gattai: 'o', genesis: 's', flies: 'o', heaven: 's', breath: 'o', eight: 'o', eclipse: 'o', storm: 's',
+    pearl: 's', wish: 's', gallop: 'o', throne: 's', orbit: 's', tsunami: 'o', reboot: 'o', halo: 'o', duality: 'o', chrono: 's' };
+  const sigArt = (sk, f) => (sk.id === 'duality' ? (f && f.face ? 'duality-d' : 'duality-l') : sk.id);
+  function sigLoad(list) {
+    (list || []).forEach((f) => {
+      const sk = f && f.skill2; if (!sk || !sk.sig || !SIG_AT[sk.id]) return;
+      (sk.id === 'duality' ? ['duality-l', 'duality-d'] : [sk.id]).forEach((n) => { if (SIG_ART[n]) return; const im = new Image(); im.onerror = () => { im.bad = true; }; im.src = 'images/arena/sig/' + n + '.webp?v=' + SIG_V; SIG_ART[n] = im; });
+    });
+  }
+  function sigFx(f, sk, side) {
+    const fx = $('arbFx'), n = sigArt(sk, f), im = SIG_ART[n];
+    if (!fx || !im || !im.complete || !im.naturalWidth || im.bad) return false;
+    const rm = reduce(), at = SIG_AT[sk.id] === 's' ? side : (side === 'me' ? 'foe' : 'me');
+    const e = el('div', 'arsgfx arfx--' + at + (rm ? ' arsgfx--rm' : '') + (side === 'foe' ? ' arfx--flip' : '') + (SIG_AT[sk.id] === 's' ? ' arsgfx--self' : ''));
+    e.style.backgroundImage = `url(${im.src})`; e.style.setProperty('--fd', SIG_MS + 'ms');
+    fx.appendChild(e); setTimeout(() => e.remove(), (rm ? 900 : SIG_MS) + 150);
+    return true;
+  }
   function skillFx(f, sk) {
     const list = FX_OF[sk.id]; if (!list || !B) return;
     const side = f === B.me ? 'me' : 'foe', other = side === 'me' ? 'foe' : 'me', my = B;
     const hex = skCol(f, sk);
     fxLoad();
     if (sk.sig && !reduce()) { const fx = $('arbFx'); if (fx) { const d = el('div', 'arfx-dim'); fx.appendChild(d); setTimeout(() => d.remove(), 900); } }
+    if (sk.sig) { sigLoad([f]); if (sigFx(f, sk, side)) return; }   // 전설: 전용 그림이 있으면 그것만
     list.forEach(([n, who, at]) => {
       const go = () => { if (B === my && !my.over) fxPlay(n, who === 's' ? side : other, side, sk.sig && n !== 'heal' && n !== 'dome' ? (TYPES[f.type] || TYPES.cosmic).c : hex, !!sk.sig); };
       if (at) setTimeout(go, at); else go();

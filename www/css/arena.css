@@ -1232,6 +1232,12 @@ html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
 @keyframes arrgPlay { from { background-position: 0% 0; } to { background-position: 100% 0; } }
 .arrgfx--rm, html[data-rm='1'] .arrgfx { background-position: 46.67% 0; animation: arfxFade .9s ease-out forwards; }
 .arb--raid .arrgfx { left: 50%; }
+/* 전설 고유 기술 전용 그림 (12/22): 가로 16칸, 맞는 쪽(공격) 또는 쓴 쪽(나에게) 발밑에 무대 높이 거의 꽉 차게 */
+.arsgfx { position: absolute; bottom: -2%; height: 92%; width: auto; aspect-ratio: 1; z-index: 4; pointer-events: none;
+  background-size: 1600% 100%; background-repeat: no-repeat; animation: arrgPlay var(--fd) steps(16, jump-none) forwards; filter: drop-shadow(0 0 8px rgba(255, 213, 74, .45)); }
+.arsgfx--self { height: 84%; }
+.arsgfx--rm, html[data-rm='1'] .arsgfx { background-position: 46.67% 0; animation: arfxFade .9s ease-out forwards; }
+.arb--raid .arsgfx { left: 50%; }
 
 /* 비급서 (12/21): 골드로 배우는 3단 칸 기술 */
 .arbk { margin-top: 4px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, .14); }
