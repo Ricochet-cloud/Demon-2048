@@ -93,8 +93,8 @@
     const mv = (kf, ms) => { if (sa._atk) sa._atk.cancel(); sa._atk = sa.animate(kf, { duration: ms, easing: 'ease-out' }); o.a.style.zIndex = 3; sa._atk.onfinish = sa._atk.oncancel = () => { o.a.style.zIndex = ''; }; };
     const act = (n, ms) => {
       const i = sa.querySelector('.mspr__img'), r = ACT[n]; if (!i) return;
-      i.style.setProperty('--row', r[0]); i.style.setProperty('--n', r[1]); i.style.setProperty('--dur', (r[1] * r[2]) + 'ms');
-      clearTimeout(i._atk); i._atk = setTimeout(() => { i.style.setProperty('--row', 0); i.style.setProperty('--n', 6); i.style.setProperty('--dur', '1020ms'); }, ms);
+      const A = window.AppMonster.actImg;
+      A(i, r); clearTimeout(i._atk); i._atk = setTimeout(() => A(i, [0, 6, 170]), ms);
     };
     // --- 맞는 쪽 움직임 (번쩍임은 arena.js 의 hit-ow) ---
     const hurt = (kf, ms, delay) => setTimeout(() => { if (sb.isConnected) sb.animate(kf, { duration: ms, easing: 'ease-out' }); }, delay);
@@ -179,7 +179,7 @@
     function swarm() {
       const img = sa.querySelector('.mspr__img'); if (!img) return;
       for (let i = 0; i < 7; i++) {
-        const w = document.createElement('div'); w.className = 'aratk-sw'; const c = img.cloneNode(false); c.removeAttribute('id');
+        const w = document.createElement('div'); w.className = 'aratk-sw'; const c = img.cloneNode(false); c.removeAttribute('id'); c.classList.remove('mspr__img--live');   // 몰려가는 건 걷는 그림
         c.style.setProperty('--row', 1); c.style.setProperty('--n', 8); c.style.setProperty('--dur', '480ms'); w.appendChild(c);
         const sc = 0.36 + (i % 3) * 0.07, y = p0.y - 34 + (i * 29) % 66;
         w.style.left = (p0.x - 56) + 'px'; w.style.top = (y - 76) + 'px'; w.style.scale = (dir * sc) + ' ' + sc; o.fx.appendChild(w);

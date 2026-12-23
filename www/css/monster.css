@@ -17,6 +17,12 @@
   animation: mspr var(--dur) steps(var(--n)) infinite; }
 @keyframes mspr { to { background-position-x: calc(-112px * var(--n)); } }
 html[data-rm='1'] .mspr__img { animation-duration: calc(var(--dur) * 2); }   /* 동작 줄이기: 멈추지 않고 천천히 */
+/* 서 있는 동작 새 그림 (칸 128 × 24장, 1.92초): 112 칸 위에 겹쳐요. 날개·꼬리가 칸 밖으로 조금 나가요. 원래 그림은 크기 0 으로 숨겨 둬서(미리 받아 둔 채) 걷기로 바뀔 때 안 깜빡여요 */
+.mspr__img--live { position: relative; background-size: 0 0; }
+.mspr__img--live::before { content: ''; position: absolute; left: -8px; top: -18px; width: 128px; height: 128px; image-rendering: pixelated;
+  background: var(--li) 0 0 / 3072px 128px no-repeat; animation: msprLive 1.92s steps(24) infinite; animation-delay: inherit; animation-play-state: inherit; }
+@keyframes msprLive { to { background-position-x: -3072px; } }
+html[data-rm='1'] .mspr__img--live::before { animation-duration: 3.84s; }
 .mspr--none { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(10px * var(--s)); box-sizing: border-box; }
 .mspr--none small { font-size: 9px; color: var(--muted); }
 .mspr__egg { width: calc(48px * var(--s)); height: calc(48px * var(--s)); margin-bottom: 2px; background: center / contain no-repeat; opacity: .9; }

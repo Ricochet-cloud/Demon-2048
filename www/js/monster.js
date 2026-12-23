@@ -317,6 +317,9 @@
   const CELL = 112;
   const ART_V = 3;   // 몬스터 그림을 고치면 올리기 (아이폰 앱이 옛 그림을 계속 쓰지 않게)
   const ROWS = { idle: [0, 6, 170], walk: [1, 8, 100], happy: [2, 8, 90], sleep: [3, 4, 380] };
+  // 서 있는 동작만 따로 구운 그림 (12/23, 부위마다 따로 숨 쉬고 흔들려요): images/monsters/live/<그림>-<단계>.webp, 칸 128 × 24장.
+  //   이 단계의 그림만 있어요. 화면에 보일 때 받아 오고, 받기 전이나 못 받으면 예전 그림 그대로
+  const LIVE = [3], LIVE_V = 1;   // 그림을 고치면 LIVE_V 올리기
 
   // ============ 도우미 ============
   const $ = (id) => document.getElementById(id);
@@ -636,10 +639,24 @@
     const a = ROWS[act || 'idle'];
     const i = el('div', 'mspr__img');
     i.style.backgroundImage = `url(./images/monsters/${m.art}-${stage}.webp?v=${ART_V})`;
-    i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--dur', (a[1] * a[2]) + 'ms');
+    actImg(i, a);
     box.appendChild(i);
+    if (LIVE.includes(stage)) { i._lv = `./images/monsters/live/${m.art}-${stage}.webp?v=${LIVE_V}`; if (liveOn[i._lv]) liveSet(i); else if (liveIO) liveIO.observe(i); else liveLoad(i); }
     return box;
   }
+  // 그림 한 장의 동작 바꾸기: a = [줄, 칸 수, 칸마다 ms]. 서 있는 동작(0번 줄)이고 새 그림이 있으면 그걸로 (css .mspr__img--live)
+  function actImg(i, a) {
+    i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--dur', (a[1] * a[2]) + 'ms');
+    i._row = a[0]; i.classList.toggle('mspr__img--live', !!i._live && a[0] === 0);
+  }
+  const liveOn = {};   // 다 받은 그림 주소
+  function liveSet(i) { i._live = true; i.style.setProperty('--li', `url(${new URL(i._lv, document.baseURI).href})`); i.classList.toggle('mspr__img--live', i._row === 0); }   // 변수 안의 주소는 CSS 파일 기준으로 읽힐 수 있어서 전체 주소로
+  function liveLoad(i) {
+    const im = new Image();
+    im.onload = () => { const go = () => { liveOn[i._lv] = 1; liveSet(i); }; if (im.decode) im.decode().then(go, go); else go(); };
+    im.src = i._lv;
+  }
+  const liveIO = window.IntersectionObserver ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { liveIO.unobserve(e.target); liveLoad(e.target); } }), { rootMargin: '80px' }) : null;
 
   // ============ 화면 ============
   let busy = false, pick = '';
@@ -1618,8 +1635,7 @@
   const KST_H = () => new Date(Date.now() + 9 * 3600e3).getUTCHours();
   function setAct(box, act) {
     const i = box.querySelector('.mspr__img'); if (!i) return;
-    const a = ROWS[act];
-    i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--dur', (a[1] * a[2]) + 'ms');
+    actImg(i, ROWS[act]);
     i.style.animation = 'none'; void i.offsetWidth; i.style.animation = '';   // 처음 칸부터 다시
   }
   // 방 바탕: bg '' = 기본 방(CSS 벽지·창문·러그), 아니면 그림 배경
@@ -2375,7 +2391,7 @@
   }
 
   window.AppMonster = {
-    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, sprite, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
+    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, sprite, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
     plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null
