@@ -1149,7 +1149,7 @@
       case 'eight': for (let i = 0; i < 8; i++) setTimeout(() => { if (B === my && !my.over && B[side] === f) attack(f, side === 'me' ? B.foe : B.me, 0.5); }, i * 150); break;
       case 'eclipse': dispel(o, true); o.fx.sealUntil = now + 10000; f.fx.eclipseUntil = now + 10000; attack(f, o, 2); break;
       case 'storm': f.fx.stormUntil = now + 15000; attack(f, o, 1); break;
-      case 'pearl': heal(f, Math.round(f.max * 0.3)); cleanse(f); f.fx.pearlUntil = now + 10000; floatTxt(side, '🐉 여의주 승천! 게이지 ×2', '#9fe0ff', true); break;
+      case 'pearl': heal(f, Math.round(f.max * 0.3)); cleanse(f); f.fx.pearlUntil = now + 10000; floatTxt(side, '🐉 게이지 ×2', '#9fe0ff'); break;
       case 'wish': {   // 소원 5개 중 3개 (종이 한 번 울릴 때마다 하나씩)
         const pool = WISHES.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
         const got = pool.slice(0, 3);
@@ -1158,7 +1158,7 @@
       }
       case 'gallop': f.fx.decoy = true; floatTxt(side, '🐎 하늘로!', '#ffb36b'); setTimeout(() => { if (B !== my || my.over || B[side] !== f || f.hp <= 0) return; const t = side === 'me' ? B.foe : B.me; attack(f, t, 2.5); if (!B.over && t.hp > 0) { t.fx.burnUntil = Math.max(t.fx.burnUntil || 0, Date.now() + 5000); t.fx.burnBy = f; } }, 420); break;
       case 'throne': { f.fx.throneUntil = now + 15000; const n = Math.floor(o.gauge / 2); o.gauge -= n; f.gauge = Math.min(100, f.gauge + n); floatTxt(side === 'me' ? 'foe' : 'me', '게이지 -' + n, '#9be08b'); attack(f, o, 2); break; }
-      case 'orbit': heal(f, Math.round(f.max * 0.1)); f.fx.moon = 3; f.fx.moonUntil = now + 15000; floatTxt(side, '🌙 달의 공전!', '#cfe3ff', true); break;
+      case 'orbit': heal(f, Math.round(f.max * 0.1)); f.fx.moon = 3; f.fx.moonUntil = now + 15000; floatTxt(side, '🌙 달 ×3', '#cfe3ff'); break;
       case 'tsunami':   // 삼지창 3번: 좋은 효과가 있으면 하나 지우고 1배, 없으면 1.5배
         for (let i = 0; i < 3; i++) setTimeout(() => {
           if (B !== my || my.over || B[side] !== f || f.hp <= 0) return;
@@ -1187,7 +1187,7 @@
         break;
       }
       // 비급서 무속성 기술 (12/21)
-      case 'nfocus': f.fx.bless = true; setTimeout(() => { if (B === my && !my.over) { f.gauge = Math.max(f.gauge, 50); floatTxt(side, '기 모으기! 게이지 +50', '#e8ecf5'); drawBars(); } }, 50); break;
+      case 'nfocus': f.fx.bless = true; setTimeout(() => { if (B === my && !my.over) { f.gauge = Math.max(f.gauge, 50); floatTxt(side, '게이지 +50', '#e8ecf5'); drawBars(); } }, 50); break;
       case 'nendure':
         B.endured = B.endured || {};
         if (B.endured[side]) { heal(f, Math.round(f.max * 0.15)); break; }
@@ -1934,15 +1934,16 @@
   // 방패가 있는 쪽이 맞으면 돔이 번쩍
   function stPing(side) { const e = B && B.st && B.st[side] && B.st[side].dome; if (e) { e.classList.remove('arst--ping'); void e.offsetWidth; e.classList.add('arst--ping'); setTimeout(() => e.classList.remove('arst--ping'), 180); } }
 
-  // 기술 컷인: 무대를 가로지르는 띠 (타입 색) + 몬스터 이름 + 기술 이름
+  // 기술 이름표: 쓴 쪽 체력 카드의 이름 줄 위에 잠깐 덮어요 (12/23 사용자: 무대 가운데 띠가 몬스터·이펙트를 가려서 무대 밖으로 옮김)
+  const CUT_MS = 1700;
   function cutIn(f, sk) {
-    sk = sk || f.skill;
-    const fx = $('arbFx'); if (!fx) return;
-    const side = f === B.me ? 'me' : 'foe';
-    const c = el('div', 'arcut arcut--' + side + (sk.sig ? ' arcut--sig' : '') + (sk.dmax ? ' arcut--dmax' : '')); c.style.setProperty('--tc', sk.dmax ? '#ff4fc8' : skCol(f, sk));
+    const side = f === B.me ? 'me' : 'foe', top = $('arbNm-' + side), bar = top && top.closest('.arbar'); if (!bar) return;
+    const old = bar.querySelector('.arcut'); if (old) old.remove();
+    const c = el('div', 'arcut arcut--' + side + (sk.sig ? ' arcut--sig' : '') + (sk.rage ? ' arcut--rage' : '')); c.style.setProperty('--tc', skCol(f, sk)); c.style.setProperty('--cd', CUT_MS + 'ms');
     const ic = el('img'); ic.src = typeImg(sk.far || f.type); ic.alt = ''; c.appendChild(ic);
-    const tx = el('div', 'arcut__t'); tx.appendChild(el('small', '', side === 'foe' ? `${f.bot.name}의 ${f.name}` : f.name)); tx.appendChild(el('b', '', sk.name + '!')); c.appendChild(tx);
-    fx.appendChild(c); setTimeout(() => c.remove(), 1300);
+    c.appendChild(el('b', '', sk.name + '!'));
+    if (sk.sig || sk.rage) c.appendChild(el('small', '', sk.sig ? '전설' : '폭주'));
+    bar.appendChild(c); setTimeout(() => c.remove(), CUT_MS);
   }
   // ============ 챔피언 파트너 비기 (12/18 사용자 아이디어) ============
   // 파트너(isAce)만, 한 판에 한 번: 나온 뒤 체력 60% 아래 또는 12초가 지나면 → 1.5초 금색 예고 띠(챔피언 얼굴·비기 이름) → 내 퍼즐 판을 방해

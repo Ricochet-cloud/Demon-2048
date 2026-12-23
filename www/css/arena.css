@@ -186,25 +186,23 @@ html[data-xmas='1'] .arb { padding-top: calc(var(--sat, env(safe-area-inset-top)
 .arb__stage.shake { animation: arShake .35s ease-out; }
 .arb__stage.hitstop, .arb__stage.hitstop * { animation-play-state: paused !important; transition: none !important; }   /* 강한 공격 순간 0.07초 멈칫 (arena.js anim) */
 @keyframes arShake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
-/* 기술 컷인 */
-.arcut { position: absolute; left: -10%; right: -10%; top: 36%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 0; z-index: 6;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tc) 80%, #000) 18%, color-mix(in srgb, var(--tc) 80%, #000) 82%, transparent);
-  border-top: 2px solid #fff; border-bottom: 2px solid #fff; transform: skewY(-4deg); animation: arCut 1.3s ease-out forwards; }
-.arcut img { width: 40px; height: 40px; }
-.arcut__t { display: flex; flex-direction: column; color: #fff; text-shadow: 2px 2px 0 #000; }
-.arcut__t small { font-size: 10px; opacity: .9; }
-.arcut__t b { font: 700 20px 'Galmuri', sans-serif; }
-.arcut--foe { flex-direction: row-reverse; }
-@keyframes arCut { 0% { transform: skewY(-4deg) translateX(-100%); } 18% { transform: skewY(-4deg) translateX(0); } 80% { transform: skewY(-4deg) translateX(0); opacity: 1; } 100% { transform: skewY(-4deg) translateX(100%); opacity: 0; } }
-.arcut--foe { animation-name: arCutL; }
-@keyframes arCutL { 0% { transform: skewY(4deg) translateX(100%); } 18% { transform: skewY(4deg) translateX(0); } 80% { transform: skewY(4deg) translateX(0); opacity: 1; } 100% { transform: skewY(4deg) translateX(-100%); opacity: 0; } }
+/* 기술 이름표 (12/23): 쓴 쪽 체력 카드의 이름 줄만 덮는 작은 띠. 무대·체력바는 안 가려요. z-index 는 폭주 기술 어두운 덮개(.arrg 28) 위 */
+.arbar { position: relative; }
+.arcut { position: absolute; left: -2px; right: -2px; top: -4px; height: 32px; z-index: 29; display: flex; align-items: center; gap: 4px; padding: 0 5px; overflow: hidden; pointer-events: none;
+  color: #fff; background: linear-gradient(color-mix(in srgb, var(--tc) 72%, #000), color-mix(in srgb, var(--tc) 48%, #000)); border: 2px solid #fff; box-shadow: 0 0 12px var(--tc);
+  animation: arCut var(--cd, 1.7s) ease-out forwards; }
+.arcut img { flex: none; width: 20px; height: 20px; }
+.arcut b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.3 'Galmuri', sans-serif; text-shadow: 1px 1px 0 #000, 2px 2px 0 rgba(0, 0, 0, .6); }
+.arcut small { flex: none; padding: 0 3px; font-size: 9px; line-height: 13px; color: #2a1404; background: #ffe9a0; }
+.arcut--foe { flex-direction: row-reverse; animation-name: arCutL; }
+@keyframes arCut { 0% { transform: translateX(-60%); opacity: 0; } 12% { transform: none; opacity: 1; filter: brightness(1.8); } 24% { filter: none; } 85% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes arCutL { 0% { transform: translateX(60%); opacity: 0; } 12% { transform: none; opacity: 1; filter: brightness(1.8); } 24% { filter: none; } 85% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 /* 챔피언 말풍선 */
 .arb__say { position: absolute; top: 8px; right: 54px; max-width: 62%; padding: 6px 9px; z-index: 5; font-size: 11px; line-height: 1.45; color: #2a1d14;
   background: #fff8e6; border: 2px solid #2a1810; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; pointer-events: none; }
 .arb__say::after { content: ''; position: absolute; right: -8px; top: 10px; border: 5px solid transparent; border-left: 6px solid #2a1810; }
 .arb__say.on { opacity: 1; transform: none; }
-html[data-rm='1'] .arb__stage.shake, html[data-rm='1'] .arcut, html[data-rm='1'] .arcut--foe { animation: none; }
-html[data-rm='1'] .arcut { transform: skewY(-4deg); }
+html[data-rm='1'] .arb__stage.shake, html[data-rm='1'] .arcut { animation: none; }
 html[data-rm='1'] .arx__ic { animation: arFlash .7s ease-out forwards; }
 
 /* ============ 결과 ============ */
@@ -569,11 +567,12 @@ html[data-rm='1'] .armonpop, html[data-rm='1'] .armonpop__card { animation: none
 
 /* 특성 (12/18): 배틀 이름 옆 작은 딱지 */
 .arbar__tr { display: inline-block; flex: none; white-space: nowrap; margin-left: 4px; padding: 0 4px; font-size: 9px; line-height: 14px; color: #e6d2ff; background: rgba(90, 60, 140, .55); border: 1px solid rgba(201, 166, 255, .6); vertical-align: middle; }
-/* 전설 고유 기술 컷인 (12/18) */
-.arcut--sig { border-color: #ffe9a0; box-shadow: 0 0 18px rgba(255, 213, 74, .7); background: linear-gradient(90deg, transparent, #7a4c00 15%, #c98a12 50%, #7a4c00 85%, transparent); }
-.arcut--sig .arcut__t b { color: #fff3b0; font-size: 22px; }
-.arcut--sig .arcut__t small::after { content: ' · 전설 기술'; color: #ffe9a0; }
-html[data-rm='1'] .arcut--sig { box-shadow: none; }
+/* 전설 고유 기술·폭주 기술 이름표 색 */
+.arcut--sig { border-color: #ffe9a0; box-shadow: 0 0 14px rgba(255, 213, 74, .8); background: linear-gradient(#c98a12, #7a4c00); }
+.arcut--sig b { color: #fff3b0; }
+.arcut--rage { border-color: #ffd2f2; box-shadow: 0 0 14px #ff4fc8; }
+.arcut--rage small { color: #fff; background: #d01d9a; }
+@media (max-width: 379px) { .arcut small { display: none; } }   /* 좁은 폰: 이름이 잘리지 않게 딱지는 빼고 색으로만 */
 /* 기술 고르기 (12/18, 몬스터 상세) */
 .arsk { margin-top: 8px; padding: 6px 8px 8px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .08); }
 .arsk__h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11px; color: #ffe08a; }
@@ -610,8 +609,6 @@ html[data-rm='1'] .arb__mon .mspr { transition: none; }
 .arb__dmax:disabled { background: #3a2a2a; border-color: #6a5050; box-shadow: none; color: #b9a0a0; cursor: default; }
 .arb__dmax.on { background: linear-gradient(#ff7ad8, #c0168e); color: #fff2a8; }
 .arb__dmax.on:disabled { color: #fff2a8; background: linear-gradient(#ff7ad8, #c0168e); border-color: #ffd2f2; }
-.arcut--dmax { background: linear-gradient(90deg, transparent, #5a0040 15%, #d01d9a 50%, #5a0040 85%, transparent); border-color: #ffd2f2; }
-.arcut--dmax .arcut__t b { font-size: 24px; color: #fff2a8; letter-spacing: 2px; }
 
 /* ============ 챔피언 파트너 등장 (12/18) ============
    영화 띠 + 챔피언 얼굴·대사(아래) + 파트너 그림자 → 빛 터짐 → 공개(가운데) + 금색 이름판(위). 단계 클래스: in → sil → rv → out (arena.js aceShow)
