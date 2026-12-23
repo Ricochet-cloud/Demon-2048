@@ -37,34 +37,34 @@
   const CARE = { perH: 5000, max: 12, slot2: 1000 };
   // 중복 조각 (12/17): 중복이 나오면 경험치 대신 조각으로 모을 수 있어요 (이 기기 설정 game2048.monDup = 'frag')
   const FRAG = { need: 5, pick: 3 }, DUP_KEY = 'game2048.monDup';   // 성장의 영약 (12/17): 2단 몬스터를 바로 3단으로 (경험치를 3단 기준까지 채워요), 등급 상관없이 같은 값
-  // 특성 (12/18): 몬스터마다 하나(MONS 의 tr), 결투장 배틀에서 늘 켜져 있어요. 효과는 arena.js 가 맡아요
+  // 특성 (12/18): 몬스터마다 하나(MONS 의 tr), 결투장 배틀에서 늘 켜져 있어요. 효과는 arena.js(TR·TR3), 보이는 건 arena-trait.js. up = 3단이 됐을 때 (12/23)
   // 새 몬스터를 넣을 때 tr 을 같이 적어요. 안 적으면 결투장이 타입 기본 특성을 붙여요(arena.js DEF_TRAIT)
   const TRAITS = {
-    tough: { name: '단단함', desc: '받는 피해 -15%' },
-    giant: { name: '거대함', desc: '체력 +25%, 공격 -10%' },
-    mighty: { name: '괴력', desc: '공격 +15%, 체력 -10%' },
-    agile: { name: '재빠름', desc: '받는 공격을 15% 확률로 피해요' },
-    first: { name: '선공', desc: '나올 때마다 첫 공격 1.5배' },
-    crit: { name: '급소', desc: '공격이 20% 확률로 1.6배' },
-    passion: { name: '열정', desc: '10초마다 공격 +4% (최대 +20%)' },
-    comeback: { name: '역전', desc: '체력 30% 아래면 공격 +35%' },
-    guts: { name: '근성', desc: '쓰러질 피해를 한 번 체력 1로 버텨요' },
-    regen: { name: '재생', desc: '5초마다 체력 3% 회복' },
-    drain: { name: '흡수', desc: '준 피해의 15% 회복' },
-    spiky: { name: '가시', desc: '받은 피해의 15% 되돌려 줘요' },
-    poison: { name: '독', desc: '공격이 25% 확률로 4초 독' },
-    slow: { name: '둔화', desc: '공격이 25% 확률로 상대 다음 공격 1초 늦춤' },
-    awe: { name: '위압', desc: '나와 있는 동안 상대 공격 -10%' },
-    trick: { name: '장난꾸러기', desc: '기술을 쓰면 상대 다음 공격 1.5초 늦춤' },
-    focus: { name: '집중', desc: '기술 게이지가 25% 빨리 차요' },
-    thief: { name: '도둑', desc: '공격할 때 상대 기술 게이지 8 훔치기' },
-    ambush: { name: '기습', desc: '교체로 들어올 때 상대에게 한 방' },
-    swarm: { name: '무리', desc: '콤보 보너스 2배' },
-    cheer: { name: '응원', desc: '대기 중이면 싸우는 동료 공격 +6%' },
-    guard: { name: '수호', desc: '대기 중이면 싸우는 동료 받는 피해 -6%' },
-    puzzle: { name: '퍼즐 도사', desc: '내 퍼즐 남은 수 +1' },
-    gamble: { name: '도박', desc: '공격 피해가 0.5배~2배 무작위' },
-    rebirth: { name: '부활', desc: '한 판에 한 번, 쓰러지면 체력 35%로 일어나요' }
+    tough: { name: '단단함', desc: '받는 피해 -15%', up: '받는 피해 -20%' },
+    giant: { name: '거대함', desc: '체력 +25%, 공격 -10%', up: '체력 +32%, 공격 -10%' },
+    mighty: { name: '괴력', desc: '공격 +15%, 체력 -10%', up: '공격 +23%, 체력 -10%' },
+    agile: { name: '재빠름', desc: '받는 공격을 15% 확률로 피해요', up: '받는 공격을 20% 확률로 피해요' },
+    first: { name: '선공', desc: '나올 때마다 첫 공격 1.5배', up: '나올 때마다 첫 공격 2.2배' },
+    crit: { name: '급소', desc: '공격이 20% 확률로 1.6배', up: '공격이 25% 확률로 1.8배' },
+    passion: { name: '열정', desc: '10초마다 공격 +4% (최대 +20%)', up: '10초마다 공격 +5% (최대 +30%)' },
+    comeback: { name: '역전', desc: '체력 30% 아래면 공격 +35%', up: '체력 35% 아래면 공격 +50%' },
+    guts: { name: '근성', desc: '쓰러질 피해를 한 번 체력 1로 버텨요', up: '쓰러질 피해를 한 번 체력 1로 버티고, 다음 공격 1.7배' },
+    regen: { name: '재생', desc: '5초마다 체력 3% 회복', up: '4초마다 체력 3% 회복' },
+    drain: { name: '흡수', desc: '준 피해의 15% 회복', up: '준 피해의 20% 회복' },
+    spiky: { name: '가시', desc: '받은 피해의 15% 되돌려 줘요', up: '받은 피해의 21% 되돌려 줘요' },
+    poison: { name: '독', desc: '공격이 25% 확률로 4초 독', up: '공격이 35% 확률로 5초 독' },
+    slow: { name: '둔화', desc: '공격이 25% 확률로 상대 다음 공격 1초 늦춤', up: '공격이 35% 확률로 상대 다음 공격 1.5초 늦춤' },
+    awe: { name: '위압', desc: '나와 있는 동안 상대 공격 -10%', up: '나와 있는 동안 상대 공격 -15%' },
+    trick: { name: '장난꾸러기', desc: '기술을 쓰면 상대 다음 공격 1.5초 늦춤', up: '기술을 쓰면 상대 다음 공격 3초 늦춤' },
+    focus: { name: '집중', desc: '기술 게이지가 25% 빨리 차요', up: '기술 게이지가 40% 빨리 차요' },
+    thief: { name: '도둑', desc: '공격할 때 상대 기술 게이지 8 훔치기', up: '공격할 때 상대 기술 게이지 10 훔치기' },
+    ambush: { name: '기습', desc: '교체로 들어올 때 상대에게 한 방 (12초에 한 번)', up: '교체로 들어올 때 상대에게 2배 한 방 (12초에 한 번)' },
+    swarm: { name: '무리', desc: '콤보 보너스 2배', up: '콤보 보너스 2.5배' },
+    cheer: { name: '응원', desc: '대기 중이면 싸우는 동료 공격 +6%', up: '대기 중이면 싸우는 동료 공격 +10%' },
+    guard: { name: '수호', desc: '대기 중이면 싸우는 동료 받는 피해 -6%', up: '대기 중이면 싸우는 동료 받는 피해 -9%' },
+    puzzle: { name: '퍼즐 도사', desc: '내 퍼즐 남은 수 +1', up: '내 퍼즐 남은 수 +1, 빠른 풀이 기준 6.5초' },
+    gamble: { name: '도박', desc: '공격 피해가 0.5배~2배 무작위', up: '공격 피해가 0.65배~2배 무작위' },
+    rebirth: { name: '부활', desc: '한 판에 한 번, 쓰러지면 체력 35%로 일어나요', up: '한 판에 한 번, 쓰러지면 체력 40%로 일어나요' }
   };
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
   // 몬스터 목록 179마리 (일반 42 · 고급 45 · 희귀 46 · 영웅 26 · 전설 20, 12/15 14마리 · 12/17 98마리 · 12/18 15+11마리 · 12/19 7마리 · 12/21 13마리 추가). names = 1·2·3단 이름, art = 그림 이름
@@ -1152,7 +1152,7 @@
     pg.appendChild(evo);
     const tr = TRAITS[m.tr], atk = window.AppArena && window.AppArena.atkOf ? window.AppArena.atkOf(m.id) : null;   // 공격 방식은 arena.js 가 알려 줄 때만
     h2('싸우는 법');
-    table([...(tr ? [['특성', tr.name, tr.desc]] : []), ...(atk ? [['공격', atk.name, atk.kind]] : []),
+    table([...(tr ? [['특성', tr.name, `${tr.desc} · 3단이 되면 ${tr.up}`]] : []), ...(atk ? [['공격', atk.name, atk.kind]] : []),
       ...(window.AppBond ? window.AppBond.of(m.id).map((b) => ['궁합', b.name, window.AppBond.bonusTxt(b, 1) + ' ~']) : [])]);
     const grow = el('button', 'btn btn--wide mbk__grow', '🐾 키우러 가기'); grow.type = 'button';   // 파티·영약·기술은 몬스터 화면의 관리 창에서
 if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go 로 하고, 도착하면 고른 몬스터의 관리 창이 열려요
@@ -1173,7 +1173,7 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
     head.appendChild(sprite(m, s, 1, 'idle'));
     tags.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); tags.appendChild(typeChip(m)); tags.appendChild(el('small', '', `${s}단`)); info.appendChild(tags);
     info.appendChild(el('b', 'mdet__nm', nameOf(m, s)));
-    if (tr) info.appendChild(el('small', 'mdet__tr', `✨ ${tr.name} · ${tr.desc}`));
+    if (tr) info.appendChild(el('small', 'mdet__tr', `✨ ${tr.name} · ` + (s === 3 ? tr.up : `${tr.desc} · 3단이 되면 ${tr.up}`)));
     const bk = el('button', 'mdet__book', '📖 도감에서 보기'); bk.type = 'button'; bk.addEventListener('click', () => openBook(m.id)); info.appendChild(bk);
     head.appendChild(info); box.appendChild(head);
     box.appendChild(xpBar(m, xp));

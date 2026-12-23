@@ -109,8 +109,15 @@
   // tr 을 안 적은 몬스터는 타입 기본 특성
   const DEF_TRAIT = { water: 'regen', fire: 'passion', grass: 'tough', elec: 'first', light: 'guard', dark: 'drain', cosmic: 'focus' };
   const TR = { tough: 0.85, giant: [1.25, 0.9], mighty: [0.9, 1.15], agile: 0.15, first: 1.5, crit: [0.2, 1.6], passion: [10000, 0.04, 5], comeback: [0.3, 1.35],
-    regen: [5000, 0.03], drain: 0.15, spiky: 0.15, poison: [0.25, 4000, 0.2], slow: [0.25, 1000], awe: 0.9, trick: 1500, focus: 1.25, thief: 8, cheer: 0.06, guard: 0.06, rebirth: 0.35 };
-  function traitOf(m) { const A = M(), id = (m && m.tr) || DEF_TRAIT[typeOf(m.id)] || 'focus'; return Object.assign({ id }, (A && A.TRAITS && A.TRAITS[id]) || { name: id, desc: '' }); }
+    regen: [5000, 0.03], drain: 0.15, spiky: 0.15, poison: [0.25, 4000, 0.2], slow: [0.25, 1000], awe: 0.9, trick: 1500, focus: 1.25, thief: 8, cheer: 0.06, guard: 0.06, rebirth: 0.35, guts: 1, ambush: 1, swarm: 2, gamble: 0.5, puzzle: 5000 };
+  // 3단이 되면 특성이 강해져요 (12/23, 모의 전투로 특성마다 전투력 약 3%만큼씩). 도감 글은 monster.js TRAITS 의 up
+  const TR3 = { tough: 0.8, giant: [1.32, 0.9], mighty: [0.9, 1.23], agile: 0.2, first: 2.2, crit: [0.25, 1.8], passion: [10000, 0.05, 6], comeback: [0.35, 1.5], guts: 1.7,
+    regen: [4000, 0.03], drain: 0.2, spiky: 0.21, poison: [0.35, 5000, 0.2], slow: [0.35, 1500], awe: 0.85, trick: 3000, focus: 1.4, thief: 10, ambush: 2, swarm: 2.5, cheer: 0.1, guard: 0.09, gamble: 0.65, puzzle: 6500, rebirth: 0.4 };
+  const BENCH_MAX = 0.18;      // 응원·수호가 여럿이어도 여기까지 (1·2단 세 마리와 같아요. 파티 궁합과 겹쳐도 안 넘치게)
+  const AMBUSH_CD = 12000;     // 기습은 몬스터마다 12초에 한 번 (교체만 반복해서 때리지 못하게)
+  const trUp = (f) => !!f && f.stage >= 3;
+  const trv = (f) => (trUp(f) ? TR3 : TR)[f.tr];   // 이 몬스터의 특성 수치
+  function traitOf(m, st) { const A = M(), id = (m && m.tr) || DEF_TRAIT[typeOf(m.id)] || 'focus'; const t = Object.assign({ id }, (A && A.TRAITS && A.TRAITS[id]) || { name: id, desc: '' }); if (st >= 3 && t.up) t.desc = t.up; return t; }   // st = 단계 (3단이면 강해진 설명)
   // 12/18: 타입마다 8개. 번호 0·1·4·5 = 2단 기술, 2·3·6·7 = 3단 기술 (예전 번호는 그대로 둬요: 방어 기록 sk 가 이 번호)
   const S2 = [0, 1, 4, 5], S3 = [2, 3, 6, 7];
   // 전설 고유 기술 (3단 두 번째 기술 자리)
@@ -568,7 +575,7 @@
   const bondOf = (team) => (window.AppBond ? window.AppBond.sum(team.map((f) => f.m.id)) : null);
   function fighterState(f, bd) {
     if (bd) f = Object.assign({}, f, { bd, pow: f.pow * (1 + (bd.lift[f.m.id] || 0)) });
-    const tr = f.tr || traitOf(f.m).id, hm = tr === 'giant' ? TR.giant[0] : tr === 'mighty' ? TR.mighty[0] : 1, am = tr === 'giant' ? TR.giant[1] : tr === 'mighty' ? TR.mighty[1] : 1;
+    const tr = f.tr || traitOf(f.m).id, gm = tr === 'giant' || tr === 'mighty' ? trv({ tr, stage: f.stage }) : [1, 1], hm = gm[0], am = gm[1];
     const hp = Math.round(f.pow * BAL.hp * hm * (1 + (bd ? bd.hp : 0)));
     return Object.assign({}, f, { tr, hp, max: hp, atk: f.pow * BAL.atk * am, gauge: 0, fx: {} });
   }
@@ -618,7 +625,7 @@
     if (B.easy > 0) B.easy--;
     else if (B.solved >= 2) { const r = Math.random(); lv = r < PZ_MIX[0] ? 0 : r < PZ_MIX[0] + PZ_MIX[1] ? 1 : 2; if (lv === 2 && B.pz && B.pz.T === 128) lv = 1; }
     const p = makePuzzle(lv);
-    if (B.me && B.me.tr === 'puzzle') p.limit += 1;
+    if (B.me && B.me.tr === 'puzzle') { p.limit += 1; tfx('puzzle', 'me'); }
     B.pz = p; B.pzAt = Date.now(); B.moves = 0; B.fails = 0; B.hintNow = false;
     B.board = p.b.map((v) => (v ? { id: ++tileSeq, v } : null));
     B.start = B.board.map((t) => (t ? t.v : 0));
@@ -702,10 +709,10 @@
     drawGoal(); drawHint();
   }
   function solved() {
-    const dt = Date.now() - B.pzAt, fast = dt <= BAL.fast;
+    const dt = Date.now() - B.pzAt, fast = dt <= (B.me.tr === 'puzzle' ? trv(B.me) : BAL.fast);
     B.solved++;
     { const h = document.querySelector('#arbBoard .arpz__hint'); if (h) h.remove(); }
-    const k = (PZ_MUL[B.pz.T] || 1) * (fast ? BAL.fastMul : 1) * (1 + BAL.combo * (B.me.tr === 'swarm' ? 2 : 1) * Math.min(B.combo, BAL.comboMax));
+    const k = (PZ_MUL[B.pz.T] || 1) * (fast ? BAL.fastMul : 1) * (1 + BAL.combo * (B.me.tr === 'swarm' ? trv(B.me) : 1) * Math.min(B.combo, BAL.comboMax));
     B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);
     if (B.rec && B.rec.a.length < REC_MAX) { B.rec.a.push(Math.round((Date.now() - B.t0) / 100)); B.rec.k.push(Math.round(k * 100)); }
     drawCombo();
@@ -725,23 +732,27 @@
     if (o.type) t = o.type;   // 정해진 타입으로 (양면 기사 어둠 면)
     const mu = o.holy ? 1 : mult(t, b.type);
     let dmg = a.atk * k * mu;
-    const tags = [], raidFoe = B.raid && b === B.foe;
+    const tags = [], raidFoe = B.raid && b === B.foe, av = trv(a), bv = trv(b);
+    const tv = [];   // 이번 공격에서 보여 줄 특성 [이름, 누구, 맞는 순간에?, 값]
+    if (a.fx.gutsPow) { dmg *= a.fx.gutsPow; a.fx.gutsPow = 0; }   // 근성 3단: 버틴 다음 공격
     // 특성 — 때리는 쪽
     if (a.bd) { dmg *= 1 + a.bd.atk; if (!a.fx.firstDone) dmg *= 1 + a.bd.first; }   // 파티 궁합
     if (b.bd && !raidFoe) dmg *= 1 - b.bd.def;
-    if (a.tr === 'first' && !a.fx.firstDone) { dmg *= TR.first; tags.push('선공!'); }
+    if (a.tr === 'first' && !a.fx.firstDone) { const bf = a.bd ? a.bd.first : 0; dmg *= (av + bf) / (1 + bf); tags.push('선공!');   // 궁합의 첫 공격 보너스와는 곱하지 않고 더해요
+      tv.push(['first', who]); }
     a.fx.firstDone = true;
-    if (a.tr === 'crit' && Math.random() < TR.crit[0]) { dmg *= TR.crit[1]; tags.push('급소!'); }
-    if (a.tr === 'gamble') { const g = 0.5 + Math.random() * 1.5; dmg *= g; tags.push(g >= 1.5 ? '대박!' : g < 0.8 ? '꽝…' : '도박'); }
-    if (a.tr === 'passion') dmg *= 1 + TR.passion[1] * Math.min(TR.passion[2], Math.floor(Math.max(0, now - B.t0) / TR.passion[0]));
-    if (a.tr === 'comeback' && a.hp / a.max < TR.comeback[0]) { dmg *= TR.comeback[1]; tags.push('역전!'); }
-    dmg *= 1 + TR.cheer * bench(a, 'cheer');
+    if (a.tr === 'crit' && Math.random() < av[0]) { dmg *= av[1]; tags.push('급소!'); tv.push(['crit', who]); }
+    if (a.tr === 'gamble') { const g = av + Math.random() * (2 - av); dmg *= g; tv.push(['gamble', who, 0, { g }]); tags.push(g >= 1.5 ? '대박!' : g < 0.8 ? '꽝…' : '도박'); }
+    if (a.tr === 'passion') dmg *= 1 + av[1] * passionN(a, now);
+    if (a.tr === 'mighty') tv.push(['mighty', who, 1]);
+    if (a.tr === 'comeback' && a.hp / a.max < av[0]) { dmg *= av[1]; tags.push('역전!'); }
+    { const c = bench(a, 'cheer'); if (c) { dmg *= 1 + c; tv.push(['cheer', who]); } }
     // 특성 — 맞는 쪽 (폭주 몬스터는 빼고)
     if (!raidFoe) {
-      if (b.tr === 'awe') dmg *= TR.awe;
-      if (b.tr === 'tough') dmg *= TR.tough;
-      dmg *= 1 - TR.guard * bench(b, 'guard');
-      if (b.tr === 'agile' && Math.random() < TR.agile) { anim(who, tgt, t, 0, '피했다!', false, mv); return; }
+      if (b.tr === 'awe') { dmg *= bv; tv.push(['awe', tgt]); }
+      if (b.tr === 'tough') { dmg *= bv; tv.push(['tough', tgt, 1]); }
+      { const g = bench(b, 'guard'); if (g) { dmg *= 1 - g; tv.push(['guard', tgt]); } }
+      if (b.tr === 'agile' && Math.random() < bv) { const h = anim(who, tgt, t, 0, '피했다!', false, mv); tfx('agile', tgt, Math.max(0, h - 160)); return; }
       if ((b.fx.stepUntil || 0) > now && Math.random() < 0.5) { anim(who, tgt, t, 0, '번개처럼 피했다!', false, mv); return; }
       if (b.fx.decoy) { b.fx.decoy = false; anim(who, tgt, t, 0, '분신이었다!', false, mv); return; }
       if ((b.fx.heavenUntil || 0) > now) { b.fx.heavenSum = (b.fx.heavenSum || 0) + dmg; anim(who, tgt, t, 0, '천국의 문!', false, mv); return; }
@@ -765,25 +776,25 @@
     if (b.fx.block) { b.fx.block = false; anim(who, tgt, t, 0, '막았다!', false, mv); return; }
     if (b.fx.shield) { dmg *= 0.5; b.fx.shield = b.fx.shield > 1 ? b.fx.shield - 1 : 0; }   // shield = 남은 횟수
     dmg = Math.max(1, Math.round(dmg));
-    if (a.tr === 'thief' && b.gauge > 0) { const n = Math.min(TR.thief, b.gauge); b.gauge -= n; a.gauge = Math.min(100, a.gauge + n); }
+    if (a.tr === 'thief' && b.gauge > 0) { const n = Math.min(av, b.gauge); b.gauge -= n; a.gauge = Math.min(100, a.gauge + n); tv.push(['thief', who, 1]); }
     if (B.raid && b === B.foe) {   // 폭주 몬스터: 체력은 공유 문서에서 깎아요 (화면 체력은 문서가 바뀌면 따라와요)
       raidHit(dmg);
-      anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2, mv);
+      anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2, mv, tv);
       if ((o.combo || 0) >= 3 && o.combo % 3 === 0) cheer('combo');
       return;
     }
     b.hp = Math.max(0, b.hp - dmg);
-    if (b.hp <= 0 && b.tr === 'guts' && !b.fx.gutsUsed) { b.fx.gutsUsed = true; b.hp = 1; setTimeout(() => floatTxt(tgt, '근성으로 버텼다!', '#ffcf4a'), 300); }
-    if (a.tr === 'drain' && a.hp > 0) heal(a, Math.max(1, Math.round(dmg * TR.drain)));
-    if (b.tr === 'spiky' && b.hp > 0) { const r = Math.max(1, Math.round(dmg * TR.spiky)); a.hp = Math.max(0, a.hp - r); setTimeout(() => floatTxt(who, '-' + r + ' 가시', '#9be08b'), 420); }
-    if (a.tr === 'poison' && b.hp > 0 && Math.random() < TR.poison[0]) { b.fx.poisonUntil = now + TR.poison[1]; b.fx.poisonBy = a; setTimeout(() => floatTxt(tgt, '독!', '#b07fe0'), 300); }
-    if (a.tr === 'slow' && b.hp > 0 && Math.random() < TR.slow[0]) { slowSide(tgt, TR.slow[1], '둔화'); }
+    if (b.hp <= 0 && b.tr === 'guts' && !b.fx.gutsUsed) { b.fx.gutsUsed = true; b.hp = 1; b.fx.gutsPow = bv > 1 ? bv : 0; tv.push(['guts', tgt, 1]); setTimeout(() => floatTxt(tgt, '근성으로 버텼다!', '#ffcf4a'), 300); }
+    if (a.tr === 'drain' && a.hp > 0) { heal(a, Math.max(1, Math.round(dmg * av))); tv.push(['drain', who, 1]); }
+    if (b.tr === 'spiky' && b.hp > 0) { const r = Math.max(1, Math.round(dmg * bv)); tv.push(['spiky', tgt, 1]); a.hp = Math.max(0, a.hp - r); setTimeout(() => floatTxt(who, '-' + r + ' 가시', '#9be08b'), 420); }
+    if (a.tr === 'poison' && b.hp > 0 && Math.random() < av[0]) { tv.push(['poison', who, 1]); b.fx.poisonUntil = now + av[1]; b.fx.poisonBy = a; setTimeout(() => floatTxt(tgt, '독!', '#b07fe0'), 300); }
+    if (a.tr === 'slow' && b.hp > 0 && Math.random() < av[0]) { slowSide(tgt, av[1], '둔화'); tv.push(['slow', who, 1, { ms: av[1] }]); }
     if (a.fx.vamp) { heal(a, Math.round(dmg * (a.fx.vamp === true ? 0.5 : a.fx.vamp))); a.fx.vamp = false; }   // vamp = 회복 비율 (예전 true 는 절반)
     if ((b.fx.flameUntil || 0) > now && a.hp > 0) { a.fx.burnUntil = Math.max(a.fx.burnUntil || 0, now + 5000); a.fx.burnBy = b; }
     if ((b.fx.thornUntil || 0) > now && b.hp > 0) { const r = Math.max(1, Math.round(dmg * 0.6)); a.hp = Math.max(0, a.hp - r); setTimeout(() => floatTxt(who, '-' + r + ' 🌵', '#9be08b'), 380); }
     if ((a.fx.photoUntil || 0) > now) heal(a, Math.round(a.max * 0.08));
     const tag = mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : '';
-    anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', tag].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2, mv);
+    anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', tag].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2, mv, tv);
     if (b === B.foe && !B.saidLow && b.hp > 0 && b.hp / b.max < 0.35) { B.saidLow = true; say(b.bot.say.low); }
     drawBars();
     checkEnd();
@@ -793,7 +804,34 @@
   function bench(f, tr) {
     if (!B) return 0;
     const side = f === B.me ? 'me' : f === B.foe ? 'foe' : '', t = side && B[side + 'Team'];
-    return t ? t.filter((x) => x !== f && x.hp > 0 && x.tr === tr).length : 0;
+    return t ? Math.min(BENCH_MAX, t.reduce((n, x) => n + (x !== f && x.hp > 0 && x.tr === tr ? trv(x) : 0), 0)) : 0;
+  }
+  const passionN = (f, now) => { const v = trv(f); return Math.min(v[2], Math.floor(Math.max(0, now - B.t0) / v[0])); };
+  // 특성 연출 (12/23, arena-trait.js): side = 특성 주인 쪽, delay = 몇 ms 뒤. 체력 카드의 특성 이름표도 같이 반짝
+  function tfx(id, side, delay, ex) {
+    const my = B, A = window.AppTrait; if (!B || !A) return;
+    const go = () => {
+      if (B !== my) return;
+      const self = $(side === 'me' ? 'arbMe' : 'arbFoe'), foe = $(side === 'me' ? 'arbFoe' : 'arbMe'), fx = $('arbFx'), tag = $('arbTrt-' + side), f = B[side], o = B[side === 'me' ? 'foe' : 'me'];
+      if (!self || !foe || !fx || !f) return;
+      let up = trUp(f), mate = null;
+      if (id === 'cheer' || id === 'guard') { const m = (B[side + 'Team'] || []).find((x) => x !== f && x.hp > 0 && x.tr === id); if (!m) return; up = trUp(m); mate = M().sprite(m.m, m.stage, 0.6, 'happy'); }
+      else if (tag) { tag.classList.remove('on'); void tag.offsetWidth; tag.classList.add('on'); }
+      const st = fx.parentNode, shake = () => { if (B !== my || my.over || reduce()) return; st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); };
+      fxLoad();
+      try { A.play(id, Object.assign({ fx, self, foe, st: f.stage, foeSt: o && o.stage, up, mate, rm: reduce(), tint: fxTint, shake }, ex || {})); } catch (e) { console.warn('특성 연출 실패', e); }
+    };
+    if (delay > 0) setTimeout(go, delay); else go();
+  }
+  // 늘 보이는 특성: 열정 불씨 · 역전 붉은 김 · 무리 분신 · 거대한 몸 · 독 도는 몸 (loop 에서, 바뀐 것만)
+  function drawTr(now) {
+    if (!window.AppTrait) return;
+    ['me', 'foe'].forEach((s) => {
+      const el = $(s === 'me' ? 'arbMe' : 'arbFoe'), f = B[s]; if (!el || !f || (B.raid && s === 'foe')) return;
+      const live = f.hp > 0, tr = f.tr;
+      window.AppTrait.state(el, { id: f.m.id, rm: reduce(), tint: fxTint, big: tr === 'giant', flame: live && tr === 'passion' ? passionN(f, now) : 0, back: live && tr === 'comeback' && f.hp / f.max < trv(f)[0],
+        swarm: live && tr === 'swarm' ? Math.min(BAL.comboMax, s === 'me' ? B.combo : 2) : 0, poison: live && (f.fx.poisonUntil || 0) > now });
+    });
   }
   const dmaxOn = (f) => !!(f && f.fx && f.fx.dmaxUntil);
   // 폭주 변신 연출 (12/18 사용자 "거다이맥스처럼 웅장하게"): 하늘 어두워짐·번개구름 → 빛 기둥 → 쿵·쿵·쿵 세 번 커짐 → 포효(충격파·번쩍·'폭주!')
@@ -1051,7 +1089,7 @@
     if (f === B.me && B.vined && Date.now() < B.vined) { B.vined = 0; B.lockUntil = Date.now(); }
     floatTxt(f === B.me ? 'me' : 'foe', '깨끗해졌다!', '#fff2a8');
   }
-  function gain(f, n) { if ((f.fx.whirlUntil || 0) > Date.now()) return; if (f.tr === 'focus') n *= TR.focus; if ((f.fx.pearlUntil || 0) > Date.now()) n *= 2; if (f.fx.gdebt > 0) { const d = Math.min(n, f.fx.gdebt); f.fx.gdebt -= d; n -= d; if (n <= 0) return; } const was = f.gauge; f.gauge = Math.min(100, Math.round(f.gauge + n)); if (was < 100 && f.gauge >= 100 && B && f === B.me) bsfx('gauge', 'me'); drawBars(); }
+  function gain(f, n) { if ((f.fx.whirlUntil || 0) > Date.now()) return; if (f.tr === 'focus') { n *= trv(f); if (Date.now() - (f.fx.focusFx || 0) > 4000) { f.fx.focusFx = Date.now(); tfx('focus', f === B.me ? 'me' : 'foe'); } } if ((f.fx.pearlUntil || 0) > Date.now()) n *= 2; if (f.fx.gdebt > 0) { const d = Math.min(n, f.fx.gdebt); f.fx.gdebt -= d; n -= d; if (n <= 0) return; } const was = f.gauge; f.gauge = Math.min(100, Math.round(f.gauge + n)); if (was < 100 && f.gauge >= 100 && B && f === B.me) bsfx('gauge', 'me'); drawBars(); }
 
   // 기술 쓰기 (me 또는 foe)
   // which = 2 면 3단 두 번째 기술. 게이지는 같이 써요
@@ -1070,7 +1108,7 @@
     skEffect(f, sk);
     if (sk.far) f.fx.gdebt = FAR_DEBT;   // 남의 타입 기술: 게이지가 늦게 차요
     if (sk.id !== 'nmimic') { B.lastSk = B.lastSk || {}; B.lastSk[side] = sk; }
-    if (f.tr === 'trick' && o.hp > 0) { const my = B; setTimeout(() => { if (B === my && !my.over) slowSide(side === 'me' ? 'foe' : 'me', TR.trick, '장난'); }, 500); }
+    if (f.tr === 'trick' && o.hp > 0) { const my = B; setTimeout(() => { if (B === my && !my.over) { slowSide(side === 'me' ? 'foe' : 'me', trv(f), '장난'); tfx('trick', side, 0, { ms: trv(f) }); } }, 500); }
     drawBars();
   }
   // 봇·고스트가 게이지가 찼을 때 쓸 기술 (12/21): 3단 기술이 있으면 번갈아, 체력이 적으면 회복 기술 먼저
@@ -1308,7 +1346,7 @@
     if (dmg > cap) { dmg = cap; tags.push('버텼다!'); }
     dmg = Math.max(1, Math.round(dmg));
     b.hp = Math.max(0, b.hp - dmg);
-    if (b.hp <= 0 && b.tr === 'guts' && !b.fx.gutsUsed) { b.fx.gutsUsed = true; b.hp = 1; setTimeout(() => floatTxt(tgt, '근성으로 버텼다!', '#ffcf4a'), 300); }
+    if (b.hp <= 0 && b.tr === 'guts' && !b.fx.gutsUsed) { b.fx.gutsUsed = true; b.hp = 1; b.fx.gutsPow = trv(b) > 1 ? trv(b) : 0; tfx('guts', tgt, 340); setTimeout(() => floatTxt(tgt, '근성으로 버텼다!', '#ffcf4a'), 300); }
     anim(who, tgt, t, dmg, [lab, mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].concat(tags).filter(Boolean).join(' '), true);
     if (b === B.foe && !B.saidLow && b.hp > 0 && b.hp / b.max < 0.35) { B.saidLow = true; say(b.bot.say.low); }
     drawBars();
@@ -1362,7 +1400,7 @@
     // 특성: 재생(5초마다) · 독(1초마다)
     ['me', 'foe'].forEach((s) => {
       const f = B[s]; if (B.over || !f || f.hp <= 0 || (B.raid && s === 'foe')) return;
-      if (f.tr === 'regen') { if (!f.fx.regenAt) f.fx.regenAt = now + TR.regen[0]; else if (now >= f.fx.regenAt) { f.fx.regenAt = now + TR.regen[0]; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * TR.regen[1]))); } }
+      if (f.tr === 'regen') { if (!f.fx.regenAt) f.fx.regenAt = now + trv(f)[0]; else if (now >= f.fx.regenAt) { f.fx.regenAt = now + trv(f)[0]; if (f.hp < f.max) { heal(f, Math.max(1, Math.round(f.max * trv(f)[1]))); tfx('regen', s); } } }
       if (f.bd && f.bd.regen) { if (!f.fx.bdAt) f.fx.bdAt = now + 5000; else if (now >= f.fx.bdAt) { f.fx.bdAt = now + 5000; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * f.bd.regen))); } }   // 궁합 회복
       if ((f.fx.rootUntil || 0) > now && now - (f.fx.rootTick || 0) >= 1000) { f.fx.rootTick = now; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * 0.02))); }
       [['whirlUntil', 'whirlBy', 0.3, '🌀', '#7fc8ff'], ['sporeUntil', 'sporeBy', 0.2, '포자', '#b07fe0'], ['fliesUntil', 'fliesBy', 0.25, '파리', '#a0a060'], ['blazeUntil', 'blazeBy', 0.3, '🔥', '#ff8a3a']].forEach(([u, by, r, lab, c]) => {
@@ -1390,6 +1428,7 @@
     if (B.over) return;
     drawLock(now);
     drawSt(now);
+    drawTr(now);
     if (now >= B.end) { finish(teamR(B, 'me') > teamR(B, 'foe')); return; }
     drawTime();
   }
@@ -1402,7 +1441,7 @@
     for (const s of ['me', 'foe']) {
       const f = B[s];
       if (f.hp <= 0 && f.tr === 'rebirth' && !f.fx.reborn) {
-        f.fx.reborn = true; f.hp = Math.round(f.max * TR.rebirth); f.fx.burnUntil = 0; f.fx.poisonUntil = 0;
+        f.fx.reborn = true; f.hp = Math.round(f.max * trv(f)); tfx('rebirth', s, 300); f.fx.burnUntil = 0; f.fx.poisonUntil = 0;
         floatTxt(s, '불꽃 속에서 부활!', '#ffb347', true); sfx('hype'); drawBars(); return;
       }
     }
@@ -1427,8 +1466,9 @@
     if (dmaxOn(B[side])) endDmax(B[side]);
     B[side + 'I'] = idx; B[side] = f;
     f.fx.firstDone = false; f.fx.regenAt = 0; f.fx.bdAt = 0;
-    const tc = $('arbTrt-' + side); if (tc) tc.textContent = traitOf(f.m).name;
-    if (f.tr === 'ambush') { const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f && f.hp > 0) { const o = side === 'me' ? B.foe : B.me; if (o.hp > 0) { floatTxt(side, '기습!', '#ff7a7a'); attack(f, o, 1, { basic: true }); } } }, 700); }
+    const tc = $('arbTrt-' + side); if (tc) { tc.textContent = traitOf(f.m).name; tc.classList.toggle('arbar__tr--up', trUp(f)); }
+    if (f.tr === 'giant') tfx('giant', side, 120);
+    if (f.tr === 'ambush' && Date.now() - (f.fx.ambAt || 0) >= AMBUSH_CD) { f.fx.ambAt = Date.now(); const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f && f.hp > 0) { const o = side === 'me' ? B.foe : B.me; if (o.hp > 0) { floatTxt(side, '기습!', '#ff7a7a'); tfx('ambush', side); attack(f, o, trv(f));  } } }, 700); }
     const box = $(side === 'me' ? 'arbMe' : 'arbFoe');
     if (box) {
       if (window.AppAtk) window.AppAtk.stop(box);
@@ -1484,6 +1524,7 @@
     const b = B; stop();
     b.over = true;
     if (b.st) ['me', 'foe'].forEach((k) => Object.values(b.st[k]).forEach((e) => e.remove()));   // 몸에 남은 상태 그림
+    if (window.AppTrait) ['arbMe', 'arbFoe'].forEach((id) => { if ($(id)) window.AppTrait.state($(id), { big: $(id).classList.contains('artr-big') }); });   // 특성 불씨·분신도
     const ko = b.me.hp <= 0 || b.foe.hp <= 0, quit = !win && !ko && Date.now() < b.end;
     if (!quit) koFx(b, win, ko);
     const wait = new Promise((r) => setTimeout(r, quit ? 0 : reduce() ? 700 : 1500));
@@ -1608,6 +1649,8 @@
     buildSkills();
     bindSwipe(board);
     drawTeam(); drawBars(); drawTime(); drawDmax();
+    ['me', 'foe'].forEach((x) => { if (B[x].tr === 'giant' && !(B.raid && x === 'foe')) tfx('giant', x, 450); });
+    drawTr(Date.now());
     if (!B.raid) { const my = B; setTimeout(() => { if (B === my) monSay('me', B.me); }, Math.max(3300, B.goAt - Date.now() + 200)); }   // 내 몬스터 등장 대사 (상대 인사가 끝난 뒤)
     ['me', 'foe'].forEach((s) => {   // 파티 궁합: 체력 카드 아래 줄에 켜진 채로, 시작할 때 한 번 반짝
       const f = B[s], bar = head.querySelector('.arbar--' + s); if (!f.bd || !f.bd.on.length || !bar) return;
@@ -1637,7 +1680,7 @@
     const top = el('div', 'arbar__top');
     const ti = el('img', 'arbar__type'); ti.id = 'arbTy-' + side; ti.src = typeImg(f.type); ti.alt = TYPES[f.type].name; top.appendChild(ti);
     const nm = el('b', '', side === 'foe' ? f.bot.name : f.name); nm.id = 'arbNm-' + side; top.appendChild(nm);
-    if (!(B.raid && side === 'foe')) { const tc = el('span', 'arbar__tr', traitOf(f.m).name); tc.id = 'arbTrt-' + side; tc.title = traitOf(f.m).desc; top.appendChild(tc); }
+    if (!(B.raid && side === 'foe')) { const tc = el('span', 'arbar__tr' + (trUp(f) ? ' arbar__tr--up' : ''), traitOf(f.m).name); tc.id = 'arbTrt-' + side; tc.title = traitOf(f.m, f.stage).desc; top.appendChild(tc); }
     w.appendChild(top);
     const hp = el('div', 'arbar__hp'); const tr = el('em'); tr.id = 'arbTr2-' + side; hp.appendChild(tr); const i = el('i'); i.id = 'arbHp-' + side; hp.appendChild(i); w.appendChild(hp);
     const sub = el('div', 'arbar__sub'); sub.id = 'arbSub-' + side; w.appendChild(sub);
@@ -1761,9 +1804,9 @@
   const PART = { fire: ['#ffd25a', '#ff7a2a', '#e8401e'], water: ['#bfe8ff', '#5ab4ff', '#2f7fd6'], grass: ['#b8f07a', '#5fc24a', '#2f8a2a'],
     elec: ['#fffbd0', '#ffe14a', '#f2b51c'], light: ['#fffef0', '#fff2a8', '#ffd86a'], dark: ['#c9a6ff', '#7a52b8', '#2a1440'],
     cosmic: ['#ff7ad9', '#7ad9ff', '#ffe27a', '#9bff8a', '#c08aff'] };
-  function anim(from, to, t, dmg, tag, strong, mv) {
+  function anim(from, to, t, dmg, tag, strong, mv, tv) {
     const a = $(from === 'me' ? 'arbMe' : 'arbFoe'), b = $(to === 'me' ? 'arbMe' : 'arbFoe'), fx = $('arbFx'), stage = fx && fx.parentNode;
-    if (!a || !b || !fx) return;
+    if (!a || !b || !fx) return 0;
     const rm = reduce();
     let own = null;   // 몬스터마다 다른 기본 공격 (12/23, arena-atk.js)
     if (mv && mv.m && window.AppAtk) { try { atkLoad([mv]); own = window.AppAtk.play({ id: mv.m.id, a, b, fx, from, rm, sa: mv.stage, sb: (B && B[to] || {}).stage, tint: (n) => fxTint(n, (TYPES[t] || TYPES.cosmic).c) }); } catch (e) { console.warn('공격 연출 실패', e); } }
@@ -1771,6 +1814,7 @@
       a.classList.remove('hit-go'); void a.offsetWidth; a.classList.add('hit-go');
       const shot = el('img', 'arb__shot arb__shot--' + from); shot.src = typeImg(t); shot.alt = ''; fx.appendChild(shot); setTimeout(() => shot.remove(), 420);
     }
+    const hit = rm ? 0 : own ? own.hit : 330;
     setTimeout(() => {
       if (!rm) { b.classList.remove('hit-ow'); void b.offsetWidth; b.classList.add('hit-ow'); }
       stPing(to);
@@ -1781,7 +1825,9 @@
       if (dmg && tag) floatTxt(to, tag, '#ffcf4a');
       const crit = /급소|굉장|대박|역전/.test(tag || '');
       if (!dmg) bsfx('click', to); else if (crit) bsfx('crit', to, null, 0.55); else bsfx(strong ? 'hitHeavy' : 'hit', to, null, strong ? 0.4 : 0);
-    }, rm ? 0 : own ? own.hit : 330);
+    }, hit);
+    (tv || []).forEach(([id, side, at, ex]) => tfx(id, side, at ? hit : 0, Object.assign({ hit }, ex)));
+    return hit;
   }
   // 이번 배틀 몬스터들의 공격 그림 미리 불러오기
   function atkLoad(list) {
@@ -1905,6 +1951,7 @@
       [f.skill, f.skill2].forEach((sk) => { if (sk) (FX_OF[sk.id] || []).forEach(([n]) => { add(n, skCol(f, sk)); if (sk.sig) add(n, c); }); });
       if (f.m && window.AppAtk) window.AppAtk.arts([f.m.id]).forEach((n) => (f.type === 'cosmic' ? SIX.map((t) => TYPES[t].c) : [c]).forEach((h) => add(n, h)));
     });
+    if (window.AppTrait) (list || []).forEach((f) => window.AppTrait.arts(f.tr).forEach(([n, c]) => add(n, c)));   // 특성 그림도
     const q = [...jobs.values()]; let miss = 0;
     const step = () => {
       if (B !== my || my.over || !q.length) return;
@@ -3357,7 +3404,7 @@
     const st = el('div', 'armonpop__st');
     [['⚔️ 전투력', nf(Math.round(f.pow))], ['❤️ 체력', nf(Math.round(f.pow * BAL.hp))], ['💥 공격', nf(Math.round(f.pow * BAL.atk))]].forEach(([k, v]) => { const c = el('div'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); st.appendChild(c); });
     card.appendChild(st);
-    { const tr = traitOf(f.m), p = el('p', 'armonpop__sk armonpop__tr'); p.appendChild(el('b', '', `✨ 특성 「${tr.name}」`)); p.appendChild(el('span', '', tr.desc)); card.appendChild(p); }
+    { const tr = traitOf(f.m, f.stage), p = el('p', 'armonpop__sk armonpop__tr'); p.appendChild(el('b', '', `✨ 특성 「${tr.name}」${trUp(f) ? ' 3단 강화' : ''}`)); p.appendChild(el('span', '', tr.desc)); card.appendChild(p); }
     [[f.skill, '기술'], [f.skill2, '3단 기술']].forEach(([sk, lab]) => { if (sk) { const p = el('p', 'armonpop__sk'); p.appendChild(el('b', '', `${lab} 「${sk.name}」`)); p.appendChild(el('span', '', sk.desc)); card.appendChild(p); } });
     if (!f.skill) card.appendChild(el('p', 'armonpop__sk armonpop__sk--no', '기술은 2단부터 생겨요'));
     const me = myFighter();
@@ -3511,7 +3558,7 @@
     { t: '5초 안에 풀면 1.5배! 막히지 않고 이어서 풀면 콤보가 쌓여서 한 번에 10%씩, 최대 50%까지 세져.', v: 'bonus' },
     { t: '몬스터마다 타입이 있어. 화살표 쪽을 이기면 1.5배, 지면 0.75배. 코스믹은 공격할 때마다 무슨 타입이 될지 몰라!', v: 'types' },
     { t: '타일을 합칠 때마다 기술 게이지가 차. 가득 차면 기술 버튼을 눌러! 기술은 2단으로 진화하면 생기고, 3단이 되면 하나 더! 게이지는 같이 쓰니까 상황 보고 골라. 어떤 기술을 쓸지는 도감에서 몬스터를 누르면 공짜로 바꿀 수 있어. 전설 몬스터는 3단이 되면 자기만의 전설 기술이 생겨! 골드로 「비급서」를 사면 무속성 기술이나 다른 타입 기술도 3단 칸에 끼울 수 있어. 챔피언이랑 친구 고스트도 3단 기술을 번갈아 쓰니까 조심!', v: 'skill' },
-    { t: '몬스터마다 특성도 하나씩 있어! 단단하거나, 재빠르거나, 쓰러져도 버티거나. 응원·수호 특성은 파티에서 기다릴 때 앞 동료를 도와줘. 몬스터 얼굴을 누르면 볼 수 있어! 음식 친구들이나 고양이들처럼 어울리는 몬스터를 2마리 넘게 넣으면 파티 궁합도 켜져.', v: 'trait' },
+    { t: '몬스터마다 특성도 하나씩 있어! 단단하거나, 재빠르거나, 쓰러져도 버티거나. 응원·수호 특성은 파티에서 기다릴 때 앞 동료를 도와줘. 몬스터 얼굴을 누르면 볼 수 있고, 3단이 되면 더 강해져! 음식 친구들이나 고양이들처럼 어울리는 몬스터를 2마리 넘게 넣으면 파티 궁합도 켜져.', v: 'trait' },
     { t: '체력과 공격력은 결투 전투력으로 정해져. 1단은 등급 기본값의 0.6배, 2단은 0.8배, 3단은 키운 만큼이야. 판을 많이 할수록 몬스터가 강해지지.', v: 'power' },
     { t: '챔피언은 14명! 앞의 12명은 매주 월요일 오전 6시에 순서가 섞이고(뒤로 갈수록 강해져), N과 레드는 언제나 마지막이야. 처음 이기면 첫 격파 골드, 매주 다시 열리면 주간 골드를 줄게. 그럼, 최고의 승부를 보여 줘!', v: 'road' }
   ];
@@ -3545,7 +3592,7 @@
       else w.appendChild(el('p', '', '먼저 알뽑기로 몬스터를 데려와!'));
     } else if (v === 'trait') {
       const team = myTeam();
-      (team.length ? team : []).slice(0, 4).forEach((f) => { const tr = traitOf(f.m), c = el('div', 'artut__chip'); c.appendChild(typeTag(f.type, true)); c.appendChild(el('b', '', tr.name)); c.appendChild(el('small', '', f.name + ' · ' + tr.desc)); w.appendChild(c); });
+      (team.length ? team : []).slice(0, 4).forEach((f) => { const tr = traitOf(f.m, f.stage), c = el('div', 'artut__chip'); c.appendChild(typeTag(f.type, true)); c.appendChild(el('b', '', tr.name)); c.appendChild(el('small', '', f.name + ' · ' + tr.desc)); w.appendChild(c); });
       if (!team.length) w.appendChild(el('p', '', '먼저 알뽑기로 몬스터를 데려와!'));
     } else if (v === 'team') {
       const team = myTeam(), pics = el('div', 'armine__pics artut__team');
@@ -3610,6 +3657,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 내 보상 { k, place, eggs, done, mark } 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → { k, auto, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PV, PRIZE, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { tfx, TR, TR3, drawTr, tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
