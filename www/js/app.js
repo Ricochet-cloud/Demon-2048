@@ -762,12 +762,28 @@
       closeLobby(true);
       if (!ok) { RT.stop(); return; }
       duelSure = '';
-      window.Game2048.setMode('timeattack', { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}`, rt: true, go: goLocal } });
+      window.Game2048.setMode('timeattack', { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}`, rt: true, go: goLocal, a: d.a, b: d.b, name: duName(other) } });
       go('game');
       const u = duUser(other);
       RT.play(d, goLocal, { name: duName(other), av: avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
     });
   }
+
+  // 판 도중에 폰 홈 화면에 나갔다가 앱이 새로 켜졌을 때: 하던 실시간 듀얼 판으로 바로 돌아가요 (판은 game.js keepRun 이 한 수마다 적어 둬요)
+  // 기록을 받는 동안(1~2초)은 홈이나 다른 판이 비치지 않게 '돌아가는 중' 화면으로 덮어요. 그사이 시간이 다 됐으면 그 점수로 끝나요
+  const rtBack = $('rtBack'), rtBackOff = () => { rtBack.hidden = true; };
+  if (RT && A.enabled && window.Game2048.savedRun()) { rtBack.hidden = false; setTimeout(rtBackOff, 10e3); }
+  A.onChange(() => { if (!A.user) rtBackOff(); });
+  window.addEventListener('cloud:failed', rtBackOff);
+  window.addEventListener('cloud:ready', () => {
+    const r = RT && !window.Game2048.duel ? window.Game2048.savedRun() : null;
+    if (!r || r.uid !== C.uid) { rtBackOff(); return; }
+    window.Game2048.setMode('timeattack', { duel: { id: r.id, seed: r.seed, label: r.label, rt: true, go: r.go, a: r.a, b: r.b, name: r.name, run: r } });
+    history.replaceState(history.state, '', '#duel'); go('game');   // 끝나고 '뒤로' 가면 듀얼 화면으로
+    RT.play({ id: r.id, a: r.a, b: r.b }, r.go, { name: r.name });
+    rtBackOff();
+    C.loadAll().then((us) => { duelUsers = us; const u = duUser(r.a === C.uid ? r.b : r.a), act = RT.active; if (act && act.id === r.id) RT.face(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); }).catch(() => {});
+  });
 
   // ---------- 결과 공개 연출: 처음 보는 결과가 있으면 화면을 열 때 한 번 보여줘요 ----------
   const SEEN_KEY = 'game2048.duelSeen';

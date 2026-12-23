@@ -533,6 +533,19 @@
         </div>
       </div>
 
+      <!-- 실시간 듀얼에서 내가 먼저 끝나면: 내 보드 자리에 상대 판을 크게 (duel-live.js) -->
+      <div class="rtw" id="rtWatch" hidden>
+        <p class="rtw__head"><i class="rtp__live" id="rtwLive">LIVE</i><b id="rtwName"></b><span>님 판 구경 중</span></p>
+        <div class="board board--rtw" id="rtwBoard">
+          <div class="board__inner">
+            <div class="board__cells" id="rtwCells"></div>
+            <div class="board__tiles" id="rtwTiles"></div>
+          </div>
+          <p class="rtp__lost" id="rtwLost" hidden>연결 끊김…</p>
+        </div>
+        <button type="button" class="btn btn--sub rtw__out" data-back>먼저 나가기</button>
+      </div>
+
       <div class="hud">
         <div class="hud__box">점수<b id="score">0</b></div>
         <div class="hud__box">최고 타일<b id="maxTile">-</b></div>
@@ -1530,6 +1543,8 @@
   </div>
   <div class="duelvs__count" id="vsCount"></div>
 </div>
+<!-- 실시간 듀얼 도중 앱이 새로 켜졌을 때 잠깐 덮는 화면 (app.js) -->
+<div class="rtback" id="rtBack" role="status" hidden><b>하던 듀얼로 돌아가는 중</b><small>시간은 계속 가고 있어요</small></div>
 <!-- 실시간 듀얼 대기실: 왼쪽 붉은 진영(나) · 오른쪽 푸른 진영(상대). 진영 칸(rtl__team) 안에 선수 카드가 들어가요 (app.js lobbyCard, css/duel-live.css) -->
 <div class="rtlobby" id="rtLobby" hidden>
   <div class="rtl__bg" aria-hidden="true"><i class="rtl__half rtl__half--a"></i><i class="rtl__half rtl__half--b"></i><i class="rtl__seam"></i></div>

@@ -1,7 +1,7 @@
 /* 실시간 듀얼 (12/21, js/duel-live.js) — 대기실 + 판 화면 위쪽(B 배치) 상대 미니 보드·점수 줄다리기 */
 
 /* ---------- 판 화면: 힌트·점수판 대신 위쪽 한 줄 ---------- */
-#screen-game[data-rt='1'] .hint, #screen-game[data-rt='1'] .hud { display: none; }
+#screen-game:is([data-rt='1'], [data-rt='watch']) :is(.hint, .hud) { display: none; }
 .rtp { display: flex; align-items: stretch; gap: 10px; margin: 0 0 10px; text-align: left; }
 .rtp[hidden] { display: none; }
 .rtp__opp { flex: none; width: 104px; }
@@ -47,7 +47,25 @@
 @keyframes rtPop { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; transform: scale(1.25); } 30% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
 
 /* 키가 작은 폰: 내 보드를 조금 줄여서 화면 안에 다 들어오게 (게임 화면은 스크롤이 잠겨 있어요) */
-@media (max-height: 700px) { #screen-game[data-rt='1'] #board { max-width: 300px; margin-left: auto; margin-right: auto; } }
+@media (max-height: 700px) { #screen-game[data-rt='1'] #board, #rtwBoard { max-width: 300px; margin-left: auto; margin-right: auto; } }
+
+/* ---------- 내가 먼저 끝났을 때: 내 보드 자리에 상대 판을 크게 (12/23) ---------- */
+#screen-game[data-rt='watch'] #board, #screen-game[data-rt='watch'] .controls { display: none; }
+.rtw[hidden], .rtback[hidden], .rtp__av[hidden] { display: none; }
+.rtw__head { display: flex; align-items: center; justify-content: center; margin: 0 0 8px; min-width: 0; font-size: 14px; line-height: 20px; color: var(--paper); }
+.rtw__head .rtp__live { margin: 0 8px 0 0; }
+.rtw__head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f3a08a; }
+.rtw__head span { flex: none; }
+.board--rtw .tile { transition: none; }
+.board--rtw .tile[hidden] { display: none; }
+.board--rtw .rtp__lost { font-size: 16px; }
+.board--rtw.flash { animation: rtFlash .9s ease-out; }
+.rtw__out { display: block; margin: 12px auto 0; }
+
+/* 앱이 새로 켜져서 하던 판을 불러오는 동안 */
+.rtback { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff1d0; background: radial-gradient(ellipse 120% 40% at 50% 106%, rgba(255, 80, 20, .5), transparent 70%), linear-gradient(180deg, #350a08, #6a1a10); }
+.rtback b { font-size: 18px; }
+.rtback small { font-size: 12px; color: #ffc2a6; }
 
 /* ---------- 듀얼 화면 ---------- */
 .chip.chip--rt { flex-basis: 100%; color: #ffe08a; border-color: #f08a3c; background: linear-gradient(180deg, rgba(150, 50, 24, .9), rgba(90, 30, 16, .9)); }
@@ -55,7 +73,7 @@
 
 /* 동작 줄이기: 깜빡임·튀어나옴 없이 */
 html[data-rm='1'] .rtp__live, html[data-rm='1'] .rtp__time.low b, html[data-rm='1'] .duelrow__txt small.duelrow__opp--wait { animation: none; }
-html[data-rm='1'] .board--rt.flash { animation: none; outline: 2px solid #ffe08a; }
+html[data-rm='1'] :is(.board--rt, .board--rtw).flash { animation: none; outline: 2px solid #ffe08a; }
 html[data-rm='1'] .rtp__flip.show { animation: none; opacity: 1; }
 html[data-rm='1'] .rtp__tug i { transition: none; }
 

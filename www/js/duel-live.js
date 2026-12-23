@@ -17,6 +17,7 @@
   const BEAT_LOBBY = 8e3, BEAT_PLAY = 5e3;   // 가만히 있을 때도 보내는 신호 간격
   const SEND_GAP = 400;        // 보드는 0.4초에 한 번까지만 보내요
   const LOST_MS = 15e3;        // 판 중에 상대 소식이 이만큼 없으면 '연결 끊김'
+  const WATCH_MIN = 3e3;       // 남은 시간이 이보다 적으면 구경 없이 바로 결과 창
   const LEAD_MS = 4500;        // 둘 다 준비되고 시작까지 (3·2·1)
   const RUN_MS = 180e3;        // 타임어택 3분 (game.js RUN_SECONDS 와 같아요)
   const POKE_GAP = 450;        // 대기실에서 두드린 횟수는 이만큼 모아서 한 번에 보내요
@@ -66,6 +67,7 @@
     clearInterval(S.beat); clearInterval(S.tickT); clearTimeout(S.sendT); clearTimeout(S.pokeT);
     S = null;
     const p = $('rtPanel'); if (p) p.hidden = true;
+    const w = $('rtWatch'); if (w) w.hidden = true;
   }
 
   // ---------- 대기실 ----------
@@ -118,7 +120,7 @@
       listenBoth();
     }
     clearInterval(S.beat); clearInterval(S.tickT); clearTimeout(S.pokeT);
-    Object.assign(S, { phase: 'play', goLocal, view, lead: 0, oppMt: 0, sent: '', ended: false, cb: null });
+    Object.assign(S, { phase: 'play', goLocal, view, lead: 0, oppMt: 0, sent: '', ended: false, watch: false, doneAt: 0, cb: null });
     drawPanel();
     const g = window.Game2048, sn = g && g.snap ? g.snap() : null;
     if (sn) send(sn, true);
@@ -150,6 +152,46 @@
   window.addEventListener('game2048:rtmove', (e) => { if (S && S.phase === 'play' && !S.ended) send(e.detail || {}); });
   window.addEventListener('game2048:duel', (e) => { const x = e.detail || {}; if (S && S.d.id === x.id) finishMine(); });
 
+  // ---------- 폰 홈 화면·다른 앱에 갔다 왔을 때 ----------
+  // 폰이 앱을 재우면 신호가 멈춰서 상대에겐 '연결 끊김'으로 보여요. 돌아오면 기다리지 않고 바로 신호와 보드를 보내요
+  let hidAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hidAt = Date.now(); return; }
+    const away = hidAt ? Date.now() - hidAt : 0; hidAt = 0;
+    if (!S) return;
+    if (S.phase === 'lobby') {
+      if (!S.me) return;
+      // 오래 비웠다 오면 준비를 풀어요: 둘 다 옛날에 눌러 둔 준비로 계산하면 시작 시각이 이미 지나 있어서 시간이 깎인 채 시작돼요
+      if (away > HERE_MS && S.want) { S.want = false; put({ w: TS(), rd: null }); } else put({ w: TS() });
+    } else if (S.phase === 'play' && !S.ended) {
+      const g = window.Game2048, x = g && g.snap ? g.snap() : null;
+      if (x) send(x, true);
+    }
+    tick();
+  });
+
+  // ---------- 내가 먼저 끝났을 때: 나가지 않고 상대 판을 크게 구경해요 ----------
+  // 자리를 바꿔요: 위쪽 작은 보드 = 끝난 내 판, 큰 보드(#rtWatch) = 상대 판. 상대도 끝나거나 시간이 다 되면 결과 창이 떠요
+  const leftMs = () => RUN_MS - (Date.now() - S.goLocal);
+  const isLost = (o) => !o.e && (!tms(o.t) || now() - tms(o.t) > LOST_MS) && Date.now() - S.goLocal > LOST_MS;
+  window.addEventListener('game2048:rtover', () => {
+    if (!S || S.phase !== 'play' || S.watch || !S.opp || S.opp.e || isLost(S.opp) || leftMs() < WATCH_MIN) return;
+    S.watch = true;
+    $('modal').classList.remove('show');
+    $('screen-game').dataset.rt = 'watch';
+    $('rtwName').textContent = (S.view && S.view.name) || '상대';
+    $('rtWatch').hidden = false;
+    [cellsOf(), bigCells()].forEach((els) => els.forEach((el) => { el._v = ''; }));
+    drawPanel();
+  });
+  function watchEnd(text) {
+    S.watch = false;   // 보드는 그대로 두고 결과 창만 띄워요
+    $('modalTitle').textContent = '둘 다 끝났어요!';
+    $('modalNote').textContent = text;
+    $('againBtn').textContent = '결과 보기';
+    $('modal').classList.add('show');
+  }
+
   // ---------- 화면 갱신 ----------
   function tick() {
     if (!S) return;
@@ -158,13 +200,19 @@
     const sg = $('screen-game');
     if (!sg || !sg.classList.contains('active')) { finishMine(); put({ w: null }); stop(); return; }
     drawPanel();
+    if (S.watch) {
+      const o = S.opp || {}, name = (S.view && S.view.name) || '상대';
+      if (o.e) { if (!S.doneAt) S.doneAt = Date.now(); else if (Date.now() - S.doneAt > 1200) watchEnd('듀얼 화면에서 결과를 확인해요.'); }   // 마지막 보드를 잠깐 보고
+      else if (leftMs() < -5000) watchEnd(`${name}님의 마지막 소식이 아직 안 왔어요. 듀얼 화면에서 기다리면 결과가 나와요.`);
+    }
   }
 
   // 미니 보드 칸 16개 (처음 한 번 만들어요)
-  function cellsOf() {
-    const tl = $('rtTiles');
+  const bigCells = () => cellsOf('rtwTiles', 'rtwCells');   // 구경할 때 큰 보드
+  function cellsOf(tid, cid) {
+    const tl = $(tid || 'rtTiles');
     if (tl && !tl.children.length) {
-      const cells = $('rtCells');
+      const cells = $(cid || 'rtCells');
       for (let i = 0; i < 16; i++) {
         cells.appendChild(Object.assign(document.createElement('div'), { className: 'cell' }));
         const t = document.createElement('div'); t.className = 'tile'; t.hidden = true;
@@ -184,9 +232,8 @@
     if (img) el.style.setProperty('--img', `url("${new URL(img, document.baseURI).href}")`);
     else el.style.removeProperty('--img');
   }
-  function drawBoard(b) {
-    const els = cellsOf();
-    els.forEach((el, i) => {
+  function drawBoard(b, big) {
+    (big ? bigCells() : cellsOf()).forEach((el, i) => {
       const k = parseInt((b || '')[i] || '0', 36) || 0, v = k ? Math.pow(2, k) : 0;
       if (String(v) === el._v) return;
       el._v = String(v);
@@ -200,22 +247,23 @@
     void f.offsetWidth; f.classList.add('show');
     clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('show'), 1400);
   }
+  function face(av) { const box = $('rtAv'); box.hidden = false; box.textContent = ''; if (av) box.appendChild(av); }   // 상대 사진 (이어서 할 때는 친구 목록을 읽은 뒤에 app.js 가 넣어요)
   function drawPanel() {
     if (!S || S.phase !== 'play') return;
     const p = $('rtPanel'); if (!p) return;
     if (p.hidden) {
       p.hidden = false;
-      const av = $('rtAv'); av.textContent = ''; if (S.view && S.view.av) av.appendChild(S.view.av);
+      face(S.view && S.view.av);
       $('rtName').textContent = (S.view && S.view.name) || '상대';
       drawBoard(''); cellsOf().forEach((el) => { el._v = ''; });
     }
     const o = S.opp || {}, g = window.Game2048, mine = g && g.snap ? g.snap().s : 0, theirs = Number(o.s) || 0;
     // 상대 보드 (아직 시작 전이면 비어 있어요)
-    drawBoard(o.b || '');
+    if ($('screen-game').dataset.rt === 'watch') { drawBoard(g.snap().b); drawBoard(o.b || '', true); } else drawBoard(o.b || '');
     // 상대가 256 이상을 처음 만들면 반짝
     const mt = Number(o.mt) || 0;
     if (mt > S.oppMt) {
-      if (S.oppMt && mt >= FLASH_MIN) { const bd = $('rtBoard'); bd.classList.remove('flash'); void bd.offsetWidth; bd.classList.add('flash'); clearTimeout(bd._t); bd._t = setTimeout(() => bd.classList.remove('flash'), 1000); pop('rtp__flip--opp', `${S.view && S.view.name ? S.view.name + ' ' : ''}${mt}!`); }
+      if (S.oppMt && mt >= FLASH_MIN) { const bd = $(S.watch ? 'rtwBoard' : 'rtBoard'); bd.classList.remove('flash'); void bd.offsetWidth; bd.classList.add('flash'); clearTimeout(bd._t); bd._t = setTimeout(() => bd.classList.remove('flash'), 1000); pop('rtp__flip--opp', `${S.view && S.view.name ? S.view.name + ' ' : ''}${mt}!`); }
       S.oppMt = mt;
     }
     // 점수·줄다리기 (둘 다 0 이면 가운데)
@@ -228,15 +276,16 @@
     if (lead && S.lead && lead !== S.lead && mine && theirs) pop(lead > 0 ? 'rtp__flip--me' : 'rtp__flip--opp', lead > 0 ? '역전!' : '역전당했어요!');
     if (lead) S.lead = lead;
     // 남은 시간 (내 판 기준: 같은 시각에 시작해서 둘이 같아요)
-    const left = Math.max(0, Math.ceil((RUN_MS - (Date.now() - S.goLocal)) / 1000));
+    const left = Math.max(0, Math.ceil(leftMs() / 1000));
     $('rtTime').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     $('rtTime').parentNode.classList.toggle('low', left <= 10);
     // 상대 상태: 끝남 / 연결 끊김 / 하는 중
-    const lost = !o.e && (!tms(o.t) || now() - tms(o.t) > LOST_MS) && Date.now() - S.goLocal > LOST_MS;
-    const lv = $('rtLive');
+    const lost = isLost(o), wt = $('screen-game').dataset.rt === 'watch';
+    if (wt) { $('rtName').textContent = '내 판'; $('rtLive').textContent = '끝!'; $('rtLive').className = 'rtp__live rtp__live--end'; $('rtAv').hidden = true; }
+    const lv = $(wt ? 'rtwLive' : 'rtLive');
     lv.textContent = o.e ? '끝!' : lost ? '끊김' : 'LIVE';
     lv.className = 'rtp__live' + (o.e ? ' rtp__live--end' : lost ? ' rtp__live--lost' : '');
-    $('rtLost').hidden = !lost;
+    $('rtLost').hidden = !lost || wt; $('rtwLost').hidden = !lost || !wt;
   }
 
   // ---------- 듀얼 화면 목록: 상대가 대기실에 있는지 (진행 중인 실시간 대결만) ----------
@@ -257,7 +306,7 @@
 
   window.AppDuelLive = {
     LOBBY_MS, LEAD_MS, RUN_MS,
-    enter, lobby, ready, poke, say, leave, play, stop, watch, waiting,
+    enter, lobby, ready, poke, say, leave, play, face, stop, watch, waiting,
     get active() { return S ? { id: S.d.id, phase: S.phase } : null },
     serverNow: now
   };

@@ -446,12 +446,23 @@
     updateHud();
     showModal('더 못 움직여요', false);
   }
+  // 실시간 듀얼: 한 수마다 판을 통째로 적어 둬요. 폰 홈 화면에 나갔다가 앱이 새로 켜져도 그 자리에서 이어서 해요 (app.js rtResume)
+  // 새 타일 순서(rs)까지 같이 적어서 다시 켠다고 유리해지지 않고, 시간도 시작 시각(go)부터 그대로 흘러요
+  const RUN_KEY = 'game2048.duelRun';
+  function keepRun() {
+    if (!duelCtx || !duelCtx.rt || over) return;
+    const { id, seed, label, go, a, b, name } = duelCtx;
+    try { localStorage.setItem(RUN_KEY, JSON.stringify({ id, seed, label, go, a, b, name, uid: saved.owner || '', n: runMoves, g: snapshot() })); } catch (e) { /* 저장 공간 없음 */ }
+  }
+  const dropRun = () => { try { localStorage.removeItem(RUN_KEY); } catch (e) { /* 무시 */ } };
   function startRun() {
     stopClock();
     clearBoard();
     runMoves = 0; runStart = 0;
     if (duelCtx) rngState = duelCtx.seed >>> 0;
-    addRandomTile(); addRandomTile();
+    if (duelCtx && duelCtx.run) { restore(duelCtx.run.g); runMoves = duelCtx.run.n; dsc = score; }   // 하던 판 이어서 (이미 보낸 이벤트 점수는 다시 안 보내요)
+    else { addRandomTile(); addRandomTile(); }
+    keepRun();
     if (duelCtx && duelCtx.go && mode === 'timeattack') startClock(duelCtx.go);   // 실시간 듀얼: 첫 수를 기다리지 않고 둘이 같은 시각부터
     updateHud();
   }
@@ -465,6 +476,7 @@
   function endRun() {
     if (over) return;
     over = true; stopClock();
+    if (duelCtx && duelCtx.rt) dropRun();
     if (duelCtx) {   // 듀얼 판: 주간 기록·최고 타일에는 넣지 않고 듀얼로만 보내요
       runNote = '듀얼 점수를 올리는 중이에요. 결과는 듀얼 화면에서 봐요.';
       emit('game2048:duel', { id: duelCtx.id, score });
@@ -472,6 +484,7 @@
       emit('game2048:run', { kind: RUN_KIND[mode], duel: true, tn: !!duelCtx.tn, score });   // 오늘 미션 '타임어택이나 수 제한 한 판'은 듀얼·토너먼트 판도 쳐요 (주간 기록에는 안 넣어요)
       updateHud();
       showModal(mode === 'timeattack' ? (Date.now() - runStart >= RUN_SECONDS * 1000 ? '시간 끝!' : '더 못 움직여요') : (runMoves >= RUN_MOVES ? '수를 다 썼어요!' : '더 못 움직여요'), false);
+      if (duelCtx.rt) emit('game2048:rtover');   // 상대가 아직 하는 중이면 창 대신 상대 판 구경으로 (duel-live.js)
       return;
     }
     const kind = RUN_KIND[mode], wk = weekNow();
@@ -496,6 +509,7 @@
     if (!duelCtx) return;
     try { localStorage.setItem('game2048.duelLive', JSON.stringify({ id: duelCtx.id, score })); } catch (e) { /* 저장 공간 없음 */ }   // 앱이 갑자기 꺼져도 다음에 이 점수로 끝낼 수 있게
     const gain = Math.max(0, score - dsc); dsc = score; if (gain) emit('game2048:dscore', { gain });
+    if (duelCtx.rt) keepRun();
     if (duelCtx.rt) emit('game2048:rtmove', snap());   // 실시간 듀얼: 새 타일까지 놓인 보드를 상대에게 (duel-live.js)
   }
   // 지금 보드 한 줄 요약 { b: 16칸(칸마다 log2 를 36진수 한 글자, 빈칸 '0'), s: 점수, mt: 최고 타일, n: 움직인 수 }
@@ -662,6 +676,17 @@
     // 이번 시즌 최고 점수와 플레이 횟수를 0으로 (최고 타일·지난 시즌 기록·주간 모드 기록은 그대로)
     resetRecord() { saved.best = 0; saved.bestJk = false; saved.plays = 0; save(); updateHud(); },
     get duel() { return duelCtx; },
+    // 이 계정이 하던 실시간 듀얼 판 (없거나 끝난 지 오래면 null)
+    savedRun() {
+      try {
+        const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
+        if (!r) return null;
+        const ok = r.id && r.a && r.b && r.go > 0 && Number.isInteger(r.n) && r.g && Array.isArray(r.g.tiles) && r.g.tiles.length
+          && r.g.tiles.every((t) => t.r >= 0 && t.r < SIZE && t.c >= 0 && t.c < SIZE && t.v >= 2);
+        if (!ok || Date.now() - r.go > RUN_SECONDS * 1000 + 600e3) { dropRun(); return null; }   // 너무 오래됐으면 예전처럼 마지막 점수로 끝나요 (duel.js flush)
+        return r;
+      } catch (e) { return null; }
+    },
     snap,   // 실시간 듀얼: 지금 보드 요약 (duel-live.js)
     get over() { return over; },
     // 판 도중에 실수로 화면을 나가지 않게 막을 때 쓰는 값: 'duel'(듀얼 진행 중) | 'run'(타임어택·수 제한 진행 중) | ''(막을 필요 없음)
@@ -673,6 +698,7 @@
       const r = over ? null : { id: duelCtx.id, score };
       if (r && score > 0) emit('game2048:xp', { score, kind: duelCtx.tn ? 'tourney' : 'duel' });   // 도중에 나가도 그 점수로 끝나니 경험치도 그만큼
       try { localStorage.removeItem('game2048.duelLive'); } catch (e) { /* 무시 */ }
+      if (duelCtx.rt) dropRun();
       over = true; stopClock(); duelCtx = null;
       return r;
     },
