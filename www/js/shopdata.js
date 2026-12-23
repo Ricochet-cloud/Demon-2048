@@ -173,7 +173,12 @@ window.SHOP = {
     { id: 'sebae', name: '세뱃돈 봉투', price: 170, pack: 14 },
     { id: 'yut', name: '윷가락', price: 180, pack: 14 },
     { id: 'saekdong', name: '색동 저고리', price: 170, pack: 14 },
-    { id: 'redsheep', name: '정미년 붉은 양', price: 200, pack: 14 }
+    { id: 'redsheep', name: '정미년 붉은 양', price: 200, pack: 14 },
+    { id: 'capsule', name: '뽑기 캡슐', price: 170, pack: 15 },
+    { id: 'ddakji', name: '접은 딱지', price: 160, pack: 15 },
+    { id: 'dalgona', name: '달고나', price: 170, pack: 15 },
+    { id: 'guseul', name: '유리구슬', price: 180, pack: 15 },
+    { id: 'yoyo', name: '요요', price: 180, pack: 15 }
   ],
   titles: [
     { id: 'beginner', name: '귀살대 신입', price: 50, group: '일반' },
@@ -341,7 +346,12 @@ window.SHOP = {
     { id: 'sipjang', name: '십장생 병풍', price: 190, pack: 14 },
     { id: 'yut', name: '윷놀이 멍석', price: 170, pack: 14 },
     { id: 'magpie', name: '감나무 까치', price: 160, pack: 14 },
-    { id: 'redsheep', name: '붉은 양 떼 언덕', price: 180, pack: 14 }
+    { id: 'redsheep', name: '붉은 양 떼 언덕', price: 180, pack: 14 },
+    { id: 'gacha', name: '뽑기 기계', price: 170, pack: 15 },
+    { id: 'ddakji', name: '골목 딱지치기', price: 170, pack: 15 },
+    { id: 'pyeongsang', name: '문방구 앞 평상', price: 180, pack: 15 },
+    { id: 'undonghoe', name: '가을 운동회', price: 170, pack: 15 },
+    { id: 'bangbang', name: '방방', price: 170, pack: 15 }
   ],
   nameFx: [
     { id: 'gold', name: '금빛', price: 80 },
@@ -433,7 +443,12 @@ window.SHOP = {
     { id: 'kite', name: '연 꼬리', price: 140, pack: 14 },
     { id: 'yut', name: '윷 던지기', price: 160, pack: 14 },
     { id: 'sebae', name: '세뱃돈 팔랑', price: 150, pack: 14 },
-    { id: 'redsheep', name: '메에~', price: 150, pack: 14 }
+    { id: 'redsheep', name: '메에~', price: 150, pack: 14 },
+    { id: 'capsule', name: '캡슐 데굴데굴', price: 150, pack: 15 },
+    { id: 'ddakji', name: '홀라당', price: 160, pack: 15 },
+    { id: 'chamjal', name: '참 잘했어요', price: 150, pack: 15 },
+    { id: 'pencil', name: '색연필 낙서', price: 150, pack: 15 },
+    { id: 'paperplane', name: '종이비행기', price: 150, pack: 15 }
   ],
   themeCats: ['귀멸', '소년 만화', '애니', '코믹·추억', '히어로', '게임', '음악', '일본 문화', '일본 음식', '기타', '기본'],
   themes: [
