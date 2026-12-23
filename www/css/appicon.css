@@ -1,0 +1,20 @@
+/* 앱 아이콘 고르기 (설정 > 앱 아이콘, js/appicon.js) + 아이콘별 추가 페이지(icon/번호.html) */
+.aic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.aic__b { position: relative; padding: 0; background: none; border: 0; border-radius: 23%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.aic__b img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 23%; }
+.aic__b.on { outline: 3px solid var(--lantern); outline-offset: 2px; }
+.aic__b i { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 6px; font: 11px/16px 'Galmuri', sans-serif; color: var(--bg); background: var(--lantern); white-space: nowrap; }
+.aic-name { margin-top: 14px !important; text-align: center; color: var(--lantern) !important; }
+#iconCopy[hidden], #iconHelp[hidden] { display: none; }
+
+.icp .screen { display: block; }
+.icp-top { text-align: center; }
+.icp-top img { display: block; width: 128px; height: 128px; margin: 4px auto 12px; border-radius: 23%; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+.icp-list { margin: 10px 0 0; padding-left: 20px; font-size: 12px; line-height: 1.8; color: var(--muted); word-break: keep-all; }
+.icp-list b { color: var(--lantern); }
+.icp-app { display: none; }
+/* 홈 화면 앱 안에서 열렸으면 추가를 못 하니 순서 대신 '브라우저로 열기' 를 보여줘요 */
+html[data-app='1'] .icp-app { display: block; }
+html[data-app='1'] .icp-web { display: none; }
+.icp .topbar__back { text-decoration: none; }
+#iconHelp { margin-top: 12px; }

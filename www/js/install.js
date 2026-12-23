@@ -244,8 +244,14 @@
     }
     copyUrl();
   }
-  function copyUrl() {
-    const u = here();
+  // 홈 화면 앱 안에서 사파리·브라우저로 내보내기 (아이콘 바꾸기 js/appicon.js 가 써요)
+  function openBrowser(u) {
+    if (isIos()) { location.href = 'x-safari-' + u; return; }
+    if (isAndroid()) { location.href = 'intent://' + u.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=' + (isSamsung() ? 'com.sec.android.app.sbrowser' : 'com.android.chrome') + ';end'; return; }
+    window.open(u, '_blank', 'noopener');
+  }
+  function copyUrl(to) {
+    const u = typeof to === 'string' ? to : here();
     const ok = () => toast('주소를 복사했어요. 사파리(또는 브라우저) 주소창에 붙여 넣어 주세요.');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok).catch(() => window.prompt('이 주소를 길게 눌러 복사해 주세요', u));
     else window.prompt('이 주소를 길게 눌러 복사해 주세요', u);
@@ -279,5 +285,5 @@
   });
   tab = guess(); drawSteps(); draw();
 
-  window.AppInstall = { installed, done: () => installed() || justInstalled, guess, inApp, isIos, isAndroid, standalone, canPrompt: () => !!deferred, promptNow, openOutside };
+  window.AppInstall = { installed, done: () => installed() || justInstalled, guess, inApp, isIos, isAndroid, standalone, canPrompt: () => !!deferred, promptNow, openOutside, native, openBrowser, copyUrl };
 })();

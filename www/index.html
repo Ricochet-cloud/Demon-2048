@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="./css/admin.css">
   <link rel="stylesheet" href="./css/devnote.css">
   <link rel="stylesheet" href="./css/install.css">
+  <link rel="stylesheet" href="./css/appicon.css">
   <link rel="stylesheet" href="./css/rival.css">
   <link rel="stylesheet" href="./css/record-fx.css">
   <link rel="stylesheet" href="./css/sets.css">
@@ -1038,6 +1039,15 @@
         <label class="opt"><span>눈·전구·크리스마스 장식</span><input class="switch" id="optXmas" type="checkbox"></label>
         <p>12월 한 달 동안만 보여요. 1월 1일이 되면 저절로 원래대로 돌아가요. 이 기기에만 저장돼요.</p>
       </div>
+      <div class="card" id="iconCard">
+        <h2>앱 아이콘</h2>
+        <p>홈 화면의 2048 아이콘을 골라 써요. 모두 무료예요. 고른 아이콘으로 홈 화면에 새로 추가하면 바뀌어요.</p>
+        <div class="aic" id="iconGrid"></div>
+        <p class="aic-name" id="iconName"></p>
+        <button class="btn btn--wide" id="iconGo" type="button" disabled>아이콘을 골라 주세요</button>
+        <button class="btn btn--sub btn--wide" id="iconCopy" type="button" hidden>주소 복사</button>
+        <p id="iconHelp" hidden>사파리나 브라우저가 열리면 거기서 추가해요. 안 열리면 주소를 복사해서 붙여 넣어 주세요.</p>
+      </div>
       <div class="card" id="soundCard">
         <h2>소리</h2>
         <label class="opt"><span>음악</span><input class="switch" id="optMusic" type="checkbox"></label>
@@ -1638,6 +1648,7 @@
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>
   <script src="./js/install.js"></script>
+  <script src="./js/appicon.js"></script>
   <script src="./js/nag.js"></script>
   <script src="./js/app.js"></script>
   <script src="./js/patchnote.js"></script>
