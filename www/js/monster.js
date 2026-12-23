@@ -315,11 +315,11 @@
   }
 
   const CELL = 112;
-  const ART_V = 4;   // 몬스터 그림을 고치면 올리기 (아이폰 앱이 옛 그림을 계속 쓰지 않게)
+  const ART_V = 5;   // 몬스터 그림을 고치면 올리기 (아이폰 앱이 옛 그림을 계속 쓰지 않게)
   const ROWS = { idle: [0, 6, 170], walk: [1, 8, 100], happy: [2, 8, 90], sleep: [3, 4, 380] };
   // 서 있는 동작만 따로 구운 그림 (12/23, 부위마다 따로 숨 쉬고 흔들려요): images/monsters/live/<그림>-<단계>.webp, 칸 128 × 24장.
   //   이 단계의 그림만 있어요. 화면에 보일 때 받아 오고, 받기 전이나 못 받으면 예전 그림 그대로
-  const LIVE = [1, 2, 3], LIVE_V = 1;   // 그림을 고치면 LIVE_V 올리기
+  const LIVE = [1, 2, 3], LIVE_V = 2;   // 그림을 고치면 LIVE_V 올리기
 
   // ============ 도우미 ============
   const $ = (id) => document.getElementById(id);
