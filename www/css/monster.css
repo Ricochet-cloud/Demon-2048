@@ -771,3 +771,28 @@ html[data-rm='1'] .mped__row--ask { animation: none; }
 .mped__slot .mspr { --s: .75; margin: -6px 0 -4px; }
 .mped__chips .chip { flex: none; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 3px 8px; font-size: 10px; line-height: 14px; }
 .mped__slot { padding-top: 12px; }
+
+/* ===== 파티 궁합 (12/23, js/mon-bond.js) ===== */
+.mbond { margin: 4px 0 8px; padding: 6px 8px; background: rgba(0, 0, 0, .28); border: 2px solid #6a4c33; }
+.mbond__head { display: flex; align-items: baseline; gap: 6px; font-size: 11px; color: var(--gold); }
+.mbond__head small, .mbond__sub { font-size: 9px; color: var(--muted); }
+.mbond__sub { display: block; margin-top: 6px; }
+.mbond__on { display: flex; align-items: center; gap: 7px; margin-top: 5px; padding: 5px 7px; background: rgba(255, 255, 255, .07); border-left: 4px solid var(--bc); }
+.mbond__on div, .mbond__near div { flex: 1; min-width: 0; text-align: left; }
+.mbond__on b, .mbond__near b { display: block; font-size: 11px; color: var(--paper); }
+.mbond__on small, .mbond__near small { display: block; font-size: 9px; color: var(--muted); }
+.mbond__on em { flex: none; font-size: 10px; font-style: normal; color: var(--bc); }
+.mbond__lv { flex: none; padding: 1px 4px; font-size: 9px; font-style: normal; color: #20140c; background: var(--bc); }
+.mbond__lift { margin: 5px 0 0; font-size: 9px; color: var(--lantern); }
+.mbond__near { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; margin: 4px 0 0; padding: 3px 7px; font: inherit; cursor: pointer; background: transparent; border: 1px dashed #7d5c40; }
+.mbond__near.on { background: rgba(255, 225, 74, .14); border: 1px solid #ffe14a; }
+.mbond__faces { display: flex; align-items: center; gap: 2px; flex: none; }
+.mbond__chip--atk { --bc: #ff9a6a; } .mbond__chip--def { --bc: #8fc4ff; } .mbond__chip--hp { --bc: #ff9dbb; } .mbond__chip--regen { --bc: #9be08b; } .mbond__chip--first { --bc: #ffe14a; }
+.mbond__chips { display: flex; flex-wrap: wrap; gap: 3px 8px; margin-top: 5px; }
+.mbond__chip { font-size: 10px; color: var(--bc); }
+.mbond__chip b { font-weight: 400; color: var(--paper); }
+.mbond__chips--bar { flex-direction: column; margin-top: 3px; gap: 1px; }
+.mbond__chips--bar .mbond__chip { overflow: hidden; font-size: 9px; line-height: 12px; white-space: nowrap; text-overflow: ellipsis; animation: mbondIn 1.1s ease-out 1.2s 2; }
+.arbar--foe .mbond__chips--bar { align-items: flex-end; }
+@keyframes mbondIn { 40% { background: var(--bc); color: #20140c; } }
+html[data-rm='1'] .mbond__chips--bar .mbond__chip { animation: none; }

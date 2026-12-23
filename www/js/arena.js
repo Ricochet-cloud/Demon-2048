@@ -564,9 +564,12 @@
   // ============ 배틀 ============
   let B = null;   // 지금 배틀
 
-  function fighterState(f) {
+  // bd = 파티 궁합 합계 (mon-bond.js bondOf). 전투력을 올리는 lift 는 여기서만 곱해요: 챔피언 난이도(myAvgPow)·방어 기록에는 안 들어가요
+  const bondOf = (team) => (window.AppBond ? window.AppBond.sum(team.map((f) => f.m.id)) : null);
+  function fighterState(f, bd) {
+    if (bd) f = Object.assign({}, f, { bd, pow: f.pow * (1 + (bd.lift[f.m.id] || 0)) });
     const tr = f.tr || traitOf(f.m).id, hm = tr === 'giant' ? TR.giant[0] : tr === 'mighty' ? TR.mighty[0] : 1, am = tr === 'giant' ? TR.giant[1] : tr === 'mighty' ? TR.mighty[1] : 1;
-    const hp = Math.round(f.pow * BAL.hp * hm);
+    const hp = Math.round(f.pow * BAL.hp * hm * (1 + (bd ? bd.hp : 0)));
     return Object.assign({}, f, { tr, hp, max: hp, atk: f.pow * BAL.atk * am, gauge: 0, fx: {} });
   }
 
@@ -578,7 +581,9 @@
     const foeT = gh ? ghostTeam(gh) : isNpc ? npcTeam(npc) : botTeam(i);
     if (!foeT.length) return;
     stop();
-    const mt = meT.map(fighterState), ft = foeT.map(fighterState);
+    // 파티 궁합은 나와 친구 고스트만 (챔피언·도전자는 세기를 이미 내 파티에 맞춰서 빼요)
+    const mb = bondOf(meT), fb = gh ? bondOf(foeT) : null;
+    const mt = meT.map((f) => fighterState(f, mb)), ft = foeT.map((f) => fighterState(f, fb));
     B = {
       idx: i, meTeam: mt, foeTeam: ft, meI: 0, foeI: 0, me: mt[0], foe: ft[0], t0: Date.now(), end: 0, over: false, revived: false,
       combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
@@ -722,6 +727,8 @@
     let dmg = a.atk * k * mu;
     const tags = [], raidFoe = B.raid && b === B.foe;
     // 특성 — 때리는 쪽
+    if (a.bd) { dmg *= 1 + a.bd.atk; if (!a.fx.firstDone) dmg *= 1 + a.bd.first; }   // 파티 궁합
+    if (b.bd && !raidFoe) dmg *= 1 - b.bd.def;
     if (a.tr === 'first' && !a.fx.firstDone) { dmg *= TR.first; tags.push('선공!'); }
     a.fx.firstDone = true;
     if (a.tr === 'crit' && Math.random() < TR.crit[0]) { dmg *= TR.crit[1]; tags.push('급소!'); }
@@ -1356,6 +1363,7 @@
     ['me', 'foe'].forEach((s) => {
       const f = B[s]; if (B.over || !f || f.hp <= 0 || (B.raid && s === 'foe')) return;
       if (f.tr === 'regen') { if (!f.fx.regenAt) f.fx.regenAt = now + TR.regen[0]; else if (now >= f.fx.regenAt) { f.fx.regenAt = now + TR.regen[0]; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * TR.regen[1]))); } }
+      if (f.bd && f.bd.regen) { if (!f.fx.bdAt) f.fx.bdAt = now + 5000; else if (now >= f.fx.bdAt) { f.fx.bdAt = now + 5000; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * f.bd.regen))); } }   // 궁합 회복
       if ((f.fx.rootUntil || 0) > now && now - (f.fx.rootTick || 0) >= 1000) { f.fx.rootTick = now; if (f.hp < f.max) heal(f, Math.max(1, Math.round(f.max * 0.02))); }
       [['whirlUntil', 'whirlBy', 0.3, '🌀', '#7fc8ff'], ['sporeUntil', 'sporeBy', 0.2, '포자', '#b07fe0'], ['fliesUntil', 'fliesBy', 0.25, '파리', '#a0a060'], ['blazeUntil', 'blazeBy', 0.3, '🔥', '#ff8a3a']].forEach(([u, by, r, lab, c]) => {
         if (B.over || f.hp <= 0 || !((f.fx[u] || 0) > now) || now - (f.fx[u + 'T'] || 0) < 1000) return;
@@ -1418,7 +1426,7 @@
     const t = B[side + 'Team'], f = t && t[idx]; if (!f || f.hp <= 0) return;
     if (dmaxOn(B[side])) endDmax(B[side]);
     B[side + 'I'] = idx; B[side] = f;
-    f.fx.firstDone = false; f.fx.regenAt = 0;
+    f.fx.firstDone = false; f.fx.regenAt = 0; f.fx.bdAt = 0;
     const tc = $('arbTrt-' + side); if (tc) tc.textContent = traitOf(f.m).name;
     if (f.tr === 'ambush') { const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f && f.hp > 0) { const o = side === 'me' ? B.foe : B.me; if (o.hp > 0) { floatTxt(side, '기습!', '#ff7a7a'); attack(f, o, 1, { basic: true }); } } }, 700); }
     const box = $(side === 'me' ? 'arbMe' : 'arbFoe');
@@ -1601,6 +1609,10 @@
     bindSwipe(board);
     drawTeam(); drawBars(); drawTime(); drawDmax();
     if (!B.raid) { const my = B; setTimeout(() => { if (B === my) monSay('me', B.me); }, Math.max(3300, B.goAt - Date.now() + 200)); }   // 내 몬스터 등장 대사 (상대 인사가 끝난 뒤)
+    ['me', 'foe'].forEach((s) => {   // 파티 궁합: 체력 카드 아래 줄에 켜진 채로, 시작할 때 한 번 반짝
+      const f = B[s], bar = head.querySelector('.arbar--' + s); if (!f.bd || !f.bd.on.length || !bar) return;
+      bar.appendChild(window.AppBond.chips(B[s + 'Team'].map((x) => x.m.id), 'mbond__chips--bar'));
+    });
     if (!B.aceFirst) setTimeout(() => say(B && B.foe.bot.say.hi), 350);   // 파트너 등장으로 시작하면 그 대사가 인사예요
     if (B.foeTeam && B.foeTeam.length === 1) { const my = B; setTimeout(() => { if (B === my) botDmax(); }, Math.max(3200, my.goAt - Date.now() + 200)); }
   }
@@ -3177,7 +3189,7 @@
     stop();
     presListen(); presBeat(); B && (B.beatAt = 0);
     B = {
-      idx: -1, meTeam: (myTeam().length ? myTeam() : [me]).map(fighterState), foe: Object.assign(fighterState(foe), { hp: d.hp, max: d.max }), meI: 0, foeI: 0, t0: Date.now(), end: Infinity, over: false, revived: false,
+      idx: -1, meTeam: ((t, b) => t.map((f) => fighterState(f, b)))(...((t) => [t, bondOf(t)])(myTeam().length ? myTeam() : [me])), foe: Object.assign(fighterState(foe), { hp: d.hp, max: d.max }), meI: 0, foeI: 0, t0: Date.now(), end: Infinity, over: false, revived: false,
       combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
       ghost: null, rec: null, raid: true, raidI: d.i, saidHalf: d.hp / d.max <= 0.5
     };
@@ -3358,6 +3370,7 @@
       const team = myTeam(), row = el('div', 'armine__team');
       row.appendChild(el('small', '', team.length > 1 ? `파티 ${team.length}마리가 같이 싸워요` : '몬스터 화면에서 파티를 4마리까지 꾸릴 수 있어요'));
       row.appendChild(partyPics(team, { crown: true, who: '내 파티' }));
+      const bc = window.AppBond && window.AppBond.chips(team.map((f) => f.m.id)); if (bc) row.appendChild(bc);
       const g = el('button', 'btn btn--sub armine__go', team.length < 4 ? '✏️ 파티 꾸리기' : '✏️ 파티 바꾸기'); g.type = 'button'; g.addEventListener('click', () => openPartyEd()); row.appendChild(g);
       mine.appendChild(row);
     }
@@ -3476,7 +3489,7 @@
     { t: '5초 안에 풀면 1.5배! 막히지 않고 이어서 풀면 콤보가 쌓여서 한 번에 10%씩, 최대 50%까지 세져.', v: 'bonus' },
     { t: '몬스터마다 타입이 있어. 화살표 쪽을 이기면 1.5배, 지면 0.75배. 코스믹은 공격할 때마다 무슨 타입이 될지 몰라!', v: 'types' },
     { t: '타일을 합칠 때마다 기술 게이지가 차. 가득 차면 기술 버튼을 눌러! 기술은 2단으로 진화하면 생기고, 3단이 되면 하나 더! 게이지는 같이 쓰니까 상황 보고 골라. 어떤 기술을 쓸지는 도감에서 몬스터를 누르면 공짜로 바꿀 수 있어. 전설 몬스터는 3단이 되면 자기만의 전설 기술이 생겨! 골드로 「비급서」를 사면 무속성 기술이나 다른 타입 기술도 3단 칸에 끼울 수 있어. 챔피언이랑 친구 고스트도 3단 기술을 번갈아 쓰니까 조심!', v: 'skill' },
-    { t: '몬스터마다 특성도 하나씩 있어! 단단하거나, 재빠르거나, 쓰러져도 버티거나. 응원·수호 특성은 파티에서 기다릴 때 앞 동료를 도와줘. 몬스터 얼굴을 누르면 볼 수 있어!', v: 'trait' },
+    { t: '몬스터마다 특성도 하나씩 있어! 단단하거나, 재빠르거나, 쓰러져도 버티거나. 응원·수호 특성은 파티에서 기다릴 때 앞 동료를 도와줘. 몬스터 얼굴을 누르면 볼 수 있어! 음식 친구들이나 고양이들처럼 어울리는 몬스터를 2마리 넘게 넣으면 파티 궁합도 켜져.', v: 'trait' },
     { t: '체력과 공격력은 결투 전투력으로 정해져. 1단은 등급 기본값의 0.6배, 2단은 0.8배, 3단은 키운 만큼이야. 판을 많이 할수록 몬스터가 강해지지.', v: 'power' },
     { t: '챔피언은 14명! 앞의 12명은 매주 월요일 오전 6시에 순서가 섞이고(뒤로 갈수록 강해져), N과 레드는 언제나 마지막이야. 처음 이기면 첫 격파 골드, 매주 다시 열리면 주간 골드를 줄게. 그럼, 최고의 승부를 보여 줘!', v: 'road' }
   ];

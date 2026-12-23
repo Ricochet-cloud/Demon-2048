@@ -921,17 +921,24 @@
       if (slotI > 0) { const out = el('button', 'btn btn--sub', '빼기'); out.type = 'button'; out.addEventListener('click', () => edDo(() => partyDel(cur), '파티에서 뺐어요', -1)); hint.appendChild(out); }
     }
     box.appendChild(hint);
+    // 파티 궁합 (mon-bond.js): 켜진 것 + 한 마리만 더 있으면 되는 것 (누르면 아래 목록이 그 무리만 보여요)
+    const BD = window.AppBond, caringIds = Object.values(st.care).map((c) => c.id);
+    if (BD) box.appendChild(BD.panel({
+      ids: st.party, have: Object.keys(st.mons).filter((id) => monOf(id) && !caringIds.includes(id)), sel: ed.bf || '',
+      pick: (id) => { ed.bf = id; ed.tf = ''; drawSlot(); }, face: (id) => sprite(monOf(id), stageOf(monOf(id), st.mons[id]), .3, 'idle')
+    }));
     // 타입 거르기
     const caring = Object.values(st.care).map((c) => c.id);
     const all = Object.keys(st.mons).map(monOf).filter((m) => m && !caring.includes(m.id));
     const have = new Set(all.map(typeOfM));
     const chips = el('div', 'mped__chips');
-    const chip = (t, label) => { const c = el('button', 'chip' + (ed.tf === t ? ' on' : '')); c.type = 'button'; if (t) { c.style.setProperty('--tc', typeInfo(t).c); const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = ''; c.appendChild(i); } c.appendChild(document.createTextNode(label)); c.addEventListener('click', () => { ed.tf = t; drawSlot(); }); chips.appendChild(c); };
+    const chip = (t, label) => { const c = el('button', 'chip' + (ed.tf === t && !ed.bf ? ' on' : '')); c.type = 'button'; if (t) { c.style.setProperty('--tc', typeInfo(t).c); const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = ''; c.appendChild(i); } c.appendChild(document.createTextNode(label)); c.addEventListener('click', () => { ed.tf = t; ed.bf = ''; drawSlot(); }); chips.appendChild(c); };
     chip('', '전체');
     TYPE_ORDER.forEach((t) => { if (have.has(t)) chip(t, typeInfo(t).name); });
     box.appendChild(chips);
     // 몬스터 목록: 유리 먼저(상대가 있을 때), 그다음 결투 전투력 높은 순
-    const list = all.filter((m) => !ed.tf || typeOfM(m) === ed.tf)
+    const bfm = BD && ed.bf ? (BD.LIST.find((b) => b.id === ed.bf) || { ms: [] }).ms : null;
+    const list = all.filter((m) => (!ed.tf || typeOfM(m) === ed.tf) && (!bfm || bfm.includes(m.id)))
       .sort((a, b) => vsOf(b) - vsOf(a) || bPow(b, st.mons[b.id]) - bPow(a, st.mons[a.id]) || st.mons[b.id] - st.mons[a.id]);
     const grid = el('div', 'mdexgrid mslot__grid');
     list.forEach((m) => {
@@ -1145,7 +1152,8 @@
     pg.appendChild(evo);
     const tr = TRAITS[m.tr], atk = window.AppArena && window.AppArena.atkOf ? window.AppArena.atkOf(m.id) : null;   // 공격 방식은 arena.js 가 알려 줄 때만
     h2('싸우는 법');
-    table([...(tr ? [['특성', tr.name, tr.desc]] : []), ...(atk ? [['공격', atk.name, atk.kind]] : [])]);
+    table([...(tr ? [['특성', tr.name, tr.desc]] : []), ...(atk ? [['공격', atk.name, atk.kind]] : []),
+      ...(window.AppBond ? window.AppBond.of(m.id).map((b) => ['궁합', b.name, window.AppBond.bonusTxt(b, 1) + ' ~']) : [])]);
     const grow = el('button', 'btn btn--wide mbk__grow', '🐾 키우러 가기'); grow.type = 'button';   // 파티·영약·기술은 몬스터 화면의 관리 창에서
 if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go 로 하고, 도착하면 고른 몬스터의 관리 창이 열려요
     grow.addEventListener('click', () => { pick = m.id; if (!dexOn()) closeBook(); });
