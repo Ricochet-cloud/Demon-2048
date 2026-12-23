@@ -1077,6 +1077,17 @@
   const noOf = (m) => 'No.' + String(MONS.indexOf(m) + 1).padStart(3, '0');
   const textOf = (id) => (window.AppMonText && window.AppMonText.of(id)) || null;
   const cmTxt = (n) => (n >= 9999 ? '잴 수 없음' : n >= 100 ? (n / 100).toFixed(1).replace(/\.0$/, '') + 'm' : n + 'cm');
+  // 관리자 '모두 보기' (12/23): 못 만난 몬스터·아직 안 자란 단계도 도감에서만 보여요. 기록과 모은 수는 그대로. 끄면 친구들이 보는 도감과 같아요
+  const DEX_ALL_KEY = 'game2048.dexAdminAll';
+  const dexAdmin = () => !!(window.AppAdmin && window.AppAdmin.isAdmin());
+  const dexPeek = () => { try { return dexAdmin() && localStorage.getItem(DEX_ALL_KEY) !== 'off'; } catch (e) { return dexAdmin(); } };
+  function drawPeek() {
+    const box = $('monDexAdm'); box.textContent = ''; box.hidden = !dexAdmin();
+    if (box.hidden) return;
+    const on = dexPeek(), b = el('button', 'mbk__peek' + (on ? ' on' : ''), `관리자 모두 보기 ${on ? '켜짐' : '꺼짐'}`); b.type = 'button'; b.setAttribute('aria-pressed', on);
+    b.addEventListener('click', () => { try { localStorage.setItem(DEX_ALL_KEY, on ? 'off' : 'on'); } catch (e) {} sfx('click'); draw(); });
+    box.appendChild(b); box.appendChild(el('small', '', on ? '끄면 친구들이 보는 모습이에요' : '지금은 친구들이 보는 모습이에요'));
+  }
   const dexList = (st) => MONS.filter((m) => (dexAll || m.id in st.mons) && (!dexG || m.g === dexG) && (!dexT || typeOfM(m) === dexT));
   // 옆으로 밀어 쪽 넘기기 (위아래로 움직이면 그냥 스크롤)
   function swipeTurn(box, turn) {
@@ -1086,7 +1097,7 @@
   }
   function turnPage(d) { dexP += d; dexFlip = d > 0 ? 'next' : 'prev'; sfx('click'); draw(); }
   function drawDex(st) {
-    const box = $('monDex'); box.textContent = '';
+    const box = $('monDex'), peek = dexPeek(); box.textContent = ''; drawPeek();
     const have = Object.keys(st.mons).length, pct = Math.floor(have / MONS.length * 100);
     const tabs = $('monDexTabs'); tabs.textContent = '';
     [[`전체 ${MONS.length}`, true], [`가진 것 ${have}`, false]].forEach(([label, all]) => {
@@ -1117,8 +1128,8 @@
       const b = el('button', 'mbk__cd mg-' + m.g + (got ? '' : ' mbk__cd--no')); b.type = 'button';
       b.appendChild(el('span', 'mbk__no', noOf(m)));
       b.appendChild(typeIc(m, 'mbk__ty'));
-      const pic = el('div', 'mbk__pic' + (got ? '' : ' mbk__sil')); pic.appendChild(sprite(m, s, 1, 'idle')); b.appendChild(pic);
-      b.appendChild(el('b', '', got ? nameOf(m, s) : '? ? ?'));
+      const pic = el('div', 'mbk__pic' + (got || peek ? '' : ' mbk__sil')); pic.appendChild(sprite(m, s, 1, 'idle')); b.appendChild(pic);
+      b.appendChild(el('b', '', got || peek ? nameOf(m, s) : '? ? ?'));
       b.appendChild(el('small', '', got ? '●'.repeat(s) + '○'.repeat(3 - s) : '미발견'));
       if (got && !own) b.appendChild(el('span', 'mbk__tag mbk__tag--met', '보냄'));
       if (inP) b.appendChild(el('span', 'mbk__tag', st.comp === m.id ? '대표' : '파티'));
@@ -1181,7 +1192,9 @@
     const top = detId === m.id && !box.hidden ? box.scrollTop : 0;   // 다시 그려도 보던 자리 그대로, 다른 몬스터면 맨 위로
     if (detId !== m.id) { detId = m.id; dexS = 0; }
     box.textContent = ''; box.hidden = false;
-    const own = m.id in st.mons, got = own || m.id in st.met, xp = own ? st.mons[m.id] : got ? st.met[m.id] : 0, s = got ? stageOf(m, xp) : 1, v = got && dexS && dexS <= s ? dexS : s, g = gradeOf(m.g), tx = textOf(m.id);
+    const own = m.id in st.mons, met = own || m.id in st.met, peek = dexPeek(), got = met || peek, xp = own ? st.mons[m.id] : met ? st.met[m.id] : 0, s = met ? stageOf(m, xp) : 1;
+    const top3 = peek ? 3 : s, v = got && dexS && dexS <= top3 ? dexS : s,   // top3 = 볼 수 있는 가장 높은 단계
+      g = gradeOf(m.g), tx = textOf(m.id);
     const tabs = el('div', 'mbk__tabs'), back = el('button', 'mbk__tab on', dexOn() ? '◀ 도감' : '◀ 닫기'); back.type = 'button'; back.addEventListener('click', closeBook); tabs.appendChild(back);
     const x = el('button', 'mbk__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closeBook); tabs.appendChild(x); box.appendChild(tabs);
     const pg = el('div', 'mbk__pg'); box.appendChild(pg);
@@ -1199,7 +1212,8 @@
     sc.appendChild(sprite(m, v, 2, 'idle'));
     if (got && tx) sc.appendChild(el('q', 'mbk__say', tx.say));
     pg.appendChild(sc);
-    if (got && !own) pg.appendChild(el('p', 'mbk__intro', '만난 적 있어요 · 지금은 친구에게 가 있어요.'));
+    if (!met && peek) pg.appendChild(el('p', 'mbk__intro', '아직 못 만난 몬스터예요. 관리자 모두 보기로 보는 중이에요.'));
+    else if (met && !own) pg.appendChild(el('p', 'mbk__intro', '만난 적 있어요 · 지금은 친구에게 가 있어요.'));
     else if (own && st.from[m.id] && window.AppTrade) pg.appendChild(window.AppTrade.fromLine(st.from[m.id], 'mbk__intro'));
     const [pv, nx] = dexNear(st, m), foot = el('div', 'mbk__turn');
     const go = (t) => { if (!t) return; sfx('click'); openBook(t.id); };
@@ -1219,9 +1233,9 @@
     h2('자라는 모습');
     const evo = el('div', 'mbk__evo');   // 만난 단계를 누르면 위 그림이 그 모습으로
     [1, 2, 3].forEach((k) => {
-      const c = el('button', 'mbk__st' + (k <= s ? '' : ' mbk__sil') + (k === v ? ' on' : '')); c.type = 'button'; c.disabled = k > s;
+      const c = el('button', 'mbk__st' + (k <= top3 ? '' : ' mbk__sil') + (k === v ? ' on' : '')); c.type = 'button'; c.disabled = k > top3;
       c.appendChild(sprite(m, k, 1, 'idle'));
-      c.appendChild(el('small', '', k <= s ? nameOf(m, k) : `${k}단 · ${man(g.evo[k - 2])}점`));
+      c.appendChild(el('small', '', k <= top3 ? nameOf(m, k) : `${k}단 · ${man(g.evo[k - 2])}점`));
       c.addEventListener('click', () => { dexS = k; draw(); });
       evo.appendChild(c);
     });
@@ -1231,7 +1245,7 @@
     table([...(tr ? [['특성', tr.name, `${tr.desc} · 3단이 되면 ${tr.up}`]] : []), ...(atk ? [['공격', atk.name, atk.kind]] : []),
       ...(window.AppBond ? window.AppBond.of(m.id).map((b) => ['궁합', b.name, window.AppBond.bonusTxt(b, 1) + ' ~']) : [])]);
     const grow = el('button', 'btn btn--wide mbk__grow', '🐾 키우러 가기'); grow.type = 'button';   // 파티·영약·기술은 몬스터 화면의 관리 창에서
-if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go 로 하고, 도착하면 고른 몬스터의 관리 창이 열려요
+    if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go 로 하고, 도착하면 고른 몬스터의 관리 창이 열려요
     grow.addEventListener('click', () => { pick = m.id; if (!dexOn()) closeBook(); });
     if (own) pg.appendChild(grow);
     pg.appendChild(foot); box.scrollTop = top;

@@ -93,3 +93,10 @@ html.mdet-open, html.mdet-open body { overflow: hidden; }
 .mmy .mbk__chip { color: var(--paper); background: rgba(0, 0, 0, .3); border-color: var(--wood-m); }
 .mmy .mbk__chip.on { color: #2a1d14; background: var(--gold); }
 .mmy .mbk__chip--ty.on { background: var(--tc); box-shadow: 0 0 0 2px var(--gold); }
+
+/* 관리자 모두 보기 (12/23, 관리자 계정에만 보여요) */
+.mbk__adm { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 0 0 8px; }
+.mbk__adm[hidden] { display: none; }
+.mbk__adm small { font-size: 11px; color: #7d5f3d; }
+.mbk__peek { min-height: 32px; padding: 4px 12px; font: inherit; font-size: 12px; color: #5d4027; background: transparent; border: 2px solid #a88657; cursor: pointer; }
+.mbk__peek.on { color: #fff6df; background: #5d2f20; border-color: #5d2f20; }
