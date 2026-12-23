@@ -1,6 +1,7 @@
 // 관리자 화면 4단계: 유저 관리 (관리자 화면 #admin 의 '친구 관리' 카드)
 // - 친구 목록(이름·골드·판 수)과 한 명 자세히 보기: 골드, 기록, 장착한 꾸미기, 가진 칭호·꾸미기·테두리
 // - 골드 주기·빼기, 칭호·프레임·배경·이름 효과·테두리·사진 선물과 회수(쓰고 있던 거면 벗겨요), 닉네임 바꾸기, 잠시 이용 제한
+// - 몬스터 뽑기권 주기·빼기 (12/23): 그 친구 owned 의 'mne:<종류>:<장수>' (gold.js EGG_TK)
 // - 바꾸는 건 그 친구 문서(game2048_users/{uid})를 트랜잭션으로 고쳐요 (규칙: 관리자는 남의 문서도 userOk 를 지키면 고칠 수 있어요)
 // - 바꿀 때마다 그 친구의 관리 문서(game2048_mod/{uid})에 알림(note)을 남겨요. 친구 앱이 이걸 보고 기록을 다시 받고 화면 아래에 알려줘요 (admin.js)
 // - 상점 물건 목록은 shopdata.js(window.SHOP)와 edges.js(AppEdges.LIST)를 읽기만 해요
@@ -12,7 +13,8 @@
   if (!AD || !$('admUsers')) return;
   const C = () => window.AppCloud;
   const store = () => AD._store();
-  const NICK_MAX = 5, GOLD_MAX = 1000000;
+  const G = () => window.AppGold;
+  const NICK_MAX = 5, GOLD_MAX = 1000000, OWNED_MAX = 1000, EGG_MAX = 50;   // OWNED_MAX = 규칙의 owned 한도
   const nf = (n) => Number(n || 0).toLocaleString('ko-KR');
 
   // 선물·회수할 수 있는 물건 종류: owned 에 들어가는 표시(key)와 쓰고 있는 칸(field)
@@ -28,7 +30,7 @@
   const kindOf = (k) => KINDS.find((x) => x.k === k);
   const itemName = (kind, id) => { const it = kind.list().find((x) => x.id === id); return it ? it.name : id; };
 
-  let users = [], sel = null, giftKind = 'title', banDur = 24;
+  let users = [], sel = null, giftKind = 'title', eggKind = 'e', banDur = 24;
 
   // ───────── 목록 ─────────
   async function loadUsers(force) {
@@ -126,6 +128,7 @@
     }
 
     drawGift();
+    drawEgg();
     $('admUNick').value = u.nickname || '';
     // 이용 제한
     const on = banned(u);
@@ -147,6 +150,19 @@
     });
     $('admUGift').disabled = !pick.options.length;
     if (!pick.options.length) { const o = document.createElement('option'); o.textContent = '줄 수 있는 게 없어요 (모두 가지고 있어요)'; pick.appendChild(o); }
+  }
+
+  // 몬스터 뽑기권: 종류 칩마다 지금 가진 장수
+  function drawEgg() {
+    if (!sel) return;
+    const have = G().eggTkOf(sel.owned), box = $('admUEggKinds'); box.textContent = '';
+    Object.entries(G().EGG_TK).forEach(([k, nm]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip admegg' + (eggKind === k ? ' on' : ''); b.dataset.v = k;
+      const t = document.createElement('span'); t.textContent = k === 'e' ? '알 뽑기권' : nm.replace(' 뽑기권', '');
+      const s = document.createElement('small'); s.textContent = `${have[k]}장`;
+      b.appendChild(t); b.appendChild(s); box.appendChild(b);
+    });
+    $('admUEggSub').disabled = !have[eggKind];
   }
 
   // ───────── 바꾸기 ─────────
@@ -201,6 +217,24 @@
       .then((ok) => { if (ok) { $('admUGold').value = ''; $('admUWhy').value = ''; } });
   }
 
+  function eggGo(sign) {
+    const n = Math.floor(Number($('admUEggN').value)), kind = eggKind, nm = G().EGG_TK[kind];
+    const why = $('admUEggWhy').value.replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!(n >= 1 && n <= EGG_MAX)) { msg(`뽑기권 수량은 1 ~ ${EGG_MAX}장 사이로 적어 주세요.`); return; }
+    const name = sel.nickname || '이 친구';
+    if (!window.confirm(sign > 0 ? `${name}에게 ${nm} ${n}장을 줄까요?` : `${name}에게서 ${nm} ${n}장을 뺄까요?`)) return;
+    let real = n;
+    change((d) => {
+      const owned = Array.isArray(d.owned) ? d.owned : [], before = G().eggTkOf(owned)[kind];
+      const next = G().withEggTk(owned, kind, sign * n);
+      if (next.length > owned.length && next.length > OWNED_MAX) throw Object.assign(new Error('가진 물건이 너무 많아서 더 줄 수 없어요.'), { user: true });
+      real = Math.abs(G().eggTkOf(next)[kind] - before);
+      if (!real) throw Object.assign(new Error(sign > 0 ? `한 종류는 ${G().EGG_TK_MAX}장까지만 가질 수 있어요.` : '이미 다 써서 뺄 뽑기권이 없어요.'), { user: true });
+      return { owned: next };
+    }, () => `관리자가 ${nm} ${real}장을 ${sign > 0 ? '보냈어요. 몬스터 화면에서 써요' : '가져갔어요'}${why ? ` (${why})` : ''}`, `${nm}을 ${sign > 0 ? '줬어요' : '뺐어요'}.`)
+      .then((ok) => { if (ok) { $('admUEggN').value = '1'; $('admUEggWhy').value = ''; } });
+  }
+
   function giftItem() {
     const kind = kindOf(giftKind), id = $('admUItem').value;
     if (!id || !kind.list().some((x) => x.id === id)) return;
@@ -209,7 +243,7 @@
     change((d) => {
       const owned = Array.isArray(d.owned) ? d.owned : [];
       if (owned.includes(kind.key + id)) return null;
-      if (owned.length >= 400) throw Object.assign(new Error('가진 물건이 너무 많아서 더 줄 수 없어요.'), { user: true });
+      if (owned.length >= OWNED_MAX) throw Object.assign(new Error('가진 물건이 너무 많아서 더 줄 수 없어요.'), { user: true });
       return { owned: [...owned, kind.key + id] };
     }, `관리자가 ${kind.label} '${nm}'을(를) 선물했어요`, `${kind.label} '${nm}'을(를) 선물했어요.`);
   }
@@ -272,6 +306,9 @@
   $('admUGift').addEventListener('click', giftItem);
   $('admUGoldAdd').addEventListener('click', () => goldGo(1));
   $('admUGoldSub').addEventListener('click', () => goldGo(-1));
+  $('admUEggKinds').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { eggKind = b.dataset.v; drawEgg(); } });
+  $('admUEggAdd').addEventListener('click', () => eggGo(1));
+  $('admUEggSub').addEventListener('click', () => eggGo(-1));
   $('admUNickGo').addEventListener('click', rename);
   $('admUBanChips').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { banDur = Number(b.dataset.v); drawUser(); } });
   $('admUBanGo').addEventListener('click', () => ban(true));

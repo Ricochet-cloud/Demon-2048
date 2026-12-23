@@ -275,9 +275,26 @@
 
   // 끝까지 한 판 수 (게임 오버로 끝난 판). 서버 기록과 합친 값이라 기기를 바꿔도 이어져요
   const playsNow = () => { try { return (window.Game2048 && window.Game2048.records().plays) || 0; } catch (e) { return 0; } };
-  const GIFT_ITEM_RE = /^(title:[A-Za-z0-9_-]{1,40}|mon:l)$/;   // 선물로 줄 수 있는 물건: 칭호 · 전설 몬스터 선택권(mon:l → owned 'mnv:l:<선물id>', monster.js 에서 골라 써요)
+  // 몬스터 뽑기권 (12/23, 관리자가 줘요): owned 에 종류마다 표시 하나 'mne:<종류>:<장수>'. e = 확률 그대로 알 뽑기, n·a·r·h·l = 그 등급에서 무작위 1마리 (쓰기는 monster.js eggTkTx)
+  const EGG_TK = { e: '몬스터 알 뽑기권', n: '일반 뽑기권', a: '고급 뽑기권', r: '희귀 뽑기권', h: '영웅 뽑기권', l: '전설 뽑기권' };
+  const MNE_RE = /^mne:([enarhl]):(\d{1,3})$/, EGG_ITEM_RE = /^egg:([enarhl]):([1-9]\d?)$/;   // 선물 물건 'egg:<종류>:<장수>'
+  const EGG_TK_MAX = 999;
+  function eggTkOf(owned) {
+    const out = { e: 0, n: 0, a: 0, r: 0, h: 0, l: 0 };
+    (owned || []).forEach((x) => { const r = MNE_RE.exec(String(x)); if (r) out[r[1]] += +r[2]; });
+    return out;
+  }
+  // 장수를 add 만큼 더한(빼면 음수) 새 owned. 0장이면 표시를 지워요
+  function withEggTk(owned, kind, add) {
+    const n = Math.max(0, Math.min(EGG_TK_MAX, eggTkOf(owned)[kind] + add));
+    const rest = (owned || []).filter((x) => { const r = MNE_RE.exec(String(x)); return !(r && r[1] === kind); });
+    return n ? [...rest, `mne:${kind}:${n}`] : rest;
+  }
+  const eggItem = (v) => { const r = EGG_ITEM_RE.exec(String(v || '')); return r ? { kind: r[1], n: +r[2], name: `${EGG_TK[r[1]]} ${+r[2]}장` } : null; };
+  const GIFT_ITEM_RE = /^(title:[A-Za-z0-9_-]{1,40}|mon:l|egg:[enarhl]:[1-9]\d?)$/;   // 선물로 줄 수 있는 물건: 칭호 · 전설 몬스터 선택권(mon:l → owned 'mnv:l:<선물id>', monster.js 에서 골라 써요) · 몬스터 뽑기권(egg:<종류>:<장수>)
 
   window.AppGold = {
+    EGG_TK, EGG_TK_MAX, eggTkOf, withEggTk, eggItem,   // 몬스터 뽑기권 (monster.js · gift.js · admin-users.js · admin-system.js)
     dayKey,
     runOf,
     async saveRun(kind, week, score) {
@@ -630,8 +647,10 @@
       await update((cur) => {
         if (cur.owned.includes(mark)) throw userError('이미 받았어요.');
         if ((cur.gold || 0) + amount > 1000000) throw userError('골드가 너무 많아서 더 받을 수 없어요.');
-        const owned = [...cur.owned, mark];
-        const key = it === 'mon:l' ? 'mnv:l:' + (id.replace(/[^a-z0-9]/g, '').slice(0, 20) || 'gift') : it;   // 선택권은 선물마다 한 장씩
+        let owned = [...cur.owned, mark];
+        const egg = eggItem(it);
+        if (egg) owned = withEggTk(owned, egg.kind, egg.n);
+        const key = egg ? '' : it === 'mon:l' ? 'mnv:l:' + (id.replace(/[^a-z0-9]/g, '').slice(0, 20) || 'gift') : it;   // 선택권은 선물마다 한 장씩
         if (key && !owned.includes(key)) owned.push(key);
         return Object.assign(cur, { gold: (cur.gold || 0) + amount, owned });
       });

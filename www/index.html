@@ -932,6 +932,7 @@
     </div>
     <div class="wrap">
       <div class="card mprize mticket" id="monTicket" hidden></div>
+      <div class="card mprize meggtk" id="monEggTk" hidden></div>
       <div class="card mprize" id="monPrize" hidden></div>
       <div class="card mcomp" id="monComp"></div>
       <div class="card mj" id="monJourney"></div>
@@ -1285,6 +1286,16 @@
         </div>
         <input class="field admwhy" id="admUWhy" type="text" maxlength="30" placeholder="사유 (선택, 친구에게 알림으로 보여요)">
 
+        <p class="admlbl admsec">몬스터 뽑기권 <small>칩의 숫자 = 지금 가진 장수</small></p>
+        <div class="chips chips--tight chips--wrap" id="admUEggKinds"></div>
+        <div class="admsearch">
+          <label class="admqty"><input class="field" id="admUEggN" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="뽑기권 수량"><span>장</span></label>
+          <button class="btn" id="admUEggAdd" type="button">주기</button>
+          <button class="btn btn--sub" id="admUEggSub" type="button">빼기</button>
+        </div>
+        <input class="field admwhy" id="admUEggWhy" type="text" maxlength="30" placeholder="사유 (선택, 친구에게 알림으로 보여요)">
+        <p class="admhint admhelp">알 뽑기권은 골드로 까는 알과 확률이 같아요. 등급 뽑기권은 그 등급에서 무작위로 1마리가 나와요. 모두에게 줄 때는 '전체 선물'을 써요.</p>
+
         <p class="admlbl admsec">칭호·꾸미기 선물</p>
         <div class="chips chips--tight chips--wrap" id="admUKinds">
           <button class="chip" type="button" data-v="title">칭호</button>
@@ -1331,6 +1342,9 @@
           <input class="field" id="admGiftGold" type="number" inputmode="numeric" min="0" max="100000" placeholder="골드">
         </div>
         <select class="field admselect" id="admGiftItem"></select>
+        <div class="admsearch" id="admGiftNRow" hidden>
+          <label class="admqty"><small>한 사람당</small><input class="field" id="admGiftN" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="뽑기권 수량"><span>장</span></label>
+        </div>
         <div class="admdays">
           <label><span class="admlbl">첫날 (비우면 바로)</span><input class="field admtime" id="admGiftStart" type="date"></label>
           <label><span class="admlbl">마지막 날 (비우면 계속)</span><input class="field admtime" id="admGiftEnd" type="date"></label>

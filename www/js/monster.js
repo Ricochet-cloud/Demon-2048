@@ -9,6 +9,7 @@
 //     'mnt:<2~4>:<몬스터 id>'    파티 2~4번 칸 (12/17, 결투장에 같이 데려가고 방에 같이 서 있어요)
 //     'mnf:<등급>:<개수>'         중복 조각 (12/17, 같은 등급 FRAG.need 개 → 한 등급 위 알, 전설은 FRAG.pick 개 → 고르는 전설)
 //     'mnr:<시즌 6자리>:<등수>'      지난 결투 시즌 1~3등 보상을 받은 표시 (12/19, arena.js prize). 지난 시즌 것만 남겨요
+//     'mne:<종류>:<장수>'           관리자가 준 뽑기권 (12/23, 종류 e = 알 뽑기권·n~l = 등급 뽑기권, gold.js EGG_TK · 여기 eggTkTx)
 //     'mnk:<칸>:<몬스터 id>:<맡긴 분>' 키우미집에 맡긴 몬스터 (12/17, 분 = Date.now()/60000), 'mnu:2' 키우미집 2번 칸 열림
 // - 그림: images/monsters/<그림 id>-<단계>.webp (dot-rig 로 구운 시트, 칸 112×112, 발 = 칸 바닥 가운데, 줄 = idle·walk·happy·sleep)
 //   새 몬스터 그림이 생기면 아래 MONS 에서 art 를 그 이름으로 바꾸면 돼요. art 가 없으면 '그림 준비 중' 알로 보여요
@@ -466,6 +467,26 @@
     });
     return res;
   }
+  // 뽑기권 쓰기 (12/23, owned 'mne:<종류>:<장수>' — gold.js EGG_TK): n 장을 한 번에 저장하고 결과 배열을 돌려줘요
+  // e = 확률 그대로 (천장도 세고 천장 확정도 돼요), 등급 = 그 등급에서 무작위 (천장은 그대로). 뽑은 횟수·첫 알 무료는 안 건드려요
+  const EGG_ONCE = 10;   // 한 번에 이어서 깔 수 있는 장수
+  async function eggTkTx(kind, n) {
+    let out = [];
+    await G().monTx((cur) => {
+      out = [];
+      if (!(n >= 1 && n <= EGG_ONCE) || (G().eggTkOf(cur.owned)[kind] || 0) < n) throw monErr('뽑기권이 모자라요.');
+      const st = parse(cur.owned), list = MONS.filter((m) => m.g === kind);
+      for (let i = 0; i < n; i++) {
+        let m, pityHit = false;
+        if (kind === 'e') { const r = roll(st.pity); st.pity = HIGH.includes(r.g.id) ? 0 : st.pity + 1; m = r.m; pityHit = r.pityHit; }
+        else m = list[Math.floor(Math.random() * list.length)];
+        out.push(Object.assign(give(st, m, fragMode()), { pityHit, eggTk: kind }));
+      }
+      cur.owned = [...G().withEggTk(cur.owned, kind, -n).filter((x) => !isMon(x)), ...pack(st)];
+      return cur;
+    });
+    return out;
+  }
   // 알 뽑기 (골드 빼기와 몬스터 넣기를 한 번에 저장해요)
   async function pull() {
     let res = null;
@@ -608,6 +629,7 @@
     $('monPity').textContent = left <= 1 ? '다음 알은 영웅 이상 확정!' : `영웅 이상 확정까지 ${left}번 · 지금까지 ${nf(st.pulls)}번 뽑았어요`;
     $('monPityBar').style.width = Math.round(st.pity / PITY * 100) + '%';
     drawTicket(st);
+    drawEggTk();
     drawPrize(st);
     drawJourney(st);
     drawRates();
@@ -754,11 +776,37 @@
     go.addEventListener('click', () => { const id = tkPick; tkPick = ''; doPull(() => ticketTx(id), 'l', () => { pick = id; draw(); }); });
     box.appendChild(go);
   }
-  // 2·3등: 알을 한 번에 저장하고 하나씩 깨는 연출
-  function prizeEggs(p) {
+  // 알 여러 개를 한 번에 저장하고 하나씩 깨는 연출 (make → 결과 배열)
+  function eggChain(make, eggG) {
     let rest = null;
-    const next = () => { if (rest && rest.length) doPull(() => Promise.resolve(rest.shift()), 'n', next); };
-    doPull(() => prizeTx(p).then((l) => { rest = l.slice(1); return l[0]; }), 'n', next);
+    const next = () => { if (rest && rest.length) doPull(() => Promise.resolve(rest.shift()), eggG, next); else hatchAuto = false; };
+    doPull(() => make().then((l) => { rest = l.slice(1); return l[0]; }), eggG, next);
+  }
+  const prizeEggs = (p) => eggChain(() => prizeTx(p), 'n');   // 결투 시즌 2·3등
+  // 내 뽑기권 카드 (선택권 아래). 종류마다 한 줄, 2장부터는 이어서 까기
+  function drawEggTk() {
+    const box = $('monEggTk'); if (!box) return;
+    const have = G() ? G().eggTkOf(G().ownedList()) : {}, kinds = Object.keys(have).filter((k) => have[k] > 0);
+    box.hidden = !kinds.length; box.textContent = '';
+    if (!kinds.length) return;
+    const head = el('div', 'mprize__head'); head.appendChild(el('span', 'mprize__medal', '🎟️'));
+    const ht = el('div', 'mprize__t'); ht.appendChild(el('b', '', '내 뽑기권')); ht.appendChild(el('small', '', '골드 없이 알을 깰 수 있어요 · 기한 없음'));
+    head.appendChild(ht); box.appendChild(head);
+    kinds.forEach((k) => {
+      const n = have[k], egg = k === 'e', row = el('div', 'meggtk__row' + (egg ? '' : ' mg-' + k));
+      const ic = el('i', 'meggtk__egg'); ic.style.backgroundImage = `url(${eggSrc(egg ? 'n' : k)})`; row.appendChild(ic);
+      const t = el('div', 'meggtk__t'); t.appendChild(el('b', '', `${G().EGG_TK[k]} ×${n}`));
+      t.appendChild(el('small', '', egg ? '확률은 그대로, 확정 횟수도 올라가요' : `${gradeOf(k).name} 몬스터 중 무작위 1마리`)); row.appendChild(t);
+      const add = (label, cnt, sub) => {
+        const b = el('button', 'btn' + (sub ? ' btn--sub' : ''), label); b.type = 'button'; b.disabled = busy;
+        b.addEventListener('click', () => { if (cnt === 1) doPull(() => eggTkTx(k, 1).then((l) => l[0]), egg ? '' : k); else eggChain(() => eggTkTx(k, cnt), egg ? '' : k); });
+        row.appendChild(b);
+      };
+      const many = Math.min(EGG_ONCE, n);
+      if (many > 1) add(`${many}장`, many, true);
+      add('깨기', 1);
+      box.appendChild(row);
+    });
   }
   // 중복 조각 (알뽑기 카드 안)
   let fragLeg = false;
@@ -1330,7 +1378,7 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
     stamp.className = 'monres__stamp mg-' + real + (real === 'l' ? ' monres__stamp--big' : '');
     stamp.appendChild(el('b', '', res.g.name + '!'));
     if (real === 'l') stamp.appendChild(el('span', '', nameOf(res.m, res.after)));
-    const tags = [res.pityHit ? '확정!' : '', res.fuse ? '🧩 조각 합치기' : '', res.prize ? `${['🥇', '🥈', '🥉'][res.prize - 1]} 결투왕 보상` : ''].filter(Boolean);
+    const tags = [res.pityHit ? '확정!' : '', res.fuse ? '🧩 조각 합치기' : '', res.eggTk ? `🎟️ ${G().EGG_TK[res.eggTk]}` : '', res.prize ? `${['🥇', '🥈', '🥉'][res.prize - 1]} 결투왕 보상` : ''].filter(Boolean);
     if (tags.length) stamp.appendChild(el('small', '', tags.join(' · ')));
     stamp.classList.add('monres__stamp--on');
     if (HIGH.includes(real) || real === 'r') sfx('stamp');
@@ -2264,6 +2312,8 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
     if (!G()) return null;
     const owned = G().ownedList(), st = parse(owned), m = st.comp && monOf(st.comp);
     if (tickets(owned).length) return { text: '🐉 전설 몬스터 선택권 쓰기', go: 'mon', hot: true };
+    const tk = Object.values(G().eggTkOf(owned)).reduce((a, n) => a + n, 0);
+    if (tk) return { text: `🎟️ 몬스터 뽑기권 ${tk}장 쓰기`, go: 'mon', hot: true };
     if (!m) return { text: '🥚 첫 알 무료로 받기', go: 'mon', hot: true };
     const pz = window.AppArena && window.AppArena.prize ? window.AppArena.prize() : null;
     if (pz && !pz.done) return { text: `🏆 ${window.AppSeason ? window.AppSeason.monthNo(pz.k) + '월 ' : ''}결투왕 ${pz.place}등 보상 받기`, go: 'mon', hot: true };
@@ -2286,7 +2336,7 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
     PARTY, TRAITS, XP_CAP, SHARE, TRAIN,   // 결투장 경험치 보드(arena.js xpBoard)가 계산할 때
     guide: openGuide,   // 한 장 안내도 (광장 버튼)
     homeLine,   // 홈 광장 버튼 아래 줄 (app.js refreshHome)
-    _debug: { doPull, prizeTx, ticketTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { doPull, prizeTx, ticketTx, eggTkTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();

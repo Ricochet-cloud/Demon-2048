@@ -740,6 +740,16 @@ html[data-rm='1'] .mprize::before { animation: none; }
 .mtk--had .mspr { opacity: .7; }
 .mtk__warn { color: #ffb0b0; }
 
+/* 내 뽑기권 (12/23, monster.js drawEggTk): 종류마다 한 줄 */
+.meggtk { border-color: #8fd0ff; background: linear-gradient(160deg, rgba(30, 80, 130, .55), rgba(30, 20, 60, .75)), #1d2a3c; }
+.meggtk .mprize__t b { color: #bfe4ff; }
+.meggtk__row { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px; background: rgba(0, 0, 0, .3); border: 2px solid var(--mg, #8fd0ff); }
+.meggtk__egg { flex: none; width: 34px; height: 40px; background: center / contain no-repeat; image-rendering: pixelated; }
+.meggtk__t { flex: 1; min-width: 0; }
+.meggtk__t b { display: block; font-size: 13px; color: var(--mg, #bfe4ff); word-break: keep-all; }
+.meggtk__t small { display: block; margin-top: 2px; font-size: 10px; line-height: 1.4; color: var(--paper); word-break: keep-all; }
+.meggtk__row .btn { flex: none; min-height: 38px; padding: 6px 9px; font-size: 12px; white-space: nowrap; }
+
 /* ===== 파티 바꾸기 창 (12/19): 4칸 + 타입 칩 + 몬스터 목록, 칸끼리 눌러 자리 바꾸기 ===== */
 .mped { max-height: 86vh; padding-bottom: 0; }
 .mped__vsline { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; font-size: 11px; color: var(--paper); }

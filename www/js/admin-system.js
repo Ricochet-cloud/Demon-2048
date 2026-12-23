@@ -14,6 +14,8 @@
   if (!AD || !$('admGifts')) return;
   const store = () => AD._store();
   const C = () => window.AppCloud;
+  const G = () => window.AppGold;
+  const EGG_MAX = 50;   // 뽑기권 선물 한 번에 줄 수 있는 장수
   const p2 = (n) => String(n).padStart(2, '0');
   const nf = (n) => Number(n || 0).toLocaleString('ko-KR');
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -36,6 +38,14 @@
     } catch (e) { gifts = []; }
     drawGifts();
   }
+  // 선물 물건 이름 (칭호 · 전설 선택권 · 뽑기권)
+  function itemTxt(item) {
+    if (!item) return '';
+    if (item === 'mon:l') return '전설 몬스터 선택권';
+    const egg = G().eggItem(item); if (egg) return egg.name;
+    const t = ((window.SHOP && window.SHOP.titles) || []).find((x) => 'title:' + x.id === item);
+    return `칭호${t ? ` '${t.name}'` : ''}`;
+  }
   function drawGifts() {
     const box = $('admGiftList'); box.textContent = '';
     gifts.slice(0, 30).forEach((g) => {
@@ -45,7 +55,7 @@
       const got = users.filter((u) => (u.owned || []).includes('gf:' + g.id)).length;
       const sm = document.createElement('small');
       const span = g.start || g.end ? `${g.start ? dayTxt(g.start) : '지금'}~${g.end ? dayTxt(g.end) : ''}` : '기간 없음';
-      sm.textContent = `${g.gold ? `골드 ${nf(g.gold)}` : ''}${g.item ? `${g.gold ? ' + ' : ''}${g.item === 'mon:l' ? '전설 선택권' : '칭호'}` : ''} · ${span} · ${got}명 받음`;
+      sm.textContent = `${g.gold ? `골드 ${nf(g.gold)}` : ''}${g.item ? `${g.gold ? ' + ' : ''}${itemTxt(g.item)}` : ''} · ${span} · ${got}명 받음`;
       t.appendChild(h); t.appendChild(sm); row.appendChild(t);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'admtag';
       b.textContent = g.on ? '끄기' : '켜기';
@@ -63,27 +73,32 @@
   }
   function fillTitles() {
     const sel = $('admGiftItem'); sel.textContent = '';
-    const none = document.createElement('option'); none.value = ''; none.textContent = '칭호 없이 골드만'; sel.appendChild(none);
+    const none = document.createElement('option'); none.value = ''; none.textContent = '물건 없이 골드만'; sel.appendChild(none);
     const mon = document.createElement('option'); mon.value = 'mon:l'; mon.textContent = '🐉 전설 몬스터 선택권 (받은 사람이 전설 1마리 고르기)'; sel.appendChild(mon);
+    Object.entries(G().EGG_TK).forEach(([k, nm]) => { const o = document.createElement('option'); o.value = 'egg:' + k; o.textContent = `🎟️ ${nm}${k === 'e' ? ' (확률 그대로 1번)' : ' (이 등급에서 무작위 1마리)'}`; sel.appendChild(o); });
     ((window.SHOP && window.SHOP.titles) || []).forEach((t) => { const o = document.createElement('option'); o.value = 'title:' + t.id; o.textContent = t.name + (t.sponsor ? ' · 후원자' : ''); sel.appendChild(o); });
   }
+  const isEgg = () => /^egg:/.test($('admGiftItem').value);
+  const drawEggN = () => { $('admGiftNRow').hidden = !isEgg(); };
   async function makeGift() {
     const err = $('admGiftErr'); err.className = 'form-err'; err.textContent = '';
     const title = $('admGiftTitle').value.replace(/\s+/g, ' ').trim().slice(0, 24);
     const text = $('admGiftText').value.replace(/\s+/g, ' ').trim().slice(0, 100);
-    const gold = Math.floor(Number($('admGiftGold').value || 0)), item = $('admGiftItem').value;
+    const gold = Math.floor(Number($('admGiftGold').value || 0)), eggN = Math.floor(Number($('admGiftN').value));
+    const item = $('admGiftItem').value + (isEgg() ? ':' + eggN : '');
     const start = $('admGiftStart').value, end = $('admGiftEnd').value;
     if (!title) { err.textContent = '선물 제목을 써 주세요.'; return; }
     if (!(gold >= (item ? 0 : 1)) || gold > 100000) { err.textContent = item ? '골드는 0 ~ 100,000 사이로 적어 주세요.' : '골드는 1 ~ 100,000 사이로 적어 주세요.'; return; }
+    if (isEgg() && !(eggN >= 1 && eggN <= EGG_MAX)) { err.textContent = `뽑기권 수량은 1 ~ ${EGG_MAX}장 사이로 적어 주세요.`; return; }
     if (start && end && end < start) { err.textContent = '마지막 날은 첫날보다 뒤로 정해 주세요.'; return; }
-    const what = [item === 'mon:l' ? '전설 몬스터 선택권' : item ? `칭호 '${$('admGiftItem').selectedOptions[0].textContent}'` : '', gold ? `골드 ${nf(gold)}` : ''].filter(Boolean).join(' + ');
-    if (!window.confirm(`모두에게 ${what} 선물을 보낼까요?\n${start ? dayTxt(start) : '지금'}부터 ${end ? dayTxt(end) + '까지' : '계속'} 홈에 선물 카드가 떠요.`)) return;
+    const what = [itemTxt(item), gold ? `골드 ${nf(gold)}` : ''].filter(Boolean).join(' + ');
+    if (!window.confirm(`모두에게 한 사람당 ${what} 선물을 보낼까요?\n${start ? dayTxt(start) : '지금'}부터 ${end ? dayTxt(end) + '까지' : '계속'} 홈에 선물 카드가 떠요.`)) return;
     const d = new Date(), id = `a${String(d.getFullYear()).slice(2)}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
     try {
       await store().collection('game2048_gifts').doc(id).set({ title, text, gold, item, start: DAY_RE.test(start) ? start : '', end: DAY_RE.test(end) ? end : '', on: true, by: A.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() });
       ok(err, '선물을 보냈어요. 친구들 홈에 바로 떠요.');
       ['admGiftTitle', 'admGiftText', 'admGiftGold', 'admGiftStart', 'admGiftEnd'].forEach((k) => { $(k).value = ''; });
-      $('admGiftItem').value = '';
+      $('admGiftItem').value = ''; $('admGiftN').value = '1'; drawEggN();
       loadGifts();
     } catch (e) { fail(err, e, '보내지'); }
   }
@@ -304,6 +319,7 @@
   fillTitles();
   $('admGiftGo').addEventListener('click', makeGift);
   $('admGiftOpen').addEventListener('click', () => { $('admGiftForm').hidden = false; $('admGiftOpen').hidden = true; });
+  $('admGiftItem').addEventListener('change', drawEggN);
   $('admGiftClose').addEventListener('click', () => { $('admGiftForm').hidden = true; $('admGiftOpen').hidden = false; $('admGiftErr').textContent = ''; });
   $('admDuelReload').addEventListener('click', () => loadDuels());
   $('admPrevReload').addEventListener('click', () => loadPrevBoard());
