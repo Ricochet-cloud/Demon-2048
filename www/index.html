@@ -1529,19 +1529,29 @@
   </div>
   <div class="duelvs__count" id="vsCount"></div>
 </div>
-<div class="duelvs rtlobby" id="rtLobby" hidden>
-  <p class="rtlobby__head">⚡ 실시간 듀얼 대기실</p>
-  <div class="duelvs__box">
-    <div class="duelvs__side duelvs__side--l" id="rlMe"></div>
-    <div class="duelvs__mid"><b>VS</b><small id="rlMode"></small></div>
-    <div class="duelvs__side duelvs__side--r" id="rlOpp"></div>
+<!-- 실시간 듀얼 대기실: 왼쪽 붉은 진영(나) · 오른쪽 푸른 진영(상대). 진영 칸(rtl__team) 안에 선수 카드가 들어가요 (app.js lobbyCard, css/duel-live.css) -->
+<div class="rtlobby" id="rtLobby" hidden>
+  <div class="rtl__bg" aria-hidden="true"><i class="rtl__half rtl__half--a"></i><i class="rtl__half rtl__half--b"></i><i class="rtl__seam"></i></div>
+  <div class="rtl__head"><b>실시간 듀얼 대기실</b><small id="rlMode"></small></div>
+  <div class="rtl__arena">
+    <div class="rtl__team rtl__team--a" id="rlMe"></div>
+    <div class="rtl__vs" id="rlVs" aria-hidden="true"><b>V</b><b>S</b></div>
+    <div class="rtl__team rtl__team--b" id="rlOpp"></div>
   </div>
-  <p class="rtlobby__msg" id="rlMsg"></p>
-  <div class="rtlobby__btns">
-    <button type="button" class="btn" id="rlReady">준비 완료</button>
-    <button type="button" class="btn btn--sub" id="rlLeave">나가기</button>
+  <div class="rtl__tug"><i id="rlTug"></i><span id="rlRec"></span></div>
+  <div class="rtl__foot">
+    <div class="rtl__ctl">
+      <p class="rtlobby__msg" id="rlMsg"></p>
+      <div class="rtl__says" id="rlSays"></div>
+      <div class="rtlobby__btns">
+        <button type="button" class="btn" id="rlReady">준비 완료</button>
+        <button type="button" class="btn btn--sub" id="rlLeave">나가기</button>
+      </div>
+      <div class="rtl__fuse" id="rlFuse" aria-hidden="true"><i></i></div>
+      <small class="rtlobby__left" id="rlLeft"></small>
+    </div>
+    <div class="rtl__count" id="rlCount"></div>
   </div>
-  <small class="rtlobby__left" id="rlLeft"></small>
 </div>
 <div class="duelrv" id="duelRv" hidden>
   <div class="duelrv__box">

@@ -4,6 +4,8 @@
 //   { d: 대결 id, sd: 'a'|'b', u: 내 uid, ent: 대기실에 들어온 서버 시각, w: 마지막 신호(나가면 null), rd: 준비를 누른 서버 시각(취소하면 null),
 //     b: 보드 16칸(칸마다 log2 를 36진수 한 글자, 빈칸 '0'), s: 점수, mt: 최고 타일, n: 움직인 수, e: 끝났는지, t: 마지막으로 쓴 서버 시각 }
 // - 시작 시각 = 두 사람의 rd 중 늦은 쪽 + 4.5초 (서버 시각이라 둘이 똑같이 계산해요). 기기 시계 차이는 내 문서를 쓸 때 돌아오는 서버 시각으로 맞춰요
+// - 대기실 장난(12/23): 대기실에 있는 동안엔 b·mt·n 이 비어 있어서 여기에 실어요 (규칙을 바꾸지 않아도 돼요). 판이 시작되면 진짜 보드로 덮여요
+//   n: 상대 카드를 두드린 횟수(기싸움), mt: 한마디를 보낸 횟수, b: 마지막 한마디 기호 한 글자 (미니 보드가 빈칸으로 읽는 기호만: SAYS 는 app.js)
 // - 보드는 한 수마다 보내되 0.4초 안의 수는 묶어서 한 번 (3분 판 하나에 쓰기 200~400번)
 // - 판 화면(B 배치): 힌트·점수판 자리에 상대 미니 보드 + 점수 줄다리기 + 남은 시간 (#rtPanel, css/duel-live.css)
 (() => {
@@ -17,6 +19,9 @@
   const LOST_MS = 15e3;        // 판 중에 상대 소식이 이만큼 없으면 '연결 끊김'
   const LEAD_MS = 4500;        // 둘 다 준비되고 시작까지 (3·2·1)
   const RUN_MS = 180e3;        // 타임어택 3분 (game.js RUN_SECONDS 와 같아요)
+  const POKE_GAP = 450;        // 대기실에서 두드린 횟수는 이만큼 모아서 한 번에 보내요
+  const POKE_MAX = 999;        // 한 대기실에서 두드릴 수 있는 횟수
+  const SAY_GAP = 700;         // 한마디는 이 간격으로만
   const FLASH_MIN = 256;       // 상대가 이 숫자 이상을 처음 만들면 미니 보드가 반짝
 
   const C = window.AppCloud;
@@ -58,7 +63,7 @@
   function stop() {
     if (!S) return;
     S.unsubs.forEach((u) => { try { u(); } catch (e) { /* 무시 */ } });
-    clearInterval(S.beat); clearInterval(S.tickT); clearTimeout(S.sendT);
+    clearInterval(S.beat); clearInterval(S.tickT); clearTimeout(S.sendT); clearTimeout(S.pokeT);
     S = null;
     const p = $('rtPanel'); if (p) p.hidden = true;
   }
@@ -68,7 +73,7 @@
   async function enter(d, cb) {
     stop();
     if (!on()) throw new Error('로그인 후에 쓸 수 있어요.');
-    const { sd, os } = sides(d), s = { d, sd, os, me: null, opp: null, unsubs: [], phase: 'lobby', cb, at: Date.now(), want: false };
+    const { sd, os } = sides(d), s = { d, sd, os, me: null, opp: null, unsubs: [], phase: 'lobby', cb, at: Date.now(), want: false, poke: 0, says: 0, sym: '', sayAt: 0 };
     S = s;
     sentAt = Date.now();
     await col().doc(d.id + '_' + sd).set({ d: d.id, sd, u: C.uid, ent: TS(), w: TS(), rd: null, b: '', s: 0, mt: 0, n: 0, e: false, t: TS() });
@@ -83,9 +88,23 @@
     const oppHere = here(S.opp);
     const rdM = S.me ? tms(S.me.rd) : 0, rdO = oppHere && S.opp ? tms(S.opp.rd) : 0;
     const go = rdM && rdO ? Math.max(rdM, rdO) + LEAD_MS : 0;
-    return { oppHere, meReady: S.want, oppReady: !!rdO, go, goLocal: go ? go - off : 0, left: Math.max(0, LOBBY_MS - (Date.now() - S.at)) };
+    const o = oppHere && S.opp ? S.opp : {};
+    return { oppHere, poke: S.poke, oppPoke: Number(o.n) || 0, oppSays: Number(o.mt) || 0, oppSym: String(o.b || ''), meReady: S.want, oppReady: !!rdO, go, goLocal: go ? go - off : 0, left: Math.max(0, LOBBY_MS - (Date.now() - S.at)) };
   }
   function ready(v) { if (!S || S.phase !== 'lobby') return; S.want = !!v; put({ rd: v ? TS() : null }); tick(); }
+  // 대기실 장난: 상대 카드 두드리기(모아서 보내요) · 한마디. 보냈으면 true
+  function poke() {
+    if (!S || S.phase !== 'lobby' || !S.me || !here(S.opp) || S.poke >= POKE_MAX) return false;
+    S.poke++;
+    if (!S.pokeT) S.pokeT = setTimeout(() => { if (!S || S.phase !== 'lobby') return; S.pokeT = 0; put({ n: S.poke, w: TS() }); }, POKE_GAP);
+    return true;
+  }
+  function say(sym) {
+    if (!S || S.phase !== 'lobby' || !S.me || Date.now() - S.sayAt < SAY_GAP) return false;
+    S.sayAt = Date.now(); S.says++; S.sym = sym;
+    put({ mt: S.says, b: sym, w: TS() });
+    return true;
+  }
   function leave() { if (!S) return; if (S.phase === 'lobby') put({ w: null, rd: null }); stop(); }
 
   // ---------- 판 ----------
@@ -98,7 +117,7 @@
       S = { d, sd, os, me: null, opp: null, unsubs: [], phase: 'play', at: Date.now(), want: true };
       listenBoth();
     }
-    clearInterval(S.beat); clearInterval(S.tickT);
+    clearInterval(S.beat); clearInterval(S.tickT); clearTimeout(S.pokeT);
     Object.assign(S, { phase: 'play', goLocal, view, lead: 0, oppMt: 0, sent: '', ended: false, cb: null });
     drawPanel();
     const g = window.Game2048, sn = g && g.snap ? g.snap() : null;
@@ -238,7 +257,7 @@
 
   window.AppDuelLive = {
     LOBBY_MS, LEAD_MS, RUN_MS,
-    enter, lobby, ready, leave, play, stop, watch, waiting,
+    enter, lobby, ready, poke, say, leave, play, stop, watch, waiting,
     get active() { return S ? { id: S.d.id, phase: S.phase } : null },
     serverNow: now
   };

@@ -623,49 +623,135 @@
   // ---------- 실시간 듀얼 대기실 → 3·2·1 → 동시에 시작 (duel-live.js) ----------
   // 둘 다 대기실에 들어와 '준비'를 누르면, 두 준비 시각 중 늦은 쪽 + 4.5초(서버 시각)에 같이 시작해요
   // 5분 안에 안 모이면 대기실만 닫고 대결은 그대로 둬요 (마감 48시간 안에 다시 만나면 돼요)
-  let rtOpen = null;
+  let rtOpen = null, rtView = null;   // rtView: 지금 대기실의 두 선수 카드 { me, opp, st, poke, oppPoke, oppSays, clashAt }
+  const rtSnd = (n, v) => { if (window.AppSound) window.AppSound.play(n, v); };
+  // 대기실 한마디: k 는 중계 문서에 싣는 기호 (상대 미니 보드가 빈칸으로 읽는 기호만 써요), b 버튼 글자, t 말풍선 글자
+  const RT_SAYS = [
+    { k: '!', b: '덤벼!', t: '덤벼!!' }, { k: '@', b: '빨리!', t: '빨리 준비해~' }, { k: '#', b: 'ㅋㅋㅋ', t: 'ㅋㅋㅋㅋㅋ' },
+    { k: '$', b: '살살~', t: '살살 해 줘…' }, { k: '%', b: '파이팅', t: '좋은 승부 하자!' }, { k: '&', b: '압살각', t: '오늘 압살각인데?' }
+  ];
+  const RT_HOP = '*';   // 내 카드를 누르면 내 몬스터가 폴짝 (말풍선 없이)
+
+  // 선수 카드 한 장: 그 사람의 카드 배경·테두리·세트 효과·이름 효과·칭호 + 대표 몬스터 + 상태 띠
+  // set('away'|'here'|'ok') 로 상태를 바꿔요. 진영 칸에 여러 장 넣어도 되게 따로 만들어요
+  function lobbyCard(uid, tag) {
+    const u = duUser(uid), card = el('div', 'rtl__card' + (bgOf(u.bg) ? ' bg-' + u.bg : ' rtl__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : ''));
+    card.appendChild(el('i', 'rtl__shade')); card.appendChild(el('span', 'rtl__tag', tag));
+    const av = el('div', 'rtl__av'); av.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); card.appendChild(av);
+    card.appendChild(nameLine(u, 'pname--big pname--duel', true));
+    const t = titleOf(u.title); card.appendChild(el('div', 'rtl__title', t ? t.name : ''));
+    const rk = el('div', 'duelpf__rk'); if (rankOf(SE.bestOf(u))) rk.appendChild(rankBadge(SE.bestOf(u))); card.appendChild(rk);
+    const ds = D.stat(uid); card.appendChild(el('div', 'rtl__rate', `레이팅 ${ds.r}` + (ds.played ? ` · ${ds.w}승 ${ds.l}패` : '')));
+    const stage = el('div', 'rtl__stage'), mon = el('div', 'rtl__mon'), p = MON_OPEN() ? window.AppMonster.compOf(u.owned || []) : null;
+    stage.appendChild(mon); if (!p) stage.classList.add('rtl__stage--none');
+    card.appendChild(stage);
+    const act = (a) => { if (p) { mon.textContent = ''; mon.appendChild(window.AppMonster.sprite(p.m, p.stage, 1, a)); } };
+    const bar = el('small', 'rtl__st', ''); card.appendChild(bar);
+    if (SETS) SETS.decoUser(card, u);
+    const once = (cls, ms) => { card.classList.remove(cls); void card.offsetWidth; card.classList.add(cls); clearTimeout(card['_' + cls]); card['_' + cls] = setTimeout(() => card.classList.remove(cls), ms); };
+    const pop = (cls, text, ms) => { const e = el('span', cls, text); card.appendChild(e); setTimeout(() => e.remove(), ms); return e; };
+    let state = '', bub = null, hopT = 0;
+    const rest = () => act(state === 'away' ? 'sleep' : state === 'ok' ? 'happy' : 'idle');
+    return {
+      el: card, name: u.nickname || '친구',
+      set(v, text) {
+        bar.textContent = text;
+        if (v === state) return;
+        const was = state; state = v; card.dataset.st = v; clearTimeout(hopT); rest();
+        if (was === 'away') { once('is-enter', 900); pop('rtl__pop rtl__pop--in', '입장!', 1100); }
+        if (v === 'ok') once('is-ready', 700);
+      },
+      // 맞았을 때: 카드가 흔들리고 맞은 자리에 글자가 튀어요
+      hit(n) { once('is-hit', 260); const e = pop('rtl__pop rtl__pop--hit', n % 10 === 0 ? `${n}연타!` : ['퍽!', '콕!', '톡!'][n % 3], 600); e.style.left = 22 + Math.random() * 56 + '%'; e.style.top = 18 + Math.random() * 45 + '%'; },
+      lunge() { once('is-lunge', 260); },
+      hop() { act('happy'); once('is-hop', 720); clearTimeout(hopT); hopT = setTimeout(rest, 1400); },
+      say(text) { if (bub) bub.remove(); bub = pop('rtl__bub', text, 2600); }
+    };
+  }
+  function rtSayBtns() {   // 한마디 버튼 (대기실을 처음 열 때 한 번 만들어요)
+    const box = $('rlSays'); if (box.children.length) return;
+    RT_SAYS.forEach((x) => {
+      const b = el('button', 'rtl__say', x.b); b.type = 'button';
+      b.addEventListener('click', () => { if (rtView && RT.say(x.k)) { rtView.me.say(x.t); rtSnd('tok', 4); } });
+      box.appendChild(b);
+    });
+  }
+  // 기싸움: 두드린 횟수 차이만큼 가운데 금이 상대 쪽으로 밀려요 (승부에는 상관없는 장난이에요)
+  function rtTug(a, b) {
+    const pct = 50 + Math.max(-22, Math.min(22, (a - b) * 1.2));
+    $('rtLobby').style.setProperty('--cut', pct + '%'); $('rlTug').style.width = pct + '%';
+  }
+  function rtClash(side) {   // 1초 안에 둘 다 두드리면 가운데에서 부딪혀요
+    const v = rtView, now = Date.now(); v[side] = now;
+    if (Math.abs((v.hitA || 0) - (v.hitB || 0)) > 1000 || now - (v.clashAt || 0) < 500) return;
+    v.clashAt = now; const vs = $('rlVs'); vs.classList.remove('is-clash'); void vs.offsetWidth; vs.classList.add('is-clash');
+  }
   function closeLobby(stay) {
     $('rtLobby').hidden = true;
     if (!stay && rtOpen && RT) RT.leave();
-    rtOpen = null;
+    rtOpen = null; rtView = null;
   }
   async function openLobby(d) {
     if (!RT || rtOpen) return;
-    const other = d.a === C.uid ? d.b : d.a;
-    rtOpen = d;
+    const other = d.a === C.uid ? d.b : d.a, box = $('rtLobby');
+    rtOpen = d; rtSayBtns();
     let started = false;
-    const fill = (box, uid) => { const u = duUser(uid); box.textContent = ''; duelProfile(box, u); const p = el('small', 'rtl__st', ''); box.appendChild(p); return p; };
-    const pMe = fill($('rlMe'), C.uid), pOpp = fill($('rlOpp'), other);
+    const me = lobbyCard(C.uid, '나'), opp = lobbyCard(other, '상대');
+    [['rlMe', me], ['rlOpp', opp]].forEach(([id, c]) => { $(id).textContent = ''; $(id).appendChild(c.el); });
+    const view = rtView = { me, opp, oppPoke: -1, oppSays: -1 };
+    me.set('here', '들어가는 중'); opp.set('away', '아직 안 왔어요');
+    box.dataset.me = 'here'; box.dataset.opp = 'away'; delete box.dataset.go; $('rlCount').textContent = ''; rtTug(0, 0);
+    const rec = D.vs(other);
+    $('rlRec').textContent = rec.n ? `이번 시즌 맞대결 ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ''}` : '이번 시즌 첫 맞대결!';
     $('rlMode').textContent = `${D.KINDS.ta.name} ${D.KINDS.ta.rule}`;
     $('rlMsg').textContent = '대기실에 들어가는 중이에요...'; $('rlLeft').textContent = ''; $('rlReady').disabled = true;
-    $('rtLobby').hidden = false;
+    box.hidden = false;
     const draw = (st) => {
       if (!st || started || rtOpen !== d) return;
       if (st.go) { started = true; rtGo(d, other, st.goLocal); return; }
       if (st.left <= 0) { closeLobby(); showMsg('상대가 오지 않아 대기실을 닫았어요. 대결은 그대로 남아 있어요.'); return; }
       $('rlReady').disabled = false;
-      pMe.textContent = st.meReady ? '준비 완료!' : '대기실에 있어요'; pMe.className = 'rtl__st' + (st.meReady ? ' rtl__st--ok' : ' rtl__st--in');
-      pOpp.textContent = st.oppReady ? '준비 완료!' : st.oppHere ? '대기실에 있어요' : '아직 안 왔어요'; pOpp.className = 'rtl__st' + (st.oppReady ? ' rtl__st--ok' : st.oppHere ? ' rtl__st--in' : '');
+      const sm = st.meReady ? 'ok' : 'here', so = st.oppReady ? 'ok' : st.oppHere ? 'here' : 'away';
+      if (so !== box.dataset.opp) { if (box.dataset.opp === 'away') rtSnd('smash'); else if (so === 'ok') rtSnd('pound', 3); }
+      box.dataset.me = sm; box.dataset.opp = so;
+      me.set(sm, sm === 'ok' ? '준비 완료!' : '대기실에 있어요');
+      opp.set(so, so === 'ok' ? '준비 완료!' : so === 'here' ? '대기실에 있어요' : '아직 안 왔어요');
+      // 상대가 보낸 장난: 처음 본 값(또는 다시 들어와 0 이 된 값)은 기준으로만 삼아요
+      if (!st.oppHere) { view.oppPoke = view.oppSays = -1; } else {
+        const dn = view.oppPoke < 0 ? 0 : st.oppPoke - view.oppPoke, from = view.oppPoke;
+        for (let i = 0; i < Math.min(6, dn); i++) setTimeout(() => { if (rtView !== view || started) return; opp.lunge(); me.hit(from + i + 1); rtClash('hitB'); rtSnd('tok', 1); }, i * 75);
+        view.oppPoke = st.oppPoke;
+        if (view.oppSays >= 0 && st.oppSays > view.oppSays) {
+          const x = RT_SAYS.find((s) => s.k === st.oppSym);
+          if (x) { opp.say(x.t); rtSnd('tok', 4); } else if (st.oppSym === RT_HOP) opp.hop();
+        }
+        view.oppSays = st.oppSays;
+      }
+      rtTug(st.poke, st.oppPoke);
       $('rlReady').textContent = st.meReady ? '준비 취소' : '준비 완료';
       $('rlReady').classList.toggle('btn--sub', st.meReady);
       $('rlMsg').textContent = !st.oppHere ? `${duName(other)}님에게 알림을 보냈어요. 들어오면 같이 준비를 눌러요.`
         : st.meReady ? (st.oppReady ? '곧 시작해요!' : `${duName(other)}님이 준비를 누르면 바로 시작해요.`)
-        : st.oppReady ? `${duName(other)}님은 준비됐어요! 준비를 누르면 시작해요.` : '둘 다 준비를 누르면 3·2·1 뒤에 동시에 시작해요.';
+        : st.oppReady ? `${duName(other)}님은 준비됐어요! 준비를 누르면 시작해요.` : '상대 카드를 두드려 기싸움! 둘 다 준비하면 시작해요.';
       const s = Math.ceil(st.left / 1000);
       $('rlLeft').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} 뒤에 대기실이 닫혀요`;
+      $('rlFuse').firstElementChild.style.width = (st.left / RT.LOBBY_MS * 100) + '%'; $('rlFuse').classList.toggle('low', s <= 60);
     };
     try { await RT.enter(d, draw); } catch (e) { closeLobby(true); showMsg(DUEL_ERR(e)); }
   }
-  $('rlReady').addEventListener('click', () => { const st = RT && RT.lobby(); if (st) RT.ready(!st.meReady); });
+  $('rlReady').addEventListener('click', () => { const st = RT && RT.lobby(); if (st) { RT.ready(!st.meReady); if (!st.meReady) rtSnd('pound', 3); } });
   $('rlLeave').addEventListener('click', () => closeLobby());
-  // 3·2·1 을 시작 시각에 맞춰 보여주고, 그 시각에 판을 열어요
+  // 상대 카드 두드리기 → 내 몬스터가 달려들고 상대 화면에서도 카드가 흔들려요. 내 카드를 누르면 내 몬스터가 폴짝
+  $('rlOpp').addEventListener('pointerdown', () => {
+    if (!rtView || !RT.poke()) return;
+    const st = RT.lobby(); rtView.me.lunge(); rtView.opp.hit(st.poke); rtTug(st.poke, st.oppPoke); rtClash('hitA'); rtSnd('tok', 2);
+  });
+  $('rlMe').addEventListener('pointerdown', () => { if (rtView && RT.say(RT_HOP)) { rtView.me.hop(); rtSnd('tok', 0); } });
+  // 3·2·1 을 시작 시각에 맞춰 대기실 화면 그대로 보여주고, 그 시각에 판을 열어요
   function rtGo(d, other, goLocal) {
-    closeLobby(true);
-    const fill = (box, uid) => { const u = duUser(uid); box.textContent = ''; duelProfile(box, u); box.appendChild(el('small', '', `레이팅 ${D.stat(uid).r}`)); };
-    fill($('vsMe'), C.uid); fill($('vsOpp'), other);
-    $('vsMode').textContent = duKind(d);
-    const cnt = $('vsCount'); cnt.textContent = '';
-    $('duelVs').hidden = false;
+    const box = $('rtLobby'), v = rtView, cnt = $('rlCount');
+    if (v) { v.me.set('ok', '준비 완료!'); v.opp.set('ok', '준비 완료!'); }
+    box.dataset.me = box.dataset.opp = 'ok'; box.dataset.go = '1'; rtTug(0, 0);
     const at = (ms, fn) => setTimeout(fn, Math.max(0, goLocal + ms - Date.now()));
     const say = (t) => { cnt.textContent = ''; cnt.appendChild(el('span', '', t)); };
     [['3', -3000], ['2', -2000], ['1', -1000], ['시작!', 0]].forEach(([t, ms]) => at(ms, () => say(t)));
@@ -673,7 +759,7 @@
     at(-1200, () => { began = D.begin(d.id).then(() => true, (e) => { showMsg(DUEL_ERR(e)); return false; }); });   // 시작 표시(0점)는 조금 먼저 올려 둬요
     at(150, async () => {
       const ok = await (began || D.begin(d.id).then(() => true, (e) => { showMsg(DUEL_ERR(e)); return false; }));
-      $('duelVs').hidden = true;
+      closeLobby(true);
       if (!ok) { RT.stop(); return; }
       duelSure = '';
       window.Game2048.setMode('timeattack', { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}`, rt: true, go: goLocal } });
