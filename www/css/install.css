@@ -45,7 +45,7 @@ html[data-rm='1'] .ins-hl2 { animation: none; opacity: 0; }
   .ins-step__pic, .ins-pic { flex-basis: 88px; width: 88px; }
 }
 
-/* 홈 권고 카드 (#homeInstallNag) — 홈 알림 카드(.homealert) 모양을 그대로 써요 */
+/* 홈 권고 카드 (#homeInstallNag, js/nag.js) — 홈 알림 카드(.homealert) 모양을 그대로 써요 */
 #homeInstallNag { margin: 0 0 14px; }
 #homeInstallNag[hidden] { display: none; }
 .homealert--install { border-color: var(--lantern); }
@@ -53,3 +53,17 @@ html[data-rm='1'] .ins-hl2 { animation: none; opacity: 0; }
 .nag-btns { display: flex; gap: 8px; }
 .nag-btns .homealert__btn { flex: 1; }
 .nag-never { display: block; margin: 8px auto 0; padding: 2px 6px; font: 11px 'Galmuri', sans-serif; color: var(--muted); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.nag-gold { display: inline-block; padding: 0 6px; font-style: normal; font-size: 11px; line-height: 17px; color: #3b2a1f; background: #ffd27a; border-radius: 3px; vertical-align: 1px; }
+.nag-steps { list-style: none; margin: 8px 0 0; padding: 0; }
+.nag-step { display: flex; gap: 10px; padding: 10px 0; border-top: 1px dashed rgba(240, 185, 90, .35); }
+.nag-step__no { flex: 0 0 22px; height: 22px; font: 700 12px/22px 'Galmuri', sans-serif; text-align: center; color: var(--bg); background: var(--lantern); }
+.nag-step__in { flex: 1; min-width: 0; }
+.nag-step h3 { margin: 2px 0 4px; font-size: 13px; color: #ffe2a0; }
+.nag-step--lock .nag-step__no { color: var(--muted); background: rgba(255, 255, 255, .14); }
+.nag-step--lock h3, .nag-step--lock p { color: var(--muted); }
+.nag-how { margin: 10px 0 0; padding: 10px 10px 10px 28px; font-size: 12px; line-height: 1.8; color: var(--paper); background: rgba(0, 0, 0, .28); word-break: keep-all; }
+.nag-how b { color: var(--lantern); }
+#pushFix[hidden], #askPushGift[hidden] { display: none; }
+.askpush h2 { font-size: 16px; line-height: 1.5; word-break: keep-all; }
+.askpush .modal__stats { word-break: keep-all; }
+.askpush .btn + .btn { margin-top: 8px; }

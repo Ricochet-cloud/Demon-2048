@@ -272,7 +272,7 @@
       c.addEventListener('click', async () => {
         if (btn.disabled) return;   // 연타 막기
         opts.hidden = true; btn.disabled = true;
-        try { await D.challenge(u.uid, k, rt); btn.textContent = '듀얼 신청했어요'; showMsg(`${u.nickname || '친구'}님에게 ${rt ? '실시간 ' : ''}듀얼을 신청했어요!`); }
+        try { await D.challenge(u.uid, k, rt); btn.textContent = '듀얼 신청했어요'; showMsg(`${u.nickname || '친구'}님에게 ${rt ? '실시간 ' : ''}듀얼을 신청했어요!`); if (window.AppNag) window.AppNag.askAfterDuel(u.nickname); }
         catch (err) { btn.disabled = false; showMsg(DUEL_ERR(err)); }
       });
       opts.appendChild(c);
@@ -3411,7 +3411,7 @@ function drawEvent(ev, list, ideaList) {
   const PUSH_NOTE = {
     'ios-install': '아이폰은 사파리에서 "홈 화면에 추가"를 한 뒤, 홈 화면에 생긴 앱에서 열어야 알림을 켤 수 있어요. 하는 법은 홈 > 앱 설치에 그림으로 있어요.',
     unsupported: '이 브라우저는 알림을 지원하지 않아요. 크롬이나 삼성 인터넷, 사파리(홈 화면 앱)에서 열어 주세요.',
-    denied: '알림이 막혀 있어요. 기기 설정에서 이 앱의 알림을 허용한 뒤 다시 열어 주세요.',
+    denied: '알림이 막혀 있어요. 아래 순서대로 풀면 다시 켤 수 있어요.',
     off: '듀얼 신청이 오거나 결과가 났을 때, 토너먼트가 열리거나 내 차례가 됐을 때, 업데이트 소식이 있을 때, 그리고 저녁에 한 판 하라고 알려 줘요.',
     on: '알림이 켜져 있어요. 이 기기에서만 적용돼요.'
   };
@@ -3424,18 +3424,22 @@ function drawEvent(ev, list, ideaList) {
     $('pushBtn').hidden = st === 'ios-install' || st === 'unsupported' || st === 'denied';
     $('pushHow').hidden = st !== 'ios-install';   // 아이폰 사파리면 앱 설치 안내로
     $('pushBtn').disabled = false;
-    $('pushBtn').textContent = st === 'on' ? '알림 끄기' : '알림 켜기';
+    const N = window.AppNag;
+    $('pushFix').hidden = st !== 'denied' || !N;
+    if (st === 'denied' && N) $('pushFix').innerHTML = N.howHtml();
+    $('pushBtn').textContent = st === 'on' ? '알림 끄기' : N && N.giftLeft() ? `알림 켜고 ${N.GIFT_GOLD}골드 받기` : '알림 켜기';
     $('pushBtn').classList.toggle('btn--sub', st === 'on');
     $('pushOpts').hidden = st !== 'on';
     if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; $('optPushTn').checked = p.tn; $('optPushAn').checked = p.an; $('optPushRv').checked = p.rv; });
     $('optPushRvRow').hidden = !flagOn('rival');
   }
   $('pushBtn').addEventListener('click', async () => {
-    const P = window.AppPush; if (!P) return;
+    const P = window.AppPush, N = window.AppNag; if (!P) return;
     const on = P.state() === 'on';
     $('pushBtn').disabled = true;
     try {
-      if (on) { await P.disable(); showMsg('알림을 껐어요.'); }
+      if (on) { await P.disable(); if (N) N.turnedOff(); showMsg('알림을 껐어요.'); }
+      else if (N) showMsg(await N.turnOn());
       else { await P.enable(); showMsg('알림을 켰어요!'); }
     } catch (e) { showMsg(e && e.message ? e.message : '알림을 바꾸지 못했어요.'); }
     drawPush();

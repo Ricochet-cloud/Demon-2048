@@ -992,6 +992,7 @@
       <div class="card" id="pushCard" hidden>
         <h2>알림</h2>
         <p id="pushNote"></p>
+        <div id="pushFix" hidden></div>
         <button class="btn btn--wide" id="pushBtn" type="button">알림 켜기</button>
         <button class="btn btn--sub btn--wide" id="pushHow" type="button" data-go="install" hidden>홈 화면에 추가하는 법 보기</button>
         <div id="pushOpts" hidden>
@@ -1383,6 +1384,16 @@
 
   <!-- file:// / Android WebView 에서도 열리도록 ES module 을 쓰지 않아요 -->
   <!-- 업데이트 소식 (관리자 화면에서 게시한 소식, 없으면 events/patchnote.json 을 켠 때만 홈에서 한 번 떠요) -->
+  <!-- 듀얼 신청 직후 알림 묻기 (js/nag.js) -->
+  <div class="modal" id="askPush" role="dialog" aria-modal="true" aria-labelledby="askPushTitle">
+    <div class="modal__card askpush">
+      <h2 id="askPushTitle"></h2>
+      <p class="modal__stats" id="askPushText"></p>
+      <p class="modal__note" id="askPushGift" hidden></p>
+      <button class="btn" id="askPushOk" type="button">🔔 알림 켜기</button>
+      <button class="btn btn--sub" id="askPushNo" type="button">나중에</button>
+    </div>
+  </div>
   <div class="modal" id="noteModal" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
     <div class="modal__card notecard">
       <h2 id="noteTitle">업데이트 소식</h2>
@@ -1506,6 +1517,7 @@
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>
   <script src="./js/install.js"></script>
+  <script src="./js/nag.js"></script>
   <script src="./js/app.js"></script>
   <script src="./js/patchnote.js"></script>
 </body>
