@@ -651,7 +651,7 @@
     refresh: drawAdmin,
     _phase: phase,          // 테스트용
     flag: (k) => flags[k] !== false,
-    _store: store, _when: when, _left: left, _more: more,           // 유저 관리(admin-users.js)가 같이 써요                   // 기능 스위치 (없으면 켜짐)
+    _store: store, _when: when, _left: left, _more: more, _saveDoc: saveDoc,           // 유저 관리(admin-users.js)가 같이 써요                   // 기능 스위치 (없으면 켜짐)
     get notice() { return Object.assign({}, notice); }  // 홈 공지 띠 (notice.js 가 events/notices.json 공지와 이어 붙여요)
   };
   apply();

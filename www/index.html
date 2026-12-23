@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="./css/cafe.css">
   <link rel="stylesheet" href="./css/xmas.css">
   <link rel="stylesheet" href="./css/admin.css">
+  <link rel="stylesheet" href="./css/devnote.css">
   <link rel="stylesheet" href="./css/install.css">
   <link rel="stylesheet" href="./css/rival.css">
   <link rel="stylesheet" href="./css/record-fx.css">
@@ -1023,6 +1024,8 @@
         <p>서버비에 보태져요. 마음만 받아도 충분해요.</p>
         <a class="btn btn--wide btn--link" href="https://qr.kakaopay.com/FI7hGBNK2" target="_blank" rel="noopener noreferrer">☕ 커피 사주기</a>
       </div>
+      <!-- 숨은 편지: 누르면 '개발자의 한마디'가 펼쳐져요 (js/devnote.js). 어디에도 안내하지 않아요 -->
+      <button class="dvn-spot" id="devNoteSpot" type="button" aria-label="개발자의 한마디" hidden></button>
     </div>
   </section>
 
@@ -1173,6 +1176,17 @@
           </div>
         </div>
         <p class="admhint admhelp">게시하면 홈에 있는 친구에게 바로 한 번 떠요. 게시한 것 중 가장 최근 소식 하나만 뜨고, 설정의 '지난 소식 보기'에도 그게 나와요. 이미 본 친구는 고쳐도 다시 안 뜨고, '다시 띄우기'를 누르면 모두에게 한 번 더 떠요. 관리자 소식이 하나도 게시돼 있지 않으면 예전처럼 events/patchnote.json 이 떠요.</p>
+      </div>
+      <div class="card admform" id="admDevNote" data-tab="news">
+        <h2>개발자의 한마디</h2>
+        <p class="admlbl">편지 글 <small id="admDvLen">0/1000</small></p>
+        <textarea class="field admmsg" id="admDvText" maxlength="1000" rows="10"></textarea>
+        <p class="form-err" id="admDvErr" role="status"></p>
+        <div class="admbtns">
+          <button class="btn btn--sub" id="admDvPreview" type="button">미리보기</button>
+          <button class="btn" id="admDvSave" type="button">저장</button>
+        </div>
+        <p class="admhint admhelp">설정 화면 맨 아래 작은 얼굴을 누르면 펼쳐지는 편지예요. 줄바꿈은 쓴 그대로 보여요. 글을 모두 지우고 저장하면 얼굴도 사라져요.</p>
       </div>
       <div class="card admform admsend" id="admSend" data-tab="news">
         <h2>알림 보내기 <small class="admcount" id="admSdReach"></small></h2>
@@ -1384,6 +1398,17 @@
 
   <!-- file:// / Android WebView 에서도 열리도록 ES module 을 쓰지 않아요 -->
   <!-- 업데이트 소식 (관리자 화면에서 게시한 소식, 없으면 events/patchnote.json 을 켠 때만 홈에서 한 번 떠요) -->
+  <!-- 개발자의 한마디 (설정 맨 아래 숨은 얼굴, js/devnote.js) -->
+  <div class="modal" id="devNote" role="dialog" aria-modal="true" aria-labelledby="devNoteTitle">
+    <div class="dvn">
+      <div class="dvn__scroll">
+        <img class="dvn__pic" src="./images/devnote.webp" alt="개발자 그림" width="625" height="857" loading="lazy">
+        <h2 id="devNoteTitle">개발자의 한마디</h2>
+        <p class="dvn__text" id="devNoteText"></p>
+      </div>
+      <button class="btn dvn__ok" id="devNoteOk" type="button">접어 두기</button>
+    </div>
+  </div>
   <!-- 듀얼 신청 직후 알림 묻기 (js/nag.js) -->
   <div class="modal" id="askPush" role="dialog" aria-modal="true" aria-labelledby="askPushTitle">
     <div class="modal__card askpush">
@@ -1513,6 +1538,7 @@
   <script src="./js/admin-system.js"></script>
   <script src="./js/admin-stats.js"></script>
   <script src="./js/admin-push.js"></script>
+  <script src="./js/devnote.js"></script>
   <script src="./js/cafetracks.js"></script>
   <script src="./js/sound.js"></script>
   <script src="./js/cafe.js"></script>
