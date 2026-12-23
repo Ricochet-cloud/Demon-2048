@@ -1272,3 +1272,12 @@ html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
   .arxp__face .mspr { zoom: .8; }
   .arres__btns { margin-top: 10px; }
 }
+
+/* ============ 몬스터마다 다른 기본 공격 (12/23, js/arena-atk.js) ============ 움직임은 JS, 여기는 그림 칸 넘기기만 */
+.aratk { position: absolute; background-size: 800% 100%; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; z-index: 3; animation: arfxPlay var(--fd, 500ms) steps(8, jump-none) forwards; }
+.aratk--rm { background-position: 57.14% 0; animation: arfxFade .7s ease-out forwards; }
+.aratk-it { position: absolute; width: 44px; height: 44px; z-index: 4; pointer-events: none; background: url("../images/arena/fx/atk-items.webp") 0 0 / 2100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
+.aratk-it--orb { background-size: 800% 100%; background-position: 28.57% 0; }
+.aratk-sw { position: absolute; width: 112px; height: 112px; z-index: 3; pointer-events: none; transform-origin: 50% 50%; }
+.aratk-sw .mspr__img { transform: none; }
+.arx--own .arx__ic { left: -13px; top: -74px; width: 26px; height: 26px; }   /* 큰 타입 아이콘이 공격 그림을 가려서 작게 머리 위로 */

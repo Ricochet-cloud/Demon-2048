@@ -705,7 +705,7 @@
     if (B.rec && B.rec.a.length < REC_MAX) { B.rec.a.push(Math.round((Date.now() - B.t0) / 100)); B.rec.k.push(Math.round(k * 100)); }
     drawCombo();
     const my = B;
-    flyTile().then(() => { if (B === my && !my.over) attack(my.me, my.foe, k, { fast, combo: my.combo }); });
+    flyTile().then(() => { if (B === my && !my.over) attack(my.me, my.foe, k, { fast, combo: my.combo, basic: true }); });
     setTimeout(() => { if (B === my && !my.over) nextPuzzle(); }, 280);
   }
 
@@ -714,6 +714,7 @@
     o = o || {};
     const now = Date.now(), who = a === B.me ? 'me' : 'foe', tgt = a === B.me ? 'foe' : 'me';
     let t = a.type;
+    const mv = o.basic ? a : null;   // 기본 공격이면 몬스터마다 다른 연출 (arena-atk.js), 기술은 기술 이펙트가 따로 있어요
     if (a.type === 'cosmic') { t = a.fx.star ? strongVs(b.type) : SIX[Math.floor(Math.random() * 6)]; a.fx.star = a.fx.star > 1 ? a.fx.star - 1 : 0; }   // star = 남은 횟수 (예전 true 는 1번)
     if ((a.fx.stormUntil || 0) > now) t = strongVs(b.type);   // 폭풍 변신
     if (o.type) t = o.type;   // 정해진 타입으로 (양면 기사 어둠 면)
@@ -733,10 +734,10 @@
       if (b.tr === 'awe') dmg *= TR.awe;
       if (b.tr === 'tough') dmg *= TR.tough;
       dmg *= 1 - TR.guard * bench(b, 'guard');
-      if (b.tr === 'agile' && Math.random() < TR.agile) { anim(who, tgt, t, 0, '피했다!'); return; }
-      if ((b.fx.stepUntil || 0) > now && Math.random() < 0.5) { anim(who, tgt, t, 0, '번개처럼 피했다!'); return; }
-      if (b.fx.decoy) { b.fx.decoy = false; anim(who, tgt, t, 0, '분신이었다!'); return; }
-      if ((b.fx.heavenUntil || 0) > now) { b.fx.heavenSum = (b.fx.heavenSum || 0) + dmg; anim(who, tgt, t, 0, '천국의 문!'); return; }
+      if (b.tr === 'agile' && Math.random() < TR.agile) { anim(who, tgt, t, 0, '피했다!', false, mv); return; }
+      if ((b.fx.stepUntil || 0) > now && Math.random() < 0.5) { anim(who, tgt, t, 0, '번개처럼 피했다!', false, mv); return; }
+      if (b.fx.decoy) { b.fx.decoy = false; anim(who, tgt, t, 0, '분신이었다!', false, mv); return; }
+      if ((b.fx.heavenUntil || 0) > now) { b.fx.heavenSum = (b.fx.heavenSum || 0) + dmg; anim(who, tgt, t, 0, '천국의 문!', false, mv); return; }
       if (b.fx.bubble > 0) { dmg *= 0.6; b.fx.bubble--; }
       if (b.fx.moon > 0 && (b.fx.moonUntil || 0) > now) { dmg *= 0.4; b.fx.moon--; moonHit(b, a); }   // 달의 공전
       if ((b.fx.songUntil || 0) > now) dmg *= 0.8;
@@ -753,14 +754,14 @@
     if ((a.fx.curseUntil || 0) > now) dmg *= 0.6;
     if ((a.fx.heatUntil || 0) > now) dmg *= 1.3;
     if ((b.fx.mistUntil || 0) > now) dmg *= 0.5;
-    if ((b.fx.veilUntil || 0) > now) { anim(who, tgt, t, 0, '장막!'); return; }
-    if (b.fx.block) { b.fx.block = false; anim(who, tgt, t, 0, '막았다!'); return; }
+    if ((b.fx.veilUntil || 0) > now) { anim(who, tgt, t, 0, '장막!', false, mv); return; }
+    if (b.fx.block) { b.fx.block = false; anim(who, tgt, t, 0, '막았다!', false, mv); return; }
     if (b.fx.shield) { dmg *= 0.5; b.fx.shield = b.fx.shield > 1 ? b.fx.shield - 1 : 0; }   // shield = 남은 횟수
     dmg = Math.max(1, Math.round(dmg));
     if (a.tr === 'thief' && b.gauge > 0) { const n = Math.min(TR.thief, b.gauge); b.gauge -= n; a.gauge = Math.min(100, a.gauge + n); }
     if (B.raid && b === B.foe) {   // 폭주 몬스터: 체력은 공유 문서에서 깎아요 (화면 체력은 문서가 바뀌면 따라와요)
       raidHit(dmg);
-      anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2);
+      anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : ''].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2, mv);
       if ((o.combo || 0) >= 3 && o.combo % 3 === 0) cheer('combo');
       return;
     }
@@ -775,7 +776,7 @@
     if ((b.fx.thornUntil || 0) > now && b.hp > 0) { const r = Math.max(1, Math.round(dmg * 0.6)); a.hp = Math.max(0, a.hp - r); setTimeout(() => floatTxt(who, '-' + r + ' 🌵', '#9be08b'), 380); }
     if ((a.fx.photoUntil || 0) > now) heal(a, Math.round(a.max * 0.08));
     const tag = mu > 1 ? '효과 굉장!' : mu < 1 ? '효과 별로…' : '';
-    anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', tag].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2);
+    anim(who, tgt, t, dmg, [o.combo > 1 ? `콤보×${o.combo}` : '', o.fast ? '빠르다!' : '', tag].concat(tags).filter(Boolean).join(' '), mu > 1 || o.fast || o.holy || k >= 2, mv);
     if (b === B.foe && !B.saidLow && b.hp > 0 && b.hp / b.max < 0.35) { B.saidLow = true; say(b.bot.say.low); }
     drawBars();
     checkEnd();
@@ -1328,7 +1329,7 @@
     // 봇 공격
     else if (now >= B.foe.nextAt) {
       B.botN++;
-      attack(B.foe, B.me, 1);
+      attack(B.foe, B.me, 1, { basic: true });
       hitMe();
       if (B.over) return;
       gain(B.foe, BAL.botGauge);
@@ -1419,9 +1420,10 @@
     B[side + 'I'] = idx; B[side] = f;
     f.fx.firstDone = false; f.fx.regenAt = 0;
     const tc = $('arbTrt-' + side); if (tc) tc.textContent = traitOf(f.m).name;
-    if (f.tr === 'ambush') { const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f && f.hp > 0) { const o = side === 'me' ? B.foe : B.me; if (o.hp > 0) { floatTxt(side, '기습!', '#ff7a7a'); attack(f, o, 1); } } }, 700); }
+    if (f.tr === 'ambush') { const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f && f.hp > 0) { const o = side === 'me' ? B.foe : B.me; if (o.hp > 0) { floatTxt(side, '기습!', '#ff7a7a'); attack(f, o, 1, { basic: true }); } } }, 700); }
     const box = $(side === 'me' ? 'arbMe' : 'arbFoe');
     if (box) {
+      if (window.AppAtk) window.AppAtk.stop(box);
       const old = box.querySelector('.mspr'), sp = M().sprite(f.m, f.stage, B.raid && side === 'me' ? RAID.party[0] : 1.05, 'idle');
       if (old) old.replaceWith(sp); else box.appendChild(sp);
       box.classList.remove('down', 'pant', 'warn'); box.classList.add('enter');
@@ -1555,6 +1557,7 @@
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     try { if (window.AppSound && window.AppSound.preload) window.AppSound.preload(); } catch (e) { /* 소리는 없어도 돼요 */ }
     if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; rageLoad([...new Set((B.meTeam || []).concat(B.foeTeam || []).map((f) => f.type))]); sigLoad((B.meTeam || []).concat(B.foeTeam || [])); }   // 폭주 금 그림 미리
+    atkLoad((B.meTeam || [B.me]).concat(B.foeTeam || [B.foe]));
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
     box.classList.toggle('arb--raid', !!B.raid);
@@ -1746,29 +1749,36 @@
   const PART = { fire: ['#ffd25a', '#ff7a2a', '#e8401e'], water: ['#bfe8ff', '#5ab4ff', '#2f7fd6'], grass: ['#b8f07a', '#5fc24a', '#2f8a2a'],
     elec: ['#fffbd0', '#ffe14a', '#f2b51c'], light: ['#fffef0', '#fff2a8', '#ffd86a'], dark: ['#c9a6ff', '#7a52b8', '#2a1440'],
     cosmic: ['#ff7ad9', '#7ad9ff', '#ffe27a', '#9bff8a', '#c08aff'] };
-  function anim(from, to, t, dmg, tag, strong) {
+  function anim(from, to, t, dmg, tag, strong, mv) {
     const a = $(from === 'me' ? 'arbMe' : 'arbFoe'), b = $(to === 'me' ? 'arbMe' : 'arbFoe'), fx = $('arbFx'), stage = fx && fx.parentNode;
     if (!a || !b || !fx) return;
     const rm = reduce();
-    if (!rm) {
+    let own = null;   // 몬스터마다 다른 기본 공격 (12/23, arena-atk.js)
+    if (mv && mv.m && window.AppAtk) { try { atkLoad([mv]); own = window.AppAtk.play({ id: mv.m.id, a, b, fx, from, rm, sa: mv.stage, sb: (B && B[to] || {}).stage, tint: (n) => fxTint(n, (TYPES[t] || TYPES.cosmic).c) }); } catch (e) { console.warn('공격 연출 실패', e); } }
+    if (!own && !rm) {
       a.classList.remove('hit-go'); void a.offsetWidth; a.classList.add('hit-go');
       const shot = el('img', 'arb__shot arb__shot--' + from); shot.src = typeImg(t); shot.alt = ''; fx.appendChild(shot); setTimeout(() => shot.remove(), 420);
     }
     setTimeout(() => {
       if (!rm) { b.classList.remove('hit-ow'); void b.offsetWidth; b.classList.add('hit-ow'); }
       stPing(to);
-      if (dmg) burst(to, t, strong, rm);
+      if (dmg) burst(to, t, strong, rm, !!own);
       // 강한 공격: 화면이 아주 잠깐 멈칫(히트스톱) 했다가 흔들려요 — 소리와 같은 순간
       if (strong && !rm && stage) { stage.classList.remove('shake'); stage.classList.add('hitstop'); setTimeout(() => { stage.classList.remove('hitstop'); void stage.offsetWidth; stage.classList.add('shake'); }, 70); }
       floatTxt(to, dmg ? '-' + dmg : tag, dmg ? (strong ? '#ff9a3a' : '#fff36b') : '#9fe6ff', true);
       if (dmg && tag) floatTxt(to, tag, '#ffcf4a');
       const crit = /급소|굉장|대박|역전/.test(tag || '');
       if (!dmg) bsfx('click', to); else if (crit) bsfx('crit', to, null, 0.55); else bsfx(strong ? 'hitHeavy' : 'hit', to, null, strong ? 0.4 : 0);
-    }, rm ? 0 : 330);
+    }, rm ? 0 : own ? own.hit : 330);
   }
-  function burst(side, t, strong, rm) {
+  // 이번 배틀 몬스터들의 공격 그림 미리 불러오기
+  function atkLoad(list) {
+    if (!window.AppAtk) return;
+    window.AppAtk.arts((list || []).filter((f) => f && f.m).map((f) => f.m.id)).forEach((n) => { if (FX_IMG[n]) return; const im = new Image(); im.src = 'images/arena/fx/' + n + '.webp?v=1'; FX_IMG[n] = im; });
+  }
+  function burst(side, t, strong, rm, own) {   // own = 전용 공격 그림이 있으니 타입 아이콘은 작게 위로
     const fx = $('arbFx'); if (!fx) return;
-    const box = el('div', `arx arx--${t} arx--${side}` + (strong ? ' arx--big' : ''));
+    const box = el('div', `arx arx--${t} arx--${side}` + (strong ? ' arx--big' : '') + (own ? ' arx--own' : ''));
     const ic = el('img', 'arx__ic'); ic.src = typeImg(t); ic.alt = ''; box.appendChild(ic);
     if (!rm) {
       const cols = PART[t], n = strong ? 16 : 10;
@@ -2540,7 +2550,7 @@
     const g = B.g, d = B.ghost.def;
     if (now >= B.foe.nextAt) {
       const k = d.k[g.i] / 100;
-      attack(B.foe, B.me, k, { fast: k >= BAL.fastMul });
+      attack(B.foe, B.me, k, { fast: k >= BAL.fastMul, basic: true });
       hitMe();
       if (B.over) return;
       g.i++; if (g.i >= d.a.length) { g.i = 0; g.rep++; }
@@ -3554,6 +3564,7 @@
   document.addEventListener('click', (e) => { if (e.target.id === 'arReset') resetMine().then(() => { toast('결투장 진행을 지웠어요'); renderLobby(); }); });
 
   window.AppArena = {
+    atkOf: (id) => (window.AppAtk ? window.AppAtk.of(id) : null),   // 도감용 기본 공격 { k, kind: '던지기', name: '패티 던지기' }
     open, TYPES, MON_TYPE, SKILLS, SIG, BAL, typeOf, mult, traitOf, CHAMPS, typeTag, botImg,
     beaten() { return beatenMask(G() ? G().ownedList() : []); },   // 챔피언 안내서: 처음 이긴 챔피언 (CHAMPS 번호 비트)
     get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
@@ -3564,6 +3575,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 내 보상 { k, place, eggs, done, mark } 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → { k, auto, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PV, PRIZE, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k) => attack(a, b, k), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
