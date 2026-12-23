@@ -3605,7 +3605,9 @@ function drawEvent(ev, list, ideaList) {
   }
 
   function back() {
-    if (history.state && history.state.app) history.back();            // 앱 안에서 온 경우: 이전 화면으로
+    const du = current() === 'game' ? window.Game2048.duel : null;
+    if (du) { history.replaceState(history.state, '', du.tn ? '#tourney' : '#duel'); render(); return; }   // 듀얼·토너먼트 판은 어디를 거쳐 왔든 그 화면으로 (결과를 거기서 봐요)
+    if (history.state && history.state.app) { leaveOk = true; history.back(); }   // 앱 안에서 온 경우: 이전 화면으로 (버튼으로 나가는 건 막지 않아요)
     else { history.replaceState({}, '', '#home'); render(); }           // 바로 열린 경우: 홈으로
   }
 
@@ -3616,7 +3618,6 @@ function drawEvent(ev, list, ideaList) {
       const guard = current() === 'game' ? window.Game2048.leaveGuard : '';   // 판 도중이면 한 번 물어봐요
       if (guard) {
         if (!window.confirm(guard === 'duel' ? '듀얼 도중이에요. 나가면 지금 점수로 끝나고 다시 할 수 없어요.\n나갈까요?' : '지금 판은 기록으로 남지 않아요.\n나갈까요?')) return;
-        leaveOk = !!(history.state && history.state.app);
       }
       back();
     }
@@ -3625,8 +3626,11 @@ function drawEvent(ev, list, ideaList) {
   let leaveOk = false;
   window.addEventListener('popstate', () => {
     if (leaveOk) { leaveOk = false; render(); return; }
-    if (window.Game2048.leaveGuard && current() !== 'game') {
+    // 듀얼은 내 판이 끝난 뒤에도(결과 창·상대 판 구경) 막아요. 마지막까지 밀던 손짓에 홈으로 나가지던 문제
+    const g = window.Game2048, watching = !!g.duel && $('screen-game').classList.contains('active');
+    if ((g.leaveGuard || watching) && current() !== 'game') {
       history.pushState({ app: 1 }, '', '#game');
+      if (!g.leaveGuard) return;
       toastMsg('판 도중에는 밀어서 나갈 수 없어요. 나가려면 왼쪽 위 뒤로 버튼을 눌러 주세요');
       return;
     }

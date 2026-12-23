@@ -51,7 +51,7 @@
 
 /* ---------- 내가 먼저 끝났을 때: 내 보드 자리에 상대 판을 크게 (12/23) ---------- */
 #screen-game[data-rt='watch'] #board, #screen-game[data-rt='watch'] .controls { display: none; }
-.rtw[hidden], .rtback[hidden], .rtp__av[hidden] { display: none; }
+.rtw[hidden], .rtback[hidden], .rtdead[hidden], .rtp__av[hidden] { display: none; }
 .rtw__head { display: flex; align-items: center; justify-content: center; margin: 0 0 8px; min-width: 0; font-size: 14px; line-height: 20px; color: var(--paper); }
 .rtw__head .rtp__live { margin: 0 8px 0 0; }
 .rtw__head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f3a08a; }
@@ -61,6 +61,13 @@
 .board--rtw .rtp__lost { font-size: 16px; }
 .board--rtw.flash { animation: rtFlash .9s ease-out; }
 .rtw__out { display: block; margin: 12px auto 0; }
+
+/* 막혀서 끝났을 때 내 보드 위에 잠깐 */
+.rtdead { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; background: rgba(20, 6, 4, .8); animation: rtDead .3s ease-out; }
+.rtdead b { font-size: 24px; color: #ff8a6a; text-shadow: 0 2px 0 #000; }
+.rtdead strong { font-size: 28px; color: var(--lantern); }
+.rtdead small { font-size: 13px; color: var(--paper); }
+@keyframes rtDead { from { opacity: 0; } }
 
 /* 앱이 새로 켜져서 하던 판을 불러오는 동안 */
 .rtback { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff1d0; background: radial-gradient(ellipse 120% 40% at 50% 106%, rgba(255, 80, 20, .5), transparent 70%), linear-gradient(180deg, #350a08, #6a1a10); }
@@ -72,7 +79,7 @@
 .duelrow__txt small.duelrow__opp--wait { opacity: 1; color: #ffe08a; font-weight: 700; animation: rtLive 1.4s ease-in-out infinite; }
 
 /* 동작 줄이기: 깜빡임·튀어나옴 없이 */
-html[data-rm='1'] .rtp__live, html[data-rm='1'] .rtp__time.low b, html[data-rm='1'] .duelrow__txt small.duelrow__opp--wait { animation: none; }
+html[data-rm='1'] .rtdead, html[data-rm='1'] .rtp__live, html[data-rm='1'] .rtp__time.low b, html[data-rm='1'] .duelrow__txt small.duelrow__opp--wait { animation: none; }
 html[data-rm='1'] :is(.board--rt, .board--rtw).flash { animation: none; outline: 2px solid #ffe08a; }
 html[data-rm='1'] .rtp__flip.show { animation: none; opacity: 1; }
 html[data-rm='1'] .rtp__tug i { transition: none; }

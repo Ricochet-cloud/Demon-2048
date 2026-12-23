@@ -17,7 +17,8 @@
   const BEAT_LOBBY = 8e3, BEAT_PLAY = 5e3;   // 가만히 있을 때도 보내는 신호 간격
   const SEND_GAP = 400;        // 보드는 0.4초에 한 번까지만 보내요
   const LOST_MS = 15e3;        // 판 중에 상대 소식이 이만큼 없으면 '연결 끊김'
-  const WATCH_MIN = 3e3;       // 남은 시간이 이보다 적으면 구경 없이 바로 결과 창
+  const DEAD_MS = 2200;        // '더 못 움직여요!' 를 보여주는 시간
+  const WATCH_MIN = 5e3;       // 남은 시간이 이보다 적으면 구경 없이 바로 결과 창
   const LEAD_MS = 4500;        // 둘 다 준비되고 시작까지 (3·2·1)
   const RUN_MS = 180e3;        // 타임어택 3분 (game.js RUN_SECONDS 와 같아요)
   const POKE_GAP = 450;        // 대기실에서 두드린 횟수는 이만큼 모아서 한 번에 보내요
@@ -176,14 +177,22 @@
   const isLost = (o) => !o.e && (!tms(o.t) || now() - tms(o.t) > LOST_MS) && Date.now() - S.goLocal > LOST_MS;
   window.addEventListener('game2048:rtover', () => {
     if (!S || S.phase !== 'play' || S.watch || !S.opp || S.opp.e || isLost(S.opp) || leftMs() < WATCH_MIN) return;
-    S.watch = true;
+    // 먼저 '더 못 움직여요!' 를 내 보드 위에 잠깐 보여주고, 상대 판으로 바꿔요
+    const s = S;
     $('modal').classList.remove('show');
+    $('rtDeadPt').textContent = nf(window.Game2048.snap().s) + '점';
+    $('rtDeadNext').textContent = `곧 ${(S.view && S.view.name) || '상대'}님 판을 보여드려요`;
+    $('rtDead').hidden = false;
+    setTimeout(() => { $('rtDead').hidden = true; if (S === s) watchStart(); }, DEAD_MS);
+  });
+  function watchStart() {
+    S.watch = true;
     $('screen-game').dataset.rt = 'watch';
     $('rtwName').textContent = (S.view && S.view.name) || '상대';
     $('rtWatch').hidden = false;
     [cellsOf(), bigCells()].forEach((els) => els.forEach((el) => { el._v = ''; }));
     drawPanel();
-  });
+  }
   function watchEnd(text) {
     S.watch = false;   // 보드는 그대로 두고 결과 창만 띄워요
     $('modalTitle').textContent = '둘 다 끝났어요!';

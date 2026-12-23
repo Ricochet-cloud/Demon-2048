@@ -577,6 +577,16 @@
     document.addEventListener('touchmove', (e) => {
       if ($('screen-game').classList.contains('active') && e.cancelable) e.preventDefault();
     }, { passive: false });
+    // 아이폰은 화면 왼쪽·오른쪽 끝에서 밀면 '뒤로 가기'로 알아들어서, 판을 밀다가 홈 화면이 스르륵 나왔다가 돌아오곤 했어요.
+    // 실시간 듀얼이 특히 심했어요: 시작이 누름이 아니라 3·2·1 타이머라, 아이폰이 바로 앞의 듀얼 화면을 건너뛰고 홈까지 돌아가요.
+    // 판을 두는 화면에서는 끝에서 시작한 손짓을 아이폰에 넘기지 않아요 (touchstart 를 막아야 해요. 보드 밀기는 pointer 라 그대로 되고, 버튼 누르기도 그대로예요)
+    const EDGE = 32;
+    document.addEventListener('touchstart', (e) => {
+      if (!e.cancelable || !document.documentElement.classList.contains('lock-scroll') || e.touches.length !== 1) return;
+      const x = e.touches[0].clientX;
+      if ((x > EDGE && x < window.innerWidth - EDGE) || (e.target.closest && e.target.closest('button, a, input, textarea, select, [data-back], [data-go]'))) return;
+      e.preventDefault();
+    }, { passive: false });
     // 그래도 페이지가 내려가 버리면(빈 곳 두 번 누르기 등) 바로 맨 위로 돌려놔요. 스크롤이 막혀 있어서 스스로는 못 올라오거든요
     let scrollFix = 0;
     window.addEventListener('scroll', () => {
