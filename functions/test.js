@@ -157,4 +157,29 @@ assert.deepStrictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd0', n: RI
   assert.strictEqual(duelLiveMessage(null, live('a', T, T), Object.assign({}, duel, { rt: false }), null, T, nmx), null);
   assert.strictEqual(duelLiveMessage(null, Object.assign(live('a', T, T), { u: 'x' }), duel, null, T, nmx), null);   // 다른 사람
 }
+// 몬스터 교환소
+{
+  const { tradeApply, tradeMessage } = require('./logic');
+  const now = Date.parse('2026-12-23T08:00:00Z');
+  const A = ['t1', 'mn:fox:500', 'mn:puff:10', 'mnc:puff', 'mns:fox:1:2', 'mnb:fox:neu', 'mnq:neu', 'mnp:3:9'], B = ['mn:bee:77', 'mn:wolf:5', 'mnc:wolf', 'mnk:1:golem:99', 'mn:golem:1', 'mnd:fox:9'];
+  const post = { k: 'b', u: 'ua', m: 'fox', w: ['bee:50', 'golem:0'], at: now - 1000, st: 'o' }, req = { by: 'ub', g: 'bee', x: 500, gx: 77, pat: now - 1000, at: now - 500 };
+  const run = (p, q, a, b, n) => tradeApply(Object.assign({}, post, p), Object.assign({}, req, q), a || A, b || B, n || now);
+  const ok = run();
+  assert.deepStrictEqual(ok.a, ['t1', 'mn:puff:10', 'mnc:puff', 'mnq:neu', 'mnp:3:9', 'mn:bee:77', 'mnd:fox:500', 'mnw:bee:ub', 'mnx:20261223']);
+  assert.deepStrictEqual(ok.b, ['mn:wolf:5', 'mnc:wolf', 'mnk:1:golem:99', 'mn:golem:1', 'mn:fox:500', 'mnd:bee:77', 'mnw:fox:ua', 'mnx:20261223']);
+  const e = (want, ...a) => assert.strictEqual(run(...a).err, want);
+  e('late', {}, { at: now - 61e3 }); e('gone', { st: 'y' }); e('gone', {}, { pat: 1 }); assert.strictEqual(tradeApply(null, req, A, B, now).err, 'gone');
+  e('old', { at: now - 49 * 3600e3 }, { pat: now - 49 * 3600e3 }); e('who', {}, { by: 'ua' }); e('who', { k: 'd', to: 'uc' }); assert.ok(run({ k: 'd', to: 'ub' }).a);
+  e('want', {}, { g: 'wolf' }); e('aBusy', { m: 'puff' }); e('aBusy', { m: 'zzz' }); e('bBusy', {}, { g: 'golem', gx: 1 });
+  e('aHas', {}, {}, [...A, 'mn:bee:1']); e('bHas', {}, {}, A, [...B, 'mn:fox:1']);
+  e('aDay', {}, {}, [...A, 'mnx:20261223']); e('bDay', {}, {}, A, [...B, 'mnx:20261223']); assert.ok(run({}, {}, [...A, 'mnx:20261222']).a);
+  e('diff', {}, { x: 499 }); e('diff', {}, { gx: 76 }); e('low', { w: ['bee:78'] });
+  e('full', {}, {}, [...A, ...Array.from({ length: 992 }, (_, i) => 'q' + i)]);
+  let m = tradeMessage(null, { k: 'd', u: 'a', to: 'b', st: 'o', at: 1 }, 'a_d', nm);
+  assert.strictEqual(m.to, 'b'); assert.ok(m.body.includes('켄시'));
+  assert.strictEqual(tradeMessage({ k: 'd', u: 'a', to: 'b', st: 'o', at: 1 }, { k: 'd', u: 'a', to: 'b', st: 'n', at: 1 }, 'a_d', nm), null);
+  assert.strictEqual(tradeMessage(null, { k: 'b', u: 'a', st: 'o', at: 1 }, 'a', nm), null);
+  m = tradeMessage({ k: 'b', u: 'a', st: 'o' }, { k: 'b', u: 'a', st: 'y', by: 'b' }, 'a', nm);
+  assert.strictEqual(m.to, 'a'); assert.ok(m.body.includes('대장'));
+}
 console.log('모두 통과');

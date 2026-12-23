@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -120,7 +120,7 @@
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
     if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
     if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
-    if ((name === 'mon' || name === 'mondex' || name === 'plaza') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
+    if ((name === 'mon' || name === 'mondex' || name === 'plaza' || name === 'trade') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
     if (name === 'arena' && !ARENA_OPEN()) return 'home';   // 몬스터 결투장은 아직 공개 전 (관리자만)
     if (name === 'rival') return 'profile';   // 라이벌은 프로필의 탭이 됐어요. 예전 #rival 링크·알림은 프로필 라이벌 탭으로 (render 에서 탭을 골라요)
     return name === 'login' ? 'home' : name;
@@ -2900,6 +2900,9 @@ function drawEvent(ev, list, ideaList) {
 
   // 몬스터 광장 (js/monster.js plaza): 친구들의 함께하는 몬스터가 한곳에. 홈 메뉴 게임 시작 바로 아래 버튼
   let plazaSeq = 0;
+  // 광장의 교환소 버튼 아래 줄 (받은 신청·교환 완료). 홈 버튼 줄은 monster.js homeLine
+  function tradeBadge() { const b = window.AppTrade.badge(), t = $('plazaTradeBtn'); t.querySelector('small').textContent = b.text; t.classList.toggle('mplaza__trade--hot', b.hot); }
+  window.addEventListener('trade:change', () => { tradeBadge(); if (effective() === 'home') refreshHome(); });
   async function refreshPlaza() {
     const seq = ++plazaSeq, msg = $('plazaMsg'), box = $('plazaBox'), nav = $('plazaNav');
     box.after(nav);   // 다시 그리기 전에 버튼 줄을 밖으로 빼 둬요 (그림 아래로 다시 넣어요)
@@ -2907,10 +2910,11 @@ function drawEvent(ev, list, ideaList) {
     $('plazaArenaBtn').hidden = !ARENA_OPEN();   // 몬스터 결투장 (공개 전엔 관리자만)
     if (!MON_OPEN()) return;
     // 첫 알 무료·미션 보상처럼 몬스터 화면에서 할 일이 있으면 '알뽑기 · 키우기' 버튼에 그 줄을 띄우고 반짝여요
-    const hl = window.AppMonster && window.AppMonster.homeLine ? window.AppMonster.homeLine() : null, hot = !!(hl && hl.hot);
+    const hl = window.AppMonster && window.AppMonster.homeLine ? window.AppMonster.homeLine(true) : null, hot = !!(hl && hl.hot);
     const goBtn = nav.querySelector('.mplaza__go'), goSub = goBtn && goBtn.querySelector('small');
     if (goBtn) goBtn.classList.toggle('mplaza__go--hot', hot);
     if (goSub) goSub.textContent = hot ? hl.text : '방 배경도 여기서';
+    tradeBadge(); window.AppTrade.peek();
     if (ARENA_OPEN()) window.AppArena.loadRank();   // 게시판 '⚔️ 결투왕' 탭용 (불러오면 탭이 다시 그려져요)
     if (C.failed) { msg.textContent = '기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
     if (!C.loaded) { msg.textContent = '불러오는 중이에요...'; return; }
@@ -3435,7 +3439,7 @@ function drawEvent(ev, list, ideaList) {
     $('pushBtn').textContent = st === 'on' ? '알림 끄기' : N && N.giftLeft() ? `알림 켜고 ${N.GIFT_GOLD}골드 받기` : '알림 켜기';
     $('pushBtn').classList.toggle('btn--sub', st === 'on');
     $('pushOpts').hidden = st !== 'on';
-    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; $('optPushTn').checked = p.tn; $('optPushAn').checked = p.an; $('optPushRv').checked = p.rv; });
+    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; $('optPushTn').checked = p.tn; $('optPushAn').checked = p.an; $('optPushTr').checked = p.tr; $('optPushRv').checked = p.rv; });
     $('optPushRvRow').hidden = !flagOn('rival');
   }
   $('pushBtn').addEventListener('click', async () => {
@@ -3449,7 +3453,7 @@ function drawEvent(ev, list, ideaList) {
     } catch (e) { showMsg(e && e.message ? e.message : '알림을 바꾸지 못했어요.'); }
     drawPush();
   });
-  [['optPushDuel', 'duel'], ['optPushTn', 'tn'], ['optPushRv', 'rv'], ['optPushAn', 'an'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
+  [['optPushDuel', 'duel'], ['optPushTn', 'tn'], ['optPushRv', 'rv'], ['optPushTr', 'tr'], ['optPushAn', 'an'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
     $(id).addEventListener('change', () => { window.AppPush.setPref(k, $(id).checked).catch(() => { showMsg('저장하지 못했어요.'); drawPush(); }); });
   });
 
@@ -3479,6 +3483,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'profile' && pfTab === 'rival') refreshRival();
     if (name === 'room') refreshRoom();
     if (name === 'plaza') refreshPlaza();
+    if (name === 'trade') window.AppTrade.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
     if (name === 'arena') { $('arAdm').hidden = ARENA_PUBLIC || !(window.AppAdmin && window.AppAdmin.isAdmin()); window.AppArena.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) }); }
     if (name === 'settings') refreshSettings();
     if (name === 'admin') window.AppAdmin.open();

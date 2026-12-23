@@ -6,14 +6,15 @@
 // - 관리자 화면 '알림 보내기'가 game2048_sends 문서를 만들면 알림 켠 친구(전원 또는 고른 사람)에게 보내고 결과를 그 문서에 적어요
 // - 친구의 이번 주 점수가 올라 그 친구를 라이벌로 찍은 사람을 앞지르면, 찍은 사람에게 추월 알림 (rv)
 // - 매일 아침 5시 55분(한국)에 하루 현황 한 장을 game2048_stats/{날짜} 에 저장 (관리자 화면 현황 보기)
-// 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily·tn·an·rv (false 면 안 보내요)
+// - 몬스터 교환소: 교환 요청(game2048_trade_reqs)이 오면 두 사람의 몬스터를 한 번에 바꿔요
+// 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily·tn·an·rv·tr (false 면 안 보내요)
 'use strict';
 
 const admin = require('firebase-admin');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -29,7 +30,7 @@ async function nickOf(uid) {
   try { const s = await db.collection('game2048_users').doc(uid).get(); return (s.exists && s.data().nickname) || '친구'; } catch (e) { return '친구'; }
 }
 
-// 한 사람에게 보내요. kind: 'duel' | 'daily' | 'tn' | 'an' | 'rv' (그 사람이 끈 종류면 안 보내요, null 이면 스위치와 상관없이). 만료된 주소는 문서에서 지워요
+// 한 사람에게 보내요. kind: 'duel' | 'daily' | 'tn' | 'an' | 'rv' | 'tr' (그 사람이 끈 종류면 안 보내요, null 이면 스위치와 상관없이). 만료된 주소는 문서에서 지워요
 // 보냈으면 { ok, fail } (기기 수), 안 보냈으면 null
 async function sendTo(uid, kind, msg, known) {
   const ref = db.collection('game2048_push').doc(uid);
@@ -210,4 +211,45 @@ exports.g2048DailyStats = onSchedule({ schedule: '55 5 * * *', timeZone: 'Asia/S
   const doc = statsSnapshot(snap.docs.map((d) => ({ id: d.id, data: d.data() })), day, now);
   await db.collection('game2048_stats').doc(day).set(doc);
   logger.info('하루 현황', { day, n: doc.n, act: doc.act, plays: doc.plays });
+});
+
+// 몬스터 교환소 (12/23): 앱이 요청 문서 game2048_trade_reqs/{id} 를 만들면 두 사람 문서와 교환 글을 한 트랜잭션으로 바꿔요
+//   결과는 요청 문서의 st ('ok' | 'x') 와 err 에. 두 사람이 동시에 눌러도 먼저 끝난 쪽만 되고, 도중에 끊겨도 한쪽만 바뀌는 일은 없어요
+//   앱이 기다리다 요청 문서를 지우면(취소) 아무것도 하지 않아요
+exports.g2048Trade = onDocumentCreated('game2048_trade_reqs/{id}', async (event) => {
+  if (!event.data) return;
+  const ref = event.data.ref, users = db.collection('game2048_users');
+  const ms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : 0);
+  try {
+    const err = await db.runTransaction(async (t) => {
+      const rs = await t.get(ref);
+      if (!rs.exists || rs.data().st) return 'skip';
+      const rq = rs.data(), pref = db.collection('game2048_trades').doc(rq.t), ps = await t.get(pref);
+      const post = ps.exists ? Object.assign(ps.data(), { at: ms(ps.data().at) }) : null;
+      const [as, bs] = post ? await Promise.all([t.get(users.doc(post.u)), t.get(users.doc(rq.by))]) : [null, null];
+      const list = (s) => (s && s.exists && Array.isArray(s.data().owned) ? s.data().owned : []);
+      const r = tradeApply(post, Object.assign(rq, { at: ms(rs.data().at) }), list(as), list(bs), Date.now());
+      if (r.err) { t.update(ref, { st: 'x', err: r.err }); return r.err; }
+      t.update(as.ref, { owned: r.a });
+      t.update(bs.ref, { owned: r.b });
+      t.update(pref, { st: 'y', by: rq.by, g: rq.g, x: r.ax, gx: r.bx, done: Date.now() });
+      t.update(ref, { st: 'ok' });
+      return '';
+    });
+    logger.info('몬스터 교환', { id: event.params.id, err });
+  } catch (e) {
+    logger.error('몬스터 교환 실패', e);
+    try { await ref.update({ st: 'x', err: 'server' }); } catch (e2) { /* 요청이 지워졌어요 */ }
+  }
+});
+
+exports.g2048TradePush = onDocumentWritten('game2048_trades/{id}', async (event) => {
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  if (!tradeMessage(before, after, event.params.id, (u) => u)) return;
+  try {
+    const name = await nickOf(after.st === 'y' ? after.by : after.u);
+    const m = tradeMessage(before, after, event.params.id, () => name);
+    await sendTo(m.to, 'tr', m);
+  } catch (e) { logger.error('교환 푸시 실패', e); }
 });

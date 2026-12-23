@@ -249,4 +249,50 @@ function rivalLinkMessage(uid, before, after, target, name) {
   };
 }
 
-module.exports = { weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+// ============ 몬스터 교환소 (12/23) ============
+// 몬스터는 game2048_users/{uid}.owned 안의 글자 표시예요 (www/js/monster.js parse·pack):
+//   mn:<몬스터>:<경험치> 가진 것 · mnc:<몬스터> 대표 · mnt:<칸>:<몬스터> 파티 · mnk:<칸>:<몬스터>:<시각> 키우미집
+//   mns:<몬스터>:… 고른 기술 · mnb:<몬스터>:<기술> 끼운 비급서
+//   mnd:<몬스터>:<경험치> 보낸 적 있는 몬스터(도감에 '만난 적 있음') · mnw:<몬스터>:<uid> 누구에게서 왔는지 · mnx:<날짜 8자리> 마지막으로 교환한 날
+const TRADE_MS = 48 * 3600e3, TRADE_REQ_MS = 60e3, OWNED_MAX = 1000;
+const monXp = (owned, id) => (owned || []).reduce((a, x) => { const r = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/.exec(String(x)); return r && r[1] === id ? Math.max(a, +r[2]) : a; }, -1);
+const monBusy = (owned, id) => (owned || []).some((x) => { const r = /^(?:mnc|mnt:[2-4]|mnk:[12]):([a-z0-9]{1,12})(?::\d+)?$/.exec(String(x)); return !!r && r[1] === id; });
+const tradedOn = (owned, day) => (owned || []).includes('mnx:' + day.replace(/-/g, ''));
+function swapMon(owned, give, giveXp, get, getXp, from, day) {
+  const drop = (x) => { const r = /^(?:mn|mns|mnb|mnd|mnw):([a-z0-9]{1,12}):/.exec(String(x)); return /^mnx:/.test(String(x)) || (!!r && (r[1] === give || r[1] === get)); };
+  return [...(owned || []).filter((x) => !drop(x)), `mn:${get}:${getXp}`, `mnd:${give}:${giveXp}`, `mnw:${get}:${from}`, 'mnx:' + day.replace(/-/g, '')];
+}
+// 교환 한 번을 계산해요 (읽고 쓰는 건 index.js 의 트랜잭션이). post = 교환 글 game2048_trades, req = 누른 사람의 요청 game2048_trade_reqs, ao = 글쓴이 owned, bo = 누른 사람 owned
+//   post { k: 'b' 게시판 | 'd' 직접 신청, u, m 줄 몬스터, w ['<몬스터>:<최소 경험치>'], to, at(ms), st }  req { by, g 줄 몬스터, x 화면에서 본 글쓴이 몬스터 경험치, gx 내 몬스터 경험치, pat 본 글의 시각, at }
+// 돌려주는 값: { err: 까닭 } 또는 { a, b, ax, bx } (새 owned 둘과 옮겨 간 경험치)
+function tradeApply(post, req, ao, bo, now) {
+  const day = dayKey(new Date(now));
+  if (!(now - req.at < TRADE_REQ_MS)) return { err: 'late' };
+  if (!post || post.st !== 'o' || post.at !== req.pat) return { err: 'gone' };
+  if (now - post.at > TRADE_MS) return { err: 'old' };
+  if (post.u === req.by || (post.k === 'd' && post.to !== req.by)) return { err: 'who' };
+  const want = (post.w || []).map((s) => String(s).split(':')).find((r) => r[0] === req.g);
+  if (!want || req.g === post.m) return { err: 'want' };
+  const ax = monXp(ao, post.m), bx = monXp(bo, req.g);
+  if (ax < 0 || monBusy(ao, post.m)) return { err: 'aBusy' };
+  if (bx < 0 || monBusy(bo, req.g)) return { err: 'bBusy' };
+  if (monXp(ao, req.g) >= 0) return { err: 'aHas' };
+  if (monXp(bo, post.m) >= 0) return { err: 'bHas' };
+  if (tradedOn(ao, day)) return { err: 'aDay' };
+  if (tradedOn(bo, day)) return { err: 'bDay' };
+  if (ax !== req.x || bx !== req.gx) return { err: 'diff' };
+  if (bx < (+want[1] || 0)) return { err: 'low' };
+  const a = swapMon(ao, post.m, ax, req.g, bx, req.by, day), b = swapMon(bo, req.g, bx, post.m, ax, post.u, day);
+  if (a.length > OWNED_MAX || b.length > OWNED_MAX) return { err: 'full' };
+  return { a, b, ax, bx };
+}
+// 교환 글이 바뀔 때 보낼 알림: 직접 신청이 오면 받는 사람에게, 교환이 되면 글쓴이에게
+function tradeMessage(before, after, id, nameOf) {
+  if (!after) return null;
+  const at = (d) => (d && d.at && typeof d.at.toMillis === 'function' ? d.at.toMillis() : d && d.at);
+  if (after.k === 'd' && after.st === 'o' && after.to && !(before && before.st === 'o' && at(before) === at(after))) return { to: after.to, title: '몬스터 교환 신청이 왔어요', body: `${nameOf(after.u)}님이 몬스터를 바꾸고 싶대요. 교환소에서 확인해 보세요`, tag: 'trade-' + id, go: '#trade' };
+  if (after.st === 'y' && (!before || before.st !== 'y')) return { to: after.u, title: '몬스터 교환이 됐어요!', body: `${nameOf(after.by)}님과 몬스터를 바꿨어요. 새 친구를 만나러 오세요`, tag: 'trade-' + id, go: '#trade' };
+  return null;
+}
+
+module.exports = { tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

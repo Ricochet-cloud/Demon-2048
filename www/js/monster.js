@@ -337,11 +337,13 @@
   // owned → { mons: { id: xp }, pity, pulls, comp }
   const MN_RE = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/, MNP_RE = /^mnp:(\d{1,3}):(\d{1,6})$/, MNC_RE = /^mnc:([a-z0-9]{1,12})$/, MNT_RE = /^mnt:([2-4]):([a-z0-9]{1,12})$/,
     MNK_RE = /^mnk:([12]):([a-z0-9]{1,12}):(\d{1,9})$/, MNU_RE = /^mnu:2$/, MNF_RE = /^mnf:([narhl]):(\d{1,4})$/;
+  // 교환소 표시 (12/23, 서버 함수 g2048Trade 가 적어요 — pack 은 건드리지 않아요): mnd 친구에게 보낸 몬스터(도감에 '만난 적 있음'), mnw 누구에게서 왔는지
+  const MND_RE = /^mnd:([a-z0-9]{1,12}):(\d{1,9})$/, MNW_RE = /^mnw:([a-z0-9]{1,12}):([A-Za-z0-9]{1,40})$/, isTr = (x) => /^mn[dwx]:/.test(String(x));
   const PARTY = 4;
   const isMon = (x) => MN_RE.test(String(x)) || MNP_RE.test(String(x)) || MNC_RE.test(String(x)) || MNT_RE.test(String(x)) || MNK_RE.test(String(x)) || MNU_RE.test(String(x)) || MNF_RE.test(String(x));
   // party = [대표, 2번, 3번, 4번] (빈 칸 없이 앞으로 모아요), comp = party[0]
   function parse(owned) {
-    const out = { mons: {}, pity: 0, pulls: 0, comp: '', party: [], care: {}, careN: 1, frag: {} }, slots = {};
+    const out = { mons: {}, pity: 0, pulls: 0, comp: '', party: [], care: {}, careN: 1, frag: {}, met: {}, from: {} }, slots = {};
     (owned || []).forEach((x) => {
       const s = String(x); let r;
       if ((r = MN_RE.exec(s)) && monOf(r[1])) out.mons[r[1]] = Math.max(out.mons[r[1]] || 0, +r[2]);
@@ -349,6 +351,8 @@
       else if ((r = MNC_RE.exec(s)) && monOf(r[1])) out.comp = r[1];
       else if ((r = MNT_RE.exec(s)) && monOf(r[2])) slots[r[1]] = r[2];
       else if ((r = MNK_RE.exec(s)) && monOf(r[2])) out.care[r[1]] = { id: r[2], t: +r[3] };
+      else if ((r = MND_RE.exec(s)) && monOf(r[1])) out.met[r[1]] = +r[2];
+      else if ((r = MNW_RE.exec(s))) out.from[r[1]] = r[2];
       else if (MNU_RE.test(s)) out.careN = 2;
       else if ((r = MNF_RE.exec(s))) out.frag[r[1]] = (out.frag[r[1]] || 0) + +r[2];
     });
@@ -600,7 +604,7 @@
   });
   const partyUp = (id) => partyTx(id, (p) => { const i = p.indexOf(id); if (i > 1) { p[i] = p[i - 1]; p[i - 1] = id; } return p; });
   // (관리자 시험용) 내 몬스터 기록 지우기
-  async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x) && !isRoomX(x) && !MNG_RE.test(String(x))); return cur; }); }   // 산 배경도 지워요 (골드는 안 돌려줘요)
+  async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x) && !isRoomX(x) && !isTr(x) && !MNG_RE.test(String(x))); return cur; }); }   // 산 배경도 지워요 (골드는 안 돌려줘요)
 
   // ============ 그림 ============
   // 움직이는 몬스터 한 마리 (CSS steps 애니메이션). sc = 배율(정수), act = 동작
@@ -1088,13 +1092,14 @@
     box.classList.remove('mbk--next', 'mbk--prev');
     if (dexFlip) { void box.offsetWidth; box.classList.add('mbk--' + dexFlip); dexFlip = ''; }
     list.slice(dexP * DEX_PER, (dexP + 1) * DEX_PER).forEach((m) => {
-      const got = m.id in st.mons, s = got ? stageOf(m, st.mons[m.id]) : 1, inP = st.party.includes(m.id);
+      const own = m.id in st.mons, got = own || m.id in st.met, s = got ? stageOf(m, own ? st.mons[m.id] : st.met[m.id]) : 1, inP = st.party.includes(m.id);
       const b = el('button', 'mbk__cd mg-' + m.g + (got ? '' : ' mbk__cd--no')); b.type = 'button';
       b.appendChild(el('span', 'mbk__no', noOf(m)));
       b.appendChild(typeIc(m, 'mbk__ty'));
       const pic = el('div', 'mbk__pic' + (got ? '' : ' mbk__sil')); pic.appendChild(sprite(m, s, 1, 'idle')); b.appendChild(pic);
       b.appendChild(el('b', '', got ? nameOf(m, s) : '? ? ?'));
       b.appendChild(el('small', '', got ? '●'.repeat(s) + '○'.repeat(3 - s) : '미발견'));
+      if (got && !own) b.appendChild(el('span', 'mbk__tag mbk__tag--met', '보냄'));
       if (inP) b.appendChild(el('span', 'mbk__tag', st.comp === m.id ? '대표' : '파티'));
       else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mbk__tag mbk__tag--care', '🏡'));
       b.addEventListener('click', () => openBook(m.id));
@@ -1155,7 +1160,7 @@
     const top = detId === m.id && !box.hidden ? box.scrollTop : 0;   // 다시 그려도 보던 자리 그대로, 다른 몬스터면 맨 위로
     if (detId !== m.id) { detId = m.id; dexS = 0; }
     box.textContent = ''; box.hidden = false;
-    const got = m.id in st.mons, xp = got ? st.mons[m.id] : 0, s = got ? stageOf(m, xp) : 1, v = got && dexS && dexS <= s ? dexS : s, g = gradeOf(m.g), tx = textOf(m.id);
+    const own = m.id in st.mons, got = own || m.id in st.met, xp = own ? st.mons[m.id] : got ? st.met[m.id] : 0, s = got ? stageOf(m, xp) : 1, v = got && dexS && dexS <= s ? dexS : s, g = gradeOf(m.g), tx = textOf(m.id);
     const tabs = el('div', 'mbk__tabs'), back = el('button', 'mbk__tab on', dexOn() ? '◀ 도감' : '◀ 닫기'); back.type = 'button'; back.addEventListener('click', closeBook); tabs.appendChild(back);
     const x = el('button', 'mbk__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closeBook); tabs.appendChild(x); box.appendChild(tabs);
     const pg = el('div', 'mbk__pg'); box.appendChild(pg);
@@ -1173,6 +1178,8 @@
     sc.appendChild(sprite(m, v, 2, 'idle'));
     if (got && tx) sc.appendChild(el('q', 'mbk__say', tx.say));
     pg.appendChild(sc);
+    if (got && !own) pg.appendChild(el('p', 'mbk__intro', '만난 적 있어요 · 지금은 친구에게 가 있어요.'));
+    else if (own && st.from[m.id] && window.AppTrade) pg.appendChild(window.AppTrade.fromLine(st.from[m.id], 'mbk__intro'));
     const [pv, nx] = dexNear(st, m), foot = el('div', 'mbk__turn');
     const go = (t) => { if (!t) return; sfx('click'); openBook(t.id); };
     const nb = (t, label) => { const b = el('button', 'mbk__btn', label); b.type = 'button'; if (!t) b.style.visibility = 'hidden'; b.addEventListener('click', () => go(t)); foot.appendChild(b); };
@@ -1205,7 +1212,7 @@
     const grow = el('button', 'btn btn--wide mbk__grow', '🐾 키우러 가기'); grow.type = 'button';   // 파티·영약·기술은 몬스터 화면의 관리 창에서
 if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go 로 하고, 도착하면 고른 몬스터의 관리 창이 열려요
     grow.addEventListener('click', () => { pick = m.id; if (!dexOn()) closeBook(); });
-    pg.appendChild(grow);
+    if (own) pg.appendChild(grow);
     pg.appendChild(foot); box.scrollTop = top;
   }
   // 관리 창: 내 몬스터 하나를 키우는 곳 (경험치·대표·파티·키우미집·영약·기술). 화면 아래에서 올라와요
@@ -1222,6 +1229,7 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
     tags.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); tags.appendChild(typeChip(m)); tags.appendChild(el('small', '', `${s}단`)); info.appendChild(tags);
     info.appendChild(el('b', 'mdet__nm', nameOf(m, s)));
     if (tr) info.appendChild(el('small', 'mdet__tr', `✨ ${tr.name} · ` + (s === 3 ? tr.up : `${tr.desc} · 3단이 되면 ${tr.up}`)));
+    if (st.from[m.id] && window.AppTrade) info.appendChild(window.AppTrade.fromLine(st.from[m.id], 'mdet__tr'));
     const bk = el('button', 'mdet__book', '📖 도감에서 보기'); bk.type = 'button'; bk.addEventListener('click', () => openBook(m.id)); info.appendChild(bk);
     head.appendChild(info); box.appendChild(head);
     box.appendChild(xpBar(m, xp));
@@ -2308,7 +2316,7 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
   const guideSeen = () => { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return true; } };
 
   // 홈 '몬스터 광장' 버튼 아래 줄 + 갈 곳 (app.js refreshHome). 몬스터가 없거나 받을 보상이 있으면 몬스터 화면으로 바로
-  function homeLine() {
+  function homeLine(noTrade) {   // noTrade: 광장에서는 교환소 버튼이 따로 알려 줘요
     if (!G()) return null;
     const owned = G().ownedList(), st = parse(owned), m = st.comp && monOf(st.comp);
     if (tickets(owned).length) return { text: '🐉 전설 몬스터 선택권 쓰기', go: 'mon', hot: true };
@@ -2317,6 +2325,8 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
     if (!m) return { text: '🥚 첫 알 무료로 받기', go: 'mon', hot: true };
     const pz = window.AppArena && window.AppArena.prize ? window.AppArena.prize() : null;
     if (pz && !pz.done) return { text: `🏆 ${window.AppSeason ? window.AppSeason.monthNo(pz.k) + '월 ' : ''}결투왕 ${pz.place}등 보상 받기`, go: 'mon', hot: true };
+    const tb = !noTrade && window.AppTrade && window.AppTrade.badge();
+    if (tb && tb.hot) return { text: tb.text, go: 'trade', hot: true };
     const claim = missionState(owned).filter((x) => x.done && !x.got);
     if (claim.length) return { text: `🎁 몬스터 미션 보상 ${nf(claim.reduce((a, x) => a + x.ms.gold, 0))}골드 받기`, go: 'mon', hot: true };
     const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
