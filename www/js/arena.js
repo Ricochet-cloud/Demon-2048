@@ -1439,6 +1439,7 @@
     }
     floatTxt(side, why + ' ' + f.name, '#ffe14a');
     const ace = side === 'foe' && isAce(f);
+    if (!ace && !B.raid) { const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f) monSay(side, f); }, 650); }
     if (!ace) { const my = B; setTimeout(() => { if (B === my && !my.over) bsfx('swap', side); }, 260); }
     drawTeam(); drawBars();
     if (ace) { const ms = aceMs(f); hold(ms); aceShow(f, ms, () => botDmax()); }
@@ -1596,6 +1597,7 @@
     buildSkills();
     bindSwipe(board);
     drawTeam(); drawBars(); drawTime(); drawDmax();
+    if (!B.raid) { const my = B; setTimeout(() => { if (B === my) monSay('me', B.me); }, Math.max(3300, B.goAt - Date.now() + 200)); }   // 내 몬스터 등장 대사 (상대 인사가 끝난 뒤)
     if (!B.aceFirst) setTimeout(() => say(B && B.foe.bot.say.hi), 350);   // 파트너 등장으로 시작하면 그 대사가 인사예요
     if (B.foeTeam && B.foeTeam.length === 1) { const my = B; setTimeout(() => { if (B === my) botDmax(); }, Math.max(3200, my.goAt - Date.now() + 200)); }
   }
@@ -2302,6 +2304,12 @@
     const b = $('arbSay'); if (!b || !text) return;
     b.textContent = text; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
     clearTimeout(sayT); sayT = setTimeout(() => b.classList.remove('on'), 2800);
+  }
+  // 몬스터 등장 대사 (12/23, 글은 js/mondex-text.js — 도감과 같은 글). 나올 때만 잠깐, 몬스터 머리 위에
+  function monSay(side, f) {
+    const st = $('arbStage'), tx = window.AppMonText && window.AppMonText.of(f.m.id); if (!st || !tx || f.hp <= 0) return;
+    const old = st.querySelector('.arb__mq--' + side); if (old) old.remove();
+    const d = el('div', 'arb__mq arb__mq--' + side, tx.say); st.appendChild(d); setTimeout(() => d.remove(), 2300);
   }
   function floatTxt(side, txt, color, big) {
     const fx = $('arbFx'); if (!fx || !txt) return;

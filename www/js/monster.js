@@ -988,78 +988,130 @@
   const typeInfo = (t) => (window.AppArena && window.AppArena.TYPES && window.AppArena.TYPES[t]) || { name: t, c: '#999' };
   function typeIc(m, cls) { const t = typeOfM(m), i = el('img', 'mtyic' + (cls ? ' ' + cls : '')); i.src = `./images/arena/type-${t}.webp`; i.alt = typeInfo(t).name; i.title = typeInfo(t).name; i.loading = 'lazy'; return i; }
   function typeChip(m) { const t = typeOfM(m), c = el('span', 'mtytag'); c.style.setProperty('--tc', typeInfo(t).c); c.appendChild(typeIc(m)); c.appendChild(el('b', '', typeInfo(t).name)); return c; }
+  // 종이 도감 (12/23): 번호 = MONS 순서(새 몬스터는 뒤에 붙어 번호가 안 바뀌어요), 한 쪽 DEX_PER 마리, 글은 js/mondex-text.js, 모양은 css/mondex.css
+  const DEX_PER = 12;
+  let dexP = 0, dexS = 0, dexFlip = '', detId = '';   // dexP 지금 쪽, dexS 상세에서 보고 있는 단계(0 = 지금 단계), dexFlip 넘기는 방향
+  const noOf = (m) => 'No.' + String(MONS.indexOf(m) + 1).padStart(3, '0');
+  const textOf = (id) => (window.AppMonText && window.AppMonText.of(id)) || null;
+  const cmTxt = (n) => (n >= 9999 ? '잴 수 없음' : n >= 100 ? (n / 100).toFixed(1).replace(/\.0$/, '') + 'm' : n + 'cm');
+  const dexList = (st) => MONS.filter((m) => (dexAll || m.id in st.mons) && (!dexG || m.g === dexG) && (!dexT || typeOfM(m) === dexT));
+  // 옆으로 밀어 쪽 넘기기 (위아래로 움직이면 그냥 스크롤)
+  function swipeTurn(box, turn) {
+    let x = 0, y = 0;
+    box.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    box.addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = t.clientX - x, dy = t.clientY - y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) turn(dx < 0 ? 1 : -1); }, { passive: true });
+  }
+  function turnPage(d) { dexP += d; dexFlip = d > 0 ? 'next' : 'prev'; sfx('click'); draw(); }
   function drawDex(st) {
     const box = $('monDex'); box.textContent = '';
-    const have = Object.keys(st.mons).length;
-    $('monDexCount').textContent = `${have} / ${MONS.length}`;
-    const bar = $('monDexBar');
-    if (bar) {
-      bar.textContent = '';
-      const chip = (label, on, fn) => { const c = el('button', 'chip' + (on ? ' on' : ''), label); c.type = 'button'; c.addEventListener('click', () => { fn(); draw(); }); bar.appendChild(c); };
-      chip(`가진 것 ${have}`, !dexAll, () => { dexAll = false; });
-      chip(`전체 ${MONS.length}`, dexAll, () => { dexAll = true; });
-      bar.appendChild(el('i', 'mdexbar__sep'));
-      chip('모든 등급', !dexG, () => { dexG = ''; });
-      GRADES.forEach((g) => chip(g.name, dexG === g.id, () => { dexG = dexG === g.id ? '' : g.id; }));
-      bar.appendChild(el('i', 'mdexbar__sep'));
-      chip('모든 타입', !dexT, () => { dexT = ''; });
-      TYPE_ORDER.forEach((t) => {
-        const c = el('button', 'chip mdexbar__ty' + (dexT === t ? ' on' : '')); c.type = 'button'; c.style.setProperty('--tc', typeInfo(t).c);
-        const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = ''; c.appendChild(i); c.appendChild(document.createTextNode(typeInfo(t).name));
-        c.addEventListener('click', () => { dexT = dexT === t ? '' : t; draw(); }); bar.appendChild(c);
-      });
-    }
-    let shown = 0;
-    GRADES.forEach((g) => {
-      if (dexG && dexG !== g.id) return;
-      MONS.filter((m) => m.g === g.id && (dexAll || m.id in st.mons) && (!dexT || typeOfM(m) === dexT)).forEach((m) => {
-        shown++;
-        const got = m.id in st.mons, inP = st.party.includes(m.id), b = el('button', 'mdex mg-' + g.id + (got ? ' mdex--got' : '') + (inP ? ' mdex--comp' : '') + (pick === m.id ? ' mdex--pick' : ''));
-        b.type = 'button';
-        if (got) {
-          const s = stageOf(m, st.mons[m.id]);
-          b.appendChild(sprite(m, s, 1, 'idle'));
-          b.appendChild(el('small', '', nameOf(m, s)));
-          b.appendChild(typeIc(m, 'mtyic--corner'));
-          if (inP) b.appendChild(el('span', 'mdex__tag', st.comp === m.id ? '대표' : '파티'));
-          else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mdex__tag mdex__tag--care', '🏡'));
-          b.addEventListener('click', () => openPick(m.id));
-        } else {
-          b.disabled = true;
-          const q = el('span', 'mdex__q', '?'); q.style.backgroundImage = `url(${eggSrc(g.id)})`; b.appendChild(q);
-          b.appendChild(el('small', '', g.name));
-          b.appendChild(typeIc(m, 'mtyic--corner mtyic--dim'));
-        }
-        box.appendChild(b);
-      });
+    const have = Object.keys(st.mons).length, pct = Math.floor(have / MONS.length * 100);
+    const tabs = $('monDexTabs'); tabs.textContent = '';
+    [[`전체 ${MONS.length}`, true], [`가진 것 ${have}`, false]].forEach(([label, all]) => {
+      const b = el('button', 'mbk__tab' + (dexAll === all ? ' on' : ''), label); b.type = 'button';
+      b.addEventListener('click', () => { dexAll = all; dexP = 0; draw(); }); tabs.appendChild(b);
     });
-    if (!shown) box.appendChild(el('p', 'mdex__none', dexAll ? '이 조건의 몬스터가 없어요' : '아직 없어요. 알을 깨 보세요!'));
+    $('monDexBarFill').style.width = pct + '%';
+    $('monDexCount').textContent = `${have} / ${MONS.length}마리 발견 · ${pct}%`;
+    const cnt = $('monDexCnt'); cnt.textContent = '';
+    GRADES.forEach((g) => { const all = MONS.filter((m) => m.g === g.id), c = el('div', 'mg-' + g.id); c.appendChild(el('b', '', g.name)); c.appendChild(el('span', '', `${all.filter((m) => m.id in st.mons).length}/${all.length}`)); cnt.appendChild(c); });
+    const bar = $('monDexBar'); bar.textContent = '';
+    const chip = (row, label, on, fn, t) => {
+      const c = el('button', 'mbk__chip' + (on ? ' on' : '') + (t ? ' mbk__chip--ty' : ''), t ? null : label); c.type = 'button';
+      if (t) { const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = label; c.appendChild(i); c.title = label; c.style.setProperty('--tc', typeInfo(t).c); }
+      c.addEventListener('click', () => { fn(); dexP = 0; draw(); }); row.appendChild(c);
+    };
+    const r1 = el('div', 'mbk__chips'), r2 = el('div', 'mbk__chips'); bar.appendChild(r1); bar.appendChild(r2);
+    chip(r1, '전체', !dexG, () => { dexG = ''; });
+    GRADES.forEach((g) => chip(r1, g.name, dexG === g.id, () => { dexG = dexG === g.id ? '' : g.id; }));
+    chip(r2, '전체', !dexT, () => { dexT = ''; });
+    TYPE_ORDER.forEach((t) => chip(r2, typeInfo(t).name, dexT === t, () => { dexT = dexT === t ? '' : t; }, t));
+    const list = dexList(st), pages = Math.max(1, Math.ceil(list.length / DEX_PER));
+    dexP = Math.min(Math.max(0, dexP), pages - 1);
+    box.classList.remove('mbk--next', 'mbk--prev');
+    if (dexFlip) { void box.offsetWidth; box.classList.add('mbk--' + dexFlip); dexFlip = ''; }
+    list.slice(dexP * DEX_PER, (dexP + 1) * DEX_PER).forEach((m) => {
+      const got = m.id in st.mons, s = got ? stageOf(m, st.mons[m.id]) : 1, inP = st.party.includes(m.id);
+      const b = el('button', 'mbk__cd mg-' + m.g + (got ? '' : ' mbk__cd--no')); b.type = 'button';
+      b.appendChild(el('span', 'mbk__no', noOf(m)));
+      b.appendChild(typeIc(m, 'mbk__ty'));
+      const pic = el('div', 'mbk__pic' + (got ? '' : ' mbk__sil')); pic.appendChild(sprite(m, s, 1, 'idle')); b.appendChild(pic);
+      b.appendChild(el('b', '', got ? nameOf(m, s) : '? ? ?'));
+      b.appendChild(el('small', '', got ? '●'.repeat(s) + '○'.repeat(3 - s) : '미발견'));
+      if (inP) b.appendChild(el('span', 'mbk__tag', st.comp === m.id ? '대표' : '파티'));
+      else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mbk__tag mbk__tag--care', '🏡'));
+      b.addEventListener('click', () => openPick(m.id));
+      box.appendChild(b);
+    });
+    if (!list.length) box.appendChild(el('p', 'mbk__none', dexAll || have ? '이 조건의 몬스터가 없어요' : '아직 없어요. 알을 깨 보세요!'));
+    const turn = $('monDexTurn'); turn.textContent = '';
+    const tb = (label, d, off, aria) => { const b = el('button', 'mbk__btn', label); b.type = 'button'; b.disabled = off; b.setAttribute('aria-label', aria); b.addEventListener('click', () => turnPage(d)); turn.appendChild(b); };
+    tb('◀', -1, dexP === 0, '앞 쪽');
+    const sel = el('select', 'mbk__sel'); sel.setAttribute('aria-label', '쪽 고르기');   // 눌러서 원하는 쪽으로 바로
+    for (let i = 0; i < pages; i++) { const o = el('option', '', `${i + 1}쪽 / ${pages}쪽`); o.value = i; sel.appendChild(o); }
+    sel.value = dexP; sel.addEventListener('change', () => { turnPage(Number(sel.value) - dexP); }); turn.appendChild(sel);
+    tb('▶', 1, dexP >= pages - 1, '다음 쪽');
+  }
+  // 상세에서 앞뒤 몬스터로 (지금 고른 조건 안에서, 조건에 없는 몬스터를 열었으면 전체에서)
+  function dexNear(st, m) {
+    let list = dexList(st); if (!list.includes(m)) list = MONS;
+    const i = list.indexOf(m); return [list[i - 1], list[i + 1]];
   }
   function drawDetail(st) {
     const box = $('monDetail'), m = monOf(pick);
-    if (!m || !(m.id in st.mons)) { box.hidden = true; document.documentElement.classList.remove('mdet-open'); return; }
+    if (!m) { box.hidden = true; detId = ''; document.documentElement.classList.remove('mdet-open'); return; }
+    const top = detId === m.id && !box.hidden ? box.scrollTop : 0;   // 다시 그려도 보던 자리 그대로, 다른 몬스터면 맨 위로
+    if (detId !== m.id) { detId = m.id; dexS = 0; }
     box.textContent = ''; box.hidden = false; document.documentElement.classList.add('mdet-open');
-    const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closePick); box.appendChild(x);
-    const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
-    const head = el('div', 'mdet__head');
+    const got = m.id in st.mons, xp = got ? st.mons[m.id] : 0, s = got ? stageOf(m, xp) : 1, v = got && dexS && dexS <= s ? dexS : s, g = gradeOf(m.g), tx = textOf(m.id);
+    const tabs = el('div', 'mbk__tabs'), back = el('button', 'mbk__tab on', '◀ 도감'); back.type = 'button'; back.addEventListener('click', closePick); tabs.appendChild(back);
+    const x = el('button', 'mbk__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closePick); tabs.appendChild(x); box.appendChild(tabs);
+    const pg = el('div', 'mbk__pg'); box.appendChild(pg);
+    const h2 = (t) => pg.appendChild(el('h3', 'mbk__h', t));
+    const table = (rows) => { const d = el('dl', 'mbk__tb'); rows.forEach(([k, b, t]) => { d.appendChild(el('dt', '', k)); const c = el('dd'); if (b) c.appendChild(el('b', '', b)); if (t) c.appendChild(document.createTextNode((b ? ' ' : '') + t)); d.appendChild(c); }); pg.appendChild(d); };
+    const head = el('div', 'mbk__hd');
+    head.appendChild(el('span', 'mbk__no', noOf(m)));
     head.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
     head.appendChild(typeChip(m));
-    head.appendChild(el('b', '', nameOf(m, s)));
-    box.appendChild(head);
-    const tr = TRAITS[m.tr];
-    if (tr) { const tp = el('p', 'mdet__tr'); tp.appendChild(el('b', '', `✨ 특성 「${tr.name}」`)); tp.appendChild(el('span', '', tr.desc)); box.appendChild(tp); }
-    const evo = el('div', 'mdet__evo');
+    pg.appendChild(head);
+    pg.appendChild(el('h2', 'mbk__nm', got ? nameOf(m, v) : '? ? ?'));
+    // 그림: 사는 곳(방 배경) 앞에 2배 크기, 못 만났으면 그림자
+    const room = tx && ROOMS.find((r) => r.id === tx.room), sc = el('div', 'mbk__scene' + (got ? '' : ' mbk__sil'));
+    if (room) { sc.style.backgroundImage = `url(${roomSrc(room.id)})`; sc.appendChild(el('span', 'mbk__home', room.name)); }
+    sc.appendChild(sprite(m, v, 2, 'idle'));
+    if (got && tx) sc.appendChild(el('q', 'mbk__say', tx.say));
+    pg.appendChild(sc);
+    const [pv, nx] = dexNear(st, m), foot = el('div', 'mbk__turn');
+    const go = (t) => { if (!t) return; sfx('click'); openPick(t.id); };
+    const nb = (t, label) => { const b = el('button', 'mbk__btn', label); b.type = 'button'; if (!t) b.style.visibility = 'hidden'; b.addEventListener('click', () => go(t)); foot.appendChild(b); };
+    nb(pv, pv ? '◀ ' + noOf(pv) : ''); nb(nx, nx ? noOf(nx) + ' ▶' : '');
+    if (!got) {
+      pg.appendChild(el('p', 'mbk__intro', '아직 만나지 못한 몬스터예요. 알을 깨다 보면 만날 수 있어요.'));
+      h2('발견 단서');
+      table([['등급', '', `${g.name} 알에서 나와요`], ['타입', '', typeInfo(typeOfM(m)).name], ...(room ? [['사는 곳', '', room.name]] : []), ...(tx ? [['좋아하는 것', '', tx.like]] : [])]);
+      pg.appendChild(foot); box.scrollTop = top;
+      return;
+    }
+    if (tx) {
+      pg.appendChild(el('p', 'mbk__intro', tx.intro));
+      const sp = el('div', 'mbk__spec'); [['키', cmTxt(tx.cm[v - 1])], ['몸무게', tx.kg], ['좋아하는 것', tx.like]].forEach(([k, t]) => { const d = el('div'); d.appendChild(el('small', '', k)); d.appendChild(el('b', '', t)); sp.appendChild(d); }); pg.appendChild(sp);
+    }
+    h2('자라는 모습');
+    const evo = el('div', 'mbk__evo');   // 만난 단계를 누르면 위 그림이 그 모습으로
     [1, 2, 3].forEach((k) => {
-      const c = el('div', 'mdet__st' + (k <= s ? '' : ' mdet__st--lock'));
+      const c = el('button', 'mbk__st' + (k <= s ? '' : ' mbk__sil') + (k === v ? ' on' : '')); c.type = 'button'; c.disabled = k > s;
       c.appendChild(sprite(m, k, 1, 'idle'));
       c.appendChild(el('small', '', k <= s ? nameOf(m, k) : `${k}단 · ${man(g.evo[k - 2])}점`));
+      c.addEventListener('click', () => { dexS = k; draw(); });
       evo.appendChild(c);
     });
-    box.appendChild(evo);
-    box.appendChild(xpBar(m, xp));
-    box.appendChild(el('p', 'mdet__hint', '파티 대표 몬스터는 판마다 얻은 점수만큼, 나머지 파티 몬스터는 그 ' + Math.round(SHARE * 100) + '%만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
+    pg.appendChild(evo);
+    pg.appendChild(xpBar(m, xp));
+    pg.appendChild(el('p', 'mbk__hint', '파티 대표 몬스터는 판마다 얻은 점수만큼, 나머지 파티 몬스터는 그 ' + Math.round(SHARE * 100) + '%만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
       + (s === 3 ? ` · 3단 뒤로는 ${man(TRAIN)}점마다 전투력 +1, 또 뽑으면 +${DUP_POW}` : ` · 3단이 되면 전투력 ${gradeOf(m.g).pw}부터 시작해요`)));
-    if (window.AppArena && window.AppArena.skillBox) { try { box.appendChild(window.AppArena.skillBox(m, s, () => draw())); } catch (e) { console.warn('기술 상자', e); } }
+    const tr = TRAITS[m.tr], atk = window.AppArena && window.AppArena.atkOf ? window.AppArena.atkOf(m.id) : null;   // 공격 방식은 arena.js 가 알려 줄 때만
+    h2('싸우는 법');
+    table([...(tr ? [['특성', tr.name, tr.desc]] : []), ...(atk ? [['공격', atk.name, atk.kind]] : [])]);
+    const dk = el('div', 'mbk__dark'); pg.appendChild(dk);   // 단추·기술 고르기는 가죽 판 위에
     const at = st.party.indexOf(m.id), acts = el('div', 'mdet__acts');
     const act = (label, fn, msg, sub) => {
       const b = el('button', 'btn' + (sub ? ' btn--sub' : ''), label); b.type = 'button';
@@ -1072,17 +1124,17 @@
     };
     const nm = nameOf(m, s), careK = Object.keys(st.care).find((k) => st.care[k].id === m.id);
     if (careK) {
-      box.appendChild(el('p', 'mdet__on', `🏡 키우미집 ${careK}번 칸에 맡겼어요 · 쌓인 경험치 +${nf(careXp(st.care[careK]))}`));
-    } else if (at === 0) box.appendChild(el('p', 'mdet__on', '👑 지금 파티 대표예요'));
+      dk.appendChild(el('p', 'mdet__on', `🏡 키우미집 ${careK}번 칸에 맡겼어요 · 쌓인 경험치 +${nf(careXp(st.care[careK]))}`));
+    } else if (at === 0) dk.appendChild(el('p', 'mdet__on', '👑 지금 파티 대표예요'));
     else {
-      if (at > 0) box.appendChild(el('p', 'mdet__on', `파티 ${at + 1}번 칸이에요`));
+      if (at > 0) dk.appendChild(el('p', 'mdet__on', `파티 ${at + 1}번 칸이에요`));
       act('👑 대표로', setComp, `${nm}이(가) 대표가 됐어요!`);
       if (at < 0) act('＋ 파티에 넣기', partyAdd, `${nm}을(를) 파티에 넣었어요`, true);
       if (at > 1) act('▲ 한 칸 앞으로', partyUp, '순서를 바꿨어요', true);
       if (at > 0) act('파티에서 빼기', partyDel, `${nm}을(를) 파티에서 뺐어요`, true);
     }
     if (!careK && !(at === 0 && st.party.length === 1)) act('🏡 키우미집에 맡기기', careLeave, `${nm}을(를) 키우미집에 맡겼어요`, true);
-    if (acts.childElementCount) box.appendChild(acts);
+    if (acts.childElementCount) dk.appendChild(acts);
     if (s < 3) {   // 작은 영약(1단) · 성장의 영약(2단) (두 번 눌러 사기)
       const gold = G() ? G().gold : 0, price = elixirPrice(s), lx = el('div', 'mdet__elx' + (s === 1 ? ' mdet__elx--small' : ''));
       lx.appendChild(el('span', 'mdet__elx-i', s === 1 ? '🧃' : '🧪'));
@@ -1099,8 +1151,10 @@
         busy = false; draw();
       });
       lx.appendChild(b);
-      box.appendChild(lx);
+      dk.appendChild(lx);
     }
+    if (window.AppArena && window.AppArena.skillBox) { try { dk.appendChild(window.AppArena.skillBox(m, s, () => draw())); } catch (e) { console.warn('기술 상자', e); } }
+    pg.appendChild(foot); box.scrollTop = top;
   }
 
   let elxArm = '';
@@ -1225,8 +1279,9 @@
       : res.frag ? `중복! 🧩 ${gradeOf(res.frag).name} 조각 +1 (지금 ${mine().frag[res.frag] || 0}개)`
       : res.pow ? `이미 3단이라 전투력 +${res.pow}! (⚔️ ${powerOf(res.m, res.xp)})`
         : `중복! 경험치 +${man(res.add)}` + (res.after > res.before ? ` → ${res.after}단으로 진화!` : '')));
+    const hi = res.isNew && textOf(res.m.id); if (hi) info.appendChild(el('p', 'monres__sub', `“${hi.say}”`));   // 첫인사
     const ok = el('button', 'btn btn--wide', '확인'); ok.type = 'button';
-    ok.addEventListener('click', () => { ov.hidden = true; if (typeof then === 'function') then(); else hatchAuto = false; });
+    ok.addEventListener('click', () => { ov.hidden = true; if (typeof then === 'function') then(); else { hatchAuto = false; if (res.isNew) openPick(res.id); } });   // 처음 만난 몬스터는 도감 쪽을 펼쳐 줘요
     info.appendChild(ok);
     if (res.isNew) {
       out.appendChild(el('span', 'monres__new', 'NEW!'));
@@ -1241,7 +1296,7 @@
       await wait(300);
     }
     $('monResInfo').appendChild(info); void info.offsetWidth; info.classList.add('monres__info--on');
-    busy = false; pick = typeof then === 'function' ? '' : res.id; draw();
+    busy = false; pick = ''; draw();
   }
 
   function bind() {
@@ -1250,6 +1305,8 @@
     window.addEventListener('screenchange', () => { if (!document.querySelector('.screen--mon.active')) { if (pick) { pick = ''; document.documentElement.classList.remove('mdet-open'); const d = $('monDetail'); if (d) d.hidden = true; } } if (ed) { slotI = -1; ed = null; drawSlot(); } });
     $('monPullBtn').addEventListener('click', doPull);
     const isAdm = () => !!(window.AppAdmin && window.AppAdmin.isAdmin());
+    swipeTurn($('monDex'), (d) => { const n = Math.ceil(dexList(mine()).length / DEX_PER); if (dexP + d >= 0 && dexP + d < n) turnPage(d); });
+    swipeTurn($('monDetail'), (d) => { const m = monOf(pick), t = m && dexNear(mine(), m)[d > 0 ? 1 : 0]; if (t) { sfx('click'); openPick(t.id); } });
     if ($('monBgBtn')) $('monBgBtn').addEventListener('click', bgAct);
     $('monRes').addEventListener('click', (e) => { if (e.target === $('monRes') && !busy) $('monRes').hidden = true; });
     let armed = 0;

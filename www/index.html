@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="./css/pyramid.css">
   <link rel="stylesheet" href="./css/room.css">
   <link rel="stylesheet" href="./css/monster.css">
+  <link rel="stylesheet" href="./css/mondex.css">
   <link rel="stylesheet" href="./css/arena.css">
   <link rel="stylesheet" href="./css/champbook.css">
   <link rel="stylesheet" href="./css/duel-live.css">
@@ -920,10 +921,17 @@
           <p class="mrates__note">중복으로 뽑으면 그 몬스터 경험치가 올라요. 이미 3단이면 전투력이 +20 올라요. 3단 뒤로 받는 경험치 1만 점마다 전투력 +1. 조각으로 모으기를 켜면 중복이 등급 조각이 되고, 같은 등급 5개로 한 등급 위 알을, 전설 3개로 원하는 전설을 받아요.</p></details>
         <div class="mfragbox" id="monFrag"></div>
       </div>
-      <div class="card">
-        <h2>몬스터 도감 <small id="monDexCount"></small></h2>
-        <div class="mdexbar" id="monDexBar"></div>
-        <div class="mdexgrid" id="monDex"></div>
+      <!-- 종이 도감 (12/23, css/mondex.css · 글 js/mondex-text.js) -->
+      <div class="mbk">
+        <div class="mbk__tabs" id="monDexTabs"></div>
+        <div class="mbk__pg">
+          <h2 class="mbk__title">몬스터 도감</h2>
+          <div class="mbk__prog"><i id="monDexBarFill"></i><em id="monDexCount"></em></div>
+          <div class="mbk__cnt" id="monDexCnt"></div>
+          <div id="monDexBar"></div>
+          <div class="mbk__grid" id="monDex"></div>
+          <div class="mbk__turn" id="monDexTurn"></div>
+        </div>
         <div class="mdet" id="monDetail" hidden></div>
       </div>
       <div class="card mbgcard" id="monBgCard">
@@ -1527,6 +1535,7 @@
   <script src="./js/tips.js"></script>
   <script src="./js/challenge.js"></script>
   <script src="./js/pyramid.js"></script>
+  <script src="./js/mondex-text.js"></script>
   <script src="./js/monster.js"></script>
   <script src="./js/arena.js"></script>
   <script src="./js/champbook.js"></script>
