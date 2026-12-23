@@ -1565,7 +1565,7 @@
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     try { if (window.AppSound && window.AppSound.preload) window.AppSound.preload(); } catch (e) { /* 소리는 없어도 돼요 */ }
     if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; rageLoad([...new Set((B.meTeam || []).concat(B.foeTeam || []).map((f) => f.type))]); sigLoad((B.meTeam || []).concat(B.foeTeam || [])); }   // 폭주 금 그림 미리
-    atkLoad((B.meTeam || [B.me]).concat(B.foeTeam || [B.foe]));
+    fxWarm((B.meTeam || [B.me]).concat(B.foeTeam || [B.foe]));
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
     box.classList.toggle('arb--raid', !!B.raid);
@@ -1774,7 +1774,7 @@
     setTimeout(() => {
       if (!rm) { b.classList.remove('hit-ow'); void b.offsetWidth; b.classList.add('hit-ow'); }
       stPing(to);
-      if (dmg) burst(to, t, strong, rm, !!own);
+      if (dmg) burst(to, t, strong, rm, !!own || fx.classList.contains('fx-skill'));   // 기술 그림이 나오는 동안에도 아이콘은 작게
       // 강한 공격: 화면이 아주 잠깐 멈칫(히트스톱) 했다가 흔들려요 — 소리와 같은 순간
       if (strong && !rm && stage) { stage.classList.remove('shake'); stage.classList.add('hitstop'); setTimeout(() => { stage.classList.remove('hitstop'); void stage.offsetWidth; stage.classList.add('shake'); }, 70); }
       floatTxt(to, dmg ? '-' + dmg : tag, dmg ? (strong ? '#ff9a3a' : '#fff36b') : '#9fe6ff', true);
@@ -1865,8 +1865,9 @@
     } catch (e) { return null; }
   }
   // 한 번 재생: side = 그림이 나올 쪽('me'|'foe'), from = 쓴 쪽, hex = 색, sig = 전설
-  function fxPlay(n, side, from, hex, sig) {
-    const fx = $('arbFx'), url = fxTint(n, hex); if (!fx || !url) return;
+  function fxPlay(n, side, from, hex, sig, tries) {
+    const fx = $('arbFx'), url = fxTint(n, hex), my = B; if (!fx) return;
+    if (!url) { if ((tries || 0) < 6) setTimeout(() => { if (B === my && !my.over) fxPlay(n, side, from, hex, sig, (tries || 0) + 1); }, 80); return; }   // 그림이 아직 안 왔으면 0.5초까지 기다려요 (예전엔 그냥 안 나왔음)
     const [ms, at] = FX_A[n], rm = reduce();
     const e = el('div', `arfx arfx--${at} arfx--${side}` + (sig ? ' arfx--sig' : '') + (from === 'foe' ? ' arfx--flip' : ''));
     e.style.backgroundImage = `url(${url})`; e.style.setProperty('--fd', (ms * 8) + 'ms');
@@ -1895,8 +1896,29 @@
     fx.appendChild(e); setTimeout(() => e.remove(), (rm ? 900 : SIG_MS) + 150);
     return true;
   }
+  // 색 입히기는 첫 번에 오래 걸려서(폰에서 0.1~0.3초) 이펙트 앞부분이 안 보였어요 → 배틀 시작 신호 동안 이번에 쓸 그림을 조금씩 미리 만들어요 (12/23)
+  function fxWarm(list) {
+    const my = B, jobs = new Map(), add = (n, hex) => jobs.set(n + hex, [n, hex]);
+    fxLoad(); atkLoad(list);
+    (list || []).forEach((f) => {
+      const c = (TYPES[f.type] || TYPES.cosmic).c;
+      [f.skill, f.skill2].forEach((sk) => { if (sk) (FX_OF[sk.id] || []).forEach(([n]) => { add(n, skCol(f, sk)); if (sk.sig) add(n, c); }); });
+      if (f.m && window.AppAtk) window.AppAtk.arts([f.m.id]).forEach((n) => (f.type === 'cosmic' ? SIX.map((t) => TYPES[t].c) : [c]).forEach((h) => add(n, h)));
+    });
+    const q = [...jobs.values()]; let miss = 0;
+    const step = () => {
+      if (B !== my || my.over || !q.length) return;
+      const [n, hex] = q[0], had = FX_TINT[n + hex], url = fxTint(n, hex);
+      if (url) { q.shift(); if (!had) { const im = new Image(); im.src = url; if (im.decode) im.decode().catch(() => {}); (my.warm = my.warm || []).push(im); } }
+      else if (++miss > 40) return; else q.push(q.shift());   // 아직 안 온 그림은 뒤로
+      setTimeout(step, had ? 0 : 50);
+    };
+    setTimeout(step, 200);
+  }
   function skillFx(f, sk) {
     const list = FX_OF[sk.id]; if (!list || !B) return;
+    // 기술이 주인공: 막 나오던 기본 공격 그림은 흐려지고, 0.9초 동안 나오는 기본 공격 그림도 뒤에서 옅게 (arena.css .fx-skill)
+    { const box = $('arbFx'), now = B; if (box) { box.classList.add('fx-skill'); clearTimeout(now.skT); now.skT = setTimeout(() => box.classList.remove('fx-skill'), 900); } }
     const side = f === B.me ? 'me' : 'foe', other = side === 'me' ? 'foe' : 'me', my = B;
     const hex = skCol(f, sk);
     fxLoad();
