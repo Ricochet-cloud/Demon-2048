@@ -1,4 +1,4 @@
-// 내 방 몬스터 키우기 — 1단계: 알뽑기 + 도감 (css/monster.css, 화면 #mon)
+// 내 방 몬스터 키우기 — 1단계: 알뽑기 + 도감 (css/monster.css, 화면 #mon). 도감은 화면 #mondex (css/mondex.css)
 // - 12/14 공개 (app.js MON_PUBLIC). '내 몬스터 기록 지우기'는 관리자에게만 보여요
 // - 확률은 사람마다 같고 몬스터 등급으로만 정해요. 30번 안에 영웅 이상이 안 나오면 30번째는 영웅 이상 확정 (영웅 이상이 나오면 다시 0부터)
 // - 첫 알은 무료, 그 뒤로 한 번에 500골드
@@ -614,8 +614,11 @@
     drawFrag(st);
     drawComp(st);
     drawCare(st);
-    drawDex(st);
+    drawMine(st);
+    if (dexOn()) drawDex(st);
+    drawBook(st);
     drawDetail(st);
+    document.documentElement.classList.toggle('mdet-open', !!(dexId || !$('monDetail').hidden));
     drawRooms();
   }
   function drawRates() {
@@ -816,7 +819,7 @@
       } else if (!c) {
         slot.classList.add('mcare__slot--empty');
         slot.appendChild(el('span', 'mcare__plus', '+'));
-        slot.appendChild(el('small', '', '도감에서 몬스터를 골라 맡겨요'));
+        slot.appendChild(el('small', '', '내 몬스터에서 골라 맡겨요'));
       } else {
         const m = monOf(c.id), xp = st.mons[c.id], sg = stageOf(m, xp), add = careXp(c), full = add >= CARE.perH * CARE.max;
         const spr = sprite(m, sg, 1, KST_H() < 6 ? 'sleep' : 'idle'); slot.appendChild(spr);
@@ -845,7 +848,6 @@
     try { await fn(); } catch (e) { toast(e && e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
     busy = false; draw();
   }
-  // 상세는 화면 아래에서 올라오는 창으로 (도감이 길어도 바로 보여요)
   // ============ 파티 바꾸기 창 (12/19 사용자 "파티 바꾸는 게 복잡해") ============
   // 한 창에서 4칸을 다 바꿔요: 칸을 고르고 아래 몬스터를 누르면 넣기(창은 안 닫히고 다음 빈 칸으로),
   // 칸을 고른 채 다른 칸을 누르면 두 칸 자리 바꾸기. 몬스터마다 단계·결투 전투력·타입, 타입 칩으로 거르기.
@@ -980,8 +982,9 @@
     wrap.appendChild(el('em', '', `${s + 1}단까지 ${man(hi - xp)}점`));
     return wrap;
   }
-  // 도감 거르기 (12/17): 기본은 가진 몬스터만, 등급 칩
-  let dexAll = false, dexG = '', dexT = '';
+  // 도감 거르기: 기본은 전체, 등급·타입 칩 (화면 #mondex)
+  let dexAll = true, dexG = '', dexT = '', dexId = '';   // dexId = 펼쳐 둔 도감 쪽의 몬스터
+  const dexOn = () => !!document.querySelector('.screen--mondex.active');
   // 타입 (12/18): 결투장 타입을 도감·파티에도 보여요. 타입 이름·색은 arena.js TYPES, 그림 images/arena/type-<타입>.webp
   const TYPE_ORDER = ['water', 'fire', 'grass', 'elec', 'light', 'dark', 'cosmic'];
   const typeOfM = (m) => (window.AppArena && window.AppArena.typeOf ? window.AppArena.typeOf(m.id) : m.t) || 'cosmic';
@@ -1039,7 +1042,7 @@
       b.appendChild(el('small', '', got ? '●'.repeat(s) + '○'.repeat(3 - s) : '미발견'));
       if (inP) b.appendChild(el('span', 'mbk__tag', st.comp === m.id ? '대표' : '파티'));
       else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mbk__tag mbk__tag--care', '🏡'));
-      b.addEventListener('click', () => openPick(m.id));
+      b.addEventListener('click', () => openBook(m.id));
       box.appendChild(b);
     });
     if (!list.length) box.appendChild(el('p', 'mbk__none', dexAll || have ? '이 조건의 몬스터가 없어요' : '아직 없어요. 알을 깨 보세요!'));
@@ -1051,20 +1054,55 @@
     sel.value = dexP; sel.addEventListener('change', () => { turnPage(Number(sel.value) - dexP); }); turn.appendChild(sel);
     tb('▶', 1, dexP >= pages - 1, '다음 쪽');
   }
-  // 상세에서 앞뒤 몬스터로 (지금 고른 조건 안에서, 조건에 없는 몬스터를 열었으면 전체에서)
+  // 내 몬스터 (12/23, 몬스터 화면): 가진 몬스터만 모은 칸. 누르면 관리 창(drawDetail). 파티 먼저 → 등급 높은 순 → 많이 키운 순
+  let myG = '', myT = '';
+  function drawMine(st) {
+    const box = $('monMine'), bar = $('monMineBar'), have = MONS.filter((m) => m.id in st.mons);
+    $('monMineCount').textContent = `${have.length}마리`;
+    $('monDexGo').textContent = `📖 몬스터 도감 · ${have.length} / ${MONS.length}`;
+    box.textContent = ''; bar.textContent = '';
+    const row = () => { const r = el('div', 'mmy__chips'); bar.appendChild(r); return r; };
+    const chip = (r, label, on, fn, t) => {
+      const c = el('button', 'mbk__chip' + (on ? ' on' : '') + (t ? ' mbk__chip--ty' : ''), t ? null : label); c.type = 'button';
+      if (t) { const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = label; c.appendChild(i); c.title = label; c.style.setProperty('--tc', typeInfo(t).c); }
+      c.addEventListener('click', () => { fn(); draw(); }); r.appendChild(c);
+    };
+    if (have.length > 5) {   // 몇 마리 없을 땐 거르기가 필요 없어요
+      const r1 = row(), r2 = row();
+      chip(r1, '전체', !myG, () => { myG = ''; }); GRADES.forEach((g) => chip(r1, g.name, myG === g.id, () => { myG = myG === g.id ? '' : g.id; }));
+      chip(r2, '전체', !myT, () => { myT = ''; }); TYPE_ORDER.forEach((t) => chip(r2, typeInfo(t).name, myT === t, () => { myT = myT === t ? '' : t; }, t));
+    } else { myG = ''; myT = ''; }
+    const pi = (m) => { const i = st.party.indexOf(m.id); return i < 0 ? 9 : i; }, gi = (m) => GRADES.findIndex((g) => g.id === m.g);
+    const list = have.filter((m) => (!myG || m.g === myG) && (!myT || typeOfM(m) === myT)).sort((a, b) => pi(a) - pi(b) || gi(b) - gi(a) || st.mons[b.id] - st.mons[a.id]);
+    list.forEach((m) => {
+      const s = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g); b.type = 'button';
+      b.appendChild(sprite(m, s, 1, 'idle'));
+      b.appendChild(el('small', '', nameOf(m, s)));
+      b.appendChild(typeIc(m, 'mtyic--corner'));
+      if (at >= 0) b.appendChild(el('span', 'mdex__tag', at === 0 ? '대표' : '파티'));
+      else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mdex__tag mdex__tag--care', '🏡'));
+      b.addEventListener('click', () => openPick(m.id));
+      box.appendChild(b);
+    });
+    if (!list.length) box.appendChild(el('p', 'mdex__none', have.length ? '이 조건의 몬스터가 없어요' : '아직 없어요. 알을 깨 보세요!'));
+  }
+  // 도감 쪽에서 앞뒤 몬스터로 (지금 고른 조건 안에서, 조건에 없는 몬스터를 열었으면 전체에서)
   function dexNear(st, m) {
     let list = dexList(st); if (!list.includes(m)) list = MONS;
     const i = list.indexOf(m); return [list[i - 1], list[i + 1]];
   }
-  function drawDetail(st) {
-    const box = $('monDetail'), m = monOf(pick);
-    if (!m) { box.hidden = true; detId = ''; document.documentElement.classList.remove('mdet-open'); return; }
+  // 도감 한 쪽 (읽기만 해요). 화면 위에 떠서 도감 말고도 알에서 처음 만났을 때·관리 창의 '도감에서 보기'로 열려요
+  function openBook(id) { dexId = id; draw(); }
+  function closeBook() { dexId = ''; draw(); }
+  function drawBook(st) {
+    const box = $('dexDetail'), m = monOf(dexId);
+    if (!m) { box.hidden = true; detId = ''; return; }
     const top = detId === m.id && !box.hidden ? box.scrollTop : 0;   // 다시 그려도 보던 자리 그대로, 다른 몬스터면 맨 위로
     if (detId !== m.id) { detId = m.id; dexS = 0; }
-    box.textContent = ''; box.hidden = false; document.documentElement.classList.add('mdet-open');
+    box.textContent = ''; box.hidden = false;
     const got = m.id in st.mons, xp = got ? st.mons[m.id] : 0, s = got ? stageOf(m, xp) : 1, v = got && dexS && dexS <= s ? dexS : s, g = gradeOf(m.g), tx = textOf(m.id);
-    const tabs = el('div', 'mbk__tabs'), back = el('button', 'mbk__tab on', '◀ 도감'); back.type = 'button'; back.addEventListener('click', closePick); tabs.appendChild(back);
-    const x = el('button', 'mbk__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closePick); tabs.appendChild(x); box.appendChild(tabs);
+    const tabs = el('div', 'mbk__tabs'), back = el('button', 'mbk__tab on', dexOn() ? '◀ 도감' : '◀ 닫기'); back.type = 'button'; back.addEventListener('click', closeBook); tabs.appendChild(back);
+    const x = el('button', 'mbk__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closeBook); tabs.appendChild(x); box.appendChild(tabs);
     const pg = el('div', 'mbk__pg'); box.appendChild(pg);
     const h2 = (t) => pg.appendChild(el('h3', 'mbk__h', t));
     const table = (rows) => { const d = el('dl', 'mbk__tb'); rows.forEach(([k, b, t]) => { d.appendChild(el('dt', '', k)); const c = el('dd'); if (b) c.appendChild(el('b', '', b)); if (t) c.appendChild(document.createTextNode((b ? ' ' : '') + t)); d.appendChild(c); }); pg.appendChild(d); };
@@ -1081,7 +1119,7 @@
     if (got && tx) sc.appendChild(el('q', 'mbk__say', tx.say));
     pg.appendChild(sc);
     const [pv, nx] = dexNear(st, m), foot = el('div', 'mbk__turn');
-    const go = (t) => { if (!t) return; sfx('click'); openPick(t.id); };
+    const go = (t) => { if (!t) return; sfx('click'); openBook(t.id); };
     const nb = (t, label) => { const b = el('button', 'mbk__btn', label); b.type = 'button'; if (!t) b.style.visibility = 'hidden'; b.addEventListener('click', () => go(t)); foot.appendChild(b); };
     nb(pv, pv ? '◀ ' + noOf(pv) : ''); nb(nx, nx ? noOf(nx) + ' ▶' : '');
     if (!got) {
@@ -1105,13 +1143,34 @@
       evo.appendChild(c);
     });
     pg.appendChild(evo);
-    pg.appendChild(xpBar(m, xp));
-    pg.appendChild(el('p', 'mbk__hint', '파티 대표 몬스터는 판마다 얻은 점수만큼, 나머지 파티 몬스터는 그 ' + Math.round(SHARE * 100) + '%만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
-      + (s === 3 ? ` · 3단 뒤로는 ${man(TRAIN)}점마다 전투력 +1, 또 뽑으면 +${DUP_POW}` : ` · 3단이 되면 전투력 ${gradeOf(m.g).pw}부터 시작해요`)));
     const tr = TRAITS[m.tr], atk = window.AppArena && window.AppArena.atkOf ? window.AppArena.atkOf(m.id) : null;   // 공격 방식은 arena.js 가 알려 줄 때만
     h2('싸우는 법');
     table([...(tr ? [['특성', tr.name, tr.desc]] : []), ...(atk ? [['공격', atk.name, atk.kind]] : [])]);
-    const dk = el('div', 'mbk__dark'); pg.appendChild(dk);   // 단추·기술 고르기는 가죽 판 위에
+    const grow = el('button', 'btn btn--wide mbk__grow', '🐾 키우러 가기'); grow.type = 'button';   // 파티·영약·기술은 몬스터 화면의 관리 창에서
+if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go 로 하고, 도착하면 고른 몬스터의 관리 창이 열려요
+    grow.addEventListener('click', () => { pick = m.id; if (!dexOn()) closeBook(); });
+    pg.appendChild(grow);
+    pg.appendChild(foot); box.scrollTop = top;
+  }
+  // 관리 창: 내 몬스터 하나를 키우는 곳 (경험치·대표·파티·키우미집·영약·기술). 화면 아래에서 올라와요
+  let shId = '';
+  function drawDetail(st) {
+    const box = $('monDetail'), m = monOf(pick);
+    if (!m || !(m.id in st.mons)) { box.hidden = true; shId = ''; return; }
+    const top = shId === m.id && !box.hidden ? box.scrollTop : 0; shId = m.id;
+    box.textContent = ''; box.hidden = false;
+    const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g), tr = TRAITS[m.tr];
+    const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closePick); box.appendChild(x);
+    const head = el('div', 'mdet__head'), info = el('div', 'mdet__info'), tags = el('div', 'mdet__tags');
+    head.appendChild(sprite(m, s, 1, 'idle'));
+    tags.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); tags.appendChild(typeChip(m)); tags.appendChild(el('small', '', `${s}단`)); info.appendChild(tags);
+    info.appendChild(el('b', 'mdet__nm', nameOf(m, s)));
+    if (tr) info.appendChild(el('small', 'mdet__tr', `✨ ${tr.name} · ${tr.desc}`));
+    const bk = el('button', 'mdet__book', '📖 도감에서 보기'); bk.type = 'button'; bk.addEventListener('click', () => openBook(m.id)); info.appendChild(bk);
+    head.appendChild(info); box.appendChild(head);
+    box.appendChild(xpBar(m, xp));
+    box.appendChild(el('p', 'mdet__hint', '파티 대표 몬스터는 판마다 얻은 점수만큼, 나머지 파티 몬스터는 그 ' + Math.round(SHARE * 100) + '%만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
+      + (s === 3 ? ` · 3단 뒤로는 ${man(TRAIN)}점마다 전투력 +1, 또 뽑으면 +${DUP_POW}` : ` · 3단이 되면 전투력 ${gradeOf(m.g).pw}부터 시작해요`)));
     const at = st.party.indexOf(m.id), acts = el('div', 'mdet__acts');
     const act = (label, fn, msg, sub) => {
       const b = el('button', 'btn' + (sub ? ' btn--sub' : ''), label); b.type = 'button';
@@ -1124,17 +1183,17 @@
     };
     const nm = nameOf(m, s), careK = Object.keys(st.care).find((k) => st.care[k].id === m.id);
     if (careK) {
-      dk.appendChild(el('p', 'mdet__on', `🏡 키우미집 ${careK}번 칸에 맡겼어요 · 쌓인 경험치 +${nf(careXp(st.care[careK]))}`));
-    } else if (at === 0) dk.appendChild(el('p', 'mdet__on', '👑 지금 파티 대표예요'));
+      box.appendChild(el('p', 'mdet__on', `🏡 키우미집 ${careK}번 칸에 맡겼어요 · 쌓인 경험치 +${nf(careXp(st.care[careK]))}`));
+    } else if (at === 0) box.appendChild(el('p', 'mdet__on', '👑 지금 파티 대표예요'));
     else {
-      if (at > 0) dk.appendChild(el('p', 'mdet__on', `파티 ${at + 1}번 칸이에요`));
+      if (at > 0) box.appendChild(el('p', 'mdet__on', `파티 ${at + 1}번 칸이에요`));
       act('👑 대표로', setComp, `${nm}이(가) 대표가 됐어요!`);
       if (at < 0) act('＋ 파티에 넣기', partyAdd, `${nm}을(를) 파티에 넣었어요`, true);
       if (at > 1) act('▲ 한 칸 앞으로', partyUp, '순서를 바꿨어요', true);
       if (at > 0) act('파티에서 빼기', partyDel, `${nm}을(를) 파티에서 뺐어요`, true);
     }
     if (!careK && !(at === 0 && st.party.length === 1)) act('🏡 키우미집에 맡기기', careLeave, `${nm}을(를) 키우미집에 맡겼어요`, true);
-    if (acts.childElementCount) dk.appendChild(acts);
+    if (acts.childElementCount) box.appendChild(acts);
     if (s < 3) {   // 작은 영약(1단) · 성장의 영약(2단) (두 번 눌러 사기)
       const gold = G() ? G().gold : 0, price = elixirPrice(s), lx = el('div', 'mdet__elx' + (s === 1 ? ' mdet__elx--small' : ''));
       lx.appendChild(el('span', 'mdet__elx-i', s === 1 ? '🧃' : '🧪'));
@@ -1151,10 +1210,10 @@
         busy = false; draw();
       });
       lx.appendChild(b);
-      dk.appendChild(lx);
+      box.appendChild(lx);
     }
-    if (window.AppArena && window.AppArena.skillBox) { try { dk.appendChild(window.AppArena.skillBox(m, s, () => draw())); } catch (e) { console.warn('기술 상자', e); } }
-    pg.appendChild(foot); box.scrollTop = top;
+    if (window.AppArena && window.AppArena.skillBox) { try { box.appendChild(window.AppArena.skillBox(m, s, () => draw())); } catch (e) { console.warn('기술 상자', e); } }
+    box.scrollTop = top;
   }
 
   let elxArm = '';
@@ -1281,7 +1340,7 @@
         : `중복! 경험치 +${man(res.add)}` + (res.after > res.before ? ` → ${res.after}단으로 진화!` : '')));
     const hi = res.isNew && textOf(res.m.id); if (hi) info.appendChild(el('p', 'monres__sub', `“${hi.say}”`));   // 첫인사
     const ok = el('button', 'btn btn--wide', '확인'); ok.type = 'button';
-    ok.addEventListener('click', () => { ov.hidden = true; if (typeof then === 'function') then(); else { hatchAuto = false; if (res.isNew) openPick(res.id); } });   // 처음 만난 몬스터는 도감 쪽을 펼쳐 줘요
+    ok.addEventListener('click', () => { ov.hidden = true; if (typeof then === 'function') then(); else { hatchAuto = false; if (res.isNew) openBook(res.id); } });   // 처음 만난 몬스터는 도감 쪽을 펼쳐 줘요
     info.appendChild(ok);
     if (res.isNew) {
       out.appendChild(el('span', 'monres__new', 'NEW!'));
@@ -1301,12 +1360,13 @@
 
   function bind() {
     if (!$('monScreen')) return;
-    const det = $('monDetail'); if (det) { det.classList.add('card'); document.body.appendChild(det); det.addEventListener('click', (e) => { if (e.target === det) closePick(); }); }   // 상세 창은 화면 위에 떠요
-    window.addEventListener('screenchange', () => { if (!document.querySelector('.screen--mon.active')) { if (pick) { pick = ''; document.documentElement.classList.remove('mdet-open'); const d = $('monDetail'); if (d) d.hidden = true; } } if (ed) { slotI = -1; ed = null; drawSlot(); } });
+    const det = $('monDetail'); if (det) { det.classList.add('card'); document.body.appendChild(det); document.body.appendChild($('dexDetail')); }   // 상세 창은 화면 위에 떠요
+    window.addEventListener('screenchange', () => { if (!document.querySelector('.screen--mon.active')) { pick = ''; $('monDetail').hidden = true; } dexId = ''; $('dexDetail').hidden = true; if ($('monDetail').hidden) document.documentElement.classList.remove('mdet-open'); if (ed) { slotI = -1; ed = null; drawSlot(); } });
     $('monPullBtn').addEventListener('click', doPull);
     const isAdm = () => !!(window.AppAdmin && window.AppAdmin.isAdmin());
     swipeTurn($('monDex'), (d) => { const n = Math.ceil(dexList(mine()).length / DEX_PER); if (dexP + d >= 0 && dexP + d < n) turnPage(d); });
-    swipeTurn($('monDetail'), (d) => { const m = monOf(pick), t = m && dexNear(mine(), m)[d > 0 ? 1 : 0]; if (t) { sfx('click'); openPick(t.id); } });
+    swipeTurn($('dexDetail'), (d) => { const m = monOf(dexId), t = m && dexNear(mine(), m)[d > 0 ? 1 : 0]; if (t) { sfx('click'); openBook(t.id); } });
+    window.addEventListener('screenchange', (e) => { if (e.detail === 'mondex') draw(); });
     if ($('monBgBtn')) $('monBgBtn').addEventListener('click', bgAct);
     $('monRes').addEventListener('click', (e) => { if (e.target === $('monRes') && !busy) $('monRes').hidden = true; });
     let armed = 0;
@@ -1320,7 +1380,7 @@
     window.addEventListener('screenchange', (e) => { if (e.detail === 'mon' && !guideSeen()) setTimeout(openGuide, 400); });   // 처음 들어오면 한 장 안내도 한 번
     if ($('plazaGuideBtn')) $('plazaGuideBtn').addEventListener('click', openGuide);
     window.addEventListener('screenchange', (e) => { if (e.detail === 'mon') { $('monRes').hidden = true; hatchAuto = false; if (!bgPre) { bgPre = new Image(); bgPre.src = './images/monsters/hatch-bg.webp'; new Image().src = './images/monsters/hatch-front.webp'; } document.querySelectorAll('.mon-admin').forEach((x) => { x.hidden = !isAdm(); }); bgPick = null; bgArm = ''; draw(); } });
-    window.addEventListener('gold:change', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
+    window.addEventListener('gold:change', () => { if ((document.querySelector('.screen--mon.active') || dexOn()) && !busy) draw(); });
     window.addEventListener('arena:prize', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
     window.addEventListener('game2048:xp', onXp);
     window.addEventListener('cloud:ready', () => setTimeout(() => { flushXp(true); showEvo(); }, 2500));   // 못 올린 경험치·못 본 진화
@@ -1552,7 +1612,7 @@
       card.appendChild(plate);
     }
     if (mine && goMon) {
-      const b = el('button', 'btn btn--sub btn--wide mroom__go', '🥚 알뽑기 · 도감 · 방 배경'); b.type = 'button';
+      const b = el('button', 'btn btn--sub btn--wide mroom__go', '🥚 알뽑기 · 키우기 · 방 배경'); b.type = 'button';
       b.addEventListener('click', goMon); card.appendChild(b);
     }
     return card;

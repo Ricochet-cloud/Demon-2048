@@ -598,11 +598,23 @@ html[data-rm='1'] .mfrag--ok { animation: none; }
 .mfrag__pick > small { display: block; font-size: 10px; color: var(--lantern); }
 .mfrag__legs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
 
-/* 파티 칸 고르기 (12/17). 도감과 상세 창은 css/mondex.css */
+/* 파티 칸·내 몬스터 고르기 (12/17). 도감은 css/mondex.css */
 .mdexgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .mdex small { font-size: 8px; }
 .mdex .mspr__img { transform: scale(.5); margin-left: calc(50% - 28px); }
 .mdex__none { grid-column: 1 / -1; text-align: center; font-size: 11px; color: var(--muted); }
+/* 관리 창 (내 몬스터를 누르면 아래에서 올라와요) */
+#monDetail:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-width: 560px; max-height: 84vh; overflow-y: auto; overscroll-behavior: contain; margin: 0 auto; padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  background: #2a1d15; border: 0; border-top: 3px solid var(--gold); box-shadow: 0 0 0 100vmax rgba(8, 4, 12, .6); animation: mSheet .22s ease-out; }
+html[data-rm='1'] #monDetail:not([hidden]) { animation: none; }
+.mdet__head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding-right: 34px; }
+.mdet__head .mspr { margin: -8px -4px 0 -10px; }
+.mdet__info { min-width: 0; }
+.mdet__tags { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--lantern); }
+.mdet__nm { display: block; margin: 4px 0 2px; font-size: 17px; color: var(--paper); }
+.mdet__tr { display: block; font-size: 11px; line-height: 1.45; color: #e6d2ff; }
+.mdet__book { margin-top: 6px; padding: 4px 10px; font: inherit; font-size: 11px; color: #3d2a1c; background: #f1e0b8; border: 1px solid #a88657; cursor: pointer; }
+.card p.mdet__hint { margin-top: 6px; font-size: 10px; }
 @keyframes mSheet { from { transform: translateY(40px); opacity: 0; } }
 .mdet__x { position: absolute; top: 6px; right: 8px; width: 32px; height: 32px; padding: 0; font: inherit; font-size: 16px; color: var(--paper); background: rgba(0, 0, 0, .35); border: 1px solid var(--wood-m); cursor: pointer; }
 .mslot { position: fixed; inset: 0; z-index: 72; display: flex; align-items: flex-end; justify-content: center; background: rgba(8, 4, 12, .55); }
@@ -694,7 +706,9 @@ html[data-rm='1'] .menu__btn.menu__btn--plaza.menu__btn--hot .menu__sub { animat
 html[data-rm='1'] .mplaza__go.mplaza__go--hot small { animation: none; }
 /* 광장 '❔ 몬스터 한눈에 보기' */
 .mplaza__nav { flex-wrap: wrap; }
-.mplaza__nav > .mplaza__help { flex: 1 1 100%; padding: 6px; border-radius: 999px; background: rgba(255, 243, 223, .1); border: 1px solid rgba(255, 207, 128, .4); color: var(--paper); font: inherit; font-size: 12px; cursor: pointer; }
+.mplaza__nav > .mplaza__go, .mplaza__nav > .mplaza__arena { flex-basis: 40%; }
+.mplaza__nav > .mplaza__help { flex: 1 1 40%; padding: 6px; border-radius: 999px; background: rgba(255, 243, 223, .1); border: 1px solid rgba(255, 207, 128, .4); color: var(--paper); font: inherit; font-size: 12px; cursor: pointer; }
+.mplaza__nav > .mplaza__help--dex { color: #3d2a1c; font-weight: 700; background: #f1e0b8; border-color: #a88657; }
 .mj__li--more { justify-content: center; color: var(--gold); }
 .mj__li--h { padding-bottom: 2px; font-size: 10.5px; color: var(--lantern); border-top: 0; }
 
