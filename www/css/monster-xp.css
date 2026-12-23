@@ -1,0 +1,39 @@
+/* 경험치 옮기기 창 (js/monster-xp.js). 틀·칸·칩은 trade.css 의 .trcp .trsec .trgf .trcell 을 같이 써요 */
+.mxf { z-index: 75; }
+.mxf__x { flex: none; width: 40px; height: 40px; padding: 0; font: 700 16px 'Galmuri', sans-serif; color: var(--paper); background: none; border: 0; }
+button.mxf__x { cursor: pointer; }
+.mxf__two { margin-bottom: 14px; text-align: center; }
+.mxf__ar { align-self: center; flex: none; margin-top: 24px; font-size: 20px; color: var(--gold); }
+.mxf__slot { flex: 1; display: flex; width: 100%; min-height: 206px; padding: 3px; font: inherit; color: var(--paper); background: rgba(0, 0, 0, .25); border: 2px dashed #7a5434; cursor: pointer; }
+.mxf__slot.on { border: 2px solid #fff; }
+.mxf__slot > .trgf { flex: 1; }
+.mxf__none { margin: auto; font-size: 12px; line-height: 1.7; white-space: pre-line; color: var(--muted); }
+.mxf__slot--glow { animation: mxf-glow .5s ease-out; }
+@keyframes mxf-glow { 40% { filter: brightness(1.6); box-shadow: 0 0 22px 6px #ffe08a; } }
+.mxf__hop { animation: mxf-hop .45s ease-out 2; }
+@keyframes mxf-hop { 40% { transform: translateY(-9px); } }
+html[data-rm='1'] .mxf__hop { animation: none; }
+.mxf__orb { position: fixed; z-index: 2; width: 10px; height: 10px; border-radius: 50%; background: #fff6c8; box-shadow: 0 0 10px 4px #ffd04a; opacity: 0; pointer-events: none; animation: mxf-orb .9s ease-in both; }
+@keyframes mxf-orb { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: translateY(var(--up)) scale(1); } 90% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--dx)) scale(.6); } }
+.mxf__sum { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.mxf__sum > div { flex: 1 1 0; padding: 8px 2px; background: rgba(0, 0, 0, .28); }
+.mxf__sum small { display: block; font-size: 11px; color: var(--muted); }
+.mxf__sum b { display: block; margin-top: 3px; font-size: 20px; color: #ffb08a; }
+.mxf__sum > div:last-child b { color: #a8f0b8; }
+.mxf__sum i { font-style: normal; color: var(--gold); }
+.mxf__rg { display: block; width: 100%; height: 34px; margin: 10px 0 0; accent-color: #f0b95a; cursor: pointer; }
+.mxf .trchip:disabled { opacity: .4; cursor: not-allowed; }
+.mxf__out p { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 7px 0; font-size: 12px; color: var(--paper); border-top: 1px solid rgba(240, 185, 90, .25); }
+.mxf__out b { text-align: right; }
+.mxf__out .up { color: #ffe08a; }
+.mxf__done { padding: 18px 10px; text-align: center; }
+.mxf__done b { display: block; font-size: 18px; color: #a8f0b8; }
+.mxf__done small { display: block; margin-top: 6px; font-size: 12px; color: var(--paper); }
+@media (max-height: 720px) {   /* 작은 화면: 그림을 줄여 옮긴 뒤 결과 줄까지 보이게 */
+  .mxf__slot { min-height: 150px; }
+  .mxf__slot .trgf__pic { height: 66px; }
+  .mxf__slot .trgf__pic .mspr { zoom: .6; }
+  .mxf__slot .trgp { padding: 3px 0; font-size: 14px; }
+  .mxf__slot .trgp i { font-size: 10px; }
+  .mxf__two { margin-bottom: 8px; }
+}

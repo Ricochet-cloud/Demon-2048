@@ -394,6 +394,9 @@
   window.AppTrade = {
     open(opts) { avatarOf = (opts && opts.avatar) || avatarOf; if (C() && C().enabled && C().loaded) load(); else { state = C() && C().enabled ? (C().failed ? 'err' : 'load') : ''; draw(); } },
     badge, peek,
+    ui: { frame, plate, arrows },   // 등급 틀 (경험치 옮기기 창 monster-xp.js 도 같이 써요)
+    // 교환소에 내놓은 몬스터인지 (경험치가 바뀌면 교환이 멈추니 옮기기 전에 막아요)
+    posted: (id) => !!(C() && C().uid) && list.some((p) => p.u === uid() && p.m === id && alive(p)),
     // '○○에게서 온 친구' 줄 (몬스터 관리 창·도감): 이름은 불러오는 대로 채워요
     fromLine(u, cls) { const e = el('p', cls || '', '친구에게서 온 친구'); const put = (l) => { const x = l.find((q) => q.uid === u); if (x && x.nickname) e.textContent = `🎁 ${x.nickname}에게서 온 친구`; }; if (users.length) put(users); else if (C() && C().enabled) C().loadAll().then(put, () => {}); return e; },
     _debug: { show, compose, load, set(us, ps) { users = us; list = ps; state = ''; draw(); } }

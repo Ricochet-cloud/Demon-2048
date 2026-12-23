@@ -33,6 +33,7 @@
   // 따로 저장하지 않고 'mn:<id>:<경험치>' 에서 계산해요 (규칙 변경 없음). 나중에 배틀은 이 숫자 + 성향·운으로
   const TRAIN = 10000, DUP_POW = 20;
   const ELIXIR = 2000, ELIXIR1 = 1000;   // 성장의 영약(2단→3단) · 작은 영약(1단→2단, 12/18)
+  const XFER = { rate: 70, min: 1000 };   // 내 몬스터끼리 경험치 옮기기 (12/23): 보낸 것의 rate% 가 도착, 한 번에 min 부터 (창은 monster-xp.js)
   const SHARE = 0.3;   // 파티 나머지 몬스터가 받는 경험치 비율 (12/18, 대표는 그대로 100%)
   // 키우미집 (12/17): 맡긴 동안 시간마다 경험치, 최대 CARE.max 시간까지만 쌓여요. 기본 1칸, 2번 칸은 CARE.slot2 골드로 열기. 맡긴 몬스터는 파티에서 빠져요
   const CARE = { perH: 5000, max: 12, slot2: 1000 };
@@ -537,6 +538,26 @@
       out = { m, from: s, to: s + 1 };
       return cur;
     });
+    return out;
+  }
+  // ---- 경험치 옮기기 (12/23) ----
+  // 지금 단계에 필요한 경험치는 남겨요. 다 옮길 수 있으면 영약으로 3단을 만들고 빼기를 되풀이해 골드만으로 끝없이 강해져요
+  const spareXp = (m, xp) => { const s = stageOf(m, xp); return Math.floor(xp - (s > 1 ? gradeOf(m.g).evo[s - 2] : 0)); };
+  const xferGet = (n) => Math.floor(n * XFER.rate / 100);
+  async function moveXp(from, to, n) {
+    let out = null;
+    await G().monTx((cur) => {
+      const st = parse(cur.owned), a = monOf(from), b = monOf(to);
+      if (!a || !b || from === to || !(from in st.mons) || !(to in st.mons)) throw monErr('지금은 옮길 수 없는 몬스터예요.');
+      if (!Number.isInteger(n) || n < XFER.min) throw monErr(`경험치는 ${nf(XFER.min)}부터 옮길 수 있어요.`);
+      if (n > spareXp(a, st.mons[from])) throw monErr('그사이 경험치가 바뀌었어요. 다시 골라 주세요.');
+      const s0 = stageOf(b, st.mons[to]);
+      st.mons[from] -= n; st.mons[to] += xferGet(n);
+      cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
+      out = { a, b, sent: n, got: xferGet(n), from: s0, to: stageOf(b, st.mons[to]) };
+      return cur;
+    });
+    if (out.to > out.from) { const q = lsGet(EVO_KEY) || []; q.push({ uid: uidNow(), id: to, from: out.from, to: out.to }); lsSet(EVO_KEY, q); }
     return out;
   }
   // ---- 키우미집 ----
@@ -1257,6 +1278,11 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
       if (at > 0) act('파티에서 빼기', partyDel, `${nm}을(를) 파티에서 뺐어요`, true);
     }
     if (!careK && !(at === 0 && st.party.length === 1)) act('🏡 키우미집에 맡기기', careLeave, `${nm}을(를) 키우미집에 맡겼어요`, true);
+    if (window.AppMonsterXp && Object.keys(st.mons).length > 1) {
+      const b = el('button', 'btn btn--sub', '✨ 경험치 옮기기'); b.type = 'button';
+      b.addEventListener('click', () => window.AppMonsterXp.open(m.id, () => { draw(); if (lsGet(EVO_KEY)) setTimeout(showEvo, 200); }));
+      acts.appendChild(b);
+    }
     if (acts.childElementCount) box.appendChild(acts);
     if (s < 3) {   // 작은 영약(1단) · 성장의 영약(2단) (두 번 눌러 사기)
       const gold = G() ? G().gold : 0, price = elixirPrice(s), lx = el('div', 'mdet__elx' + (s === 1 ? ' mdet__elx--small' : ''));
@@ -2344,6 +2370,7 @@ if (dexOn()) grow.dataset.go = 'mon';   // 화면 이동은 app.js 가 data-go �
     openParty(opts) { openSlot(-1, opts); },   // 결투장에서 파티 바꾸기 창 (12/19): opts { vs: [타입], vsName, onClose }
     partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id] }; }); },
     PARTY, TRAITS, XP_CAP, SHARE, TRAIN,   // 결투장 경험치 보드(arena.js xpBoard)가 계산할 때
+    XFER, spareXp, xferGet, moveXp,   // 경험치 옮기기 창(monster-xp.js)
     guide: openGuide,   // 한 장 안내도 (광장 버튼)
     homeLine,   // 홈 광장 버튼 아래 줄 (app.js refreshHome)
     _debug: { doPull, prizeTx, ticketTx, eggTkTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
