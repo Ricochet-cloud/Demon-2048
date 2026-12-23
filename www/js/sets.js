@@ -43,6 +43,9 @@
     // 14차 새해 맞이 (12/20): 물건은 add-style-pack-14.js 로 shopdata 에 들어가요
     { id: 'yut', name: '윷놀이', em: '🎲', frame: 'yut', bg: 'yut', fx: 'yut', n: 5, fxName: "윷가락이 휙 던져지고 '모!'" },
     { id: 'redsheep', name: '정미년 양', em: '🐑', frame: 'redsheep', bg: 'redsheep', fx: 'redsheep', n: 3, fxName: '분홍 양이 깡총깡총 지나가요' },
+    // 15차 추억의 문방구 (12/23): 물건은 add-style-pack-15.js 로 shopdata 에 들어가요
+    { id: 'gacha', name: '뽑기', em: '⭐', frame: 'capsule', bg: 'gacha', fx: 'capsule', n: 7, fxName: '캡슐이 톡 열리며 별이 뿅 나와요' },
+    { id: 'ddakji', name: '딱지치기', em: '🎴', frame: 'ddakji', bg: 'ddakji', fx: 'ddakji', n: 4, fxName: "탁! 치면 딱지가 홀라당 '넘어갔다!'" },
     // 무한의 피라미드 50층 보상 (12/9): 상점에서 팔지 않아요(shopdata off). 물건은 tools/shop-admin/add-pyramid-titles.js 로 들어가요
     { id: 'pharaoh', name: '파라오의 후계자', em: '👑', frame: 'pharaoh', bg: 'pharaohroom', fx: 'goldsand', n: 4, fxName: '황금 모래가 흩날리고 태양이 빛나요', pyr: 50 }
   ];
