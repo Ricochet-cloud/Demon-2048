@@ -182,4 +182,17 @@ assert.deepStrictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd0', n: RI
   m = tradeMessage({ k: 'b', u: 'a', st: 'o' }, { k: 'b', u: 'a', st: 'y', by: 'b' }, 'a', nm);
   assert.strictEqual(m.to, 'a'); assert.ok(m.body.includes('대장'));
 }
+// 몬스터 파견
+{
+  const { tripMessage, tradeApply } = require('./logic');
+  const S = 600e3, to = 29612400 * 60e3, own = (min, h) => ['mn:fox:1', `mnj:1:shrine:${h}:${min}:77`, 'mnh:1:fox'];
+  assert.strictEqual(tripMessage(own(29612400 - 120, 2), to - S, to).go, 'dispatch');       // 딱 끝난 때
+  assert.strictEqual(tripMessage(own(29612400 - 120, 2), to, to + S), null);                 // 다음 번엔 안 보내요
+  assert.ok(tripMessage(own(29612391 - 480, 8), to - S, to));
+  assert.strictEqual(tripMessage(own(29612390 - 480, 8), to - S, to), null);
+  assert.strictEqual(tripMessage(own(29612400, 2), to - S, to), null);
+  assert.strictEqual(tripMessage(undefined, to - S, to), null);
+  const n = Date.parse('2026-12-24T03:00:00Z');
+  assert.strictEqual(tradeApply({ k: 'b', u: 'a', m: 'fox', w: ['bee:0'], at: n, st: 'o' }, { by: 'b', g: 'bee', x: 1, gx: 1, pat: n, at: n }, own(1, 2), ['mn:bee:1'], n).err, 'aBusy');   // 파견 중이면 교환 안 돼요
+}
 console.log('모두 통과');

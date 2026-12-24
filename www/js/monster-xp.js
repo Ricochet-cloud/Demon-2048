@@ -56,13 +56,13 @@
       ids.sort(side === 'from' ? (a, b) => (posted(a) - posted(b)) || spare(b) - spare(a) : (a, b) => (posted(a) - posted(b)) || p(a) - p(b) || g(b) - g(a) || mons[b] - mons[a]);
       ids.forEach((x) => {
         const m = M().monOf(x), s = M().stageOf(m, mons[x]), bad = posted(x) ? '교환소' : side === 'from' && !can(x) ? '여유 없음' : '';
-        const f = T().ui.frame(m, s, side === 'from' ? man(spare(x)) : `${s}단` + (st.party.includes(x) ? ' · 파티' : caring.includes(x) ? ' · 키우미' : ''), 's');
+        const f = T().ui.frame(m, s, side === 'from' ? man(spare(x)) : `${s}단` + (st.party.includes(x) ? ' · 파티' : caring.includes(x) ? ' · 키우미' : x in st.away ? ' · 파견' : ''), 's');
         const c = btn('trcell mg-' + m.g + ((side === 'from' ? from : to) === x ? ' on' : '') + (bad ? ' off' : ''), null, () => choose(x));
         [...f.childNodes].forEach((n) => c.appendChild(n)); if (bad) { c.disabled = true; c.appendChild(el('span', 'trcell__off', bad)); }
         gr.appendChild(c);
       });
       sec.appendChild(gr);
-      sec.appendChild(el('p', 'trhint', side === 'from' ? '이미 진화한 단계는 지켜져요. 그 단계에서 남는 경험치만 옮길 수 있어요.' : '파티나 키우미집에 있어도 받을 수 있어요.'));
+      sec.appendChild(el('p', 'trhint', side === 'from' ? '이미 진화한 단계는 지켜져요. 그 단계에서 남는 경험치만 옮길 수 있어요.' : '파티나 키우미집, 파견 중이어도 받을 수 있어요.'));
       return sec;
     }
     function amount() {

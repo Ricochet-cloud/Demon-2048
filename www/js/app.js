@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -120,7 +120,7 @@
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
     if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
     if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
-    if ((name === 'mon' || name === 'mondex' || name === 'plaza' || name === 'trade') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
+    if ((name === 'mon' || name === 'mondex' || name === 'plaza' || name === 'trade' || name === 'dispatch') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
     if (name === 'arena' && !ARENA_OPEN()) return 'home';   // 몬스터 결투장은 아직 공개 전 (관리자만)
     if (name === 'rival') return 'profile';   // 라이벌은 프로필의 탭이 됐어요. 예전 #rival 링크·알림은 프로필 라이벌 탭으로 (render 에서 탭을 골라요)
     return name === 'login' ? 'home' : name;
@@ -3029,6 +3029,7 @@ function drawEvent(ev, list, ideaList) {
     if (goBtn) goBtn.classList.toggle('mplaza__go--hot', hot);
     if (goSub) goSub.textContent = hot ? hl.text : '방 배경도 여기서';
     tradeBadge(); window.AppTrade.peek();
+    window.AppDispatch.badge($('plazaTripBtn'));
     if (ARENA_OPEN()) window.AppArena.loadRank();   // 게시판 '⚔️ 결투왕' 탭용 (불러오면 탭이 다시 그려져요)
     if (C.failed) { msg.textContent = '기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
     if (!C.loaded) { msg.textContent = '불러오는 중이에요...'; return; }
@@ -3597,6 +3598,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'profile' && pfTab === 'rival') refreshRival();
     if (name === 'room') refreshRoom();
     if (name === 'plaza') refreshPlaza();
+    if (name === 'dispatch') window.AppDispatch.open();
     if (name === 'trade') window.AppTrade.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
     if (name === 'arena') { $('arAdm').hidden = ARENA_PUBLIC || !(window.AppAdmin && window.AppAdmin.isAdmin()); window.AppArena.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) }); }
     if (name === 'settings') refreshSettings();

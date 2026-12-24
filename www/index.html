@@ -49,6 +49,7 @@
   <link rel="stylesheet" href="./css/monster.css">
   <link rel="stylesheet" href="./css/mondex.css">
   <link rel="stylesheet" href="./css/trade.css">
+  <link rel="stylesheet" href="./css/dispatch.css">
   <link rel="stylesheet" href="./css/monster-xp.css">
   <link rel="stylesheet" href="./css/arena.css">
   <link rel="stylesheet" href="./css/arena-trait.css">
@@ -857,6 +858,7 @@
       <div class="mplaza__nav" id="plazaNav">
         <button class="btn mplaza__go" data-go="mon"><span>🥚 알뽑기 · 키우기</span><small>방 배경도 여기서</small></button>
         <button class="mplaza__arena" data-go="arena" id="plazaArenaBtn" hidden><span>⚔️ 몬스터 결투장<small>친구 결투 · 💗 폭주 몬스터</small></span></button>
+        <button class="mplaza__trip" type="button" data-go="dispatch" id="plazaTripBtn"><img src="./images/monsters/trip/p-bag.webp" alt="" width="40" height="40" loading="lazy"><span>몬스터 파견<small>쉬는 몬스터 여행 보내기</small></span></button>
         <button class="mplaza__trade" type="button" data-go="trade" id="plazaTradeBtn"><span>몬스터 교환소</span><small>친구와 몬스터 바꾸기</small></button>
         <button class="mplaza__help mplaza__help--dex" type="button" data-go="mondex">📖 몬스터 도감</button>
         <button class="mplaza__help" type="button" id="plazaGuideBtn">❔ 몬스터 한눈에 보기</button>
@@ -878,6 +880,16 @@
       <div id="tradeBox"></div>
     </div>
     <div class="trbar"><button class="btn" type="button" id="tradeNew">내 몬스터 올리기</button></div>
+  </section>
+
+  <!-- 몬스터 파견 (js/dispatch.js · css/dispatch.css) — 파티에 없는 몬스터를 여행 보내고 보상 받기 -->
+  <section class="screen screen--dispatch" data-screen="dispatch">
+    <div class="topbar">
+      <button class="topbar__back" data-back id="tripBack">뒤로</button>
+      <div class="topbar__title">몬스터 파견</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap" id="tripBox"></div>
   </section>
 
   <section class="screen screen--room" data-screen="room">
@@ -1073,7 +1085,7 @@
           <label class="opt"><span>듀얼 알림 (신청·수락·결과)</span><input class="switch" id="optPushDuel" type="checkbox"></label>
           <label class="opt"><span>토너먼트 알림 (모집·대진·내 차례)</span><input class="switch" id="optPushTn" type="checkbox"></label>
           <label class="opt" id="optPushRvRow"><span>라이벌 추월 알림 (라이벌이 이번 주 점수로 나를 앞지를 때)</span><input class="switch" id="optPushRv" type="checkbox"></label>
-          <label class="opt"><span>몬스터 교환 알림 (신청·교환 완료)</span><input class="switch" id="optPushTr" type="checkbox"></label>
+          <label class="opt"><span>몬스터 알림 (교환·파견에서 돌아옴)</span><input class="switch" id="optPushTr" type="checkbox"></label>
           <label class="opt"><span>소식·공지 알림 (업데이트 등)</span><input class="switch" id="optPushAn" type="checkbox"></label>
           <label class="opt"><span>저녁 복귀 알림 (오후 8시)</span><input class="switch" id="optPushDaily" type="checkbox"></label>
         </div>
@@ -1630,6 +1642,7 @@
   <script src="./js/monster.js"></script>
   <script src="./js/mon-bond.js"></script>
   <script src="./js/trade.js"></script>
+  <script src="./js/dispatch.js"></script>
   <script src="./js/monster-xp.js"></script>
   <script src="./js/arena-atk.js"></script>
   <script src="./js/arena-trait.js"></script>

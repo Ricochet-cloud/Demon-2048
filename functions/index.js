@@ -7,6 +7,7 @@
 // - 친구의 이번 주 점수가 올라 그 친구를 라이벌로 찍은 사람을 앞지르면, 찍은 사람에게 추월 알림 (rv)
 // - 매일 아침 5시 55분(한국)에 하루 현황 한 장을 game2048_stats/{날짜} 에 저장 (관리자 화면 현황 보기)
 // - 몬스터 교환소: 교환 요청(game2048_trade_reqs)이 오면 두 사람의 몬스터를 한 번에 바꿔요
+// - 10분마다: 파견 간 몬스터가 돌아온 사람에게 알림 (tr)
 // 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily·tn·an·rv·tr (false 면 안 보내요)
 'use strict';
 
@@ -14,7 +15,7 @@ const admin = require('firebase-admin');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage, tripMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -158,6 +159,21 @@ exports.g2048DailyPush = onSchedule({ schedule: '0 20 * * *', timeZone: 'Asia/Se
       const m = dailyMessage(u.exists ? u.data() : null, now);
       if (m) await sendTo(doc.id, 'daily', m);
     } catch (e) { logger.error('복귀 푸시 실패', e); }
+  }
+});
+
+// 몬스터 파견(12/24): 10분마다 바로 앞 10분 사이에 돌아온 파견을 찾아 알려요. 알림 켠 사람 문서만 읽어요
+exports.g2048TripPush = onSchedule({ schedule: '*/10 * * * *', timeZone: 'Asia/Seoul' }, async (event) => {
+  const step = 600e3, at = Date.parse(event.scheduleTime) || Date.now(), to = Math.floor(at / step) * step;
+  const snap = await db.collection('game2048_push').get();
+  for (const doc of snap.docs) {
+    const d = doc.data() || {};
+    if (d.tr === false || !Array.isArray(d.tk) || !d.tk.length) continue;
+    try {
+      const u = await db.collection('game2048_users').doc(doc.id).get();
+      const m = u.exists ? tripMessage(u.data().owned, to - step, to) : null;
+      if (m) await sendTo(doc.id, 'tr', m, doc);
+    } catch (e) { logger.error('파견 푸시 실패', e); }
   }
 });
 

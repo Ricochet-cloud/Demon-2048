@@ -256,7 +256,7 @@ function rivalLinkMessage(uid, before, after, target, name) {
 //   mnd:<몬스터>:<경험치> 보낸 적 있는 몬스터(도감에 '만난 적 있음') · mnw:<몬스터>:<uid> 누구에게서 왔는지 · mnx:<날짜 8자리> 마지막으로 교환한 날
 const TRADE_MS = 48 * 3600e3, TRADE_REQ_MS = 60e3, OWNED_MAX = 1000;
 const monXp = (owned, id) => (owned || []).reduce((a, x) => { const r = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/.exec(String(x)); return r && r[1] === id ? Math.max(a, +r[2]) : a; }, -1);
-const monBusy = (owned, id) => (owned || []).some((x) => { const r = /^(?:mnc|mnt:[2-4]|mnk:[12]):([a-z0-9]{1,12})(?::\d+)?$/.exec(String(x)); return !!r && r[1] === id; });
+const monBusy = (owned, id) => (owned || []).some((x) => { const r = /^(?:mnc|mnt:[2-4]|mnk:[12]|mnh:[1-3]):([a-z0-9]{1,12})(?::\d+)?$/.exec(String(x)); return !!r && r[1] === id; });
 const tradedOn = (owned, day) => (owned || []).includes('mnx:' + day.replace(/-/g, ''));
 function swapMon(owned, give, giveXp, get, getXp, from, day) {
   const drop = (x) => { const r = /^(?:mn|mns|mnb|mnd|mnw):([a-z0-9]{1,12}):/.exec(String(x)); return /^mnx:/.test(String(x)) || (!!r && (r[1] === give || r[1] === get)); };
@@ -295,4 +295,11 @@ function tradeMessage(before, after, id, nameOf) {
   return null;
 }
 
-module.exports = { tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+// 몬스터 파견(12/24): owned 의 'mnj:<칸>:<파견지>:<시간>:<떠난 분>:<대성공 %>' 가운데 (from, to] 사이에 돌아온 게 있으면 알림 (from·to 는 ms)
+//   보낸 기록을 따로 적지 않아요. 10분마다 바로 앞 10분만 보기 때문에 한 번만 걸려요
+function tripMessage(owned, from, to) {
+  const n = (owned || []).filter((x) => { const r = /^mnj:[1-3]:[a-z0-9]{1,9}:(\d{1,2}):(\d{1,9}):\d{1,3}$/.exec(String(x)); const end = r && (+r[2] + r[1] * 60) * 60e3; return !!r && end > from && end <= to; }).length;
+  return n ? { title: '몬스터가 파견에서 돌아왔어요', body: n > 1 ? `${n}팀이 돌아왔어요. 여행 이야기와 보상을 받아 보세요!` : '여행 이야기와 보상을 받아 보세요!', tag: 'trip', go: 'dispatch' } : null;
+}
+
+module.exports = { tripMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

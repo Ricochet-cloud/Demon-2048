@@ -11,8 +11,8 @@
   const LIVE_MS = 48 * 3600e3, WAIT_MS = 25e3, MSG_MAX = 30, WANT_MAX = 3;
   const ERR = {
     late: '연결이 느려서 바꾸지 못했어요. 다시 눌러 주세요.', gone: '이미 다른 친구와 바꿨거나 내려간 글이에요.', old: '시간이 지나 내려간 글이에요.',
-    who: '이 글로는 바꿀 수 없어요.', want: '구하는 몬스터가 아니에요.', aBusy: '친구가 그 몬스터를 파티나 키우미집에 넣어서 지금은 바꿀 수 없어요.',
-    bBusy: '내 몬스터가 파티나 키우미집에 있어요. 먼저 빼 주세요.', aHas: '친구가 그 몬스터를 이미 얻었어요.', bHas: '이미 가진 몬스터예요.',
+    who: '이 글로는 바꿀 수 없어요.', want: '구하는 몬스터가 아니에요.', aBusy: '친구가 그 몬스터를 파티나 키우미집에 넣었거나 파견 보내서 지금은 바꿀 수 없어요.',
+    bBusy: '내 몬스터가 파티나 키우미집, 파견지에 있어요.', aHas: '친구가 그 몬스터를 이미 얻었어요.', bHas: '이미 가진 몬스터예요.',
     aDay: '친구가 오늘 교환을 이미 했어요. 내일 다시 해 주세요.', bDay: '오늘 교환은 이미 했어요. 내일 오전 6시부터 또 할 수 있어요.',
     diff: '그사이 몬스터가 더 자랐어요. 새 내용을 보고 다시 눌러 주세요.', low: '구하는 단계보다 낮아요.', full: '보관함이 꽉 차서 바꿀 수 없어요.', server: '서버에서 문제가 생겼어요. 몬스터는 그대로예요.'
   };
@@ -42,8 +42,8 @@
   function bagOf(owned) {
     const st = M().parse(owned || []), care = Object.values(st.care).map((c) => c.id);
     // 서버와 같은 기준: 파티에 다 안 들어간 옛 표시(mnc·mnt·mnk)가 남아 있어도 막혀요
-    const raw = new Set(); (owned || []).forEach((x) => { const r = /^(?:mnc|mnt:[2-4]|mnk:[12]):([a-z0-9]{1,12})(?::\d+)?$/.exec(String(x)); if (r) raw.add(r[1]); });
-    return { st, used: usedOf(owned), has: (id) => (id in st.mons ? st.mons[id] : -1), busy: (id) => (care.includes(id) ? '키우미집' : raw.has(id) ? '파티 중' : '') };
+    const raw = new Set(); (owned || []).forEach((x) => { const r = /^(?:mnc|mnt:[2-4]|mnk:[12]|mnh:[1-3]):([a-z0-9]{1,12})(?::\d+)?$/.exec(String(x)); if (r) raw.add(r[1]); });
+    return { st, used: usedOf(owned), has: (id) => (id in st.mons ? st.mons[id] : -1), busy: (id) => (id in st.away ? '파견 중' : care.includes(id) ? '키우미집' : raw.has(id) ? '파티 중' : '') };
   }
   const myBag = () => bagOf(G().ownedList());
   const wantsOf = (p) => (p.w || []).map((s) => { const r = String(s).split(':'), m = M().monOf(r[0]); return m && { m, min: +r[1] || 0, s: M().stageOf(m, +r[1] || 0) }; }).filter(Boolean);
