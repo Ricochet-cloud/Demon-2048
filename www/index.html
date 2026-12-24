@@ -58,6 +58,7 @@
   <link rel="stylesheet" href="./css/champbook.css">
   <link rel="stylesheet" href="./css/duel-live.css">
   <link rel="stylesheet" href="./css/coop.css">
+  <link rel="stylesheet" href="./css/classic.css">
 </head>
 <body>
 
@@ -597,6 +598,12 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <main class="app">
+      <!-- 처음의 2048 화면(일반 모드에서 고르는 화면, css/classic.css): 원래 '사천성 | 2048' 탭 자리에서 지금 화면으로 돌아가요 -->
+      <nav class="cl-tabs" id="clTabs" hidden>
+        <button type="button" class="cl-tab" id="clNow">☕ 지금 화면</button>
+        <button type="button" class="cl-tab active" aria-current="true">🔢 2048</button>
+      </nav>
+      <div class="cl-title" id="clTitle" hidden>🔢 2048</div>
       <p class="hint">밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!</p>
 
       <!-- 실시간 듀얼: 상대 미니 보드 + 점수 줄다리기 + 남은 시간 (duel-live.js, 이때는 힌트·점수판을 숨겨요) -->
@@ -636,6 +643,7 @@
         <div class="hud__box">점수<b id="score">0</b></div>
         <div class="hud__box">최고 타일<b id="maxTile">-</b></div>
         <div class="hud__box"><span id="bestLbl">최고 점수</span><b id="best">-</b></div>
+        <div class="hud__box" id="otherBox" hidden>상대 최고<b id="otherBest">-</b></div>
       </div>
 
       <div class="board" id="board">
@@ -655,7 +663,9 @@
       <p class="jokers__note" id="jkNote"></p>
 
       <div class="controls">
+        <button class="btn" id="undoBtn" hidden>↩ 되돌리기 (1)</button>
         <button class="btn btn--sub" id="restartBtn">↻ 새 판</button>
+        <button class="btn btn--sub" id="skinBtn">🔢 처음의 2048</button>
       </div>
     </main>
 

@@ -1,0 +1,107 @@
+/* 처음의 2048 — 일반 모드에서 고르는 화면. 이 게임이 시작된 추억카드뽑기의 2048 화면을 그대로 옮겼어요
+   색·크기·그림자는 원래 사이트의 base/style/minigame/game2048.css 값 그대로예요. 보기 좋게 고치지 마세요 (투박한 모습도 원래 모습이에요)
+   - #screen-game[data-skin='classic'] : 게임 화면 (game.js applySkin)
+   - html[data-classic='1']            : 그 화면을 보고 있는 동안 (화면 밖에 있는 전구 줄·알림 글) */
+#clTabs[hidden], #clTitle[hidden], #otherBox[hidden], #undoBtn[hidden], #skinBtn[hidden] { display: none; }
+
+/* 게임 모드 목록: 일반 버튼 아래 화면 고르기 */
+.skinpick { display: flex; gap: 8px; margin-top: -4px; }
+.skinpick__b { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; font: 700 12px 'Galmuri', sans-serif; color: var(--muted); background: rgba(59, 42, 31, .82); border: 2px solid rgba(240, 185, 90, .3); cursor: pointer; }
+.skinpick__b.on { color: var(--paper); border-color: var(--gold); background: rgba(110, 72, 44, .95); }
+.skinpick__b i { flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--gold); font-style: normal; font-size: 13px; line-height: 1; color: #4a2f1a; background: #f7c48a; }
+.skinpick__b--now i::before { content: '8'; }
+.skinpick__b--classic i { border-color: #8b5a3c; background: url("../images/classic/2.webp") center / 100% 100%; }
+.skinpick__b:not(.on) i { opacity: .6; }
+
+#screen-game[data-skin='classic'] {
+  --bg-cream: #f5f1e8; --wood-dark: #8b5a3c; --wood-light: #d4a574; --grass-green: #6b9e3d; --cl-gold: #ffd700; --text-dark: #3d2817; --text-muted: #8b7355;
+  color: var(--text-dark);
+}
+/* 배경: 세로 나뭇결 */
+#screen-game[data-skin='classic']::before {
+  background: repeating-linear-gradient(90deg, #d4a574 0, #d4a574 35px, #cca06a 35px, #cca06a 36px, #d4a574 36px, #d4a574 71px, #d9aa78 71px, #d9aa78 72px);
+}
+/* 제목 줄: 갈색 판 + 금색 줄 */
+#screen-game[data-skin='classic'] .topbar { background: var(--wood-dark); border-bottom: 3px solid var(--cl-gold); box-shadow: 0 3px 0 rgba(0, 0, 0, .15); }
+#screen-game[data-skin='classic'] .topbar__title { font-size: 18px; font-weight: 700; letter-spacing: 0; color: var(--cl-gold); text-shadow: 1px 1px 0 rgba(0, 0, 0, .3); }
+#screen-game[data-skin='classic'] :is(.topbar__back, .sound-btn) { color: var(--bg-cream); }
+#screen-game[data-skin='classic'] .topbar__back::before { border-color: var(--bg-cream); }
+
+/* 탭 · 제목 · 안내 글 */
+.cl-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.cl-tab { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; background: var(--bg-cream); color: var(--text-dark); border: 2px solid var(--wood-dark); border-radius: 0; font: 400 13px 'Galmuri', sans-serif; cursor: pointer; }
+.cl-tab.active { background: var(--grass-green); color: #fff; font-weight: 700; cursor: default; }
+.cl-title { margin-bottom: 24px; font-size: 16px; font-weight: 700; line-height: 1.6; }
+#screen-game[data-skin='classic'] .hint { margin: 0 0 8px; font-size: 11px; line-height: 1.6; color: var(--text-muted); }
+
+/* 점수 네 칸 */
+#screen-game[data-skin='classic'] .hud { display: flex; gap: 6px; margin-bottom: 10px; }
+#screen-game[data-skin='classic'] .hud__box { flex: 1; min-width: 0; padding: 6px 2px; font-size: 10px; line-height: 1.6; color: var(--text-dark); background: var(--wood-light); border: 2px solid var(--wood-dark); box-shadow: none; animation: none; }
+#screen-game[data-skin='classic'] .hud__box b { margin-top: 2px; font-size: 16px; font-weight: 700; color: var(--text-dark); text-shadow: none; animation: none; }
+#screen-game[data-skin='classic'] #bestLbl { animation: none; }
+#screen-game[data-skin='classic'] #bestLbl::after { content: none; }
+#screen-game[data-skin='classic'] .rfx { display: none; }
+
+/* 판과 타일 */
+#screen-game[data-skin='classic'] #board { background: var(--wood-dark); border: 2px solid var(--wood-dark); box-shadow: 3px 3px 0 rgba(0, 0, 0, .2); margin-bottom: 12px; }
+#screen-game[data-skin='classic'] .cell { background: rgba(245, 241, 232, .28); border: 0; }
+#screen-game[data-skin='classic'] #tiles .tile { container-type: normal; transition-timing-function: ease-out; }
+#screen-game[data-skin='classic'] #tiles .tile[data-v] span {
+  background: var(--img) center / 100% 100% no-repeat, #1a0f0a; border: 2px solid var(--wood-dark); border-radius: 0; box-shadow: 2px 2px 0 rgba(61, 40, 23, .25);
+  align-items: flex-end; padding: 0 0 3%; font-size: clamp(12px, 4vw, 16px); font-weight: 700; letter-spacing: 0; line-height: 1; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .8);
+}
+#screen-game[data-skin='classic'] #tiles .tile.long[data-v] span { font-size: clamp(10px, 3.3vw, 13px); }
+#screen-game[data-skin='classic'] #tiles .tile span::before, #screen-game[data-skin='classic'] #tiles .tile span::after { content: none; }
+#screen-game[data-skin='classic'] #tiles .tile.is-new span { animation: clNew 160ms ease-out; }
+html:is([data-motion='lite'], [data-rm='1']) #screen-game[data-skin='classic'] #tiles .tile.is-new span { animation: none; }
+@keyframes clNew { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* 버튼 */
+#screen-game[data-skin='classic'] :is(.jokers, .jokers__note) { display: none; }
+#screen-game[data-skin='classic'] .controls { gap: 6px; margin: 10px 0; }
+#screen-game[data-skin='classic'] .btn { min-height: 40px; padding: 10px 4px; font-size: 11px; color: #fff; background: var(--grass-green); border: 2px solid var(--wood-dark); border-radius: 0; box-shadow: 2px 2px 0 rgba(0, 0, 0, .15); transition: all .1s steps(2); }
+#screen-game[data-skin='classic'] .btn.btn--sub { color: var(--text-dark); background: var(--wood-light); }
+#screen-game[data-skin='classic'] .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+#screen-game[data-skin='classic'] .btn:disabled { opacity: .6; }
+
+/* 판 끝 창 */
+#screen-game[data-skin='classic'] .modal { background: rgba(40, 25, 5, .55); }
+#screen-game[data-skin='classic'] .modal__card { padding: 16px 14px; background: #fff; border: 2px solid var(--wood-dark); box-shadow: 4px 4px 0 rgba(0, 0, 0, .2); }
+#screen-game[data-skin='classic'] .modal__card h2 { margin: 0 0 10px; font-size: 18px; color: var(--text-dark); }
+#screen-game[data-skin='classic'] .modal__stats { margin: 0 0 10px; font-size: 11px; color: var(--text-dark); }
+#screen-game[data-skin='classic'] .modal__stats b { color: var(--grass-green); }
+#screen-game[data-skin='classic'] .modal__note { margin: 0 0 12px; font-size: 11px; color: var(--grass-green); }
+#screen-game[data-skin='classic'] .mxl { --paper: #3d2817; --lantern: #8b5a3c; --muted: #8b7355; color: var(--text-dark); background: var(--bg-cream); border-color: var(--wood-dark); }
+#screen-game[data-skin='classic'] .mxl__t em { color: #4c7a26; }
+
+/* 원래 넓은 화면(PC)에서의 크기 */
+@media (min-width: 481px) {
+  .cl-title { margin-bottom: 32px; font-size: 18px; }
+  #screen-game[data-skin='classic'] .hud { gap: 8px; margin-bottom: 12px; }
+  #screen-game[data-skin='classic'] .hud__box { padding: 8px 4px; font-size: 11px; }
+  #screen-game[data-skin='classic'] .hud__box b { margin-top: 4px; }
+  #screen-game[data-skin='classic'] .controls { gap: 8px; margin: 12px 0; }
+  #screen-game[data-skin='classic'] .btn { min-height: 44px; padding: 12px 6px; font-size: 13px; }
+}
+
+/* 게임 화면은 스크롤이 안 되니까 버튼까지 한 화면에 들어오게: 판 위아래 자리(--clh)만큼 빼고, 모자라면 제목·안내 글부터 숨겨요 */
+html[data-classic='1'] { --clh: 325px; --clm: 0px; }
+html.has-mtbar[data-classic='1'] { --clm: 30px; }   /* 점검 안내 띠 */
+@media (min-width: 481px) { html[data-classic='1'] { --clh: 350px; } }
+@media (max-height: 740px) {
+  html[data-classic='1'] { --clh: 255px; }
+  .cl-title { display: none; }
+}
+html.lock-scroll #screen-game[data-skin='classic'] .app {
+  max-width: min(392px, calc(100vh - var(--sat) - env(safe-area-inset-bottom) - var(--clh) - var(--clm)));
+  max-width: min(392px, calc(100dvh - var(--sat) - env(safe-area-inset-bottom) - var(--clh) - var(--clm)));
+}
+
+/* 화면 밖에 있는 것들 */
+html[data-classic='1'] :is(.xm-lights, .xm-snow) { display: none; }
+html[data-classic='1'].ios-app body::after { content: none; }
+html[data-classic='1'] body::before { height: var(--sat); background: #8b5a3c; }
+html[data-classic='1'], html[data-classic='1'] body { background: #d4a574; }
+html[data-classic='1'] #toast { bottom: calc(84px + env(safe-area-inset-bottom)); color: #fff; background: #3d2817; border-color: #8b5a3c; }
+/* 아주 좁은 폰: 여섯 자리 점수가 칸을 넘지 않게 */
+@media (max-width: 340px) { #screen-game[data-skin='classic'] .hud__box b { font-size: 14px; } }

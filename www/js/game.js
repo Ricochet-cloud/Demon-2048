@@ -12,7 +12,13 @@
   const MOTION_KEY = 'game2048.motion';
   let lite = false;
   try { lite = localStorage.getItem(MOTION_KEY) === 'lite'; } catch (e) { /* 저장소를 못 써도 게임은 돼요 */ }
-  const animMs = () => (lite ? 70 : 150);   // 타일 이동 시간 (css 의 --tms 로 같은 값이 들어가요)
+  // 화면 고르기 (일반 모드만): 'now' 지금 화면 / 'classic' 처음의 2048 — 이 게임이 시작된 추억카드뽑기의 2048 화면·타일 그림 그대로 (css/classic.css, images/classic/)
+  // 화면만 달라요. 판·점수·최고 점수·미션·보상은 일반 모드 하나라서, 두던 판 중간에 바꿔도 그대로 이어져요
+  const SKIN_KEY = 'game2048.skin';
+  let skin = 'now';
+  try { if (localStorage.getItem(SKIN_KEY) === 'classic') skin = 'classic'; } catch (e) { /* 무시 */ }
+  const classic = () => skin === 'classic' && mode === 'normal' && !duelCtx;
+  const animMs = () => (lite ? 70 : classic() ? 110 : 150);   // 타일 이동 시간 (css 의 --tms 로 같은 값이 들어가요)
   const SETTLE_GAP = 24;   // 이동이 끝까지 간 뒤에 합치기·새 타일을 처리해요 (애니메이션은 다음 화면 갱신부터 시작해서 딱 맞추면 도착 전에 끊겨 보여요)
   let sliding = false;      // 타일이 미끄러지는 중인지 (조커 처리 중에는 눌러 둔 방향을 기억하지 않아요)
   let pend = '';            // 이동 중에 눌린 마지막 방향 한 번을 기억해 뒀다가 바로 이어서 해요
@@ -49,6 +55,7 @@
   let score = 0, maxTile = 0;
   let over = false, locked = false, winShown = false;
   let undoSnap = null;
+  let freeUndo = false;         // 처음의 2048 화면의 '되돌리기 (1)' 을 이 판에서 썼는지 (판마다 1번 공짜, 조커 1장 쓴 것으로 세요)
   let jk = 0, picking = null;   // 이번 판에 쓴 조커 수 / 지우기·올리기에서 타일을 고르는 중인 조커
   // 신기록 폭죽 (일반 모드 + 일반 규칙 듀얼·토너먼트): bb = 이 판을 시작할 때의 최고 점수, nr = 이 판에서 이미 터뜨렸는지. 판당 한 번, 기록이 0이면 안 터져요 (js/record-fx.js)
   let bb = 0, nr = false;
@@ -83,11 +90,15 @@
 
   function setPos(t) { t.el.style.setProperty('--r', t.r); t.el.style.setProperty('--c', t.c); }
 
+  // 처음의 2048 타일 그림 (고른 타일 테마와 상관없이 원래 그림. 지금 12귀월 그림은 나중에 새로 그린 거라 따로 둬요)
+  const CLASSIC_TILES = { dir: './images/classic/', values: Array.from({ length: 14 }, (_, i) => 2 ** (i + 1)) };
+  const imgFor = (v) => window.AppThemes.imgOf(v, classic() ? CLASSIC_TILES : undefined);
+
   function paint(t) {
     t.el.dataset.v = t.v > WIN_TILE ? 'big' : String(t.v);
-    window.AppThemes.face(t.el.firstChild, t.v);   // 숫자 (한자 숫자 테마면 한자)
+    window.AppThemes.face(t.el.firstChild, t.v, classic() ? CLASSIC_TILES : undefined);   // 숫자 (한자 숫자 테마면 한자)
     t.el.classList.toggle('long', String(t.v).length >= 4);
-    const img = window.AppThemes.imgOf(t.v);
+    const img = imgFor(t.v);
     t.el.classList.toggle('has-img', !!img);
     // CSS 변수 안의 url() 은 CSS 파일 위치 기준이라, 페이지 기준 절대 주소로 바꿔 넣어요
     if (img) t.el.style.setProperty('--img', `url("${new URL(img, document.baseURI).href}")`);
@@ -103,6 +114,10 @@
     el.classList.add('is-pop'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('is-pop'), 260);
     if (calm()) return;
     const sp = el.firstChild;
+    if (classic()) {   // 처음의 2048: 크기와 상관없이 똑같이 한 번 통통
+      if (sp && sp.animate) sp.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.5 }, { transform: 'scale(1)' }], { duration: 160, easing: 'ease-out' });
+      return;
+    }
     if (sp && sp.animate) sp.animate([{ transform: 'scale(1)' }, { transform: `scale(${pop})`, offset: 0.42 }, { transform: 'scale(1)' }], { duration: 200, easing: 'ease-out' });
     if (v >= 128) addFx(el, 'ring', 500);
     if (v >= 512) {
@@ -120,7 +135,7 @@
       const T = window.AppThemes; if (!T || !T.imgOf) return;
       const seen = new Set(); kept = [];
       for (let k = 1; k <= 17; k++) {
-        const u = T.imgOf(Math.pow(2, k)); if (!u || seen.has(u)) continue;
+        const u = imgFor(Math.pow(2, k)); if (!u || seen.has(u)) continue;
         seen.add(u); const im = new Image(); im.src = new URL(u, document.baseURI).href; if (im.decode) im.decode().catch(() => {}); kept.push(im);
       }
     } catch (e) { /* 미리 읽기는 없어도 돼요 */ }
@@ -224,7 +239,7 @@
         // 처음 만든 타일이면 도감에 새로 등록돼요 (최고 타일은 이 다음에 기록돼요)
         const top = Math.max(...grown.map((t) => t.v));
         if (top > (saved.bestTile || 0)) {
-          const th = window.AppThemes.get(), nm = th.names[top];
+          const nm = classic() ? '' : window.AppThemes.get().names[top];
           toast(nm ? `새 타일 발견! ${top} · ${nm}` : `새 타일 발견! ${top}`);
           emit('game2048:discover', { value: top });
         }
@@ -270,7 +285,7 @@
   function saveGame() {
     if (isRun() || duelCtx) return;   // 기록 도전 판·듀얼 판은 저장하지 않아요 (일반 판이 덮어써지면 안 돼요)
     // 끝난 판은 이어하지 않고 지워요 (다음에 켜면 새 판)
-    const g = over ? null : { ...snapshot(), jk, winShown, bb, nr };
+    const g = over ? null : { ...snapshot(), jk, fu: freeUndo, winShown, bb, nr };
     if (mode === 'challenge') { if (saved.challenge) saved.challenge.game = g; }
     else saved.game = g;
     save();
@@ -286,12 +301,31 @@
       $('best').textContent = mode === 'timeattack' ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left);
       $('best').parentNode.classList.toggle('hud__box--low', mode === 'timeattack' ? left <= 10 : left <= 10);
     } else {   // 일반 판·일반 규칙 듀얼(끝까지 두면 기록에 들어가요)
-      $('bestLbl').textContent = '최고 점수';
+      $('bestLbl').textContent = classic() ? '내 최고' : '최고 점수';
       $('best').textContent = Math.max(saved.best, score) || '-';
       $('best').parentNode.classList.remove('hud__box--low');
     }
     $('best').parentNode.classList.toggle('hud__box--rec', mode === 'normal' && nr);   // 신기록 중: 최고 점수 칸이 금색으로 빛나며 점수를 따라 올라가요
+    if (classic()) updateClassic();
     updateJokers();
+  }
+
+  // 처음의 2048 화면에만 있는 칸: 상대 최고(친구들 중 이번 시즌 최고 점수)와 되돌리기 (1)
+  let otherBest = 0;
+  function updateClassic() {
+    const left = freeUndo || jk >= JOKER_MAX ? 0 : 1;
+    $('otherBest').textContent = otherBest || '-';
+    $('undoBtn').textContent = `↩ 되돌리기 (${left})`;
+    $('undoBtn').disabled = !left || !undoSnap || over;
+  }
+  async function loadOtherBest() {
+    const C = window.AppCloud;
+    if (!C || !C.loadAll || !C.uid) return;
+    try {
+      const list = await C.loadAll();
+      otherBest = list.reduce((m, u) => (u.uid === C.uid ? m : Math.max(m, window.AppSeason.bestOf(u))), 0);
+      if (classic()) updateClassic();
+    } catch (e) { /* 못 받으면 '-' 로 둬요 */ }
   }
 
   function updateJokers() {
@@ -336,7 +370,7 @@
     $('modal').classList.remove('show');
     $('tiles').innerHTML = '';
     tiles = []; score = 0; maxTile = 0; over = false; locked = false; sliding = false; pend = ''; winShown = false;
-    undoSnap = null; jk = 0; picking = null; board().classList.remove('picking');
+    undoSnap = null; jk = 0; freeUndo = false; picking = null; board().classList.remove('picking');
     bb = saved.best || 0; nr = false;
     addRandomTile(); addRandomTile();
     saveGame(); updateHud();
@@ -368,6 +402,13 @@
     catch (e) { locked = false; toast(e && e.user ? e.message : '조커를 쓰지 못했어요. 잠시 뒤에 다시 눌러 주세요'); return; }
     locked = false;
     jk++; apply();
+  }
+
+  // 처음의 2048 화면의 되돌리기: 원래처럼 판마다 1번 공짜예요.
+  // 순위는 지금 화면과 같이 쓰니까, 되돌리기 조커를 쓴 것과 똑같이 한 판 3장에 들어가고 기록에 (조커사용) 이 붙어요. 가진 조커는 줄지 않아요
+  function useFreeUndo() {
+    if (!classic() || locked || over || freeUndo || jk >= JOKER_MAX || !undoSnap) return;
+    freeUndo = true; jk++; doUndo();
   }
 
   function doUndo() {
@@ -403,7 +444,7 @@
       if (!g || !Array.isArray(g.tiles) || !g.tiles.length) return false;
       if (!g.tiles.every((t) => Number.isInteger(t.r) && Number.isInteger(t.c) && t.r >= 0 && t.r < SIZE && t.c >= 0 && t.c < SIZE && t.v >= 2)) return false;
       restore(g);
-      jk = Math.max(0, Math.min(JOKER_MAX, g.jk | 0)); winShown = !!g.winShown; undoSnap = null; over = false;
+      jk = Math.max(0, Math.min(JOKER_MAX, g.jk | 0)); freeUndo = !!g.fu; winShown = !!g.winShown; undoSnap = null; over = false;
       // 예전에 저장된 판(bb 없음)은 이미 기록을 가진 판이면 다시 터뜨리지 않아요
       if (Number.isFinite(g.bb)) { bb = Math.max(0, g.bb); nr = !!g.nr; } else { bb = saved.best || 0; nr = score >= bb && bb > 0; }
       return true;
@@ -518,19 +559,37 @@
     tiles.forEach((t) => { g[t.r * SIZE + t.c] = Math.round(Math.log2(t.v)).toString(36); });
     return { b: g.join(''), s: score, mt: maxTile, n: runMoves };
   }
-  function clearBoard() { pend = ''; $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; picking = null; bb = 0; nr = false; board().classList.remove('picking'); }
+  function clearBoard() { pend = ''; $('modal').classList.remove('show'); $('tiles').innerHTML = ''; tiles = []; score = 0; dsc = 0; maxTile = 0; over = false; locked = false; winShown = false; undoSnap = null; jk = 0; freeUndo = false; picking = null; bb = 0; nr = false; board().classList.remove('picking'); }
   function applyModeUI() {
     const ch = mode === 'challenge', run = isRun();
     const title = document.querySelector('#screen-game .topbar__title'), hint = document.querySelector('#screen-game .hint');
     const sg = $('screen-game');   // 듀얼·토너먼트·오늘의 도전 판이면 화면 배경을 그 모드 색으로 (app.css '판 두는 화면') — 보드·타일은 그대로
     if (sg) sg.dataset.play = duelCtx ? (duelCtx.tn ? 'tn' : 'duel') : ch ? 'ch' : '';
     if (sg) sg.dataset.rt = duelCtx && duelCtx.rt ? '1' : '';   // 실시간 듀얼: 위쪽에 상대 미니 보드·점수 줄다리기 (duel-live.css)
-    if (title) title.textContent = duelCtx ? (duelCtx.tn ? '토너먼트' : '듀얼') : ch ? '오늘의 도전' : mode === 'timeattack' ? '타임어택' : mode === 'limit' ? '수 제한' : '2048';
+    if (title) title.textContent = duelCtx ? (duelCtx.tn ? '토너먼트' : '듀얼') : ch ? '오늘의 도전' : mode === 'timeattack' ? '타임어택' : mode === 'limit' ? '수 제한' : classic() ? '처음의 2048' : '2048';
     if (hint) hint.textContent = duelCtx ? `${duelCtx.label} · ${mode === 'timeattack' ? `${RUN_SECONDS / 60}분, 첫 수부터 시간이 가요` : mode === 'limit' ? `딱 ${RUN_MOVES}수` : '더 못 움직일 때까지'} · 단 한 번이에요!` : ch ? '오늘 하루 한 판만! 모두 같은 시작 배치로 겨뤄요.' : mode === 'timeattack' ? `${RUN_SECONDS / 60}분 안에 최고 점수! 첫 수를 움직이면 시간이 시작돼요.` : mode === 'limit' ? `딱 ${RUN_MOVES}수! 수가 다 떨어지기 전에 최고 점수를 만들어요.` : '밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!';
     $('restartBtn').style.display = ch || duelCtx ? 'none' : '';
     $('jokers').style.display = ch || run || duelCtx ? 'none' : ''; $('jkNote').style.display = ch || run || duelCtx ? 'none' : '';
     $('againBtn').textContent = duelCtx ? '듀얼 화면으로' : ch ? '홈으로' : run ? '다시 하기' : '새 판';
+    applySkin();
   }
+  // ============ 화면 고르기 (지금 화면 / 처음의 2048) ============
+  function applySkin() {
+    const c = classic(), sg = $('screen-game'), normal = mode === 'normal' && !duelCtx;
+    sg.dataset.skin = c ? 'classic' : '';
+    document.documentElement.dataset.classic = c && sg.classList.contains('active') ? '1' : '0';   // 화면 밖에 있는 전구 줄·알림 글까지 옛날 모습으로 (게임 화면을 보는 동안만)
+    $('clTabs').hidden = $('clTitle').hidden = $('otherBox').hidden = $('undoBtn').hidden = !c;
+    $('skinBtn').hidden = !normal || c;
+    document.documentElement.style.setProperty('--tms', animMs() + 'ms');
+    if (c && sg.classList.contains('active')) loadOtherBest();
+  }
+  function setSkin(v) {
+    skin = v === 'classic' ? 'classic' : 'now';
+    try { localStorage.setItem(SKIN_KEY, skin); } catch (e) { /* 무시 */ }
+    setPicking(null);
+    applyModeUI(); tiles.forEach(paint); preloadImgs(); updateHud();
+  }
+
   function loadChallenge() {
     const day = today();
     if (!saved.challenge || saved.challenge.day !== day) saved.challenge = { day, game: null, done: false, score: 0, tile: 0 };   // 어제 하던 판은 버려요
@@ -562,6 +621,7 @@
     const bg = $('cells');
     for (let i = 0; i < SIZE * SIZE; i++) bg.appendChild(Object.assign(document.createElement('div'), { className: 'cell' }));
     if (!resume()) newGame();
+    applyModeUI();
 
     window.addEventListener('keydown', (e) => {
       const map = { ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', a: 'left', w: 'up', d: 'right', s: 'down' };
@@ -614,6 +674,11 @@
       newGame();
     });
     $('againBtn').addEventListener('click', () => { if (mode === 'challenge' || duelCtx) { $('modal').classList.remove('show'); emit('game2048:exit'); } else newGame(); });
+    $('undoBtn').addEventListener('click', useFreeUndo);
+    $('skinBtn').addEventListener('click', () => { if (!locked) setSkin('classic'); });
+    $('clNow').addEventListener('click', () => { if (!locked) setSkin('now'); });
+    window.addEventListener('screenchange', applySkin);
+    window.addEventListener('cloud:ready', () => { if (document.documentElement.dataset.classic === '1') loadOtherBest(); });
     $('continueBtn').addEventListener('click', () => $('modal').classList.remove('show'));
   }
 
@@ -670,6 +735,8 @@
     },
     repaint() { tiles.forEach(paint); },
     setMode,
+    get skin() { return skin; },
+    setSkin,   // 일반 모드 화면: 'now' | 'classic'(처음의 2048)
     get mode() { return mode; },
     // 이 기기 기록이 누구 것인지: 다른 계정이 쓰던 기기에서 로그인하면 그 기록은 합치지 않고 버려서, 이 계정 기록만 받아요 (바뀌었으면 true)
     // 로그인 없이 하던 기록(주인 표시가 없는 기록)은 처음 로그인한 계정이 이어받아요

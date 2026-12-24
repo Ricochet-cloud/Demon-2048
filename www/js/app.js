@@ -3491,6 +3491,20 @@ function drawEvent(ev, list, ideaList) {
     });
   }
 
+  // 일반 버튼 아래: 어떤 화면으로 둘지 고르기 (규칙·기록은 똑같고 화면만 달라요. game.js setSkin)
+  function skinPick() {
+    const w = document.createElement('div'); w.className = 'skinpick'; w.setAttribute('role', 'group'); w.setAttribute('aria-label', '일반 화면 고르기');
+    [['now', '지금 화면'], ['classic', '처음의 2048']].forEach(([id, name]) => {
+      const on = window.Game2048.skin === id, b = document.createElement('button');
+      b.type = 'button'; b.className = `skinpick__b skinpick__b--${id}` + (on ? ' on' : ''); b.setAttribute('aria-pressed', String(on));
+      const i = document.createElement('i'), t = document.createElement('span'); t.textContent = name;
+      b.append(i, t);
+      b.addEventListener('click', () => { window.Game2048.setSkin(id); refreshModes(); });
+      w.appendChild(b);
+    });
+    return w;
+  }
+
   function refreshModes() {
     const box = $('modeList');
     box.textContent = '';
@@ -3504,6 +3518,7 @@ function drawEvent(ev, list, ideaList) {
       if (t) { const e = document.createElement('em'); e.className = 'tag tag--alert'; e.textContent = t; b.appendChild(e); }
       b.addEventListener('click', m.start);
       box.appendChild(b);
+      if (m.id === 'normal') box.appendChild(skinPick());
     });
   }
 
