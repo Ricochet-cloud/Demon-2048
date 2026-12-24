@@ -279,6 +279,28 @@ html[data-rm='1'] .mevo--done .mevo__stage::before { animation: none; }
 /* 화면 폭 꽉 차게 (.wrap 의 양옆 16px 여백까지) */
 #plazaBox .mplaza-vp { position: relative; margin: -16px -16px 0; }
 #plazaBox .mplaza { border-width: 0 0 2px; }
+/* 화면 바탕 = 광장 돌바닥 (plaza-floor.webp, 256칸짜리를 이어 붙임). 광장 그림의 돌바닥이 버튼 아래까지 이어지는 느낌이라 화면과 같이 스크롤돼요.
+   --mpt 는 광장 그림과 같은 시간대 조명 (monster.js plaza 가 data-tm 을 적어요). ::before(고정) 는 화면 아래로 넘겨 당길 때만 보여요 */
+.screen--plaza { --mpt: transparent; overflow-x: clip; }
+.screen--plaza[data-tm='dawn'] { --mpt: rgba(255, 185, 175, .12); }
+.screen--plaza[data-tm='dusk'] { --mpt: rgba(150, 60, 80, .2); }
+.screen--plaza[data-tm='night'] { --mpt: rgba(20, 24, 60, .3); }
+.screen--plaza::before { z-index: -3; background: #33254f; }
+.screen--plaza::after { content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none; image-rendering: pixelated;
+  background:
+    linear-gradient(var(--mpt), var(--mpt)),
+    linear-gradient(180deg, rgba(30, 18, 58, .1) 0, rgba(30, 18, 58, .34) 620px),
+    url("../images/monsters/plaza-floor.webp") 50% 0 / 256px 256px #6a5488; }
+.screen--plaza .topbar { background: rgba(34, 20, 66, .92); border-bottom-color: rgba(200, 170, 255, .45); }
+/* PC 처럼 넓은 화면: 광장 그림 양옆에 뒤집은 그림을 이어 마을이 계속되게. 그림보다 더 넓으면 밤하늘색으로 흐려져요 */
+.mplaza__side { display: none; }
+@media (min-width: 440px) {
+  #plazaBox .mplaza-vp::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; background: #1d1440; }
+  #plazaBox .mplaza__side { display: block; position: absolute; top: 0; bottom: 0; width: 100%; background: url("../images/monsters/plaza.webp") center / 100% 100%; image-rendering: pixelated; filter: brightness(.62);
+    transform: scaleX(-1); -webkit-mask: linear-gradient(90deg, #000 55%, transparent); mask: linear-gradient(90deg, #000 55%, transparent); }
+  #plazaBox .mplaza__side--l { right: 100%; }
+  #plazaBox .mplaza__side--r { left: 100%; -webkit-mask-image: linear-gradient(270deg, #000 55%, transparent); mask-image: linear-gradient(270deg, #000 55%, transparent); }
+}
 /* 크게 보기: 전체 화면 창에서 광장을 키워 좌우로 밀어 보기 (--z = 몬스터·이름표도 같이 키우는 배율) */
 .mplaza__big { position: absolute; right: 8px; top: 8px; z-index: 170; padding: 4px 9px; font: 700 11px 'Galmuri', sans-serif; color: #fff; background: rgba(20, 10, 40, .7); border: 1px solid rgba(255, 255, 255, .45); border-radius: 12px; cursor: pointer; }
 .mplaza-vp--big .mplaza__big { display: none; }
@@ -722,7 +744,7 @@ html[data-rm='1'] .mplaza__go.mplaza__go--hot small { animation: none; }
 /* 광장 '❔ 몬스터 한눈에 보기' */
 .mplaza__nav { flex-wrap: wrap; }
 .mplaza__nav > .mplaza__go, .mplaza__nav > .mplaza__arena { flex-basis: 40%; }
-.mplaza__nav > .mplaza__help { flex: 1 1 40%; padding: 6px; border-radius: 999px; background: rgba(255, 243, 223, .1); border: 1px solid rgba(255, 207, 128, .4); color: var(--paper); font: inherit; font-size: 12px; cursor: pointer; }
+.mplaza__nav > .mplaza__help { flex: 1 1 40%; padding: 6px; border-radius: 999px; background: rgba(38, 22, 70, .85); border: 1px solid rgba(255, 207, 128, .4); color: var(--paper); font: inherit; font-size: 12px; cursor: pointer; }
 .mplaza__nav > .mplaza__help--dex { color: #3d2a1c; font-weight: 700; background: #f1e0b8; border-color: #a88657; }
 .mj__li--more { justify-content: center; color: var(--gold); }
 .mj__li--h { padding-bottom: 2px; font-size: 10.5px; color: var(--lantern); border-top: 0; }

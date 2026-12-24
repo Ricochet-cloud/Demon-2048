@@ -1928,6 +1928,8 @@
     scene.appendChild(plazaFx());
     // 가로로 긴 그림 전체를 화면 폭 꽉 차게 (2:1). '크게 보기'면 전체 화면 창에서 키워서 좌우로 밀어 보기
     const vp = el('div', 'mplaza-vp'); vp.appendChild(scene); wrap.appendChild(vp);
+    vp.appendChild(el('i', 'mplaza__side mplaza__side--l')); vp.appendChild(el('i', 'mplaza__side mplaza__side--r'));   // 넓은 화면 양옆 풍경 (CSS)
+    const scr = document.querySelector('.screen--plaza'); if (scr) scr.dataset.tm = tm;   // 돌바닥도 같은 시간대 조명
     const zoomFit = () => { scene.style.setProperty('--z', Math.max(1, (scene.clientWidth || 390) / 390).toFixed(3)); };
     const bigBtn = el('button', 'mplaza__big', '🔍 크게 보기'); bigBtn.type = 'button'; vp.appendChild(bigBtn);
     let ov = null;
