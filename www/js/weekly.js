@@ -1,4 +1,5 @@
 // 주간 순위 — 한 주 동안 게임에서 얻은 점수를 모아서(누적) 1등에게 골드를 줘요
+// - 일반(처음의 2048 포함)·오늘의 도전에 더해 듀얼·토너먼트 판에서 얻은 점수도 세요 (12/24부터. 둘이서 한 판은 둘이 같이 만든 점수라 안 세요)
 // - 한 주는 월요일 오전 6시에 시작해요 (하루가 바뀌는 시각은 gold.js 와 같아요)
 // - 내 문서의 week 필드: { k: 이번 주 시작일, s: 이번 주 점수, pk: 지난주 시작일, ps: 지난주 점수 }
 // - 보상은 "지난주" 1등이 다음 주에 앱을 열었을 때 한 번만 받아요 (weekClaim 에 받은 주를 적어 둬요)
@@ -64,12 +65,49 @@
     if (!C.enabled || !g) return;
     S.pending += g; save(); later();
   });
+  // 듀얼·토너먼트 판에서 얻은 점수도 같이 모아요
+  window.addEventListener('game2048:dscore', (e) => {
+    const g = (e.detail && e.detail.gain) || 0;
+    if (!C.enabled || !g) return;
+    S.pending += g; save(); later();
+  });
+  window.addEventListener('game2048:duel', () => flush());
   window.addEventListener('game2048:undo', () => {   // 되돌리기로 얻은 점수는 빼요
     if (!C.enabled || !lastGain) return;
     S.pending -= lastGain; lastGain = 0; save(); later();
   });
   window.addEventListener('game2048:over', () => flush());
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+  // 12/21 주에만 한 번: 듀얼 점수를 세기 전에 이미 끝낸 이번 주 듀얼 점수를 더해 줘요 (토너먼트는 빼요)
+  // 받은 표시는 owned 의 'wkd:주' (기기가 여러 대여도 한 번만). 이 기기에서 새 버전을 처음 연 시각(S.bf) 뒤의 판은 위에서 이미 셌으니 빼요. 이 주가 지나면 지워도 돼요
+  const BACK_WK = '2026-12-21';
+  if (!S.bf) { S.bf = Date.now(); save(); }
+  let backing = false;
+  async function backfill() {
+    const D = window.AppDuel, G2 = window.AppGold, mark = 'wkd:' + BACK_WK;
+    if (backing || !C.enabled || !C.loaded || weekKey() !== BACK_WK || !D || G2.owns(mark)) return;
+    backing = true;
+    try {
+      const c = await D.load(), u = C.uid, from = Date.UTC(2026, 11, 20, 21);   // 월요일 오전 6시(한국)
+      if (c.failed || !c.res) return;
+      const add = c.list.reduce((s, d) => {
+        const x = d.a === u ? 'a' : d.b === u ? 'b' : '';
+        const t = x && d['f' + x] ? d['e' + x] || 0 : 0;
+        return t >= from && t < S.bf ? s + (d['s' + x] || 0) : s;
+      }, 0);
+      const week = await C.tx(async (t, ref) => {
+        const snap = await t.get(ref), d = snap.exists ? snap.data() : {}, owned = d.owned, w = norm(d.week, BACK_WK);
+        if (!Array.isArray(owned) || owned.includes(mark)) return null;   // owned 가 아직 없는 새 계정은 골드 쪽이 먼저 만들게 둬요
+        w.s += add;
+        t.set(ref, { week: w, owned: [...owned, mark] }, { merge: true });
+        return w;
+      });
+      if (!week) return;
+      window.dispatchEvent(new CustomEvent('week:saved', { detail: { uid: u, week } }));
+      if (add) toast(`이번 주 듀얼 점수 ${add.toLocaleString('ko-KR')}점을 주간 점수에 더했어요`);
+    } finally { backing = false; }
+  }
 
   // 지난주 1등이면 보상을 받아요
   async function checkReward() {
@@ -88,6 +126,7 @@
   window.addEventListener('cloud:ready', () => {
     if (S.owner && S.owner !== C.uid) { S.pending = 0; }   // 다른 계정 점수는 버려요
     S.owner = C.uid; save();
+    backfill().catch((e) => console.warn('이번 주 듀얼 점수 더하기 실패', e));
     checkReward().catch((e) => console.warn('주간 보상 확인 실패', e));
   });
 

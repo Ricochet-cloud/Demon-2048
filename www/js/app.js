@@ -433,7 +433,7 @@
     box.appendChild(face);
     // 이번 주 점수
     const sec = el('div', 'rvsec');
-    sec.appendChild(el('small', 'rvsec__t', '이번 주 점수'));
+    sec.appendChild(el('small', 'rvsec__t', '이번 주 점수 · 일반·오늘의 도전·듀얼·토너먼트'));
     const nums = el('div', 'rvnums');
     nums.appendChild(el('b', 'rvnums__me' + (wk.me > wk.them ? ' rvnums--lead' : ''), nf(wk.me)));
     nums.appendChild(rvBar(wk.me, wk.them));
@@ -3158,7 +3158,7 @@ function drawEvent(ev, list, ideaList) {
       if (rankTab === 'week') {
         const last = W.prevKey();
         const top = list.map((u) => ({ n: u.nickname || '이름 없음', s: W.scoreOf(u, last) })).sort((a, b) => b.s - a.s)[0];
-        note.textContent = `매주 월요일 오전 6시에 새로 시작해요. 한 주 동안 모은 점수가 가장 높은 사람이 다음 주에 ${W.reward}골드를 받아요 (${W.minScore}점 이상).` +
+        note.textContent = `매주 월요일 오전 6시에 새로 시작해요. 한 주 동안 일반·오늘의 도전·듀얼·토너먼트에서 모은 점수가 가장 높은 사람이 다음 주에 ${W.reward}골드를 받아요 (${W.minScore}점 이상).` +
           (top && top.s >= W.minScore ? ` 지난주 1등: ${top.n} (${top.s}점)` : '');
       }
     } catch (e) { msg.textContent = '기록을 불러오지 못했어요. 인터넷 연결이나 보안 규칙을 확인해 주세요.'; }
