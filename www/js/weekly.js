@@ -44,7 +44,7 @@
       clearTimeout(timer);
       if (!C.enabled || !C.loaded || !S.pending) return;
       const d = S.pending, k = weekKey();
-      await C.tx(async (t, ref) => {
+      const week = await C.tx(async (t, ref) => {
         const snap = await t.get(ref);
         const w = norm(snap.exists ? snap.data().week : null, k);
         w.s = Math.max(0, w.s + d);
@@ -52,6 +52,7 @@
         return w;
       });
       S.pending -= d; S.owner = C.uid; save();
+      window.dispatchEvent(new CustomEvent('week:saved', { detail: { uid: C.uid, week } }));   // 이미 읽어 둔 목록(라이벌 카드)의 내 점수도 맞춰요
     }).catch((e) => console.warn('주간 점수 저장 실패', e));
     return chain;
   }

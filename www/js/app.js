@@ -565,6 +565,11 @@
     rvMarkSeen();
   }
   window.addEventListener('rival:change', () => { rvMenu(); if (rvTabOpen()) { rvJudge(); rvMarkSeen(); } });
+  // 내 주간 점수가 서버에 올라가면 읽어 둔 목록도 새 점수로 바꿔요 (안 바꾸면 카드를 다시 그릴 때 올리기 전 점수로 되돌아가 보여요)
+  window.addEventListener('week:saved', (e) => {
+    const u = rvList.find((x) => x.uid === e.detail.uid); if (!u) return;
+    u.week = e.detail.week; if (rvTabOpen()) renderHomeRival();
+  });
   window.addEventListener('rival:fans', () => { const n = effective(); if (n === 'profile' || n === 'board') refreshProfile(); });   // 랭킹의 라이벌 표시
   // 새 신청이 오거나, 내 신청을 받아 라이벌이 되면 한 번 알려줘요
   window.addEventListener('rival:fan', async (e) => {
