@@ -9,6 +9,11 @@
 .mg-h { --mg: #c08aff; --mg-d: #6a3cb0; }
 .mg-l { --mg: #ffcf4a; --mg-d: #b07a10; }
 .mgrade { display: inline-block; padding: 1px 7px; font-size: 10px; font-weight: 700; color: #1d140e; background: var(--mg); border: 1px solid var(--mg-d); text-shadow: none; }
+.mgrade--st { font-size: 11px; white-space: nowrap; }
+.mgrade--st i { margin-left: 3px; font-style: normal; font-size: 9px; }
+/* 몬스터 칸 맨 위 등급 띠 (글자 + 별). 테두리 안쪽을 꽉 채우고, 딱지·타입 그림은 띠 아래로 내려요 */
+.mgb { align-self: stretch; flex: none; margin: 0 -2px 2px; padding: 1px 0 2px; font-size: 11px; font-weight: 700; line-height: 13px; text-align: center; color: #1d140e; background: var(--mg); border-bottom: 1px solid var(--mg-d); white-space: nowrap; }
+.mgb i { display: block; font-size: 8px; font-style: normal; line-height: 8px; }
 
 /* 움직이는 몬스터 */
 .mspr { --s: 1; position: relative; width: calc(112px * var(--s)); height: calc(112px * var(--s)); flex: none; }
@@ -768,7 +773,6 @@ html[data-rm='1'] .mprize::before { animation: none; }
 @keyframes mpedAsk { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 .mped__slot { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 14px 2px 5px; font: inherit; color: var(--paper); cursor: pointer;
   background: rgba(0, 0, 0, .32); border: 2px solid rgba(255, 255, 255, .14); }
-.mped__slot.on { border-color: #ffe14a; background: rgba(255, 225, 74, .16); box-shadow: 0 0 0 2px rgba(255, 225, 74, .35), 0 0 12px rgba(255, 225, 74, .45); }
 .mped__slot--empty { border-style: dashed; }
 .mped__slot .mparty__plus { height: 56px; }
 .mped__slot small { display: block; width: 100%; overflow: hidden; font-size: 9px; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
@@ -783,7 +787,6 @@ html[data-rm='1'] .mprize::before { animation: none; }
 .mped__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .mped__chips .chip { display: inline-flex; align-items: center; gap: 2px; }
 .mped__chips .chip img { width: 14px; height: 14px; }
-.mped .mdex.mped__in { outline: 2px solid rgba(255, 207, 74, .55); outline-offset: -2px; }
 .mped__done { position: sticky; bottom: 0; margin: 8px 0 0 !important; z-index: 2; box-shadow: 0 -10px 12px #2a1d15; margin-bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
 html[data-rm='1'] .mped__row--ask { animation: none; }
 .mped__slot .mspr { --s: .75; margin: -6px 0 -4px; }
@@ -814,3 +817,13 @@ html[data-rm='1'] .mped__row--ask { animation: none; }
 .arbar--foe .mbond__chips--bar { align-items: flex-end; }
 @keyframes mbondIn { 40% { background: var(--bc); color: #20140c; } }
 html[data-rm='1'] .mbond__chips--bar .mbond__chip { animation: none; }
+
+/* ===== 등급 띠가 달린 칸 (12/24) ===== 테두리·바탕은 언제나 등급 색. 고른 표시는 흰색만 써요 (노란색은 전설, 섞이면 연두라 고급처럼 보여요) */
+.mdex--gb, .mparty__slot:has(.mgb), .mped__slot:has(.mgb) { padding-top: 0; border-color: var(--mg); background: linear-gradient(180deg, color-mix(in srgb, var(--mg) 30%, transparent), rgba(0, 0, 0, .4)); }
+.mdex--gb .mdex__tag, .mdex--gb .mtyic--corner, .mparty__slot:has(.mgb) .mtyic--corner, .mped__slot:has(.mgb) .mtyic--corner { top: 26px; }
+.mparty__slot:has(.mgb) .mparty__no, .mped__slot:has(.mgb) .mped__no { top: 26px; color: #fff; text-shadow: 1px 1px 0 #000; z-index: 1; }
+.mdex__tag--on { z-index: 1; font-size: 9px; font-weight: 700; color: #1d140e; background: #fff; }
+.mped .mdex.mped__in { outline: 2px solid #fff; outline-offset: 0; }
+.mped__slot.on { border-color: var(--mg, #fff); outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 12px rgba(255, 255, 255, .55); }
+.mped__slot--empty.on { background: rgba(255, 255, 255, .16); }
+.mparty__top .mgrade--st i { display: none; }   /* 좁아서 대표 카드는 별 없이 한 줄로 */

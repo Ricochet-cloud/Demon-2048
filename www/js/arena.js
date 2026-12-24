@@ -1478,6 +1478,7 @@
       setTimeout(() => box.classList.remove('enter'), 60);
     }
     const ti = $('arbTy-' + side); if (ti) { ti.src = typeImg(f.type); ti.alt = TYPES[f.type].name; }
+    const gr = $('arbGr-' + side); if (gr) drawGrade(gr, f);
     if (side === 'me') {
       const nm = $('arbNm-me'); if (nm) nm.textContent = f.name;
       B.lockUntil = Math.max(B.lockUntil, Date.now() + SWAP_MS); B.lockWhy = why;
@@ -1675,6 +1676,7 @@
       sk2.addEventListener('click', () => useSkill(B.me, 2)); skw.appendChild(sk2); skw.classList.add('arb__skills--two');
     }
   }
+  function drawGrade(n, f) { const g = M().gradeOf(f.m.g); n.className = 'arbar__gr mg-' + g.id; n.textContent = g.name; }   // 체력 카드의 등급 딱지 (몬스터가 바뀌면 같이)
   function barEl(side) {
     const f = B[side], w = el('div', 'arbar arbar--' + side);
     const top = el('div', 'arbar__top');
@@ -1683,7 +1685,7 @@
     if (!(B.raid && side === 'foe')) { const tc = el('span', 'arbar__tr' + (trUp(f) ? ' arbar__tr--up' : ''), traitOf(f.m).name); tc.id = 'arbTrt-' + side; tc.title = traitOf(f.m, f.stage).desc; top.appendChild(tc); }
     w.appendChild(top);
     const hp = el('div', 'arbar__hp'); const tr = el('em'); tr.id = 'arbTr2-' + side; hp.appendChild(tr); const i = el('i'); i.id = 'arbHp-' + side; hp.appendChild(i); w.appendChild(hp);
-    const sub = el('div', 'arbar__sub'); sub.id = 'arbSub-' + side; w.appendChild(sub);
+    const low = el('div', 'arbar__low'), gr = el('span'), sub = el('div', 'arbar__sub'); gr.id = 'arbGr-' + side; drawGrade(gr, f); sub.id = 'arbSub-' + side; low.appendChild(gr); low.appendChild(sub); w.appendChild(low);
     const g = el('div', 'arbar__gauge'); const gi = el('i'); gi.id = 'arbG-' + side; g.appendChild(gi); w.appendChild(g);
     const tm = el('div', 'arbar__team'); tm.id = 'arbTeam-' + side; tm.hidden = true; w.appendChild(tm);
     return w;
@@ -3302,10 +3304,11 @@
     opts = opts || {};
     const pics = el('div', 'armine__pics' + (opts.cls ? ' ' + opts.cls : ''));
     team.forEach((f, k) => {
-      const c = el('button', 'armine__pm' + (k === 0 && opts.crown ? ' on' : '')); c.type = 'button'; c.setAttribute('aria-label', f.name + ' 정보');
+      const c = el('button', 'armine__pm armine__pm--gr mg-' + f.m.g + (k === 0 && opts.crown ? ' on' : '')); c.type = 'button'; c.setAttribute('aria-label', f.name + ' 정보');
       c.style.setProperty('--tc', TYPES[f.type].c);
       c.appendChild(M().sprite(f.m, f.stage, opts.sc || 0.42, 'idle'));
       const ty = el('img', 'armine__pmty'); ty.src = typeImg(f.type); ty.alt = ''; c.appendChild(ty);
+      c.appendChild(el('i', 'armine__pmgr', M().gradeOf(f.m.g).name));
       c.addEventListener('click', (e) => { e.stopPropagation(); monPop(f, opts.who); });
       pics.appendChild(c);
     });
@@ -3397,9 +3400,10 @@
     const old = document.querySelector('.armonpop'); if (old) old.remove();
     const A = M(), g = A.gradeOf(f.m.g), ov = el('div', 'armonpop'), card = el('div', 'armonpop__card mg-' + g.id);
     card.style.setProperty('--tc', TYPES[f.type].c);
+    card.appendChild(A.gradeBar(f.m, 'armonpop__gr'));
     if (who) card.appendChild(el('small', 'armonpop__who', who));
     const spr = el('div', 'armonpop__spr'); spr.appendChild(A.sprite(f.m, f.stage, 1.2, 'idle')); card.appendChild(spr);
-    const nm = el('div', 'armonpop__nm'); nm.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); nm.appendChild(el('b', '', f.name)); card.appendChild(nm);
+    const nm = el('div', 'armonpop__nm'); nm.appendChild(el('b', '', f.name)); card.appendChild(nm);
     const tl = el('div', 'armonpop__ty'); tl.appendChild(typeTag(f.type)); tl.appendChild(el('span', '', `${f.stage}단`)); card.appendChild(tl);
     const st = el('div', 'armonpop__st');
     [['⚔️ 전투력', nf(Math.round(f.pow))], ['❤️ 체력', nf(Math.round(f.pow * BAL.hp))], ['💥 공격', nf(Math.round(f.pow * BAL.atk))]].forEach(([k, v]) => { const c = el('div'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); st.appendChild(c); });
@@ -3428,7 +3432,7 @@
     } else {
       const s = el('button', 'armine__spr'); s.type = 'button'; s.appendChild(M().sprite(me.m, me.stage, 0.9, 'idle')); s.addEventListener('click', () => monPop(me, '내 대표 몬스터')); mine.appendChild(s);
       const info = el('div', 'armine__info');
-      const n = el('div', 'armine__name'); n.appendChild(el('b', '', me.name)); n.appendChild(typeTag(me.type)); info.appendChild(n);
+      const n = el('div', 'armine__name'); n.appendChild(M().gradeTag(M().gradeOf(me.m.g))); n.appendChild(el('b', '', me.name)); n.appendChild(typeTag(me.type)); info.appendChild(n);
       info.appendChild(el('p', '', `⚔️ 결투 전투력 ${nf(me.pow)} · ${me.stage}단` + (me.stage < 3 ? ` (×${STAGE_MUL[me.stage - 1]})` : '')));
       info.appendChild(el('p', '', `체력 ${nf(Math.round(me.pow * BAL.hp))} · 공격 ${nf(Math.round(me.pow * BAL.atk))}`));
       info.appendChild(el('p', 'armine__sk', me.skill ? `기술 「${me.skill.name}」 ${me.skill.desc}` : '기술은 2단으로 진화하면 생겨요'));
@@ -3469,7 +3473,7 @@
     const s = el('button', 'ardet__spr'); s.type = 'button'; s.setAttribute('aria-label', f.name + ' 정보'); s.appendChild(M().sprite(f.m, f.stage, 0.75, 'idle')); s.addEventListener('click', () => monPop(f, '챔피언 ' + b.name)); top.appendChild(s);
     const info = el('div', 'ardet__info');
     const nm = el('div', 'armine__name'); nm.appendChild(el('b', '', `${b.boss ? '최종 ' : ''}챔피언 ${b.name}`)); info.appendChild(nm);
-    const ml = el('div', 'armine__name'); ml.appendChild(el('span', '', f.name)); ml.appendChild(typeTag(f.type, true)); info.appendChild(ml);
+    const ml = el('div', 'armine__name'); ml.appendChild(M().gradeTag(M().gradeOf(f.m.g))); ml.appendChild(el('span', '', f.name)); ml.appendChild(typeTag(f.type, true)); info.appendChild(ml);
     info.appendChild(el('p', '', `⚔️ ${b.pw}${b.basePw && b.basePw !== b.pw ? ` (원래 ${b.basePw})` : ''} · ${(b.iv / 1000).toFixed(1)}초마다 공격` + (f.skill ? ` · 기술 「${f.skill.name}」` : '') + (f.skill2 ? ` · ${f.skill2.sig ? '👑 ' : ''}「${f.skill2.name}」` : '')));
     if (b.boss) info.appendChild(el('p', '', '마지막 몬스터는 체력이 0이 되면 한 번 다시 일어나요'));
     info.appendChild(tuneLine(b));

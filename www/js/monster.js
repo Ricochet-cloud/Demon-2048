@@ -330,6 +330,10 @@
   const man = (n) => (n >= 10000 ? (n % 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') : n / 10000) + '만' : nf(n));
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   const sfx = (n, a) => { try { if (window.AppSound) window.AppSound.play(n, a); } catch (e) { /* 소리는 없어도 돼요 */ } };
+  // 등급 표시 (12/24 사용자 "등급이 뭔지 잘 안 보임"): 색만으로는 헷갈려서 늘 글자·별과 같이. 칸 맨 위 띠 = gradeBar, 이름 옆 딱지 = gradeTag
+  const STARS = { n: 1, a: 2, r: 3, h: 4, l: 5 };
+  function gradeBar(m, cls) { const p = el('div', cls || 'mgb', gradeOf(m.g).name); p.appendChild(el('i', '', '★'.repeat(STARS[m.g] || 1))); return p; }
+  function gradeTag(g) { const t = el('span', 'mgrade mgrade--st mg-' + g.id, g.name); t.appendChild(el('i', '', '★'.repeat(STARS[g.id] || 1))); return t; }
   const eggSrc = (g) => `./images/monsters/egg-${g}.webp`;   // 등급별 알 그림 (원본 /mnt/project-files/monster/eggs)
   let toastTimer = null;
   function toast(msg) {
@@ -718,7 +722,7 @@
     const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
     lead.appendChild(sprite(m, s, 2, 'idle'));
     const info = el('div', 'mcomp__info');
-    const top = el('div', 'mparty__top'); top.appendChild(el('span', 'mparty__crown', '👑 대표')); top.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); top.appendChild(typeChip(m)); info.appendChild(top);
+    const top = el('div', 'mparty__top'); top.appendChild(el('span', 'mparty__crown', '👑 대표')); top.appendChild(gradeTag(g)); top.appendChild(typeChip(m)); info.appendChild(top);
     info.appendChild(el('b', '', nameOf(m, s)));
     info.appendChild(el('small', '', `${s}단 · 경험치 ${man(xp)}`));
     if (TRAITS[m.tr]) info.appendChild(el('small', 'mparty__tr', `✨ 특성 ${TRAITS[m.tr].name}`));
@@ -732,6 +736,7 @@
       c.appendChild(el('i', 'mparty__no', String(i + 1)));
       if (pm) {
         const ps = stageOf(pm, st.mons[id]);
+        c.appendChild(gradeBar(pm));
         c.appendChild(sprite(pm, ps, 1, 'idle'));
         c.appendChild(el('small', '', nameOf(pm, ps)));
         c.appendChild(typeIc(pm, 'mtyic--corner'));
@@ -998,6 +1003,7 @@
       c.appendChild(el('i', 'mped__no', k ? String(k + 1) : '👑'));
       if (m) {
         const sg = stageOf(m, st.mons[id]);
+        c.appendChild(gradeBar(m));
         c.appendChild(sprite(m, sg, 1, 'idle'));
         c.appendChild(el('small', '', nameOf(m, sg)));
         c.appendChild(el('em', '', `${sg}단 ⚔️${nf(bPow(m, st.mons[id]))}`));
@@ -1045,9 +1051,10 @@
       .sort((a, b) => vsOf(b) - vsOf(a) || bPow(b, st.mons[b.id]) - bPow(a, st.mons[a.id]) || st.mons[b.id] - st.mons[a.id]);
     const grid = el('div', 'mdexgrid mslot__grid');
     list.forEach((m) => {
-      const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g + (at >= 0 ? ' mped__in' : '')); b.type = 'button';
+      const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mdex--gb mg-' + m.g + (at >= 0 ? ' mped__in' : '')); b.type = 'button';
+      b.appendChild(gradeBar(m));
       b.appendChild(sprite(m, sg, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(el('em', 'mped__pw', `${sg}단 ⚔️${nf(bPow(m, st.mons[m.id]))}`)); b.appendChild(typeIc(m, 'mtyic--corner'));
-      if (at >= 0) b.appendChild(el('span', 'mdex__tag', at === 0 ? '대표' : `${at + 1}번`));
+      if (at >= 0) b.appendChild(el('span', 'mdex__tag mdex__tag--on', at === 0 ? '✓대표' : `✓${at + 1}번`));
       const vt = vsTag(m); if (vt) b.appendChild(vt);
       b.addEventListener('click', () => {
         if (busy) return;
@@ -1197,7 +1204,8 @@
     const pi = (m) => { const i = st.party.indexOf(m.id); return i < 0 ? 9 : i; }, gi = (m) => GRADES.findIndex((g) => g.id === m.g);
     const list = have.filter((m) => (!myG || m.g === myG) && (!myT || typeOfM(m) === myT)).sort((a, b) => pi(a) - pi(b) || gi(b) - gi(a) || st.mons[b.id] - st.mons[a.id]);
     list.forEach((m) => {
-      const s = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g); b.type = 'button';
+      const s = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mdex--gb mg-' + m.g); b.type = 'button';
+      b.appendChild(gradeBar(m));
       b.appendChild(sprite(m, s, 1, 'idle', true));
       b.appendChild(el('small', '', nameOf(m, s)));
       b.appendChild(typeIc(m, 'mtyic--corner'));
@@ -1291,7 +1299,7 @@
     const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closePick); box.appendChild(x);
     const head = el('div', 'mdet__head'), info = el('div', 'mdet__info'), tags = el('div', 'mdet__tags');
     head.appendChild(sprite(m, s, 1, 'idle'));
-    tags.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); tags.appendChild(typeChip(m)); tags.appendChild(el('small', '', `${s}단`)); info.appendChild(tags);
+    tags.appendChild(gradeTag(g)); tags.appendChild(typeChip(m)); tags.appendChild(el('small', '', `${s}단`)); info.appendChild(tags);
     info.appendChild(el('b', 'mdet__nm', nameOf(m, s)));
     if (tr) info.appendChild(el('small', 'mdet__tr', `✨ ${tr.name} · ` + (s === 3 ? tr.up : `${tr.desc} · 3단이 되면 ${tr.up}`)));
     if (st.from[m.id] && window.AppTrade) info.appendChild(window.AppTrade.fromLine(st.from[m.id], 'mdet__tr'));
@@ -1725,7 +1733,7 @@
       const showPlate = (x, i) => {
         const g = gradeOf(x.m.g); plate.textContent = '';
         if (i === 0) plate.appendChild(el('span', 'mparty__crown', '👑 대표'));
-        plate.appendChild(el('span', 'mgrade mg-' + g.id, g.name));
+        plate.appendChild(gradeTag(g));
         plate.appendChild(el('b', '', nameOf(x.m, x.s)));
         plate.appendChild(el('small', '', `${x.s}단${powTxt(x.m, x.xp)} · 도감 ${have}/${MONS.length}`));
       };
@@ -1929,7 +1937,7 @@
       if (avatar) { try { head.appendChild(avatar(f.u)); } catch (e) { /* 사진 없어도 돼요 */ } }
       const t = el('div', 'mpinfo__t');
       t.appendChild(el('small', '', (f.u.nickname || '친구') + (f.me ? ' (나)' : '') + '의 몬스터'));
-      const nm = el('b'); nm.appendChild(el('span', 'mgrade mg-' + g.id, g.name)); nm.appendChild(document.createTextNode(' ' + nameOf(f.m, f.stage))); t.appendChild(nm);
+      const nm = el('b'); nm.appendChild(gradeTag(g)); nm.appendChild(document.createTextNode(' ' + nameOf(f.m, f.stage))); t.appendChild(nm);
       t.appendChild(el('em', '', `${f.stage}단 · 경험치 ${nf(f.xp)}${powTxt(f.m, f.xp)} · 도감 ${f.dex}/${MONS.length}`));
       head.appendChild(t); info.appendChild(head);
       info.appendChild(xpBar(f.m, f.xp));
@@ -2410,7 +2418,7 @@
   }
 
   window.AppMonster = {
-    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, sprite, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
+    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
     plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null

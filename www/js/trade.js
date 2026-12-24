@@ -9,7 +9,6 @@
   const $ = (id) => document.getElementById(id);
   const M = () => window.AppMonster, C = () => window.AppCloud, G = () => window.AppGold;
   const LIVE_MS = 48 * 3600e3, WAIT_MS = 25e3, MSG_MAX = 30, WANT_MAX = 3;
-  const STARS = { n: 1, a: 2, r: 3, h: 4, l: 5 };
   const ERR = {
     late: '연결이 느려서 바꾸지 못했어요. 다시 눌러 주세요.', gone: '이미 다른 친구와 바꿨거나 내려간 글이에요.', old: '시간이 지나 내려간 글이에요.',
     who: '이 글로는 바꿀 수 없어요.', want: '구하는 몬스터가 아니에요.', aBusy: '친구가 그 몬스터를 파티나 키우미집에 넣어서 지금은 바꿀 수 없어요.',
@@ -92,7 +91,7 @@
     const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 13 13'); s.setAttribute('class', 'trar'); s.setAttribute('shape-rendering', 'crispEdges'); s.setAttribute('aria-hidden', 'true');
     p.setAttribute('d', 'M0 3h8V0h1v1h1v1h1v1h1v1h1v1H0zM13 10H5v3H4v-1H3v-1H2v-1H1V9H0V8h13z'); p.setAttribute('fill', 'currentColor'); s.appendChild(p); return s;
   }
-  function plate(m) { const p = el('div', 'trgp', M().gradeOf(m.g).name); p.appendChild(el('i', '', '★'.repeat(STARS[m.g] || 1))); return p; }
+  const plate = (m) => M().gradeBar(m, 'trgp');
   // 등급 틀: 맨 위에 등급 띠(색·글자·별), 그림, 이름, 아랫줄
   const SC = { s: [0.95, 0.65, 0.5], m: [1.1, 0.82, 0.7], l: [1.5, 1.1, 1] };
   function frame(m, s, sub, size, cls) {
