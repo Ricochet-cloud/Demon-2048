@@ -592,7 +592,8 @@
   // ============ 첫 화면 ============
   let making = null;   // 새 판 만들기 { uid, k }
   const btn = (text, cls, fn) => { const b = el('button', 'co-btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { console.warn('둘이서 한 판', e); toast(errText(e)); b.disabled = false; } }); return b; };
-  function pair(a, b) { const p = el('span', 'co-pair'); p.append(face(a, 'co-a1'), face(b, 'co-a2')); return p; }
+  // 나는 늘 앞에 코랄, 친구는 하늘. 내가 없는 짝(순위)은 둘 다 같은 색
+  function pair(a, b) { const p = el('span', 'co-pair'), my = a === C.uid; p.append(face(a, my ? 'co-a1' : 'co-a3'), face(b, my ? 'co-a2' : 'co-a3')); return p; }
   function rowOf(pic, title, sub, act) {
     const r = el('div', 'co-row'), t = el('p', '', title); t.append(el('small', '', sub));
     r.append(pic, t, ...[].concat(act || [])); return r;
@@ -656,7 +657,8 @@
     const list = rank.k === SE.key() ? rank.list : null;
     if (!list || !list.length) r.append(el('p', 'co-note', list ? '아직 기록이 없어요. 첫 짝꿍이 되어 보세요!' : '불러오는 중…'));
     (list || []).slice(0, 10).forEach((x, i) => {
-      const q = rowOf(pair(x.pl[0], x.pl[1]), `${nameOf(x.pl[0])} · ${nameOf(x.pl[1])}`, `${x.mt}까지 만듦`, el('b', 'co-row__s', nf(x.s)));
+      const [p1, p2] = x.pl[1] === C.uid ? [x.pl[1], x.pl[0]] : x.pl;   // 저장은 계정 번호 순서라서, 내가 있으면 나를 앞으로
+      const q = rowOf(pair(p1, p2), `${nameOf(p1)} · ${nameOf(p2)}`, `${x.mt}까지 만듦`, el('b', 'co-row__s', nf(x.s)));
       q.prepend(el('b', 'co-row__n', i + 1)); if (x.pl.includes(C.uid)) q.classList.add('co-row--me'); r.append(q);
     });
     r.append(el('p', 'co-note', `한 달이 끝나면 1위 짝은 둘 다 골드 ${nf(CROWN_GOLD)}과 '환상의 짝꿍' 칭호를 받아요.`));
