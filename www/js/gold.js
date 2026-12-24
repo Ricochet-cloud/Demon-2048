@@ -202,11 +202,13 @@
   window.addEventListener('game2048:run', () => mark('run'));   // 타임어택·수 제한 규칙 듀얼·토너먼트를 끝까지 둔 판 (game.js endRun)
 
   // 로그인 직후 / 클라우드를 다 받은 뒤: 계정 기준으로 맞춰요
-  window.addEventListener('cloud:ready', () => {
+  const onCloud = () => {
     if (S.owner && S.owner !== C.uid) S = { gold: 0, day: '', done: [], claimed: [], owned: [], owner: null, other: true, jokers: {} };   // 다른 계정 상태는 버려요
     ensureToday();
     cloudUpdate((cur) => withTt(cur)).catch((e) => console.warn('골드 동기화 실패', e));
-  });
+  };
+  window.addEventListener('cloud:ready', onCloud);
+  if (C.loaded) window.addEventListener('DOMContentLoaded', onCloud, { once: true });   // 이 파일보다 로그인이 먼저 끝났으면 신호를 놓쳤으니 직접 받아요
 
   // 지금 쓰는 타일 테마: 테마는 이 기기에 저장되지만, 친구 방에서 보이도록 계정 owned 에 'tt:<테마 id>' 표시 하나로 남겨요 (규칙 변경 없음)
   const TT_RE = /^tt:/;

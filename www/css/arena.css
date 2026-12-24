@@ -97,6 +97,10 @@ html.arena-lock, html.arena-lock body { overflow: hidden; touch-action: none; }
 .arb { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: #1c120d;
   padding: calc(var(--sat, env(safe-area-inset-top)) + 6px) 10px calc(env(safe-area-inset-bottom) + 8px); user-select: none; -webkit-user-select: none; }
 .arb[hidden] { display: none; }
+/* 화면 맞추기 (12/24): 세로가 짧은 폰·주소창이 보이는 브라우저에서도 맨 아래 버튼까지 다 보이게.
+   .arb 가 크기 기준(100cqh = 안전 영역·여백을 뺀 실제로 보이는 높이) → 모자라면 무대(.arb__stage)가 먼저 줄고, 그래도 모자라면 판(.arpz)이 줄어요.
+   vh 는 주소창에 가려진 높이까지 세니까 여기서 넘침 계산에는 쓰지 말 것. 355px = 무대 최소 + 체력 카드 + 글 줄 + 버튼 줄 + 사이 여백 */
+.arb { container-type: size; }
 /* 대결 화면 배경: 별빛 콜로세움 바닥(사용자 그림). 마법진이 퍼즐 판 뒤에 오도록 아래 기준, 어둡게 덮어 판·글자가 잘 보이게 */
 .arb { background: linear-gradient(rgba(14, 8, 20, .5), rgba(14, 8, 20, .28) 45%, rgba(14, 8, 20, .55)),
   url("../images/arena/battle-bg.webp") 50% 72% / cover no-repeat, #1c120d; }
@@ -119,7 +123,7 @@ html.arena-lock, html.arena-lock body { overflow: hidden; touch-action: none; }
 .arbar__gauge i { display: block; height: 100%; background: #6ad0ff; transition: width .2s; }
 .arbar__sub { margin-top: 2px; font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.arb__stage { position: relative; flex: none; height: clamp(150px, 27vh, 230px); max-width: 480px; width: 100%; margin: 0 auto; overflow: hidden;
+.arb__stage { position: relative; flex: 0 1 auto; min-height: 100px; height: clamp(150px, 27vh, 230px); max-width: 480px; width: 100%; margin: 0 auto; overflow: hidden;
   background: url("../images/arena/stage.webp") 50% 70% / cover no-repeat, #2b1856; border: 2px solid #000; }
 .arb__stage--summit { background-image: url("../images/arena/summit.webp"); background-position: 50% 80%; }
 .arb__face { position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; border: 2px solid #ffcf4a; z-index: 3; }
@@ -148,7 +152,7 @@ html.arena-lock, html.arena-lock body { overflow: hidden; touch-action: none; }
 .arb__goal-r b.lo { color: #ff6a4a; }
 
 /* 퍼즐 판 */
-.arpz { --gap: 6px; position: relative; flex: none; width: min(78vw, 300px, 40vh); aspect-ratio: 1; margin: 8px auto 0; padding: 7px; box-sizing: content-box;
+.arpz { --gap: 6px; position: relative; flex: none; width: min(78vw, 300px, 40vh, max(170px, 100cqh - 355px)); aspect-ratio: 1; margin: 8px auto 0; padding: 7px; box-sizing: content-box;
   display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); background: #5a4330; border: 2px solid #2a1810; touch-action: none; }
 .arpz__cell { background: rgba(0, 0, 0, .25); }
 .arpz__t { position: absolute; left: 7px; top: 7px; width: calc((100% - 14px - var(--gap) * 3) / 4); aspect-ratio: 1; display: grid; place-items: center;

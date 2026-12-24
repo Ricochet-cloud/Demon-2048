@@ -1533,7 +1533,7 @@
       const nm = $('arbNm-me'); if (nm) nm.textContent = f.name;
       B.lockUntil = Math.max(B.lockUntil, Date.now() + SWAP_MS); B.lockWhy = why;
       buildSkills();
-      if (B.raid) { presBeat(); drawParty(); }   // 친구 화면의 내 몬스터도 바뀌게, 뒤에 서 있는 파티도 자리 바꾸기
+      if (B.raid) presBeat();   // 친구 화면의 내 몬스터도 바뀌게
     } else {
       B.saidLow = false;
       if (B.ghost) delayFoe(SWAP_MS); else B.foe.nextAt = Date.now() + SWAP_MS + f.bot.iv * 0.4;
@@ -1684,7 +1684,11 @@
       stage.appendChild(dm);
     }
     box.appendChild(stage);
-    if (B.raid) raidSky(stage, B.foe.type);
+    if (B.raid) {
+      raidSky(stage, B.foe.type);
+      const fit = () => stage.style.setProperty('--sk', Math.min(1, stage.clientHeight / 180).toFixed(3));   // 무대가 낮은 폰: 큰 폭주 몬스터가 위로 안 잘리게 같이 작아져요
+      fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+    }
     const goal = el('div', 'arb__goal'); goal.id = 'arbGoal'; box.appendChild(goal);
     const board = el('div', 'arpz'); board.id = 'arbBoard';
     for (let i = 0; i < 16; i++) board.appendChild(el('i', 'arpz__cell'));
@@ -3081,7 +3085,7 @@
 
   // ============ 폭주 몬스터 (친구 모두가 함께 잠재우기) ============
   const RAID_COL = 'game2048_arena_raid', RAID_ID = 'cur';
-  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, killXp: 30000, party: [0.62, 0.5, 0.42], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구·쉬는 내 파티), seenMs 안에 신호가 온 친구만 보여요   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
+  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, killXp: 30000, party: [0.62, 0.5], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구), seenMs 안에 신호가 온 친구만 보여요   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
   // 챔피언 응원 [CHAMPS 번호, 한마디] (이 게임에서 새로 쓴 대사)
   const CHEER = {
     any: [[9, '좋아, 그 기세야!'], [0, '야, 그것밖에 안 돼? 더 세게!'], [5, '하하! 힘내라, 젊은이!'], [7, '무대는 아직 안 끝났어!'], [8, '땀 흘린 만큼 강해져!'],
@@ -3143,8 +3147,7 @@
   // 아래 줄: 나(가운데) 양옆으로 친구 몬스터 (최대 8)
   function drawParty() {
     const box = $('arbParty'); if (!box || !B || !B.raid) return;
-    const pals = present().slice(0, 8), mates = (B.meTeam || []).filter((f) => f !== B.me).slice(0, Math.max(0, 4 - pals.length));   // 친구가 적으면 내 파티가 옆에 같이 서요
-    const list = pals.concat(mates.map((f) => ({ uid: 'mate:' + f.m.id, m: f.m.id, st: f.stage, mate: true }))), have = new Map([...box.querySelectorAll('.arb__pal')].map((e) => [e.dataset.uid, e]));
+    const list = present().slice(0, 8), have = new Map([...box.querySelectorAll('.arb__pal')].map((e) => [e.dataset.uid, e]));
     const want = new Set(list.map((p) => p.uid));
     have.forEach((e, u) => { if (!want.has(u)) e.remove(); });
     const meEl = $('arbMe');
@@ -3153,9 +3156,9 @@
       const key = p.m + ':' + p.st;
       if (!e || e.dataset.key !== key) {
         const m = M().monOf(p.m); if (!m) return;
-        const ne = el('div', 'arb__pal' + (p.mate ? ' arb__pal--mate' : '')); ne.dataset.uid = p.uid; ne.dataset.key = key;
-        ne.appendChild(M().sprite(m, Math.max(1, Math.min(3, +p.st || 1)), p.mate ? RAID.party[2] : RAID.party[1], 'idle'));
-        if (!p.mate) ne.appendChild(el('span', 'arb__tag', nick(RS.names && RS.names.get(p.uid))));
+        const ne = el('div', 'arb__pal'); ne.dataset.uid = p.uid; ne.dataset.key = key;
+        ne.appendChild(M().sprite(m, Math.max(1, Math.min(3, +p.st || 1)), RAID.party[1], 'idle'));
+        ne.appendChild(el('span', 'arb__tag', nick(RS.names && RS.names.get(p.uid))));
         ne.dataset.type = typeOf(p.m);
         if (e) e.replaceWith(ne); else if (k % 2 === 0) box.insertBefore(ne, meEl); else box.appendChild(ne);
       }
@@ -3463,8 +3466,8 @@
     if (RS.err) { box.appendChild(el('p', 'foot', '폭주 몬스터를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.')); return; }
     const d = RS.d; if (!d) { box.appendChild(el('p', 'foot', '불러오는 중이에요...')); return; }
     const m = raidMon(d.i), t = typeOf(m.id), me = myFighter(), tm = myTeam(), md = raidMood(d);
-    // 무대: 뒤에 폭주 몬스터, 앞에 지금 때리는 친구들 + 내 파티. 체력만 바뀌면 무대는 그대로 둬요 (하늘이 처음부터 다시 그려지지 않게)
-    const pals = present().slice(0, 4), mine = (tm.length ? tm : me ? [me] : []).slice(0, Math.max(1, 5 - pals.length));
+    // 무대: 뒤에 폭주 몬스터, 앞에 나 + 지금 때리는 친구들. 체력만 바뀌면 무대는 그대로 둬요 (하늘이 처음부터 다시 그려지지 않게)
+    const pals = present().slice(0, 4), mine = tm.length ? tm.slice(0, 1) : me ? [me] : [];   // 내 쪽은 대표만 (12/24 사용자: 파티 전부는 안 보여도 돼요)
     const key = [d.i, mine.map((f) => f.m.id + f.stage), pals.map((p) => p.uid + p.m + p.st + nick(RS.names && RS.names.get(p.uid)))].join('|');
     let sc = keep && keep.dataset.k === key ? keep : null;
     if (!sc) {
@@ -3475,7 +3478,7 @@
       const g = el('div', 'arraid__g'); g.appendChild(el('i', 'arbar__gr mg-' + M().gradeOf(m.g).id, M().gradeOf(m.g).name)); g.appendChild(typeTag(t, true)); sc.appendChild(g);
       const row = el('div', 'arraid__row');
       const put = (x, st, sz, name, cls) => { const w = el('div', 'arraid__p' + (cls || '')); w.appendChild(M().sprite(x, st, sz, 'idle')); if (name) w.appendChild(el('span', 'arb__tag' + (cls ? ' arb__tag--me' : ''), name)); return w; };
-      const L = pals.map((p) => { const x = M().monOf(p.m); return x && put(x, Math.max(1, Math.min(3, +p.st || 1)), 0.5, nick(RS.names && RS.names.get(p.uid))); }).filter(Boolean).concat(mine.slice(1).map((f) => put(f.m, f.stage, 0.42)));
+      const L = pals.map((p) => { const x = M().monOf(p.m); return x && put(x, Math.max(1, Math.min(3, +p.st || 1)), 0.5, nick(RS.names && RS.names.get(p.uid))); }).filter(Boolean);
       L.forEach((e, k) => { if (k % 2) row.appendChild(e); else row.insertBefore(e, row.firstChild); });
       if (mine[0]) row.insertBefore(put(mine[0].m, mine[0].stage, 0.6, '나', ' arraid__p--me'), row.children[Math.ceil(L.length / 2)] || null);
       sc.appendChild(row);
@@ -3865,12 +3868,19 @@
     if (B && !B.over) return;
     if ($('arBattle')) { $('arBattle').hidden = true; $('arBattle').textContent = ''; }
     B = null;
-    renderChart(); renderLobby(); setTab(tab);
+    renderChart(); renderLobby(); setTab(tab); hadMon = !!myFighter();
     let seen = '1'; try { seen = localStorage.getItem(TUT_KEY); } catch (e) { /* 무시 */ }
     if (seen !== '1') setTimeout(() => { if (document.querySelector('.screen--arena.active') && !B) openTut(); }, 450);
     else closeTutQuiet();
   }
   function closeTutQuiet() { const box = $('arTut'); if (box) { box.hidden = true; box.textContent = ''; } }
+
+  // 알림을 눌러 앱이 이 화면으로 바로 열리면 내 몬스터 기록이 늦게 와요 → 오면 다시 그려요 (안 그러면 '잠재우러 가기'가 잠긴 채 남아요)
+  let hadMon = false;
+  window.addEventListener('gold:change', () => {
+    if ((B && !B.over) || !document.querySelector('.screen--arena.active')) return;
+    const has = !!myFighter(); if (has && !hadMon) { renderLobby(); if (tab === 'raid') drawRaidCard(); } hadMon = has;
+  });
 
   window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena') { closeTutQuiet(); if (B && B.raid) presBeat(true); raidStop(); if ($('arRaid')) $('arRaid').textContent = ''; } if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#arTutBtn')) openTut(); });
