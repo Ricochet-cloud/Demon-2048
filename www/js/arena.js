@@ -69,9 +69,9 @@
     seraph: 'light', princess: 'light',
     starwhale: 'cosmic', puff: 'cosmic',
     // 12/15 추가 14마리
-    mud: 'grass', butterfly: 'grass', mermaid: 'water', bunny: 'fire', ranger: 'fire',
+    mud: 'grass', butterfly: 'grass', mermaid: 'water', bunny: 'fire', ranger: 'elec',
     grandpa: 'elec', gangster: 'elec', ronin: 'elec', wildboy: 'light', creator: 'light',
-    succubus: 'dark', pierrot: 'dark', flylord: 'dark', sage: 'cosmic'
+    succubus: 'dark', pierrot: 'dark', flylord: 'grass', sage: 'cosmic'
   };
   const typeOf = (id) => MON_TYPE[id] || ((M() && M().monOf(id)) || {}).t || 'cosmic';
   const SKILLS = {

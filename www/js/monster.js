@@ -272,10 +272,10 @@
     { id: 'mudang', g: 'h', tr: 'cheer', t: 'light', names: ['꼬마 무녀', '부채춤 무녀', '오방색 대무녀'] },
     { id: 'blackkoi', g: 'h', tr: 'focus', t: 'water', names: ['흑진주 잉어', '흑진주 비단잉어', '흑진주 수룡'] },
     { id: 'gravqueen', g: 'h', tr: 'slow', t: 'cosmic', names: ['수정 지팡이 소녀', '중력 마녀', '보랏빛 중력 여제'] },
-    { id: 'bonerider', g: 'h', tr: 'passion', t: 'fire', names: ['꼬마 해골 라이더', '체인 해골 라이더', '초록불 망령 라이더'] },
+    { id: 'bonerider', g: 'h', tr: 'passion', t: 'elec', names: ['꼬마 해골 라이더', '체인 해골 라이더', '초록불 라이더'] },
     { id: 'mummy', g: 'h', tr: 'rebirth', t: 'dark', names: ['붕대 꼬마', '황금 관을 진 미라', '저주받은 미라왕'] },
-    { id: 'bloodfiend', g: 'l', tr: 'drain', t: 'dark', names: ['핏방울 꼬마 악마', '핏빛 칼날 악마', '붉은 달의 마왕'] },
-    { id: 'cheonma', g: 'l', tr: 'awe', t: 'dark', names: ['꼬마 천마', '흑의 천마', '비취 검령의 천마'] }
+    { id: 'bloodfiend', g: 'l', tr: 'drain', t: 'water', names: ['핏방울 꼬마 악마', '핏빛 칼날 악마', '붉은 달의 마왕'] },
+    { id: 'cheonma', g: 'l', tr: 'awe', t: 'grass', names: ['꼬마 천마', '흑의 천마', '비취 검령의 천마'] }
   ].map((m) => Object.assign({ art: m.id }, m));
   // 시트 정보 (dot-rig bake cell 112): 줄 번호와 칸 수
   // 4단계: 몬스터 방 배경 (그림 images/monsters/rooms/<id>.webp, 고르기 칸은 <id>-s.webp). 사면 owned 'mrb:<id>', 쓰는 배경 'mrs:<id>' (없으면 기본 방)
