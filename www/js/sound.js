@@ -31,7 +31,7 @@
   let cur = null;             // 재생 중인 곡 { idx, src, gain, t0, dur }
   let rate = 1;               // 화면 전용 곡 빠르기 (12/20 결투장 레드 부활 때 1.12, 화면을 나가면 1)
   let token = 0, armT = 0;
-  const loading = {};         // 곡 번호 -> 디코딩 Promise
+  const loading = {};         // 곡 번호 -> 디코딩 Promise (풀어 놓은 곡은 한 곡에 40~110MB 라서 지금 트는 곡만 남겨요: startTrack)
 
   const musicOn = () => !!ctx && !s.muted && s.music;
   const sfxOn = () => !!ctx && !s.muted && s.sfx && ctx.state === 'running';
@@ -107,6 +107,7 @@
   }
 
   function startTrack(i, buf, when, rise) {
+    Object.keys(loading).forEach((k) => { if (k !== String(i)) delete loading[k]; });   // 예전 곡은 메모리에서 비워요 (줄어드는 중인 곡은 자기 버퍼를 들고 있어서 괜찮아요)
     const src = ctx.createBufferSource();
     if (typeof i === 'string' && rate !== 1) src.playbackRate.value = rate;   // 화면 전용 곡만 빠르기를 바꿔요 (결투장 레드 부활)
     src.buffer = buf; src.loop = (s.mode === 'one' || typeof i === 'string');   // 이음새를 맞춰 둔 곡이라 한 곡 반복은 끊김 없이 돌아요

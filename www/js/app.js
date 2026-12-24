@@ -1969,7 +1969,7 @@ function drawEvent(ev, list, ideaList) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'dexth' + (t.id === th.id ? ' on' : '') + (t.id === T.get().id ? ' cur' : '');
       const src = T.imgOf(t.values.includes(2048) ? 2048 : t.values[t.values.length - 1], t);
-      if (src) { const i = document.createElement('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; i.draggable = false; b.appendChild(i); }
+      if (src) { const i = document.createElement('img'); lazySrc(i, src); i.alt = ''; i.draggable = false; b.appendChild(i); }
       const nm = document.createElement('span'); nm.textContent = t.name; b.appendChild(nm);
       if (t.id === T.get().id) b.title = '지금 쓰는 타일';
       b.addEventListener('click', () => { dexThemeId = t.id; refreshDex(); });
@@ -2464,7 +2464,7 @@ function drawEvent(ev, list, ideaList) {
     const tip = document.createElement('p'); tip.className = 'dex__note shop__tip'; tip.textContent = '누르면 내 카드에 입혀 본 모습을 크게 볼 수 있어요.'; card.appendChild(tip);
     const grid = document.createElement('div'); grid.className = 'buys buys--3';
     AVATARS.filter((a) => a.price && !a.off).forEach((a) => {
-      const img = document.createElement('img'); img.src = avatarSrc(a.id); img.alt = ''; img.draggable = false; img.loading = 'lazy';
+      const img = document.createElement('img'); lazySrc(img, avatarSrc(a.id)); img.alt = ''; img.draggable = false;
       grid.appendChild(shopCell('avatar', a, img));
     });
     card.appendChild(grid);
@@ -2483,7 +2483,19 @@ function drawEvent(ev, list, ideaList) {
   })();
   let themeFilter = '전체';
 
-  function themePreview(t, vals) {
+  // 그림이 많은 목록용: 화면 가까이(300px) 왔을 때 받아요. 브라우저의 loading=lazy 는 몇 화면 아래까지 미리 받아서 상점을 열면 100장 넘게 받았어요
+  // 받기 전에는 투명한 정사각형이 자리를 지키고, 한 번 받은 그림은 다음부터 바로 보여요
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', lazySeen = new Set();
+  const lazyIO = window.IntersectionObserver ? new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const i = e.target; lazyIO.unobserve(i); lazySeen.add(i._src); i.src = i._src;
+  }), { rootMargin: '300px 0px', scrollMargin: '300px 0px' }) : null;
+  function lazySrc(img, src) {
+    if (!lazyIO || lazySeen.has(src)) { img.src = src; return; }
+    img._src = src; img.src = BLANK; lazyIO.observe(img);
+  }
+
+  function themePreview(t, vals, lazy) {
     const prev = document.createElement('div'); prev.className = 'theme-card__prev';
     vals.forEach((v) => {
       if (t.plain) {   // 그림이 없는 테마는 실제 게임과 같은 색깔 타일로 미리보기
@@ -2491,7 +2503,7 @@ function drawEvent(ev, list, ideaList) {
         T.face(n.appendChild(document.createElement('span')), v, t);
         prev.appendChild(n);
       } else {
-        const i = document.createElement('img'); i.src = T.imgOf(v, t); i.alt = ''; i.draggable = false; prev.appendChild(i);
+        const i = document.createElement('img'); if (lazy) lazySrc(i, T.imgOf(v, t)); else i.src = T.imgOf(v, t); i.alt = ''; i.draggable = false; prev.appendChild(i);
       }
     });
     return prev;
@@ -2525,7 +2537,7 @@ function drawEvent(ev, list, ideaList) {
     T.list.filter((t) => t.id !== cur.id && !t.off && (themeFilter === '전체' || themeCat(t.id) === themeFilter)).forEach((t) => {
       const card = document.createElement('div'); card.className = 'card themecell';
       const nm = document.createElement('b'); nm.textContent = t.name;
-      card.appendChild(themePreview(t, [2, 512])); card.appendChild(nm);
+      card.appendChild(themePreview(t, [2, 512], true)); card.appendChild(nm);
       if (ownsTheme(t)) {
         const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn themecell__btn'; btn.textContent = '바꾸기';
         btn.addEventListener('click', () => useTheme(t.id));
@@ -2660,7 +2672,7 @@ function drawEvent(ev, list, ideaList) {
       b.setAttribute('aria-label', a.name);
       b.setAttribute('aria-pressed', sel ? 'true' : 'false');
       const img = document.createElement('img');
-      img.src = avatarSrc(a.id); img.alt = ''; img.draggable = false; img.loading = 'lazy';
+      lazySrc(img, avatarSrc(a.id)); img.alt = ''; img.draggable = false;
       const label = document.createElement('span');
       label.textContent = a.name;
       b.appendChild(img); b.appendChild(label);
@@ -3217,7 +3229,7 @@ function drawEvent(ev, list, ideaList) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.tile = t.id;
       b.className = 'tilecell' + (on ? ' on' : '');
       b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? `${t.name} (사용 중)` : `${t.name}로 바꾸기`);
-      const pv = themePreview(t, [2, 512]); pv.querySelectorAll('img').forEach((i) => { i.loading = 'lazy'; });
+      const pv = themePreview(t, [2, 512], true);
       const label = document.createElement('span'); label.textContent = t.name;
       b.appendChild(pv); b.appendChild(label);
       if (on) { const ck = document.createElement('i'); ck.className = 'tilecell__on'; ck.textContent = '사용 중'; b.appendChild(ck); }
