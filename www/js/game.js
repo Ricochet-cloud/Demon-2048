@@ -283,7 +283,7 @@
   }
 
   function saveGame() {
-    if (isRun() || duelCtx) return;   // 기록 도전 판·듀얼 판은 저장하지 않아요 (일반 판이 덮어써지면 안 돼요)
+    if (isRun() || duelCtx || left) return;   // 기록 도전 판·듀얼 판(막 나온 판도)은 저장하지 않아요 (일반 판이 덮어써지면 안 돼요)
     // 끝난 판은 이어하지 않고 지워요 (다음에 켜면 새 판)
     const g = over ? null : { ...snapshot(), jk, fu: freeUndo, winShown, bb, nr };
     if (mode === 'challenge') { if (saved.challenge) saved.challenge.game = g; }
@@ -367,6 +367,7 @@
 
   function newGame() {
     if (isRun()) { startRun(); return; }
+    left = false;
     $('modal').classList.remove('show');
     $('tiles').innerHTML = '';
     tiles = []; score = 0; maxTile = 0; over = false; locked = false; sliding = false; pend = ''; winShown = false;
@@ -601,14 +602,15 @@
     addRandomTile(); addRandomTile();
     saveGame(); updateHud();
   }
+  let left = false;   // 듀얼 판을 막 나왔는지: 보드에 끝난 듀얼 판이 남아 있으니, 일반으로 들어가면 저장해 둔 일반 판을 다시 불러와요
   function setMode(m, ctx) {
     const nd = ctx && ctx.duel && ['timeattack', 'limit', 'normal'].includes(m) ? ctx.duel : null;   // 듀얼 판이면 { id, seed, label, tn(토너먼트 경기면 true) }
     if (m !== 'challenge' && !nd) m = 'normal';   // 타임어택·수 제한은 듀얼에서만 해요
-    if (!nd && m === mode && m === 'normal' && !duelCtx) return;
+    if (!nd && m === mode && m === 'normal' && !duelCtx && !left) return;
     if (m === 'challenge' && m === mode && saved.challenge && saved.challenge.day === today()) { if (saved.challenge.done) { updateHud(); showModal('오늘의 도전 완료', false); } return; }
     saveGame();   // 지금 하던 일반 판 저장 (듀얼 판이었다면 저장하지 않아요)
     stopClock();
-    duelCtx = nd;
+    duelCtx = nd; left = false;
     mode = m;
     if (m === 'challenge') loadChallenge();
     else if (isRun()) startRun();
@@ -776,7 +778,7 @@
       if (r && score > 0) emit('game2048:xp', { score, kind: duelCtx.tn ? 'tourney' : 'duel' });   // 도중에 나가도 그 점수로 끝나니 경험치도 그만큼
       try { localStorage.removeItem('game2048.duelLive'); } catch (e) { /* 무시 */ }
       if (duelCtx.rt) dropRun();
-      over = true; stopClock(); duelCtx = null;
+      over = true; stopClock(); duelCtx = null; left = true;
       return r;
     },
     runBest(kind) { const r = saved.runs && saved.runs[kind]; return r && r.w === weekNow() ? r.s : 0; },
