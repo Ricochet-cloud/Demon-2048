@@ -509,6 +509,7 @@
 
   <!-- 둘이서 한 판 (js/coop.js) -->
   <section class="screen screen--coop" data-screen="coop">
+    <div class="co-lab" aria-hidden="true"><i></i></div>
     <div class="topbar">
       <button class="topbar__back" data-back>뒤로</button>
       <div class="topbar__title">둘이서 한 판</div>
@@ -518,6 +519,7 @@
     <div class="modal co-modal" id="coHow"><div id="coHowIn"></div></div>
   </section>
   <section class="screen screen--game screen--coplay" data-screen="coopplay" id="screen-coopplay">
+    <div class="co-lab" aria-hidden="true"><i></i></div>
     <div class="topbar">
       <button class="topbar__back" data-back>뒤로</button>
       <div class="topbar__title">둘이서 한 판</div>
@@ -525,8 +527,9 @@
     </div>
     <main class="app">
       <div class="co-turn">
-        <div class="co-pl co-a1" id="coMePl"><span class="co-av" id="coMeAv"></span><span class="co-pl__t"><b id="coMeName">나</b><small id="coMeSt"></small><q hidden></q></span></div>
-        <div class="co-pl co-a2" id="coMatePl"><span class="co-av" id="coMateAv"></span><span class="co-pl__t"><b id="coMateName">친구</b><small id="coMateSt"></small><q hidden></q></span></div>
+        <div class="co-pl co-a1" id="coMePl"><i class="co-man co-man--me" aria-hidden="true"></i><span class="co-pl__t"><q hidden></q><span class="co-pl__n"><span class="co-av" id="coMeAv"></span><span><b id="coMeName">나</b><small id="coMeSt"></small></span></span></span></div>
+        <i class="co-boom" id="coBoom" aria-hidden="true" hidden></i>
+        <div class="co-pl co-a2" id="coMatePl"><i class="co-man co-man--mate" aria-hidden="true"></i><span class="co-pl__t"><q hidden></q><span class="co-pl__n"><span class="co-av" id="coMateAv"></span><span><b id="coMateName">친구</b><small id="coMateSt"></small></span></span></span></div>
         <div class="co-said" id="coSaid" role="status" hidden></div>
       </div>
       <div class="co-stat">
@@ -551,7 +554,7 @@
         </div>
       </div>
       <div class="co-foot">
-      <button class="co-pow" id="coPow" type="button"><i aria-hidden="true"></i><span id="coPowT">필살기</span></button>
+      <button class="co-pow" id="coPow" type="button"><i aria-hidden="true"></i><em aria-hidden="true"></em><span id="coPowT">필살기</span></button>
       <div class="co-acts" id="coSolo">
         <button class="co-btn co-btn--sub" id="coUndo" type="button">되돌리기</button>
         <button class="co-btn co-btn--sub" data-cosay type="button">한마디</button>

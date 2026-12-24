@@ -224,7 +224,7 @@
   // 하트와 타르 방울(방해꾼, 규칙에서는 st). 하트는 타일에 붙어서 같이 움직이고, 타르 방울은 칸에 앉아 있어요
   function drawExtra() {
     const x = ext(P.d);
-    tiles.forEach((t) => t.el.classList.toggle('is-heart', !!(x.h && x.h.includes(t.i))));
+    tiles.forEach((t) => { const on = !!(x.h && x.h.includes(t.i)); t.el.classList.toggle('is-heart', on); t.el.classList.toggle('is-heart2', on && x.hs !== P.sd); });   // 친구 차례에 나온 하트는 파란색
     $('coTiles').querySelectorAll('.co-stone').forEach((e) => e.remove());
     Object.keys(x.st).forEach((i) => { const e = el('i', 'co-stone' + (x.st[i] < RU.STONE_HP ? ' co-stone--2' : '')); e.dataset.i = i; at(e, i); $('coTiles').appendChild(e); });
   }
@@ -233,12 +233,15 @@
   function showEvents(ev, sd, was) {
     const x = ext(P.d);
     ev.hit.forEach((i) => { const e = $('coTiles').querySelector(`.co-stone[data-i="${i}"]`); if (e) e.classList.add('is-hit'); });
-    if (ev.heart) { burst(ev.at, 'heart', `+${RU.P_HEART * ev.heart}`); news('heart', ev.heart === 2 ? '짝꿍 하트 콤보!' : '하트 콤보!', `+${RU.P_HEART * ev.heart}점`); }
+    // 실험실의 두 사람: 둔 사람이 붓고, 좋은 일이면 둘 다 만세, 타르 방울이 나오면 둔 사람이 그을려요
+    const my = sd === P.sd;
+    if (ev.heart || ev.done.length || Math.max(0, ...ev.made) >= 512) { pose(true, 'cheer', 1500); pose(false, 'cheer', 1500); } else if (ev.stone >= 0) pose(my, 'fail', 1700); else if (ev.made.length) pose(my, 'pour', 520);
+    if (ev.heart) { burst(ev.at, was.hs !== P.sd ? 'heart2' : 'heart', `+${RU.P_HEART * ev.heart}`); news('heart', ev.heart === 2 ? '짝꿍 하트 콤보!' : '하트 콤보!', `+${RU.P_HEART * ev.heart}점`); }
     ev.broke.forEach((i) => burst(i, 'tar', `+${RU.P_STONE}`)); if (ev.broke.length) news('tar', '타르 방울이 도망갔어요!', `+${RU.P_STONE * ev.broke.length}점`);
     if (ev.done.length) { ev.done.forEach((m) => { P.hot[m.k] = Date.now(); }); drawInfo(); setTimeout(() => { if (P) drawInfo(); }, HOT_MS + 30); }
     if (ev.stone >= 0) { const e = $('coTiles').querySelector(`.co-stone[data-i="${ev.stone}"]`); if (e) e.classList.add('is-in'); news('tar', '타르 방울 등장!', '옆에서 두 번 합치면 도망가요'); }
     if (ev.heart || ev.broke.length || ev.done.length) sfx('bell');
-    if (ev.newHeart) first('heart', '하트가 붙은 두 타일을 합치면 콤보예요. 친구 차례에 나온 하트는 두 배!');
+    if (ev.newHeart) first('heart', '하트가 붙은 두 타일을 합치면 콤보예요. 친구 차례에 나온 파란 하트는 두 배!');
     if (was.e < FULL && x.e >= FULL) news('pow', '필살기 준비 끝!', '2와 4를 한 번에 치워요');
   }
   // 소식은 보드를 가리지 않게: 일이 난 칸에서 터지고(burst), 글은 점수 줄 자리에 잠깐 나와요(news). 여러 개면 차례로
@@ -250,6 +253,15 @@
     if (!q || !P) { popT = 0; b.hidden = true; return; }
     b.dataset.k = q[0]; b.textContent = ''; b.append(el('i', 'co-ico co-ico--' + q[0]), el('b', '', q[1])); if (q[2]) b.append(el('small', '', q[2]));
     b.hidden = false; popT = setTimeout(nextNews, NEWS_MS);
+  }
+  const poseT = {};
+  function pose(my, k, ms) {
+    const e = $(my ? 'coMePl' : 'coMatePl'), id = e.id; e.dataset.pose = k; clearTimeout(poseT[id]);
+    poseT[id] = setTimeout(() => { poseT[id] = 0; rest(); }, ms);
+  }
+  function rest() {   // 하던 동작이 끝나면 돌아갈 모습
+    const k = !P ? '' : P.d.st === 'e' ? (P.d.mt >= 512 ? 'cheer' : 'fail') : $('coStuck').hidden ? '' : 'fail';
+    ['coMePl', 'coMatePl'].forEach((id) => { if (!poseT[id]) $(id).dataset.pose = k; });
   }
   function burst(i, kind, text) {
     const b = at(el('div', 'co-burst co-burst--' + kind), i);
@@ -265,7 +277,7 @@
   }
   function bigMsg(g) {
     const b = $('coSaid'), my = g.by === C.uid; b.textContent = ''; b.dataset.who = my ? 'me' : 'mate';
-    const t = el('span', 'co-said__b'); t.append(el('small', '', my ? '내 한마디' : `${nameOf(g.by)}님의 한마디`), el('b', '', g.x)); b.append(face(g.by, my ? 'co-a1' : 'co-a2'), t); b.hidden = false;
+    const t = el('span', 'co-said__b'); t.append(el('small', '', my ? '내 한마디' : `${nameOf(g.by)}님의 한마디`), el('b', '', g.x)); b.append(t); b.hidden = false;
     clearTimeout(saidT); saidT = setTimeout(() => { b.hidden = true; }, 3600);
   }
   let saidT = 0;
@@ -353,12 +365,15 @@
   }
   function sweep(gone) {   // 작은 타일이 반짝이며 사라져요
     const p = P; busy = true;
-    tiles.filter((t) => gone.includes(t.i)).forEach((t) => t.el.classList.add('is-gone'));
+    tiles.filter((t) => gone.includes(t.i)).forEach((t) => { t.el.classList.add('is-gone'); burst(t.i, 'smoke', ''); });
+    pose(true, 'pour', 420); pose(false, 'pour', 420);   // 둘이 같이 붓고 펑, 그리고 만세
+    setTimeout(() => { if (P !== p) return; const b = $('coBoom'); b.hidden = false; pose(true, 'cheer', 1300); pose(false, 'cheer', 1300); setTimeout(() => { b.hidden = true; }, 800); }, 420);
     news('pow', '작은 타일 정리!'); sfx('win');
     setTimeout(() => { if (P === p) drawBoard(); }, 420);
   }
   // 더 못 움직여요: 되돌리기가 남았으면 쓸 기회를 주고, 아니면 결과
   function stuckNow() {
+    setTimeout(rest, 0);
     if (P.d.st === 'e') { result('end'); return; }
     $('coUndo2').hidden = !canUndo(); $('coPow2').hidden = !RU.power(P.d);
     $('coStuck').hidden = false;
@@ -450,7 +465,7 @@
     clearTimeout(p.sendT); send(); if (p.d.by === p.sd) putRank(p.d, true);
     clearInterval(p.beat); if (p.off) p.off(); if (p.bye) p.bye();
     clearTimeout(hintT); $('coHint').hidden = true; $('coBoard').dataset.push = '';
-    clearTimeout(popT); popT = 0; pops.length = 0; $('coNews').hidden = true; $('coFx').textContent = ''; clearTimeout(saidT); $('coSaid').hidden = true;
+    clearTimeout(popT); popT = 0; pops.length = 0; $('coNews').hidden = true; $('coBoom').hidden = true; ['coMePl', 'coMatePl'].forEach((id) => { clearTimeout(poseT[id]); poseT[id] = 0; $(id).dataset.pose = ''; }); $('coFx').textContent = ''; clearTimeout(saidT); $('coSaid').hidden = true;
     P = null; busy = false; $('coModal').classList.remove('show'); $('coSay').classList.remove('show');
   }
   document.addEventListener('visibilitychange', () => {
@@ -505,7 +520,7 @@
     $('coTip').textContent = d.st !== 'a' ? '' : live ? '한 명이 나가면 저절로 30수씩 두는 방식으로 돌아가요.'
       : me ? (used() < PASS_MIN ? `${PASS_MIN}수부터 넘길 수 있어요. (앞으로 ${PASS_MIN - used()}수)` : `지금 넘기면 ${nm}님이 ${TURN}수를 둬요.`)
         : canTake(d) ? '하루가 지나서 내가 이어서 둘 수 있어요.' : '하루가 지나도 안 두면 내가 이어서 둘 수 있어요.';
-    fit();
+    rest(); fit();
   }
   // 보드 말고 다른 것들의 높이를 재서, 한 화면에 다 들어가는 가장 큰 보드로 맞춰요 (게임 화면은 스크롤이 잠겨 있어요)
   function fit() {
@@ -528,7 +543,8 @@
     markSeen(P.id, win ? 'w' : 'e');
     const box = $('coResult'); box.textContent = '';
     const head = el('div', 'co-card co-end'), row = el('div', 'co-end__row');
-    row.append(face(C.uid, 'co-a1'), el('div', 'co-end__tile', win ? 2048 : d.mt), face(mateOf(d), 'co-a2'));
+    const who = (uid, my) => { const w = el('div', 'co-end__p ' + (my ? 'co-a1' : 'co-a2')); w.dataset.pose = win || d.mt >= 512 ? 'cheer' : 'fail'; w.append(el('i', 'co-man co-man--' + (my ? 'me' : 'mate')), face(uid, my ? 'co-a1' : 'co-a2')); return w; };
+    row.append(who(C.uid, true), el('div', 'co-end__tile', win ? 2048 : d.mt), who(mateOf(d), false));
     const days = Math.max(1, Math.ceil((Date.now() - (tms(d.at) || Date.now())) / DAY));
     head.append(row, el('h2', '', win ? '둘이서 해냈다!' : '여기까지!'), el('p', '', `${days}일 동안 ${nf(d.n)}수를 함께 뒀어요 · ${nf(d.s)}점`));
     const c2 = el('div', 'co-card'); c2.append(el('h3', '', '누가 얼마나 뒀나'));
@@ -608,8 +624,8 @@
     const s = readJson('game2048.coopTips', {}); s.how = 1; writeJson('game2048.coopTips', s);
     const box = $('coHowIn'); box.textContent = '';
     const q = el('div', 'co-card'); q.append(el('h3', '', '이렇게 해요'));
-    [['pair', '한 보드를 같이', `따로 접속하면 ${TURN}수씩, 같이 보고 있으면 한 수씩 번갈아 둬요.`], ['heart', '하트 타일', '하트가 붙은 두 타일을 합치면 점수와 필살기 게이지를 받아요. 친구 차례에 나온 하트는 두 배예요.'], ['mis', '둘만의 미션', '세 개씩 나와요. 다 하면 새 미션이 나와요. 미션 칸을 누르면 하는 법이 보여요.'],
-      ['pow', '필살기', '합칠 때마다 게이지가 차고, 친구에 이어서 합치면 두 배로 차요. 다 차면 2와 4를 한 번에 치워요.'], ['tar', '타르 방울', '256부터 새 숫자를 만들면 나타나 칸을 막아요. 바로 옆에서 두 번 합치면 도망가요.']].forEach(([k, t, x]) => q.append(rowOf(el('i', 'co-ico co-ico--' + k), t, x)));
+    [['pair', '한 보드를 같이', `따로 접속하면 ${TURN}수씩, 같이 보고 있으면 한 수씩 번갈아 둬요.`], ['heart', '하트 타일', '하트가 붙은 두 타일을 합치면 점수와 필살기 게이지를 받아요. 친구 차례에 나온 파란 하트는 두 배예요.'], ['mis', '둘만의 미션', '세 개씩 나와요. 다 하면 새 미션이 나와요. 미션 칸을 누르면 하는 법이 보여요.'],
+      ['pow', '필살기', '합칠 때마다 게이지가 차고, 친구에 이어서 합치면 두 배로 차요. 다 차면 두 플라스크를 섞어서 펑! 2와 4를 한 번에 치워요.'], ['tar', '타르 방울', '256부터 새 숫자를 만들면 나타나 칸을 막아요. 바로 옆에서 두 번 합치면 도망가요.']].forEach(([k, t, x]) => q.append(rowOf(el('i', 'co-ico co-ico--' + k), t, x)));
     const w = el('div', 'co-card'); w.append(el('h3', '', '같이 만들면 둘 다 받아요'));
     Object.keys(REWARDS).forEach((v) => { const l = el('div', 'co-line'); l.append(el('span', '', `${v} 만들기`), el('b', '', `골드 ${nf(REWARDS[v])}`)); w.append(l); });
     w.append(el('p', 'co-note', '같은 짝은 숫자마다 한 주에 한 번, 전체 수의 30% 이상을 둔 사람만 받아요. 개인 최고 점수와 랭크에는 들어가지 않아요.'));
@@ -622,8 +638,9 @@
     box.textContent = '';
     if (failed || !on()) { const c = el('div', 'co-card'); c.append(el('h3', '', '둘이서 한 판'), el('p', 'co-note', failed ? '판을 불러오지 못했어요. 보안 규칙이나 인터넷 연결을 확인해 주세요.' : '로그인 후에 쓸 수 있어요.')); box.append(c); return; }
     const act = active(), out = outgoing(), inc = incoming();
+    const st = el('div', 'co-stage'); st.append(el('i', 'co-man co-man--me'), el('i', 'co-stage__mix'), el('i', 'co-man co-man--mate')); box.append(st);
     if (inc.length) {
-      const c = el('div', 'co-card'); c.append(el('h3', '', '받은 초대'));
+      const c = el('div', 'co-card'); c.append(el('h3', 'co-box', '받은 초대'));
       inc.forEach((d) => c.append(rowOf(face(d.a, 'co-a2'), nameOf(d.a), d.mg && d.mg.x ? `"${d.mg.x}"` : `약속 구석 · ${CORNERS[d.k] || ''}`, [btn('거절', 'co-btn--sub', () => refuse(d)), btn('같이 하기', 'co-btn--c2', async () => { await accept(d); toast(`${nameOf(d.a)}님과 시작! ${nameOf(d.a)}님이 먼저 둬요`); })])));
       box.append(c);
     }
