@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'coop', 'coopplay', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -119,6 +119,7 @@
     if (!A.user) return 'login';
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
     if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
+    if ((name === 'coop' || name === 'coopplay') && !(C.enabled && flagOn('coop'))) return 'home';
     if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
     if ((name === 'mon' || name === 'mondex' || name === 'plaza' || name === 'trade' || name === 'dispatch') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
     if (name === 'arena' && !ARENA_OPEN()) return 'home';   // 몬스터 결투장은 아직 공개 전 (관리자만)
@@ -301,7 +302,15 @@
     const t = A.enabled && A.user && D.ready && !D.failed ? D.todo() : { total: 0 }, un = A.enabled && A.user ? unseenDuels().length : 0;
     const sy = A.enabled && A.user ? unseenSays().length : 0;
     box.hidden = !(t.total || un || sy) || !flagOn('duel');
+    renderHomeCoop();
     if (t.total || un || sy) box.textContent = `⚔ 듀얼 · ${[t.incoming ? `받은 신청 ${t.incoming}건` : '', t.play ? `도전할 대결 ${t.play}건` : '', un ? `새 결과 ${un}건` : '', sy ? `새 한마디 ${sy}건` : ''].filter(Boolean).join(' · ')}  ›`;
+  }
+
+  // 홈: 둘이서 한 판에서 내 차례·받은 초대·못 본 결과가 있을 때만
+  function renderHomeCoop() {
+    const box = $('homeCoop'), t = A.enabled && A.user && flagOn('coop') ? window.AppCoop.todo() : { total: 0 };
+    box.hidden = !t.total;
+    if (t.total) box.textContent = `둘이서 한 판 · ${[t.turn ? `내 차례 ${t.turn}판` : '', t.invite ? `받은 초대 ${t.invite}건` : '', t.done ? `새 결과 ${t.done}건` : ''].filter(Boolean).join(' · ')}  ›`;
   }
 
   // ---------- 라이벌 (rival.js): 신청 → 수락하면 서로 라이벌. 프로필 '라이벌' 탭에서 이번 주 점수·라이벌전·듀얼 맞대결 ----------
@@ -3346,6 +3355,12 @@ function drawEvent(ev, list, ideaList) {
       start: () => go('duel')
     },
     {
+      id: 'coop', name: '둘이서 한 판', cls: 'menu__btn--co', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('coop'),   // 친구와 한 보드를 번갈아 둬요 (js/coop.js)
+      sub: () => { const b = window.AppCoop.best; return b ? `${window.AppCoop.nameOf(window.AppCoop.mateOf(b))}님과 ${b.mt}까지 만듦` : '친구와 한 보드로 같이 2048 만들기'; },
+      tag: () => { const t = window.AppCoop.todo(); return t.turn ? '내 차례' : t.invite ? '초대' : t.done ? '결과' : ''; },
+      start: () => go('coop')
+    },
+    {
       id: 'tourney', name: '토너먼트', cls: 'menu__btn--tn', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('tourney'),
       sub: () => {
         const v = TN.failed ? null : TN.view();
@@ -3586,7 +3601,7 @@ function drawEvent(ev, list, ideaList) {
     if (name !== 'boot' && name !== current()) history.replaceState({}, '', '#' + name);
     document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('active', el.dataset.screen === name));
     window.scrollTo(0, 0);
-    document.documentElement.classList.toggle('lock-scroll', name === 'game' || name === 'pyrplay');   // 피라미드 층 판도 게임 화면과 같아요   // 게임 중에는 페이지가 스크롤되지 않게 잠가요 (game.css)
+    document.documentElement.classList.toggle('lock-scroll', name === 'game' || name === 'pyrplay' || name === 'coopplay');   // 피라미드 층 판도 게임 화면과 같아요   // 게임 중에는 페이지가 스크롤되지 않게 잠가요 (game.css)
     if (name === 'home') refreshHome();
     if (name === 'modes') { if (A.enabled && A.user && C.loaded) TN.listen(); refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
     if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) (isTn(lv.id) ? TN : D).finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
@@ -3600,6 +3615,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'plaza') refreshPlaza();
     if (name === 'dispatch') window.AppDispatch.open();
     if (name === 'trade') window.AppTrade.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
+    if (name === 'coop' || name === 'coopplay') window.AppCoop.open(name, { go, avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
     if (name === 'arena') { $('arAdm').hidden = ARENA_PUBLIC || !(window.AppAdmin && window.AppAdmin.isAdmin()); window.AppArena.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) }); }
     if (name === 'settings') refreshSettings();
     if (name === 'admin') window.AppAdmin.open();
@@ -3666,6 +3682,7 @@ function drawEvent(ev, list, ideaList) {
   });
   window.addEventListener('tourney:champ', () => { toastMsg('🏆 토너먼트 우승! 우승 트로피 테두리를 받았어요'); if (effective() === 'duel') drawEdgeShop(); });
   window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') { renderHomeDuel(); rvMenu(); } if (rvTabOpen()) renderHomeRival(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
+  window.addEventListener('coop:change', () => { const n = effective(); if (n === 'home') renderHomeCoop(); if (n === 'modes') refreshModes(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });
   // 앱을 켜 둔 채로 받은 알림은 화면 아래 안내로 보여줘요
   window.addEventListener('push:message', (e) => {

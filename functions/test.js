@@ -195,4 +195,21 @@ assert.deepStrictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd0', n: RI
   const n = Date.parse('2026-12-24T03:00:00Z');
   assert.strictEqual(tradeApply({ k: 'b', u: 'a', m: 'fox', w: ['bee:0'], at: n, st: 'o' }, { by: 'b', g: 'bee', x: 1, gx: 1, pat: n, at: n }, own(1, 2), ['mn:bee:1'], n).err, 'aBusy');   // 파견 중이면 교환 안 돼요
 }
+// 둘이서 한 판
+{
+  const { coopMessage } = require('./logic');
+  const day = Date.parse('2026-12-24T12:00:00+09:00'), g = { a: 'a', b: 'b', st: 'p', t: 'a', mg: { by: 'a', x: '가자' }, pk: null, pb: '' };
+  const on = Object.assign({}, g, { st: 'a' });
+  let m = coopMessage(null, g, 'g1', nm, day);
+  assert.strictEqual(m.to, 'b'); assert.ok(m.body.includes('켄시') && m.body.includes('가자')); assert.strictEqual(m.go, '#coop');
+  assert.strictEqual(coopMessage(g, on, 'g1', nm, day), null);                                       // 수락
+  assert.strictEqual(coopMessage(on, Object.assign({}, on, { t: 'b' }), 'g1', nm, day), null);       // 차례 바뀜
+  assert.strictEqual(coopMessage(Object.assign({}, on, { pk: 5 }), Object.assign({}, on, { pk: 5, n: 3 }), 'g1', nm, day), null);
+  m = coopMessage(on, Object.assign({}, on, { pk: 5, pb: 'b' }), 'g1', nm, day);
+  assert.strictEqual(m.to, 'a'); assert.ok(m.body.includes('대장'));
+  assert.strictEqual(coopMessage(g, null, 'g1', nm, day), null);
+  assert.strictEqual(coopMessage(null, g, 'g1', nm, Date.parse('2026-12-24T23:00:00+09:00')), null);
+  assert.strictEqual(coopMessage(null, g, 'g1', nm, Date.parse('2026-12-24T07:59:00+09:00')), null);
+  assert.ok(coopMessage(null, g, 'g1', nm, Date.parse('2026-12-24T08:00:00+09:00')));
+}
 console.log('모두 통과');

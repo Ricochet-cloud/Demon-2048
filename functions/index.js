@@ -15,7 +15,7 @@ const admin = require('firebase-admin');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage, tripMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage, tripMessage, coopMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -268,4 +268,16 @@ exports.g2048TradePush = onDocumentWritten('game2048_trades/{id}', async (event)
     const m = tradeMessage(before, after, event.params.id, () => name);
     await sendTo(m.to, 'tr', m);
   } catch (e) { logger.error('교환 푸시 실패', e); }
+});
+
+// 둘이서 한 판(game2048_coop): 초대·콕 찌르기만 알려요 (듀얼 알림 스위치를 같이 써요). 한 수 둘 때마다 불리지만 그때는 아무것도 읽지 않고 끝나요
+exports.g2048CoopPush = onDocumentWritten('game2048_coop/{id}', async (event) => {
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  const now = Date.now(), who = coopMessage(before, after, event.params.id, (u) => u, now);
+  if (!who) return;
+  try {
+    const name = await nickOf(who.from), m = coopMessage(before, after, event.params.id, () => name, now);
+    await sendTo(m.to, 'duel', m);
+  } catch (e) { logger.error('둘이서 한 판 푸시 실패', e); }
 });

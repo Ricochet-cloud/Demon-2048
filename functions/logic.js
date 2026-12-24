@@ -302,4 +302,16 @@ function tripMessage(owned, from, to) {
   return n ? { title: '몬스터가 파견에서 돌아왔어요', body: n > 1 ? `${n}팀이 돌아왔어요. 여행 이야기와 보상을 받아 보세요!` : '여행 이야기와 보상을 받아 보세요!', tag: 'trip', go: 'dispatch' } : null;
 }
 
-module.exports = { tripMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+// 둘이서 한 판(game2048_coop): 초대가 오면 받은 사람에게, 콕 찌르면 차례인 사람에게. 차례가 바뀔 때는 보내지 않아요 (12/24 사용자 결정)
+// 밤 11시~아침 8시(한국 시간)에는 보내지 않아요. 앱 안 '내 차례'·'초대' 표시로만 보여요
+function coopMessage(before, after, id, nameOf, now) {
+  if (!after) return null;
+  const h = new Date(now + 9 * 3600e3).getUTCHours();
+  if (h >= 23 || h < 8) return null;
+  const ms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : t || 0);
+  if (!before && after.st === 'p') return { to: after.b, from: after.a, title: '둘이서 한 판 초대가 왔어요', body: `${nameOf(after.a)}님이 같이 2048을 만들재요${after.mg && after.mg.x ? ` · "${after.mg.x}"` : ''}`, tag: 'coop-' + id, go: '#coop' };
+  if (before && after.st === 'a' && after.pk && ms(after.pk) !== ms(before.pk)) return { to: after[after.t], from: after.pb, title: '콕! 내 차례예요', body: `${nameOf(after.pb)}님이 둘이서 한 판에서 기다리고 있어요`, tag: 'coop-' + id, go: '#coop' };
+  return null;
+}
+
+module.exports = { tripMessage, coopMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

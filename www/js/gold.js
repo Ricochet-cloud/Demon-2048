@@ -293,6 +293,10 @@
   const eggItem = (v) => { const r = EGG_ITEM_RE.exec(String(v || '')); return r ? { kind: r[1], n: +r[2], name: `${EGG_TK[r[1]]} ${+r[2]}장` } : null; };
   const GIFT_ITEM_RE = /^(title:[A-Za-z0-9_-]{1,40}|mon:l|egg:[enarhl]:[1-9]\d?)$/;   // 선물로 줄 수 있는 물건: 칭호 · 전설 몬스터 선택권(mon:l → owned 'mnv:l:<선물id>', monster.js 에서 골라 써요) · 몬스터 뽑기권(egg:<종류>:<장수>)
 
+  const CP_BIT = { 512: 1, 1024: 2, 2048: 4, 4096: 8 };
+  const cpKey = (x) => `cp:${x.wk}:${String(x.who).slice(0, 10)}:`;
+  const cpOf = (owned, x) => { const pre = cpKey(x), m = owned.find((o) => String(o).startsWith(pre)); return m ? Number(String(m).slice(pre.length)) || 0 : 0; };
+
   window.AppGold = {
     EGG_TK, EGG_TK_MAX, eggTkOf, withEggTk, eggItem,   // 몬스터 뽑기권 (monster.js · gift.js · admin-users.js · admin-system.js)
     dayKey,
@@ -617,6 +621,38 @@
         return Object.assign(cur, { gold: (cur.gold || 0) + reward, owned: [...cur.owned, mark] });
       });
       return reward;
+    },
+    // 둘이서 한 판 (coop.js): 같은 짝은 숫자마다 한 주에 한 번. 받은 표시는 'cp:주(월요일):친구 uid 앞 10글자:비트' (512=1 · 1024=2 · 2048=4 · 4096=8)
+    // x = { who: 친구 uid, wk: 주, tile, gold }
+    coopHas(x) { return !!(cpOf(S.owned, x) & CP_BIT[x.tile]); },
+    async coopClaim(list) {
+      const ok = list.filter((x) => CP_BIT[x.tile] && /^\d{4}-\d{2}-\d{2}$/.test(x.wk) && /^[A-Za-z0-9]{10,60}$/.test(x.who) && Number.isInteger(x.gold) && x.gold > 0 && x.gold <= 1000);
+      let out = null;
+      await update((cur) => {
+        out = { gold: 0, tiles: [] };
+        const old = new Date(Date.now() - 42 * 864e5).toISOString().slice(0, 10);
+        let owned = cur.owned.filter((x) => !(String(x).startsWith('cp:') && String(x).slice(3, 13) < old));   // 다시 받을 수 없을 만큼 지난 표시는 정리해요
+        ok.forEach((x) => {
+          const had = cpOf(owned, x), pre = cpKey(x);
+          if (had & CP_BIT[x.tile]) return;
+          owned = [...owned.filter((o) => !String(o).startsWith(pre)), pre + (had | CP_BIT[x.tile])];
+          out.gold += x.gold; out.tiles.push(x.tile);
+        });
+        return out.gold ? Object.assign(cur, { gold: (cur.gold || 0) + out.gold, owned }) : cur;
+      });
+      return out;
+    },
+    // 둘이서 한 판 월간 짝꿍 1위: 골드 + 칭호 '환상의 짝꿍' (달마다 한 번, 표시 'cpw:달')
+    async coopCrown(month, amount) {
+      const mark = 'cpw:' + month;
+      if (!/^cpw:\d{4}-\d{2}$/.test(mark) || !Number.isInteger(amount) || amount < 1 || amount > 1000) throw userError('받을 수 없는 보상이에요.');
+      let ok = false;
+      await update((cur) => {
+        ok = !cur.owned.includes(mark);
+        if (!ok) return cur;
+        return Object.assign(cur, { gold: (cur.gold || 0) + amount, owned: [...cur.owned, mark, ...(cur.owned.includes('title:coop-best') ? [] : ['title:coop-best'])] });
+      });
+      return ok;
     },
     // 프로필 투표: 오늘 한 표 (이미 고른 게 있으면 바꿔요). 지난 투표 표시는 같이 정리해요
     async castProfileVote(day, targetUid, keep) {
