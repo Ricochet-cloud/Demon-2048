@@ -31,7 +31,7 @@
 @keyframes mbkPrev { from { transform: perspective(900px) rotateY(-38deg); opacity: .2; } }
 html[data-rm='1'] .mbk__grid { animation: none; }
 .mbk__cd { position: relative; min-width: 0; padding: 4px 3px 5px; overflow: hidden; font: inherit; color: var(--ink); text-align: center; background: #fdf6e4; border: 1px solid #b8955f; border-bottom: 4px solid var(--mg); cursor: pointer; }
-.mbk__cd--no { background: #e6d3a8; }
+.mbk__cd--no { background: #e6d3a8; border-style: dashed; border-bottom-style: solid; }
 .mbk__cd > b { display: block; overflow: hidden; font-size: 11px; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
 .mbk__cd > small { display: block; font-size: 10px; line-height: 1.35; color: var(--mg); }
 .mbk__cd--no > b, .mbk__cd--no > small { color: #7d5f3d; }
@@ -42,7 +42,6 @@ html[data-rm='1'] .mbk__grid { animation: none; }
 .mbk__pic .mspr { margin-top: -12px; }
 .mbk__tag { position: absolute; left: 3px; top: 19px; z-index: 1; padding: 0 4px; font-size: 10px; line-height: 15px; color: #fff; background: #c0561c; }
 .mbk__tag--care { background: #cfe8b8; }
-.mbk__sil .mspr__img { filter: brightness(0) opacity(.6); }
 .mbk__none { grid-column: 1 / -1; margin: 50px 0; font-size: 12px; text-align: center; }
 .mbk__turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .mbk__btn, .mbk__sel { min-height: 36px; padding: 4px 14px; font: inherit; font-size: 12px; color: var(--ink); background: #e3c98f; border: 1px solid #7a5534; border-radius: 0; cursor: pointer; }
@@ -62,10 +61,10 @@ html.mdet-open, html.mdet-open body { overflow: hidden; }
 #dexDetail .mbk__nm { margin: 2px 0 6px; font-size: 22px; line-height: 1.3; letter-spacing: 0; color: var(--ink); text-align: left; text-shadow: none; }
 .mbk__scene { position: relative; height: 264px; overflow: hidden; background: #cbb07c center 75% / cover; border: 5px solid #fdf6e4; outline: 1px solid var(--edge); box-shadow: 0 3px 6px rgba(60, 30, 10, .35); }
 .mbk__scene .mspr { position: absolute; left: 50%; bottom: 0; margin-left: -112px; }
-.mbk__scene.mbk__sil .mspr__img { filter: brightness(0) opacity(.88); }
 .mbk__say { position: absolute; left: 7px; top: 7px; z-index: 1; max-width: calc(100% - 14px); padding: 5px 9px; font-size: 12px; line-height: 1.45; color: var(--ink); quotes: none; background: #fff; border: 2px solid var(--ink); }
 .mbk__home { position: absolute; right: 0; bottom: 0; z-index: 1; padding: 1px 7px; font-size: 11px; color: #fff3df; background: rgba(40, 20, 10, .75); }
 #dexDetail p.mbk__intro { margin: 12px 2px 10px; font-size: 14px; line-height: 1.65; color: var(--ink); word-break: keep-all; }
+#dexDetail p.mbk__yet { margin-bottom: 0; font-size: 12px; color: #7d5f3d; }
 .mbk__spec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; background: #fdf6e4; border: 1px solid var(--edge); }
 .mbk__spec > div { padding: 5px 3px; }
 .mbk__spec > div + div { border-left: 1px dashed var(--edge); }
@@ -75,9 +74,9 @@ html.mdet-open, html.mdet-open body { overflow: hidden; }
 .mbk__evo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
 .mbk__st { min-width: 0; padding: 0 0 4px; overflow: hidden; font: inherit; color: var(--ink); background: none; border: 1px solid transparent; cursor: pointer; }
 .mbk__st.on { background: rgba(253, 246, 228, .8); border-color: var(--edge); }
-.mbk__st:disabled { cursor: default; }
 .mbk__st .mspr { left: 50%; margin: -6px 0 0 -56px; }
 .mbk__st small { display: block; font-size: 11px; line-height: 1.35; word-break: keep-all; }
+.mbk__st small.mbk__need { font-size: 10px; color: #7d5f3d; }
 .mbk__tb { display: grid; grid-template-columns: 76px 1fr; margin: 0; font-size: 12px; line-height: 1.45; }
 .mbk__tb dt, .mbk__tb dd { margin: 0; padding: 6px 2px; border-bottom: 1px dashed #b8955f; }
 .mbk__tb dt { color: var(--ink2); font-weight: 700; }
@@ -93,10 +92,3 @@ html.mdet-open, html.mdet-open body { overflow: hidden; }
 .mmy .mbk__chip { color: var(--paper); background: rgba(0, 0, 0, .3); border-color: var(--wood-m); }
 .mmy .mbk__chip.on { color: #2a1d14; background: var(--gold); }
 .mmy .mbk__chip--ty.on { background: var(--tc); box-shadow: 0 0 0 2px var(--gold); }
-
-/* 관리자 모두 보기 (12/23, 관리자 계정에만 보여요) */
-.mbk__adm { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 0 0 8px; }
-.mbk__adm[hidden] { display: none; }
-.mbk__adm small { font-size: 11px; color: #7d5f3d; }
-.mbk__peek { min-height: 32px; padding: 4px 12px; font: inherit; font-size: 12px; color: #5d4027; background: transparent; border: 2px solid #a88657; cursor: pointer; }
-.mbk__peek.on { color: #fff6df; background: #5d2f20; border-color: #5d2f20; }
