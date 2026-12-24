@@ -48,6 +48,10 @@
     cosmic: { id: 'rgCosmic', name: '빅뱅', desc: '80~180 고정 피해 (무작위)', dmg: 80, rnd: 100 }
   };
   Object.keys(RAGE_SK).forEach((k) => { RAGE_SK[k].rage = true; RAGE_SK[k].t = k; });
+  // 폭주 날씨 (12/24 사용자 아이디어): 평소엔 날씨가 없고, 폭주 기술이 맞는 순간 그 몬스터 속성의 날씨가 WX.ms 동안. 상대가 폭주 기술을 쓰면 상대 날씨로 뒤집혀요
+  // 그 속성 몬스터는 양쪽 모두 일반 공격·기술 공격력 ×WX.atk (폭주 기술 고정 피해·화상 같은 지속 피해는 그대로). 깎이는 건 없음. 보이는 건 arena-weather.js
+  // 30초인 까닭: 폭주가 20초라 20초로는 폭주가 끝나는 순간 날씨도 끝나서, 이어서 나온 같은 속성 동료가 못 받아요
+  const WX = { ms: 30000, atk: 1.1 };
 
   // ============ 타입 ============
   const TYPES = {
@@ -779,6 +783,7 @@
     if ((a.fx.eclipseUntil || 0) > now) dmg *= 1.3;
     if ((a.fx.stormUntil || 0) > now) dmg *= 1.2;   // 폭풍 변신
     if (dmaxOn(a)) dmg *= DMAX.atk;
+    if (wxFor(a, now)) dmg *= WX.atk;   // 폭주 날씨
     if ((a.fx.curseUntil || 0) > now) dmg *= 0.6;
     if ((a.fx.heatUntil || 0) > now) dmg *= 1.3;
     if ((b.fx.mistUntil || 0) > now) dmg *= 0.5;
@@ -1282,6 +1287,28 @@
   }
 
   // ============ 폭주 기술 (12/21) ============
+  // ---------- 폭주 날씨 ----------
+  const wxFor = (f, now) => !!(B && B.wx && B.wx.until > now && f && f.type === B.wx.t);
+  function setWx(t, side) {
+    if (!B || B.raid || !TYPES[t]) return;
+    const same = B.wx && B.wx.t === t, A = window.AppWeather, st = $('arbStage');
+    B.wx = { t, until: Date.now() + WX.ms };
+    if (A && st && !same) {   // 같은 날씨면 시간만 다시
+      try { A.show(st, t, { from: side, boss: st.classList.contains('arb__stage--summit'), rm: reduce() }); } catch (e) { console.warn('날씨 연출 실패', e); }
+      const box = $('arBattle'), w = A.LIST[t]; wxTagOff();
+      const tag = el('div', 'arwx-tag'), b = el('b'), bg = el('i', 'arwx-bg'); tag.id = 'arbWx';
+      [tag, bg].forEach((e) => e.style.setProperty('--tc', TYPES[t].c));
+      b.appendChild(el('u', '', w.name)); b.appendChild(el('span')); tag.appendChild(el('i', '', w.icon)); tag.appendChild(b); const sm = el('small', '', TYPES[t].name); sm.appendChild(el('u', '', ' 공격')); sm.append(` +${Math.round((WX.atk - 1) * 100)}%`); tag.appendChild(sm); st.appendChild(tag);
+      if (box) box.appendChild(bg);
+    }
+    drawWx(Date.now()); drawBars();
+  }
+  function wxTagOff() { const t = $('arbWx'), g = $('arBattle') && $('arBattle').querySelector('.arwx-bg'); if (t) t.remove(); if (g) g.remove(); }
+  function drawWx(now) {   // loop 에서: 남은 시간, 다 되면 원래 하늘로
+    if (!B || !B.wx) return;
+    if (now >= B.wx.until) { B.wx = null; wxTagOff(); if (window.AppWeather) window.AppWeather.hide($('arbStage')); drawBars(); return; }
+    const s = Math.ceil((B.wx.until - now) / 1000), t = $('arbWx'), n = t && t.querySelector('b span'); if (n && n.textContent !== s + '초') { n.textContent = s + '초'; t.classList.toggle('lo', s <= 5); }
+  }
   const rageOf = (f) => RAGE_SK[f.type] || RAGE_SK.cosmic;
   const rageLeft = (f) => (dmaxOn(f) ? RAGE.max - (f.fx.rageN || 0) : 0);
   function useRage(f) {
@@ -1297,6 +1324,7 @@
       setTimeout(() => {
         if (B !== my || my.over || B[side] !== f || f.hp <= 0) return;
         const o = side === 'me' ? B.foe : B.me;
+        if (i === 0) setWx(f.type, side);   // 맞는 순간 하늘이 그 몬스터 속성의 날씨로
         const dmg = rageHit(f, o, sk.dmg + (sk.rnd ? Math.round(Math.random() * sk.rnd) : 0), sk, n > 1 ? `${i + 1}/${n}` : '');
         if (B.over || !dmg) return;
         if (sk.id === 'rgWater') { o.gauge = 0; floatTxt(side === 'me' ? 'foe' : 'me', '기술 게이지 0!', '#9ad7ff'); }
@@ -1448,6 +1476,7 @@
     });
     if (B.over) return;
     drawLock(now);
+    drawWx(now);
     drawSt(now);
     drawTr(now);
     if (now >= B.end) { finish(teamR(B, 'me') > teamR(B, 'foe')); return; }
@@ -1627,7 +1656,7 @@
   function buildBattle() {
     const box = $('arBattle'); box.textContent = ''; box.hidden = false;
     try { if (window.AppSound && window.AppSound.preload) window.AppSound.preload(); } catch (e) { /* 소리는 없어도 돼요 */ }
-    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; rageLoad([...new Set((B.meTeam || []).concat(B.foeTeam || []).map((f) => f.type))]); sigLoad((B.meTeam || []).concat(B.foeTeam || [])); }   // 폭주 금 그림 미리
+    if (!B.raid) { const pi = new Image(); pi.src = CRACK_IMG; if (window.AppWeather) window.AppWeather.preload(!!B.foe.bot.boss); rageLoad([...new Set((B.meTeam || []).concat(B.foeTeam || []).map((f) => f.type))]); sigLoad((B.meTeam || []).concat(B.foeTeam || [])); }   // 폭주 금 그림 미리
     fxWarm((B.meTeam || [B.me]).concat(B.foeTeam || [B.foe]));
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
@@ -1728,6 +1757,7 @@
       if (f.fx.shield) fx.push('💧방패'); if (f.fx.block) fx.push('⚡막기'); if (f.fx.double) fx.push('🔥×2'); if (f.fx.bless) fx.push('✨×1.5'); if (f.fx.vamp) fx.push('🌑흡혈'); if (f.fx.star) fx.push('🌌별자리');
       const nw = Date.now();
       if ((f.fx.mistUntil || 0) > nw) fx.push('💧안개'); if ((f.fx.heatUntil || 0) > nw) fx.push('🔥폭염'); if ((f.fx.thornUntil || 0) > nw) fx.push('🌵가시'); if ((f.fx.veilUntil || 0) > nw) fx.push('✨장막');
+      if (wxFor(f, nw) && window.AppWeather) fx.push(window.AppWeather.LIST[f.type].icon + '+' + Math.round((WX.atk - 1) * 100) + '%');
       if (dmaxOn(f)) fx.push('🔥폭주');
       if (f.fx.rage) fx.push('🔥분노'); if (f.fx.decoy) fx.push('🌑분신'); if (f.fx.bubble > 0) fx.push('🫧거품'); if (f.fx.relay) fx.push('⚡×1.5'); if (f.fx.moon > 0 && (f.fx.moonUntil || 0) > nw) fx.push('🌙×' + f.fx.moon); if ((f.fx.pearlUntil || 0) > nw) fx.push('🐉게이지×2');
       [['stepUntil', '⚡회피'], ['flameUntil', '🔥방패'], ['rootUntil', '🌱뿌리'], ['songUntil', '🐋노래'], ['heavenUntil', '✨천국'], ['eclipseUntil', '🌑일식'], ['stormUntil', '🌪️폭풍'], ['throneUntil', '👑왕좌'],
@@ -2258,6 +2288,7 @@
     if (B.ghost) { B.g.base += d; ghostNext(); } else if (isFinite(B.foe.nextAt)) B.foe.nextAt += d;
     if (B.lockUntil > now) B.lockUntil += d;
     if (B.vined && B.vined > now) B.vined += d;
+    if (B.wx && B.wx.until > now) B.wx.until += d;
     ['meTeam', 'foeTeam'].forEach((k) => (B[k] || []).forEach((f) => { for (const x in f.fx) if (/Until$/.test(x) && f.fx[x] > now) f.fx[x] += d; }));
   }
   // 지금부터 ms 동안 배틀 멈추기
@@ -3651,7 +3682,7 @@
   const TUT_KEY = 'game2048.arenaTut';
   const TUT = [
     { t: '어서 와! 여기는 몬스터 결투장이야. 나는 안내를 맡은 챔피언 단델. 파티 몬스터들과 같이 챔피언들에게 도전하는 곳이지!', v: 'gate' },
-    { t: '파티는 최대 4마리! 앞 몬스터가 쓰러지면 다음 몬스터가 나와. 체력바 아래 작은 얼굴을 누르면 바로 교체할 수 있는데, 1.5초 동안 판이 묶이니까 상성을 보고 바꿔! 그리고 한 판에 한 번, 🔥폭주를 누르면 20초 동안 몬스터가 거대해져서 체력 1.5배·공격 1.3배야!', v: 'team' },
+    { t: '파티는 최대 4마리! 앞 몬스터가 쓰러지면 다음 몬스터가 나와. 체력바 아래 작은 얼굴을 누르면 바로 교체할 수 있는데, 1.5초 동안 판이 묶이니까 상성을 보고 바꿔! 그리고 한 판에 한 번, 🔥폭주를 누르면 20초 동안 몬스터가 거대해져서 체력 1.5배·공격 1.3배야! 폭주 기술을 쓰면 하늘이 그 몬스터 속성의 날씨로 바뀌어서, 30초 동안 같은 속성 공격이 10% 세져!', v: 'team' },
     { t: '배틀이 시작되면 아래에 숫자 판이 나와. 새 타일은 안 나오니까, 있는 타일만 밀어서 목표 숫자를 만들면 네 몬스터가 공격해!', v: 'board' },
     { t: '남은 수를 다 쓰면 판이 처음으로 돌아가고 3초 동안 못 움직여. 길을 잘못 들었으면 ↻ 다시를 눌러도 돼.', v: 'limit' },
     { t: '5초 안에 풀면 1.5배! 막히지 않고 이어서 풀면 콤보가 쌓여서 한 번에 10%씩, 최대 50%까지 세져.', v: 'bonus' },
@@ -3756,6 +3787,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 아직 안 받은 내 보상(prizeOf) 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → 바로 지난 시즌 { k, auto, join, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PVS[0] || null, PRIZE, prizeText, seasonName, minOf, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === seasonKey() ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { seasonKey, prevSeason, prevKeys, seasonEnd, PVS: () => PVS, tfx, TR, TR3, drawTr, tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { setWx, WX, seasonKey, prevSeason, prevKeys, seasonEnd, PVS: () => PVS, tfx, TR, TR3, drawTr, tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();
