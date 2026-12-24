@@ -31,7 +31,7 @@
   <meta name="twitter:title" content="2048 · 카페에서 한 판">
   <meta name="twitter:description" content="숫자 타일을 합치는 퍼즐 게임. 우리끼리 듀얼·이벤트·커피바까지 함께 즐겨요.">
   <meta name="twitter:image" content="https://ricochet-cloud.github.io/Demon-2048/og-image.png?v=1">
-  <link rel="icon" href="./icon-512.png">
+  <link rel="icon" href="./icon-192.png">
   <link rel="stylesheet" href="./css/theme.css">
   <link rel="stylesheet" href="./css/app.css">
   <link rel="stylesheet" href="./css/game.css">
@@ -395,11 +395,11 @@
           <em id="pyrStarNext"></em>
         </div>
         <button class="pyr-mum pyr-diary" id="pyrDiary" type="button">
-          <img src="./images/pyramid/diary.webp" alt="" draggable="false">
+          <img loading="lazy" src="./images/pyramid/diary.webp" alt="" draggable="false">
           <span><b>모카의 탐험 일기 <small id="pyrDiaryN"></small></b><em>층을 처음 깰 때마다 한 장씩 늘어요</em></span>
         </button>
         <button class="pyr-mum" id="pyrMm" type="button" hidden>
-          <img id="pyrMmFace" src="./images/pyramid/mummy.webp" alt="" draggable="false">
+          <img id="pyrMmFace" loading="lazy" src="./images/pyramid/mummy.webp" alt="" draggable="false">
           <span><b>아무무의 붕대 <small id="pyrMmN"></small></b><em id="pyrMmTxt"></em></span>
           <i class="pyr-mum__piece" aria-hidden="true"></i>
         </button>
@@ -475,7 +475,7 @@
     <!-- 견습 마법사 (하늘 계단 도우미, pyramid.js mageOpen) -->
     <div class="pyr-mg" id="pyrMg" hidden>
       <div class="pyr-mg__card">
-        <img class="pyr-mg__face" src="./images/pyramid/mage.webp" alt="견습 마법사" draggable="false">
+        <img class="pyr-mg__face" loading="lazy" src="./images/pyramid/mage.webp" alt="견습 마법사" draggable="false">
         <div class="pyr-mg__talk"><b>견습 마법사</b><p id="pyrMgLine"></p><small id="pyrMgLeft"></small></div>
         <div class="pyr-mg__btns">
           <button class="btn" id="pyrMgGem" type="button">💎 보석 깨기</button>
@@ -562,10 +562,10 @@
       </div>
 
       <div class="jokers" id="jokers">
-        <button type="button" class="joker" data-joker="undo"><img src="./images/jokers/undo.webp" alt="" draggable="false"><b>되돌리기</b><i>0</i></button>
-        <button type="button" class="joker" data-joker="erase"><img src="./images/jokers/erase.webp" alt="" draggable="false"><b>지우기</b><i>0</i></button>
-        <button type="button" class="joker" data-joker="shuffle"><img src="./images/jokers/shuffle.webp" alt="" draggable="false"><b>섞기</b><i>0</i></button>
-        <button type="button" class="joker" data-joker="upgrade"><img src="./images/jokers/upgrade.webp" alt="" draggable="false"><b>올리기</b><i>0</i></button>
+        <button type="button" class="joker" data-joker="undo"><img loading="lazy" src="./images/jokers/undo.webp" alt="" draggable="false"><b>되돌리기</b><i>0</i></button>
+        <button type="button" class="joker" data-joker="erase"><img loading="lazy" src="./images/jokers/erase.webp" alt="" draggable="false"><b>지우기</b><i>0</i></button>
+        <button type="button" class="joker" data-joker="shuffle"><img loading="lazy" src="./images/jokers/shuffle.webp" alt="" draggable="false"><b>섞기</b><i>0</i></button>
+        <button type="button" class="joker" data-joker="upgrade"><img loading="lazy" src="./images/jokers/upgrade.webp" alt="" draggable="false"><b>올리기</b><i>0</i></button>
       </div>
       <p class="jokers__note" id="jkNote"></p>
 
@@ -913,7 +913,7 @@
     </div>
     <div class="wrap">
       <div class="argate"><span>몬스터 결투장</span></div>
-      <button type="button" class="artut-btn" id="arTutBtn"><img src="./images/themes/pokechamp/1024.webp" alt=""><span>단델에게 설명 듣기</span><small>퍼즐 · 상성 · 기술 · 보상</small></button>
+      <button type="button" class="artut-btn" id="arTutBtn"><img loading="lazy" src="./images/themes/pokechamp/1024.webp" alt=""><span>단델에게 설명 듣기</span><small>퍼즐 · 상성 · 기술 · 보상</small></button>
       <button type="button" class="artut-btn cbbtn" id="arBookBtn"><i class="cbbtn__cv" aria-hidden="true"></i><span>📖 챔피언 안내서</span><small id="arBookN">세계관 · 챔피언 · 숨은 이야기</small></button>
       <div class="card armine" id="arMine"></div>
       <div class="artabs" role="tablist"><button type="button" data-artab="road" class="on">🏆 챔피언 로드</button><button type="button" data-artab="npc">🧢 도전자</button><button type="button" data-artab="fr">⚔️ 친구 결투</button><button type="button" data-artab="raid">💗 폭주 몬스터</button></div>
@@ -1293,7 +1293,7 @@
         </select>
         <p class="admlbl">미리보기</p>
         <div class="admsdprev" aria-hidden="true">
-          <img src="./icon-192.png" alt="">
+          <img loading="lazy" src="./icon-192.png" alt="">
           <span><b id="admSdPvT">제목</b><small id="admSdPvB"></small></span>
           <em>지금</em>
         </div>

@@ -15,6 +15,7 @@
 .mspr__img { width: 112px; height: 112px; transform: scale(var(--s)); transform-origin: 0 0; image-rendering: pixelated;
   background-repeat: no-repeat; background-position: 0 calc(-112px * var(--row)); background-size: 896px 448px;
   animation: mspr var(--dur) steps(var(--n)) infinite; }
+.mspr__img--off { animation-play-state: paused; }   /* 목록에서 화면 밖에 있는 몬스터 */
 @keyframes mspr { to { background-position-x: calc(-112px * var(--n)); } }
 html[data-rm='1'] .mspr__img { animation-duration: calc(var(--dur) * 2); }   /* 동작 줄이기: 멈추지 않고 천천히 */
 /* 서 있는 동작 새 그림 (칸 128 × 24장, 1.92초): 112 칸 위에 겹쳐요. 날개·꼬리가 칸 밖으로 조금 나가요. 원래 그림은 크기 0 으로 숨겨 둬서(미리 받아 둔 채) 걷기로 바뀔 때 안 깜빡여요 */
@@ -421,10 +422,11 @@ html[data-rm='1'] .mppod__crown { animation: none; }
 .mprow .mxp { margin-top: 3px; height: 12px; background: rgba(90, 60, 30, .18); border-color: rgba(90, 60, 30, .5); }
 .mprow .mxp em { font-size: 8px; line-height: 12px; color: #3b2a1a; text-shadow: none; }
 #plazaBox .mroom__adm { margin-top: 8px; font-size: 10px; text-align: center; color: var(--muted); }
-/* 홈 '몬스터 광장' 버튼: 광장 그림(분수 쪽)을 버튼 배경으로, 왼쪽은 글자 읽히게 어둡게, 반짝이는 별 */
+/* (plaza-btn.webp = plaza.webp 의 위에서 36~86% 만 자른 작은 그림. 광장 그림을 바꾸면 같이 다시 잘라요)
+   홈 '몬스터 광장' 버튼: 광장 그림(분수 쪽)을 버튼 배경으로, 왼쪽은 글자 읽히게 어둡게, 반짝이는 별 */
 .menu__btn.menu__btn--plaza { min-height: 74px; overflow: hidden; color: #fff; text-shadow: 1px 1px 0 #1a0f2e, 0 0 6px rgba(40, 10, 70, .9);
   background: linear-gradient(90deg, rgba(22, 10, 44, .92) 0%, rgba(30, 14, 60, .72) 38%, rgba(30, 14, 60, .12) 70%, rgba(30, 14, 60, 0)),
-    url("../images/monsters/plaza.webp") 50% 72% / 130% auto no-repeat, #2b1856;
+    url("../images/monsters/plaza-btn.webp") 50% 72% / 130% auto no-repeat, #2b1856;
   border-color: #f0c8ff; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), 0 4px 0 rgba(0, 0, 0, .5), 0 0 16px rgba(200, 140, 255, .35); }
 .menu__btn.menu__btn--plaza > span { position: relative; z-index: 1; }
 .menu__btn.menu__btn--plaza .menu__sub { color: #ffd9f2; }

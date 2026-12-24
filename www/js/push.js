@@ -106,6 +106,11 @@
   }
   window.addEventListener('cloud:ready', () => { sync(); });
 
+  // 알림을 안 켠 사람도 서비스 워커를 켜요: 그림·코드 파일을 폰에 저장해 둬서 다음부터 빨리 열려요 (sw.js). 첫 화면이 뜬 뒤에 조용히
+  if (!native() && 'serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => setTimeout(() => { swReg().catch(() => { /* 저장 없이 그대로 써요 */ }); }, 1500));
+  }
+
   // 알림을 눌러서 앱이 앞으로 오면 그 화면으로 가요
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', (e) => {

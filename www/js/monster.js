@@ -632,18 +632,31 @@
 
   // ============ 그림 ============
   // 움직이는 몬스터 한 마리 (CSS steps 애니메이션). sc = 배율(정수), act = 동작
-  function sprite(m, stage, sc, act) {
+  // lazy = true (몬스터가 많이 나오는 목록): 화면에 들어올 때 그림을 받고, 화면 밖에서는 움직임을 멈춰요 (179마리를 한꺼번에 받고 움직이면 폰이 버벅여요)
+  function sprite(m, stage, sc, act, lazy) {
     const box = el('div', 'mspr');
     box.style.setProperty('--s', sc || 1);
     if (!m.art) { box.classList.add('mspr--none'); const e = el('span', 'mspr__egg'); e.style.backgroundImage = `url(${eggSrc(m.g)})`; box.appendChild(e); box.appendChild(el('small', '', '그림 준비 중')); return box; }
     const a = ROWS[act || 'idle'];
     const i = el('div', 'mspr__img');
-    i.style.backgroundImage = `url(./images/monsters/${m.art}-${stage}.webp?v=${ART_V})`;
     actImg(i, a);
     box.appendChild(i);
-    if (LIVE.includes(stage)) { i._lv = `./images/monsters/live/${m.art}-${stage}.webp?v=${LIVE_V}`; if (liveOn[i._lv]) liveSet(i); else if (liveIO) liveIO.observe(i); else liveLoad(i); }
+    const src = `./images/monsters/${m.art}-${stage}.webp?v=${ART_V}`;
+    const show = () => {
+      i.style.backgroundImage = `url(${src})`;
+      if (LIVE.includes(stage)) { i._lv = `./images/monsters/live/${m.art}-${stage}.webp?v=${LIVE_V}`; if (liveOn[i._lv]) liveSet(i); else if (liveIO) liveIO.observe(i); else liveLoad(i); }
+    };
+    if (lazy && nearIO) { if (near.has(src)) show(); else i._show = show; i._src = src; nearIO.observe(i); }   // 방금까지 보이던 그림은 바로 (목록을 다시 그릴 때 깜빡이지 않게)
+    else show();
     return box;
   }
+  const near = new Set();   // 지금 화면에 보이는 목록 그림 주소
+  const nearIO = window.IntersectionObserver ? new IntersectionObserver((es) => es.forEach((e) => {
+    const i = e.target;
+    if (e.isIntersecting) { near.add(i._src); if (i._show) { i._show(); i._show = null; } } else near.delete(i._src);
+    i.classList.toggle('mspr__img--off', !e.isIntersecting);
+    if (!i.isConnected) nearIO.unobserve(i);
+  }), { rootMargin: '120px', scrollMargin: '120px' }) : null;
   // 그림 한 장의 동작 바꾸기: a = [줄, 칸 수, 칸마다 ms]. 서 있는 동작(0번 줄)이고 새 그림이 있으면 그걸로 (css .mspr__img--live)
   function actImg(i, a) {
     i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--dur', (a[1] * a[2]) + 'ms');
@@ -771,7 +784,7 @@
     const grid = el('div', 'mprize__grid');
     left.filter((m) => m.g === przG).forEach((m) => {
       const b = el('button', 'mdex mg-' + m.g + (przPick === m.id ? ' mprize__on' : '')); b.type = 'button';
-      b.appendChild(sprite(m, 1, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, 1)));
+      b.appendChild(sprite(m, 1, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, 1)));
       b.addEventListener('click', () => { przPick = przPick === m.id ? '' : m.id; draw(); });
       grid.appendChild(b);
     });
@@ -802,7 +815,7 @@
     legs.forEach((m) => {
       const had = m.id in st.mons;
       const b = el('button', 'mdex mg-l mtk' + (tkPick === m.id ? ' mprize__on' : '') + (had ? ' mtk--had' : '')); b.type = 'button';
-      b.appendChild(sprite(m, 1, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, 1)));
+      b.appendChild(sprite(m, 1, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, 1)));
       if (had) b.appendChild(el('i', 'mtk__had', '있음'));
       b.addEventListener('click', () => { tkPick = tkPick === m.id ? '' : m.id; draw(); });
       grid.appendChild(b);
@@ -877,7 +890,7 @@
       const grid = el('div', 'mfrag__legs');
       MONS.filter((m) => m.g === 'l').forEach((m) => {
         const has = m.id in st.mons, b = el('button', 'mdex mg-l' + (has ? ' mdex--got' : '')); b.type = 'button';
-        b.appendChild(sprite(m, 1, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, 1) + (has ? ' ✓' : '')));
+        b.appendChild(sprite(m, 1, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, 1) + (has ? ' ✓' : '')));
         b.addEventListener('click', () => { fragLeg = false; doPull(() => fragFuse('l', m.id), 'l'); });
         grid.appendChild(b);
       });
@@ -1033,7 +1046,7 @@
     const grid = el('div', 'mdexgrid mslot__grid');
     list.forEach((m) => {
       const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g + (at >= 0 ? ' mped__in' : '')); b.type = 'button';
-      b.appendChild(sprite(m, sg, 1, 'idle')); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(el('em', 'mped__pw', `${sg}단 ⚔️${nf(bPow(m, st.mons[m.id]))}`)); b.appendChild(typeIc(m, 'mtyic--corner'));
+      b.appendChild(sprite(m, sg, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(el('em', 'mped__pw', `${sg}단 ⚔️${nf(bPow(m, st.mons[m.id]))}`)); b.appendChild(typeIc(m, 'mtyic--corner'));
       if (at >= 0) b.appendChild(el('span', 'mdex__tag', at === 0 ? '대표' : `${at + 1}번`));
       const vt = vsTag(m); if (vt) b.appendChild(vt);
       b.addEventListener('click', () => {
@@ -1185,7 +1198,7 @@
     const list = have.filter((m) => (!myG || m.g === myG) && (!myT || typeOfM(m) === myT)).sort((a, b) => pi(a) - pi(b) || gi(b) - gi(a) || st.mons[b.id] - st.mons[a.id]);
     list.forEach((m) => {
       const s = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mg-' + m.g); b.type = 'button';
-      b.appendChild(sprite(m, s, 1, 'idle'));
+      b.appendChild(sprite(m, s, 1, 'idle', true));
       b.appendChild(el('small', '', nameOf(m, s)));
       b.appendChild(typeIc(m, 'mtyic--corner'));
       if (at >= 0) b.appendChild(el('span', 'mdex__tag', at === 0 ? '대표' : '파티'));

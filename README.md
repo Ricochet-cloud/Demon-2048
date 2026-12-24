@@ -29,7 +29,7 @@ www/                  앱 전체 (이 폴더가 그대로 웹에 배포되고, A
   css/                app.css(전체 스타일) theme.css game.css
   events/             이벤트·투표·선물·공지·알림 JSON  (자세한 설명: events/README.md)
   images/ audio/ fonts/ vendor/   그림·배경음악·폰트·Firebase SDK
-  sw.js               서비스 워커(푸시)
+  sw.js               서비스 워커(푸시, 파일 저장)
 functions/            Cloud Functions(Node 22): 푸시 알림 서버
 android/              Capacitor 안드로이드 프로젝트
 tools/shop-admin/     상점 관리 프로그램과 꾸미기 묶음 추가 스크립트

@@ -3,7 +3,7 @@ name: Deploy Web (GitHub Pages)
 on:
   push:
     branches: [main, master]
-    paths: ['www/**', '.github/workflows/pages.yml']
+    paths: ['www/**', 'tools/deploy-web.mjs', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,16 +22,20 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v6
-      # 아이폰 홈화면 앱이 예전 JS·CSS 를 계속 쓰지 않게, 배포할 때마다 index.html 의 파일 주소 뒤에 ?v=커밋번호 를 붙여요
-      # (저장소의 index.html 은 그대로라 손으로 숫자를 올릴 필요 없어요. 앱(APK) 빌드에는 영향 없음)
-      - name: JS·CSS 주소에 버전 붙이기
+      # 올라가는 복사본에서만 JS·CSS 의 주석·빈칸을 빼서 가볍게 해요 (저장소 파일은 그대로). 실패하면 줄이지 않은 채로 올라가요
+      - name: JS·CSS 줄이기
         run: |
-          V="${GITHUB_SHA::7}"
-          sed -i -E "s#((src|href)=\"\./(js|css)/[^\"?]+\.(js|css))\"#\1?v=$V\"#g" www/index.html
-          grep -c "?v=$V" www/index.html
+          cp -r www site
+          npx --yes esbuild@0.28.2 site/js/*.js --minify --charset=utf8 --log-level=error --outdir=site/js --allow-overwrite \
+            || { echo "::warning::JS 줄이기를 건너뛰었어요"; cp www/js/*.js site/js/; }
+          npx --yes esbuild@0.28.2 site/css/*.css --minify-whitespace --charset=utf8 --log-level=error --outdir=site/css --allow-overwrite \
+            || { echo "::warning::CSS 줄이기를 건너뛰었어요"; cp www/css/*.css site/css/; }
+      # 파일마다 내용 번호를 붙여요: 바뀐 파일만 새로 받고, 나머지는 폰에 저장된 걸 써요 (아이폰 홈화면 앱이 예전 JS·CSS 를 쓰지 않게 하는 일도 같이 해요)
+      - name: 파일 번호 붙이기
+        run: node tools/deploy-web.mjs site
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: www
+          path: site
 
   # 2) 올라간 꾸러미를 배포해요. 일을 둘로 나눠서 꾸러미가 올라간 뒤에 배포가 시작되고,
   #    배포만 실패하면 'Re-run failed jobs' 로 배포만 다시 돌려도 꾸러미가 겹치지 않아요

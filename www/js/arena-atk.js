@@ -41,13 +41,13 @@
   const HIT = { bite: 380, claw: 380, slash: 340, stab: 340, punch: 420, ram: 400, slam: 420, whip: 400, shoot: 380, throw: 420, breath: 380, sound: 400, magic: 420, wing: 400, swarm: 380 };
   const ACT = { walk: [1, 8, 60], happy: [2, 8, 70] };
 
+  let itemIm = null;   // 던지는 물건 그림은 던지는 몬스터가 나오는 배틀에서만 받아요
   // 이번 배틀에 필요한 그림 이름 (arena.js 가 미리 불러와요)
   function arts(ids) {
     const s = new Set();
-    ids.forEach((id) => { const o = OF[id]; if (!o) return; s.add(art(o.k)[0]); if (o.k === 'magic') s.add('drop'); });
+    ids.forEach((id) => { const o = OF[id]; if (!o) return; s.add(art(o.k)[0]); if (o.k === 'magic') s.add('drop'); if (o.k === 'throw' && HAVE_ITEM && !itemIm) { itemIm = new Image(); itemIm.src = 'images/arena/fx/atk-items.webp'; } });
     return [...s];
   }
-  if (HAVE_ITEM) { const im = new Image(); im.src = 'images/arena/fx/atk-items.webp?v=1'; }
 
   // o = { id, a, b(때리는·맞는 .arb__mon), fx(#arbFx), from, tint(그림 이름) → 색 입힌 주소, rm, sa·sb(두 몬스터 단계) } → { hit } 또는 null(정해진 게 없음)
   function play(o) {

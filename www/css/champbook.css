@@ -2,7 +2,7 @@
 
 /* 결투장 입구 버튼 */
 .cbbtn { background: linear-gradient(90deg, rgba(110, 24, 16, .85), rgba(59, 30, 22, .92)); border-color: #f0c060; }
-.cbbtn__cv { flex: none; width: 30px; height: 44px; margin: 0 4px; background: url(../images/arena/book-cover.webp) center / cover; border: 1px solid #ffcf4a;
+.cbbtn__cv { flex: none; width: 30px; height: 44px; margin: 0 4px; background: url(../images/arena/book-cover-s.webp) center / cover; border: 1px solid #ffcf4a;
   box-shadow: 2px 2px 0 rgba(0, 0, 0, .5); transform: perspective(120px) rotateY(-14deg); }
 
 /* 겉 화면 */
