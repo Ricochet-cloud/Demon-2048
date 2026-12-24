@@ -3,12 +3,13 @@
 //   새로 부르면 덮어써요. 누가 불렀든 20분에 한 번 (규칙이 막아요). 부름은 20분 동안 보여요
 // - 폰 알림은 서버 함수 g2048RaidCallPush 가 보내요 (스위치 rd, 밤 11시~아침 8시엔 안 보내요, 이미 같이 때리는 사람에게도 안 가요)
 // - 앱 안: 홈에서는 카드(#homeRaid), 다른 화면에서는 위쪽 띠(.rcbar). 게임·대결 중에는 안 띄우고 끝난 뒤에 보여요
-//   홈 카드는 부르지 않았어도 지금 때리는 친구가 있으면 떠요 (홈을 열 때 한 번, 1분에 한 번까지만 읽어요)
+//   홈 카드는 부르지 않았어도 지금 때리는 친구가 있으면 떠요 (1분에 한 번까지만 읽어요)
+// - 사라지는 때(카드·띠 같이): ✕ 를 눌렀을 때, 폭주 몬스터 화면에 다녀왔을 때, 그 몬스터가 잠들었을 때, 부른 친구가 나갔을 때, 20분이 지났을 때
 // - 주소 #raid = 결투장의 폭주 몬스터 탭 (알림을 누르면 여기로)
 (() => {
   'use strict';
-  const COL = 'game2048_arena_call', PRES = 'game2048_arena_raidp';
-  const LIVE = 20 * 60e3, SEEN = 'game2048.raidCallSeen';
+  const COL = 'game2048_arena_call', PRES = 'game2048_arena_raidp', RAID = 'game2048_arena_raid';
+  const LIVE = 20 * 60e3, SEEN = 'game2048.raidCallSeen', HUSH = 'game2048.raidPalHush';
   const QUIET = ['game', 'coopplay', 'pyrplay', 'tourney', 'login', 'home'];   // 위쪽 띠를 안 띄우는 화면
   const $ = (id) => document.getElementById(id);
   const C = window.AppCloud;
@@ -21,23 +22,31 @@
   const inBattle = () => { const b = $('arBattle'); return !!(b && !b.hidden); };
 
   let call = null, unsub = null, uid = '', busy = false, want = false;
-  let names = null, pals = [], palAt = 0;
+  let names = null, pals = null, palAt = 0, raidI = null;   // pals·raidI 가 null 이면 아직 못 읽은 것
   const left = () => (call ? Math.max(0, call.at + LIVE - Date.now()) : 0);
-  const seen = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } };
-  const markSeen = () => { if (call) { try { localStorage.setItem(SEEN, String(call.at)); } catch (e) { /* 이번에만 닫혀요 */ } } draw(); };
+  const mem = {};   // 저장이 막힌 기기에서는 앱을 켜 둔 동안만 기억해요
+  const get = (k) => { let v = 0; try { v = +localStorage.getItem(k) || 0; } catch (e) { /* mem 만 봐요 */ } return Math.max(v, mem[k] || 0); };
+  const put = (k, v) => { mem[k] = v; try { localStorage.setItem(k, String(v)); } catch (e) { /* mem 에 남아요 */ } };
+  // 봤어요: 이 부름은 다시 안 보이고, '때리는 중' 카드도 20분 쉬어요 (새로 부르면 다시 떠요)
+  const seen = () => { if (call) put(SEEN, call.at); put(HUSH, Date.now()); };
+  const markSeen = () => { seen(); draw(); };
   const fromFriend = () => !!call && call.u !== C.uid && left() > 0;
+  const slept = () => raidI != null && typeof call.i === 'number' && raidI !== call.i;   // 부른 몬스터가 벌써 잠들었어요
+  const gone = () => !!pals && palAt - call.at > 60e3 && !fresh().some((p) => p.uid === call.u);   // 부른 친구가 나갔어요 (막 부른 1분은 기다려요)
+  const calling = () => fromFriend() && get(SEEN) < call.at && !slept() && !gone();
+  const visiting = (s) => { const t = document.querySelector('[data-artab].on'); return s === 'arena' && !!t && t.dataset.artab === 'raid'; };
   const nameOf = (u) => { const x = names && names.get(u); return (x && x.nickname) || '친구'; };
   async function loadNames() { if (names) return; try { names = new Map((await C.loadAll()).map((u) => [u.uid, u])); } catch (e) { /* '친구'로 보여요 */ } }
 
   function listen() {
-    if (!on()) { if (unsub) { unsub(); unsub = null; } uid = ''; call = null; pals = []; draw(); return; }
+    if (!on()) { if (unsub) { unsub(); unsub = null; } uid = ''; call = null; pals = null; draw(); return; }
     if (unsub && uid === C.uid) return;
     if (unsub) unsub();
     uid = C.uid;
     unsub = col(COL).doc('cur').onSnapshot(async (x) => {
       const d = x.exists ? x.data() : null;
       call = d && typeof d.u === 'string' ? { u: d.u, at: ms(d.at) || Date.now(), i: d.i, n: String(d.n || '폭주 몬스터').slice(0, 24) } : null;
-      if (fromFriend()) await loadNames();
+      if (fromFriend()) { await loadNames(); await peek(true); }
       draw();
     }, (e) => { console.warn('레이드 부르기 불러오기 실패', e); unsub = null; uid = ''; });
   }
@@ -74,7 +83,7 @@
     return w;
   }
   function drawBar(s) {
-    const show = fromFriend() && seen() < call.at && s && !QUIET.includes(s) && !inBattle(), old = document.querySelector('.rcbar');
+    const show = calling() && s && !QUIET.includes(s) && !inBattle(), old = document.querySelector('.rcbar');
     if (!show) { if (old) old.remove(); return; }
     if (old && old.dataset.at === String(call.at)) return;
     if (old) old.remove();
@@ -86,34 +95,39 @@
     document.body.appendChild(b);
     if (window.AppSound && !document.hidden) window.AppSound.play('bell');
   }
-  const livePals = () => pals.filter((p) => p.uid !== C.uid && Date.now() - p.at < 60e3);
+  const fresh = () => (pals || []).filter((p) => Date.now() - p.at < 90e3);   // 신호는 20초마다, 여기서는 1분마다 읽어서 넉넉히
+  const livePals = () => fresh().filter((p) => p.uid !== C.uid);
   function drawHome(s) {
     const box = $('homeRaid'); if (!box) return;
-    const L = on() ? livePals() : [], f = on() && fromFriend(), show = f || L.length > 0;
+    const L = on() ? livePals() : [], f = on() && calling(), show = f || (L.length > 0 && Date.now() - get(HUSH) > LIVE);
     box.hidden = !show; if (!show || s !== 'home') return;
     const who = f ? call.u : L[0].uid, more = L.filter((p) => p.uid !== who).length;
     const key = [who, more, f, f ? call.i : L[0].m, nameOf(who)].join(); if (box.dataset.k === key) return;
     box.dataset.k = key; box.textContent = '';
-    if (f) box.appendChild(monEl(call.i));
-    else { const w = el('i', 'rc__mon rc__mon--pal'); try { w.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(L[0].m), L[0].st || 1, 0.6, 'idle')); } catch (e) { w.textContent = '💗'; } box.appendChild(w); }
+    const hit = el('button', 'rc__hit'); hit.type = 'button'; hit.addEventListener('click', go); box.appendChild(hit);
+    if (f) hit.appendChild(monEl(call.i));
+    else { const w = el('i', 'rc__mon rc__mon--pal'); try { w.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(L[0].m), L[0].st || 1, 0.6, 'idle')); } catch (e) { w.textContent = '💗'; } hit.appendChild(w); }
     const t = el('span', 'rc__t');
     t.appendChild(el('b', '', f ? `📣 ${nameOf(who)}님이 불러요!` : `🔥 ${nameOf(who)}님${more ? ` 외 ${more}명` : ''}이 때리는 중`));
     t.appendChild(el('small', '', f ? call.n + (L.length ? ` · 지금 ${L.length}명` : '') : '폭주 몬스터를 같이 잠재워요'));
-    box.appendChild(t); box.appendChild(el('em', 'rc__more', '같이 때리기 ›'));
+    hit.appendChild(t); hit.appendChild(el('em', 'rc__more', '같이 때리기 ›'));
+    const x = el('button', 'rc__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', markSeen); box.appendChild(x);
   }
   function draw() {
     const s = screen();
+    if (visiting(s)) seen();
     document.querySelectorAll('[data-raidcall]').forEach(paint);
     drawBar(s); drawHome(s);
   }
-  async function peek() {   // 홈: 지금 때리는 친구
-    if (!on() || Date.now() - palAt < 60e3) return;
+  async function peek(now) {   // 지금 때리는 친구와 몬스터 번호
+    if (!on() || (!now && Date.now() - palAt < 60e3)) return;
     palAt = Date.now();
     try {
-      const q = await col(PRES).get();
+      const [q, r] = await Promise.all([col(PRES).get(), col(RAID).doc('cur').get()]);
+      raidI = r.exists ? r.data().i : null;
       pals = q.docs.map((x) => Object.assign({ uid: x.id }, x.data())).filter((p) => typeof p.at === 'number');
       if (livePals().length) await loadNames();
-    } catch (e) { pals = []; }
+    } catch (e) { pals = null; }
     draw();
   }
 
@@ -126,7 +140,7 @@
   });
   window.addEventListener('screenchange', (e) => {
     setTimeout(() => {
-      if (want && e.detail === 'arena' && window.AppArena) { want = false; if (call) markSeen(); window.AppArena.openRaid(); }
+      if (want && e.detail === 'arena' && window.AppArena) { want = false; window.AppArena.openRaid(); }
       if (e.detail === 'home') peek();
       draw();
     }, 0);
@@ -135,8 +149,12 @@
   window.addEventListener('cloud:ready', boot);
   if (window.AppAuth) window.AppAuth.onChange(() => setTimeout(boot, 0));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (screen() === 'home') peek(); draw(); } });
-  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#homeRaid')) go(); });
-  setInterval(() => { if (!document.hidden && (call || pals.length)) draw(); }, 15e3);   // 남은 시간·지난 부름 정리
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-artab]')) setTimeout(draw, 0); });   // 결투장에서 폭주 몬스터 탭을 직접 열어도 본 것으로
+  setInterval(() => {   // 남은 시간·지난 부름 정리
+    if (document.hidden) return;
+    if (screen() === 'home' ? !$('homeRaid').hidden : call && calling()) peek();
+    if (call || pals) draw();
+  }, 15e3);
   boot();
 
   window.AppRaidCall = { button, send, _debug: { get call() { return call; }, draw, peek } };
