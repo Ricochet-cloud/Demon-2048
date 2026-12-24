@@ -212,4 +212,17 @@ assert.deepStrictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd0', n: RI
   assert.strictEqual(coopMessage(null, g, 'g1', nm, Date.parse('2026-12-24T07:59:00+09:00')), null);
   assert.ok(coopMessage(null, g, 'g1', nm, Date.parse('2026-12-24T08:00:00+09:00')));
 }
+// 폭주 몬스터 친구 부르기
+{
+  const { raidCallMessage } = require('./logic');
+  const day = Date.parse('2026-12-24T12:00:00+09:00'), c = { u: 'a', at: day - 1000, i: 3, n: '폭주 꼬마 아수라' };
+  const m = raidCallMessage(null, c, nm, [{ uid: 'b', at: day - 5000 }, { uid: 'c', at: day - 90e3 }], day);
+  assert.deepStrictEqual(m.skip, ['a', 'b']); assert.ok(m.title.includes('켄시') && m.body.includes('아수라')); assert.strictEqual(m.go, '#raid');
+  assert.strictEqual(raidCallMessage(c, c, nm, [], day), null);                                       // 같은 부름
+  assert.ok(raidCallMessage(Object.assign({}, c, { at: day - 30 * 60e3 }), c, nm, [], day));          // 새로 부름
+  assert.strictEqual(raidCallMessage(c, null, nm, [], day), null);
+  assert.strictEqual(raidCallMessage(null, c, nm, [], day + 11 * 60e3), null);                        // 늦게 도착
+  const night = Date.parse('2026-12-24T23:10:00+09:00');
+  assert.strictEqual(raidCallMessage(null, Object.assign({}, c, { at: night }), nm, [], night), null);
+}
 console.log('모두 통과');

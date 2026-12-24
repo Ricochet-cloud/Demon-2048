@@ -3569,7 +3569,7 @@ function drawEvent(ev, list, ideaList) {
     $('pushBtn').textContent = st === 'on' ? '알림 끄기' : N && N.giftLeft() ? `알림 켜고 ${N.GIFT_GOLD}골드 받기` : '알림 켜기';
     $('pushBtn').classList.toggle('btn--sub', st === 'on');
     $('pushOpts').hidden = st !== 'on';
-    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; $('optPushTn').checked = p.tn; $('optPushAn').checked = p.an; $('optPushTr').checked = p.tr; $('optPushRv').checked = p.rv; });
+    if (st === 'on') P.prefs().then((p) => { $('optPushDuel').checked = p.duel; $('optPushDaily').checked = p.daily; $('optPushTn').checked = p.tn; $('optPushAn').checked = p.an; $('optPushTr').checked = p.tr; $('optPushRd').checked = p.rd; $('optPushRv').checked = p.rv; });
     $('optPushRvRow').hidden = !flagOn('rival');
   }
   $('pushBtn').addEventListener('click', async () => {
@@ -3583,7 +3583,7 @@ function drawEvent(ev, list, ideaList) {
     } catch (e) { showMsg(e && e.message ? e.message : '알림을 바꾸지 못했어요.'); }
     drawPush();
   });
-  [['optPushDuel', 'duel'], ['optPushTn', 'tn'], ['optPushRv', 'rv'], ['optPushTr', 'tr'], ['optPushAn', 'an'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
+  [['optPushDuel', 'duel'], ['optPushTn', 'tn'], ['optPushRv', 'rv'], ['optPushTr', 'tr'], ['optPushRd', 'rd'], ['optPushAn', 'an'], ['optPushDaily', 'daily']].forEach(([id, k]) => {
     $(id).addEventListener('change', () => { window.AppPush.setPref(k, $(id).checked).catch(() => { showMsg('저장하지 못했어요.'); drawPush(); }); });
   });
 
@@ -3687,6 +3687,7 @@ function drawEvent(ev, list, ideaList) {
   // 앱을 켜 둔 채로 받은 알림은 화면 아래 안내로 보여줘요
   window.addEventListener('push:message', (e) => {
     const d = e.detail || {};
+    if (d.tag === 'raid-call') return;   // 앱 안에서는 위쪽 띠·홈 카드로 보여요 (raid-call.js)
     if (d.title || d.body) toastMsg([d.title, d.body].filter(Boolean).join(' · '));
     if (/^duel-/.test(d.tag) && A.enabled && A.user && C.loaded) D.load(true).catch(() => {});
   });

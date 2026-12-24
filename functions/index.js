@@ -8,14 +8,15 @@
 // - 매일 아침 5시 55분(한국)에 하루 현황 한 장을 game2048_stats/{날짜} 에 저장 (관리자 화면 현황 보기)
 // - 몬스터 교환소: 교환 요청(game2048_trade_reqs)이 오면 두 사람의 몬스터를 한 번에 바꿔요
 // - 10분마다: 파견 간 몬스터가 돌아온 사람에게 알림 (tr)
-// 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily·tn·an·rv·tr (false 면 안 보내요)
+// - 폭주 몬스터에서 친구 부르기를 누르면 알림 켠 친구에게 (rd)
+// 알림 주소(토큰)는 game2048_push/{uid}.tk, 알림 종류 스위치는 duel·daily·tn·an·rv·tr·rd (false 면 안 보내요)
 'use strict';
 
 const admin = require('firebase-admin');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage, tripMessage, coopMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage, tripMessage, coopMessage, raidCallMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -31,7 +32,7 @@ async function nickOf(uid) {
   try { const s = await db.collection('game2048_users').doc(uid).get(); return (s.exists && s.data().nickname) || '친구'; } catch (e) { return '친구'; }
 }
 
-// 한 사람에게 보내요. kind: 'duel' | 'daily' | 'tn' | 'an' | 'rv' | 'tr' (그 사람이 끈 종류면 안 보내요, null 이면 스위치와 상관없이). 만료된 주소는 문서에서 지워요
+// 한 사람에게 보내요. kind: 'duel' | 'daily' | 'tn' | 'an' | 'rv' | 'tr' | 'rd' (그 사람이 끈 종류면 안 보내요, null 이면 스위치와 상관없이). 만료된 주소는 문서에서 지워요
 // 보냈으면 { ok, fail } (기기 수), 안 보냈으면 null
 async function sendTo(uid, kind, msg, known) {
   const ref = db.collection('game2048_push').doc(uid);
@@ -44,7 +45,7 @@ async function sendTo(uid, kind, msg, known) {
   const res = await admin.messaging().sendEachForMulticast({
     tokens,
     data: { title: msg.title, body: msg.body, tag: msg.tag || '', go: msg.go || '' },   // 알림 표시는 앱의 서비스 워커가 해요
-    webpush: { headers: { Urgency: 'high', TTL: '86400' } }
+    webpush: { headers: { Urgency: 'high', TTL: String(msg.ttl || 86400) } }
   });
   const dead = [];
   res.responses.forEach((r, i) => {
@@ -280,4 +281,20 @@ exports.g2048CoopPush = onDocumentWritten('game2048_coop/{id}', async (event) =>
     const name = await nickOf(who.from), m = coopMessage(before, after, event.params.id, () => name, now);
     await sendTo(m.to, 'duel', m);
   } catch (e) { logger.error('둘이서 한 판 푸시 실패', e); }
+});
+
+// 폭주 몬스터 친구 부르기(12/24): 부른 사람과 이미 같이 때리는 사람은 빼고 모두에게. 20분이 지나면 늦은 알림은 버려요 (ttl)
+exports.g2048RaidCallPush = onDocumentWritten('game2048_arena_call/{id}', async (event) => {
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  const now = Date.now();
+  if (!raidCallMessage(before, after, (u) => u, [], now)) return;
+  try {
+    const [name, ps, all] = await Promise.all([nickOf(after.u), db.collection('game2048_arena_raidp').get(), db.collection('game2048_push').get()]);
+    const m = raidCallMessage(before, after, () => name, ps.docs.map((d) => Object.assign({ uid: d.id }, d.data())), now);
+    for (const d of all.docs) {
+      if (m.skip.includes(d.id)) continue;
+      try { await sendTo(d.id, 'rd', m, d); } catch (e) { logger.error('레이드 부르기 푸시 실패', { uid: d.id, e: String(e) }); }
+    }
+  } catch (e) { logger.error('레이드 부르기 푸시 실패', e); }
 });

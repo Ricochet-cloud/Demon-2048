@@ -314,4 +314,16 @@ function coopMessage(before, after, id, nameOf, now) {
   return null;
 }
 
-module.exports = { tripMessage, coopMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+// 폭주 몬스터 친구 부르기(game2048_arena_call/cur): 새로 부르면(at 이 바뀌면) 알림 켠 친구에게. 밤 11시~아침 8시(한국 시간)에는 보내지 않아요
+// busy = 이미 폭주 몬스터 화면에 있는 사람들 [{ uid, at }] (1분 안 신호). 돌려주는 값의 skip 에 있는 사람에게는 안 보내요
+function raidCallMessage(before, after, nameOf, busy, now) {
+  if (!after || typeof after.u !== 'string') return null;
+  const ms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : t || 0), at = ms(after.at);
+  if (!at || (before && ms(before.at) === at) || now - at > 10 * 60e3) return null;
+  const h = new Date(now + 9 * 3600e3).getUTCHours();
+  if (h >= 23 || h < 8) return null;
+  const skip = [after.u].concat((busy || []).filter((p) => typeof p.at === 'number' && now - p.at < 60e3).map((p) => p.uid));
+  return { skip, title: `${nameOf(after.u)}님이 불러요! 같이 때려요`, body: `${String(after.n || '폭주 몬스터').slice(0, 24)}, 같이 잠재우러 가요`, tag: 'raid-call', go: '#raid', ttl: 1200 };
+}
+
+module.exports = { raidCallMessage, tripMessage, coopMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="./css/arena.css">
   <link rel="stylesheet" href="./css/arena-trait.css">
   <link rel="stylesheet" href="./css/arena-weather.css">
+  <link rel="stylesheet" href="./css/raid.css">
   <link rel="stylesheet" href="./css/champbook.css">
   <link rel="stylesheet" href="./css/duel-live.css">
   <link rel="stylesheet" href="./css/coop.css">
@@ -103,6 +104,7 @@
         <a class="chatlink" href="https://open.kakao.com/o/g8nkxKYi" target="_blank" rel="noopener noreferrer">💬 공식 채팅방</a>
         <div class="divider"><i></i></div>
       </header>
+      <button class="card homeraid" id="homeRaid" type="button" hidden></button>
       <div id="homeInstallNag" hidden></div>
       <div id="homeGifts" hidden></div>
       <div id="homeAlerts" hidden></div>
@@ -1168,6 +1170,7 @@
           <label class="opt"><span>토너먼트 알림 (모집·대진·내 차례)</span><input class="switch" id="optPushTn" type="checkbox"></label>
           <label class="opt" id="optPushRvRow"><span>라이벌 추월 알림 (라이벌이 이번 주 점수로 나를 앞지를 때)</span><input class="switch" id="optPushRv" type="checkbox"></label>
           <label class="opt"><span>몬스터 알림 (교환·파견에서 돌아옴)</span><input class="switch" id="optPushTr" type="checkbox"></label>
+          <label class="opt"><span>폭주 몬스터 모집 알림 (친구가 부를 때)</span><input class="switch" id="optPushRd" type="checkbox"></label>
           <label class="opt"><span>소식·공지 알림 (업데이트 등)</span><input class="switch" id="optPushAn" type="checkbox"></label>
           <label class="opt"><span>저녁 복귀 알림 (오후 8시)</span><input class="switch" id="optPushDaily" type="checkbox"></label>
         </div>
@@ -1732,6 +1735,7 @@
   <script src="./js/arena-trait.js"></script>
   <script src="./js/arena-weather.js"></script>
   <script src="./js/arena.js"></script>
+  <script src="./js/raid-call.js"></script>
   <script src="./js/champbook.js"></script>
   <script src="./js/xmas.js"></script>
   <script src="./js/record-fx.js"></script>

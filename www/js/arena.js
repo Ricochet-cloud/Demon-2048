@@ -1415,7 +1415,7 @@
     const warn = B.foe.nextAt - now <= 1000;
     if (warn !== !!B.warned) { B.warned = warn; const f = $('arbFoe'), bd = $('arbBoard'); if (f) f.classList.toggle('warn', warn); if (bd) bd.classList.toggle('arpz--warn', warn); }
     // 폭주 몬스터: 반격 없음, 가끔 챔피언 응원
-    if (B.raid) { if (now >= B.cheerAt) cheer(); if (now >= B.sqAt) squad(false); if (now >= B.beatAt) { B.beatAt = now + RAID.beatMs; presBeat(); drawParty(); } }
+    if (B.raid) { if (now >= B.cheerAt) cheer(); if (now >= B.sqAt) squad(false); if (now >= B.roarAt) raidRoar(); if (now >= B.beatAt) { B.beatAt = now + RAID.beatMs; presBeat(); drawParty(); } }
     // 친구 고스트: 기록된 시각에 기록된 세기로 공격, 기록된 시각에 기술
     else if (B.ghost) { ghostTick(now); if (B.over) return; }
     // 봇 공격
@@ -1533,7 +1533,7 @@
       const nm = $('arbNm-me'); if (nm) nm.textContent = f.name;
       B.lockUntil = Math.max(B.lockUntil, Date.now() + SWAP_MS); B.lockWhy = why;
       buildSkills();
-      if (B.raid) presBeat();   // 친구 화면의 내 몬스터도 바뀌게
+      if (B.raid) { presBeat(); drawParty(); }   // 친구 화면의 내 몬스터도 바뀌게, 뒤에 서 있는 파티도 자리 바꾸기
     } else {
       B.saidLow = false;
       if (B.ghost) delayFoe(SWAP_MS); else B.foe.nextAt = Date.now() + SWAP_MS + f.bot.iv * 0.4;
@@ -1673,7 +1673,9 @@
     if (B.raid) {   // 레이드: 폭주 몬스터는 위 가운데, 아래에 지금 같이 있는 친구 몬스터들이 줄지어 서요 (나는 가운데)
       const party = el('div', 'arb__party'); party.id = 'arbParty';
       me.appendChild(el('span', 'arb__tag arb__tag--me', '나')); party.appendChild(me);
+      raidDeco(stage);
       stage.appendChild(face); stage.appendChild(bub); stage.appendChild(foe); stage.appendChild(party);
+      if (window.AppRaidCall) stage.appendChild(window.AppRaidCall.button('arb__call'));
     } else { stage.appendChild(face); stage.appendChild(bub); stage.appendChild(me); stage.appendChild(foe); }
     const fx = el('div', 'arb__fx'); fx.id = 'arbFx'; stage.appendChild(fx);
     if (!B.raid) {
@@ -1682,6 +1684,7 @@
       stage.appendChild(dm);
     }
     box.appendChild(stage);
+    if (B.raid) raidSky(stage, B.foe.type);
     const goal = el('div', 'arb__goal'); goal.id = 'arbGoal'; box.appendChild(goal);
     const board = el('div', 'arpz'); board.id = 'arbBoard';
     for (let i = 0; i < 16; i++) board.appendChild(el('i', 'arpz__cell'));
@@ -1773,6 +1776,7 @@
       sk.classList.toggle('on', !!s && B.me.gauge >= 100);
     });
     drawRage();
+    if (B.raid) drawRaidInfo();
   }
   function secTxt(ms) { const s = Math.round(ms / 1000), m = Math.floor(s / 60), r = s % 60; return m ? m + '분' + (r ? ' ' + r + '초' : '') : r + '초'; }
   function drawTime() {
@@ -2609,7 +2613,7 @@
     if (!rm) setTimeout(() => box.classList.remove('arxp--run'), last + 200);   // 진화 연출(monster.js showEvo)은 이게 끝나고 나와요
     return box;
   }
-  function close() { if (B && B.raid) presBeat(true); stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); if (tab === 'fr') renderFriends(); }
+  function close() { if (B && B.raid) presBeat(true); stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); if (tab === 'fr') renderFriends(); if (tab === 'raid') drawRaidCard(); }
 
   // ============ 2단계: 친구 고스트 결투 ============
   const DEF_COL = 'game2048_arena_def', LOG_COL = 'game2048_arena_logs';
@@ -3071,13 +3075,13 @@
     const nc = $('arNpcCard'); if (nc) nc.hidden = tab !== 'npc';
     if (tab === 'npc') renderNpc();
     if (tab === 'fr') renderFriends();
-    if (tab === 'raid') { raidListen(); presListen(); drawRaidCard(); } else if (!(B && B.raid)) raidStop();
+    if (tab === 'raid') { raidListen(); presListen(); drawRaidCard(); } else { if ($('arRaid')) $('arRaid').textContent = ''; if (!(B && B.raid)) raidStop(); }
   }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-artab]'); if (b) { setTab(b.dataset.artab); sfx('click'); } });
 
   // ============ 폭주 몬스터 (친구 모두가 함께 잠재우기) ============
   const RAID_COL = 'game2048_arena_raid', RAID_ID = 'cur';
-  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, killXp: 30000, party: [0.62, 0.5], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구), seenMs 안에 신호가 온 친구만 보여요   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
+  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, killXp: 30000, party: [0.62, 0.5, 0.42], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구·쉬는 내 파티), seenMs 안에 신호가 온 친구만 보여요   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
   // 챔피언 응원 [CHAMPS 번호, 한마디] (이 게임에서 새로 쓴 대사)
   const CHEER = {
     any: [[9, '좋아, 그 기세야!'], [0, '야, 그것밖에 안 돼? 더 세게!'], [5, '하하! 힘내라, 젊은이!'], [7, '무대는 아직 안 끝났어!'], [8, '땀 흘린 만큼 강해져!'],
@@ -3121,7 +3125,9 @@
     if (RS.punsub || !cloudOn()) return;
     try {
       RS.punsub = fsx().collection(PRES_COL).onSnapshot((qs) => {
+        const was = RS.pres && new Set(present().map((p) => p.uid));
         RS.pres = qs.docs.map((x) => Object.assign({ uid: x.id }, x.data()));
+        if (was) present().filter((p) => !was.has(p.uid)).forEach(raidJoin);
         drawParty(); drawRaidCard();
       }, (e) => { console.warn('폭주 몬스터 같이 있는 친구 불러오기 실패', e); RS.punsub = null; });
     } catch (e) { /* 없어도 돼요 */ }
@@ -3137,7 +3143,8 @@
   // 아래 줄: 나(가운데) 양옆으로 친구 몬스터 (최대 8)
   function drawParty() {
     const box = $('arbParty'); if (!box || !B || !B.raid) return;
-    const list = present().slice(0, 8), have = new Map([...box.querySelectorAll('.arb__pal')].map((e) => [e.dataset.uid, e]));
+    const pals = present().slice(0, 8), mates = (B.meTeam || []).filter((f) => f !== B.me).slice(0, Math.max(0, 4 - pals.length));   // 친구가 적으면 내 파티가 옆에 같이 서요
+    const list = pals.concat(mates.map((f) => ({ uid: 'mate:' + f.m.id, m: f.m.id, st: f.stage, mate: true }))), have = new Map([...box.querySelectorAll('.arb__pal')].map((e) => [e.dataset.uid, e]));
     const want = new Set(list.map((p) => p.uid));
     have.forEach((e, u) => { if (!want.has(u)) e.remove(); });
     const meEl = $('arbMe');
@@ -3146,9 +3153,9 @@
       const key = p.m + ':' + p.st;
       if (!e || e.dataset.key !== key) {
         const m = M().monOf(p.m); if (!m) return;
-        const ne = el('div', 'arb__pal'); ne.dataset.uid = p.uid; ne.dataset.key = key;
-        ne.appendChild(M().sprite(m, Math.max(1, Math.min(3, +p.st || 1)), RAID.party[1], 'idle'));
-        ne.appendChild(el('span', 'arb__tag', nick(RS.names && RS.names.get(p.uid))));
+        const ne = el('div', 'arb__pal' + (p.mate ? ' arb__pal--mate' : '')); ne.dataset.uid = p.uid; ne.dataset.key = key;
+        ne.appendChild(M().sprite(m, Math.max(1, Math.min(3, +p.st || 1)), p.mate ? RAID.party[2] : RAID.party[1], 'idle'));
+        if (!p.mate) ne.appendChild(el('span', 'arb__tag', nick(RS.names && RS.names.get(p.uid))));
         ne.dataset.type = typeOf(p.m);
         if (e) e.replaceWith(ne); else if (k % 2 === 0) box.insertBefore(ne, meEl); else box.appendChild(ne);
       }
@@ -3214,6 +3221,7 @@
     B.foe.hp = 0; drawTeam(); drawBars();   // 쓰러진 동안은 '유리' 표시도 내려요
     const foe = $('arbFoe'), fx = $('arbFx');
     if (foe) { const sp = foe.querySelector('.mspr'); if (sp) sp.replaceWith(M().sprite(B.foe.m, 1, RAID.scale, 'sleep')); foe.classList.add('asleep'); }
+    raidMoodSet($('arbStage'), 'sleep');
     if (fx) {
       const k = el('div', 'arb__raidko');
       k.appendChild(el('b', '', '💤 잠재웠다!'));
@@ -3246,8 +3254,63 @@
       }
       const ob = document.querySelector('#arBattle .arbar--foe'); if (ob) ob.replaceWith(barEl('foe'));
       B.sqHalf = false; B.sqDone = false; B.sqAt = Math.max(B.sqAt, Date.now() + SQUAD.newMs);
+      raidSky($('arbStage'), f.type); B.roarAt = Date.now() + ROAR.first;
       drawTeam(); drawBars(); say(RAID_SAY.hi); sfx('hype');   // 새 몬스터 타입에 맞춰 '유리' 표시 다시
     }, RAID.sleepMs);
+  }
+  // ---------- 폭주 느낌 (12/24): 기분 3단계 · 타입별 하늘 · 바닥 금·불티 · 포효 · 친구 합류 (css/raid.css) ----------
+  // 보이는 것만이에요. 때리는 양·체력·보상은 그대로
+  const MOODS = { rage: ['🔥', '폭주 중'], tired: ['💢', '지쳐 가요'], sleepy: ['💤', '꾸벅꾸벅'], sleep: ['💤', '쿨쿨'] };
+  const raidMood = (d) => { const r = d.hp / Math.max(1, d.max); return r > 0.5 ? 'rage' : r > 0.2 ? 'tired' : 'sleepy'; };
+  const ROAR = { first: 9000, every: [14000, 21000], say: { rage: ['크아아앙!!', '크르르르…!', '쿠오오오!'], tired: ['크으… 크르…', '크앙… 헥헥.', '그르르…'], sleepy: ['하아암…', '크르… 졸려…', '…음냐.'] } };
+  function raidMoodSet(st, mood) { if (st && st.dataset.mood !== mood) st.dataset.mood = mood; }
+  function raidDeco(st) {   // 몬스터 뒤: 마법진·빛기둥 / 앞: 떠오르는 불티와 돌조각
+    const back = el('div', 'rdx rdx--back'), front = el('div', 'rdx rdx--front');
+    ['rdx__pil', 'rdx__ring', 'rdx__ring rdx__ring--2'].forEach((c) => back.appendChild(el('i', c)));
+    for (let k = 0; k < 16; k++) {
+      const i = el('i', k % 4 === 3 ? 'rdx__rock' : 'rdx__em'), q = (n) => ((Math.sin((k + 1) * n) * 1e4) % 1 + 1) % 1;
+      i.style.cssText = `--x:${(8 + q(12.9) * 84).toFixed(1)}%;--d:${(-q(78.2) * 4).toFixed(2)}s;--t:${(2.6 + q(37.7) * 2.2).toFixed(2)}s;--z:${4 + Math.floor(q(9.1) * 3)}px;--w:${((q(5.3) - 0.5) * 40).toFixed(0)}px`;
+      front.appendChild(i);
+    }
+    ['Z', 'z', 'Z'].forEach((z, k) => { const e = el('b', 'rdx__z', z); e.style.setProperty('--d', (k * 0.7) + 's'); e.style.setProperty('--k', k); front.appendChild(e); });
+    st.appendChild(back); st.appendChild(front);
+  }
+  // 하늘: 그 몬스터 타입의 날씨 그림을 빌려 와요 (공격 보너스는 없어요). 그려질 자리의 크기가 필요해서 화면에 붙은 다음에
+  function raidSky(st, t) {
+    if (!st || !window.AppWeather || st.dataset.sky === t) return;
+    st.dataset.sky = t;
+    requestAnimationFrame(() => { if (!st.isConnected || !st.clientWidth) { delete st.dataset.sky; return; } try { window.AppWeather.show(st, t, { from: 'foe', rm: reduce() }); } catch (e) { console.warn('레이드 하늘 그리기 실패', e); } });
+  }
+  // 포효: 14~21초마다. 반격은 아니고 무대만 흔들려요. 졸릴 땐 하품
+  function raidRoar() {
+    B.roarAt = Date.now() + ROAR.every[0] + Math.random() * (ROAR.every[1] - ROAR.every[0]);
+    if (B.sleeping || B.sqOn || Date.now() - (B.lastCheer || 0) < 3000) { B.roarAt = Date.now() + 4000; return; }
+    const md = raidMood({ hp: B.foe.hp, max: B.foe.max }), L = ROAR.say[md], st = $('arbStage'), foe = $('arbFoe'); if (!st || !foe) return;
+    const b = el('div', 'rdx__say', L[Math.floor(Math.random() * L.length)]); foe.appendChild(b); setTimeout(() => b.remove(), 1900);
+    if (md === 'sleepy') return;
+    bsfx('dmaxStep', 'foe', md === 'rage' ? 1 : 0, 0.3);
+    if (reduce()) return;
+    st.classList.remove('rdroar', 'shake'); void st.offsetWidth; st.classList.add('rdroar'); if (md === 'rage') st.classList.add('shake');
+    setTimeout(() => st.classList.remove('rdroar'), 1000);
+  }
+  // 친구가 들어왔어요 (신호가 새로 보인 사람)
+  function raidJoin(p) {
+    const st = $('arbStage'); if (!B || !B.raid || B.over || !st) return;
+    const old = st.querySelectorAll('.rdjoin').length, m = M().monOf(p.m), e = el('div', 'rdjoin'); e.style.setProperty('--n', old);
+    if (m) e.appendChild(M().sprite(m, Math.max(1, Math.min(3, +p.st || 1)), 0.3, 'happy'));
+    e.appendChild(el('b', '', `${nick(RS.names && RS.names.get(p.uid))} 합류!`));
+    st.appendChild(e); setTimeout(() => e.remove(), 2600); sfx('bell');
+  }
+  // 상대 체력 카드 아래: 기분 · 몇 번째 · 같이 있는 사람 수
+  function drawRaidInfo() {
+    const bar = document.querySelector('#arBattle .arbar--foe'), st = $('arbStage'); if (!bar || !B || !B.raid) return;
+    const md = B.sleeping ? 'sleep' : raidMood({ hp: B.foe.hp, max: B.foe.max }), n = present().length + 1, key = [md, B.raidI, n].join();
+    raidMoodSet(st, md);
+    let w = bar.querySelector('.rdinfo'); if (w && w.dataset.k === key) return;
+    if (!w) { w = el('div', 'rdinfo'); bar.appendChild(w); }
+    w.dataset.k = key; w.textContent = '';
+    w.appendChild(el('b', 'rdmood rdmood--' + md, MOODS[md].join(' ')));
+    w.appendChild(el('span', '', n > 1 ? `👥 ${n}명이 같이` : `${nf(B.raidI + (B.sleeping ? 0 : 1))}번째`));
   }
   // 챔피언 응원: 얼굴을 바꾸고 말풍선
   function cheer(kind) {
@@ -3380,35 +3443,73 @@
     };
     B.me = B.meTeam[0];   // 레이드도 파티 교체 (12/19 사용자): 체력바 아래 얼굴을 눌러 바꿔요, 반격이 없어서 체력은 그대로
     const intro = reduce() ? 1500 : 3000;
-    B.goAt = B.t0 + intro; B.t0 = B.goAt; B.foe.nextAt = Infinity; B.cheerAt = B.goAt + 6000; B.beatAt = Date.now() + RAID.beatMs;
+    B.goAt = B.t0 + intro; B.t0 = B.goAt; B.foe.nextAt = Infinity; B.cheerAt = B.goAt + 6000; B.beatAt = Date.now() + RAID.beatMs; B.roarAt = B.goAt + ROAR.first;
     B.sqAt = B.goAt + SQUAD.firstMs; B.sqHalf = B.saidHalf; B.sqDone = false;
-    buildBattle(); drawParty();
+    buildBattle(); drawParty(); drawRaidCard();
     nextPuzzle();
     countdown();
     B.tick = setInterval(loop, 100);
     document.documentElement.classList.add('arena-lock');
   }
   // 입구 '💗 폭주 몬스터' 탭 카드
+  let howOpen = false;
   function drawRaidCard() {
     const box = $('arRaid'); if (!box || tab !== 'raid') return;
-    box.textContent = '';
+    if (B && B.raid && !B.over) { box.textContent = ''; return; }   // 배틀 중엔 뒤에서 하늘 그림이 돌지 않게 비워 둬요 (나오면 다시 그려요)
+    const keep = box.querySelector('.arraid__scene');
+    [...box.childNodes].forEach((x) => { if (x !== keep) x.remove(); });
+    if (keep && (!cloudOn() || RS.err || !RS.d)) keep.remove();
     if (!cloudOn()) { box.appendChild(el('p', 'foot', '로그인하면 함께할 수 있어요.')); return; }
     if (RS.err) { box.appendChild(el('p', 'foot', '폭주 몬스터를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.')); return; }
     const d = RS.d; if (!d) { box.appendChild(el('p', 'foot', '불러오는 중이에요...')); return; }
-    const m = raidMon(d.i), t = typeOf(m.id);
-    const sc = el('div', 'arraid__scene');
-    const mon = el('div', 'arraid__mon'); mon.appendChild(M().sprite(m, 1, 2.2, 'idle')); sc.appendChild(mon);
-    box.appendChild(sc);
-    const nm = el('div', 'armine__name arraid__name'); nm.appendChild(el('b', '', '폭주 ' + M().nameOf(m, 1))); nm.appendChild(typeTag(t, true)); box.appendChild(nm);
-    const hp = el('div', 'arraid__hp'); const hi = el('i'); hi.style.width = Math.max(0, d.hp / d.max * 100) + '%'; hp.appendChild(hi); hp.appendChild(el('em', '', `${nf(Math.max(0, d.hp))} / ${nf(d.max)}`)); box.appendChild(hp);
-    const me = myFighter();
-    if (me) box.appendChild(el('p', 'ardet__mu', `상성: 내 공격 ${muTxt(me.type, t)} · 반격 없음`));
+    const m = raidMon(d.i), t = typeOf(m.id), me = myFighter(), tm = myTeam(), md = raidMood(d);
+    // 무대: 뒤에 폭주 몬스터, 앞에 지금 때리는 친구들 + 내 파티. 체력만 바뀌면 무대는 그대로 둬요 (하늘이 처음부터 다시 그려지지 않게)
+    const pals = present().slice(0, 4), mine = (tm.length ? tm : me ? [me] : []).slice(0, Math.max(1, 5 - pals.length));
+    const key = [d.i, mine.map((f) => f.m.id + f.stage), pals.map((p) => p.uid + p.m + p.st + nick(RS.names && RS.names.get(p.uid)))].join('|');
+    let sc = keep && keep.dataset.k === key ? keep : null;
+    if (!sc) {
+      sc = el('div', 'arraid__scene'); sc.dataset.k = key;
+      raidDeco(sc);
+      const mon = el('div', 'arraid__mon'); mon.appendChild(M().sprite(m, 1, 2.2, 'idle')); sc.appendChild(mon);
+      sc.appendChild(el('b', 'arraid__no', `${nf(d.i + 1)}번째`));
+      const g = el('div', 'arraid__g'); g.appendChild(el('i', 'arbar__gr mg-' + M().gradeOf(m.g).id, M().gradeOf(m.g).name)); g.appendChild(typeTag(t, true)); sc.appendChild(g);
+      const row = el('div', 'arraid__row');
+      const put = (x, st, sz, name, cls) => { const w = el('div', 'arraid__p' + (cls || '')); w.appendChild(M().sprite(x, st, sz, 'idle')); if (name) w.appendChild(el('span', 'arb__tag' + (cls ? ' arb__tag--me' : ''), name)); return w; };
+      const L = pals.map((p) => { const x = M().monOf(p.m); return x && put(x, Math.max(1, Math.min(3, +p.st || 1)), 0.5, nick(RS.names && RS.names.get(p.uid))); }).filter(Boolean).concat(mine.slice(1).map((f) => put(f.m, f.stage, 0.42)));
+      L.forEach((e, k) => { if (k % 2) row.appendChild(e); else row.insertBefore(e, row.firstChild); });
+      if (mine[0]) row.insertBefore(put(mine[0].m, mine[0].stage, 0.6, '나', ' arraid__p--me'), row.children[Math.ceil(L.length / 2)] || null);
+      sc.appendChild(row);
+    }
+    raidMoodSet(sc, md);
+    if (sc !== keep) { if (keep) keep.remove(); box.appendChild(sc); }
+    raidSky(sc, t);
+    const nm = el('div', 'arraid__name'); nm.appendChild(el('b', '', '폭주 ' + M().nameOf(m, 1))); nm.appendChild(el('span', 'rdmood rdmood--' + md, MOODS[md].join(' '))); box.appendChild(nm);
+    const hp = el('div', 'arraid__hp arraid__hp--' + md); const hi = el('i'); hi.style.width = Math.max(0, d.hp / d.max * 100) + '%'; hp.appendChild(hi); hp.appendChild(el('em', '', `${nf(Math.max(0, d.hp))} / ${nf(d.max)}`)); box.appendChild(hp);
     const np = present().length;
-    if (np) box.appendChild(el('p', 'arraid__stat arraid__stat--now', `🔥 지금 친구 ${np}명이 때리는 중!`));
-    box.appendChild(el('p', 'arraid__stat', `지금까지 잠재운 몬스터 ${nf(d.i)}마리` + (d.last ? ` · 마지막 막타 ${d.last === myUid() ? '나' : nick(RS.names && RS.names.get(d.last))}` : '')));
-    const go = el('button', 'btn btn--wide arraid__go', '💗 잠재우러 가기'); go.type = 'button'; go.disabled = !me;
-    go.addEventListener('click', startRaid); box.appendChild(go);
-    box.appendChild(el('p', 'foot', `1단 몬스터가 커다랗게 폭주했어요! 친구들과 같이 퍼즐을 풀어 때리면 잠들어요. 반격도 시간 제한도 없으니 편하게 퍼즐 연습을 해요. 누가 얼마나 때렸는지는 남지 않아요. 막타 친 사람만 크게 뜨고, 막타를 친 몬스터가 경험치 ${nf(RAID.killXp)}을 받아요. 파티 몬스터는 체력바 아래 얼굴을 눌러 언제든 바꿀 수 있어요. 가끔 챔피언 ${SQUAD.n[0]}~${SQUAD.n[1]}명이 파트너와 지원군으로 와서 같이 때려 줘요(챔피언 로드에서 이긴 챔피언이 먼저 와요). 막타는 언제나 내 몫이에요.`));
+    box.appendChild(el('p', 'arraid__now' + (np ? ' on' : ''), np ? `🔥 지금 친구 ${np}명이 때리는 중!` : '지금은 아무도 없어요. 친구를 불러 같이 때려요'));
+    const go = el('button', 'btn arraid__go', '💗 잠재우러 가기'); go.type = 'button'; go.disabled = !me;
+    go.addEventListener('click', startRaid);
+    const bs = el('div', 'arraid__btns'); bs.appendChild(go); if (window.AppRaidCall) bs.appendChild(window.AppRaidCall.button('btn btn--sub')); box.appendChild(bs);
+    // 숫자 세 칸
+    const next = (Math.floor(d.i / 50) + 1) * 50, inf = el('div', 'arraid__inf');
+    [['내 공격', me ? muTxt(me.type, t) : '-', me ? me.name : '몬스터가 필요해요'], ['막타 경험치', '+' + nf(RAID.killXp), '막타 친 몬스터'], ['잠재운 몬스터', nf(d.i) + '마리', `${nf(next)}까지 ${next - d.i}마리`]].forEach(([a, b, c]) => {
+      const x = el('div'); x.appendChild(el('small', '', a)); x.appendChild(el('b', '', b)); x.appendChild(el('span', '', c)); inf.appendChild(x);
+    });
+    box.appendChild(inf);
+    if (d.last) box.appendChild(el('p', 'arraid__stat', `👑 마지막 막타 · ${d.last === myUid() ? '나' : nick(RS.names && RS.names.get(d.last))}`));
+    // 다음에 올 몬스터 (순서가 정해져 있어요)
+    const nx = el('div', 'arraid__next'); nx.appendChild(el('small', '', '다음에 폭주할 몬스터'));
+    const nr = el('div', 'arraid__nr');
+    for (let k = 1; k <= 4; k++) {
+      const x = raidMon(d.i + k), ty = typeOf(x.id), c = el('div', 'arraid__nc'); c.style.setProperty('--tc', TYPES[ty].c);
+      c.appendChild(M().sprite(x, 1, 0.85, 'idle')); const ic = el('img'); ic.src = typeImg(ty); ic.alt = TYPES[ty].name; c.appendChild(ic); c.appendChild(el('span', '', M().nameOf(x, 1))); nr.appendChild(c);
+    }
+    nx.appendChild(nr); box.appendChild(nx);
+    const how = el('details', 'arraid__how'); how.open = howOpen; how.addEventListener('toggle', () => { if (how.isConnected) howOpen = how.open; });
+    how.appendChild(el('summary', '', '어떻게 하나요?'));
+    const ul = el('ul');
+    ['퍼즐을 풀면 때려요. 반격도 시간 제한도 없어요.', `막타를 친 몬스터가 경험치 ${nf(RAID.killXp)}을 받아요. 누가 얼마나 때렸는지는 안 남아요.`, '체력바 아래 얼굴을 누르면 파티 몬스터를 바꿔요.', `가끔 챔피언 ${SQUAD.n[0]}~${SQUAD.n[1]}명이 도와주러 와요. 막타는 언제나 내 몫!`, '📣 친구 부르기를 누르면 알림을 켠 친구 폰으로 알림이 가요.'].forEach((x) => ul.appendChild(el('li', '', x)));
+    how.appendChild(ul); box.appendChild(how);
   }
 
   // ============ 입구 화면 ============
@@ -3771,7 +3872,7 @@
   }
   function closeTutQuiet() { const box = $('arTut'); if (box) { box.hidden = true; box.textContent = ''; } }
 
-  window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena') { closeTutQuiet(); if (B && B.raid) presBeat(true); raidStop(); } if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
+  window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena') { closeTutQuiet(); if (B && B.raid) presBeat(true); raidStop(); if ($('arRaid')) $('arRaid').textContent = ''; } if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#arTutBtn')) openTut(); });
   document.addEventListener('click', (e) => { if (e.target.id === 'arReset') resetMine().then(() => { toast('결투장 진행을 지웠어요'); renderLobby(); }); });
 
@@ -3782,6 +3883,9 @@
     get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
     skillBox,   // 몬스터 상세(monster.js)의 기술 고르기 상자: skillBox(몬스터, 단계, 다시 그리기)
     openTut,
+    openRaid() { if (B && B.raid && !B.over) return; setTab('raid'); const c = $('arRaidCard'); if (c) setTimeout(() => c.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' }), 60); },   // 알림·홈 카드에서 바로 폭주 몬스터 탭으로
+    raidInfo: () => (RS.d ? { i: RS.d.i, name: '폭주 ' + M().nameOf(raidMon(RS.d.i), 1) } : null),
+    raidMonOf: raidMon,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
     npcToday, NPCS, NPC_BOSS,
     // 지난 시즌 결투왕 보상 (12/19): prize() → 아직 안 받은 내 보상(prizeOf) 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → 바로 지난 시즌 { k, auto, join, fix, top }

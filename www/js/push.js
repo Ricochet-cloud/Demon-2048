@@ -1,6 +1,7 @@
 // 푸시 알림 (웹): 알림 허용 → 이 기기의 알림 주소(토큰)를 내 알림 문서에 저장해요. 보내는 건 서버(functions)가 해요
 // - 문서: game2048_push/{내 uid} = { tk: [기기 주소들], duel: 듀얼 알림, daily: 저녁 복귀 알림, tn: 토너먼트 알림, an: 소식·공지 알림(관리자가 보내요), rv: 라이벌 추월 알림, at }
 //   tr: 몬스터 교환·파견 알림 (rv 처럼 없으면 켜짐)
+//   rd: 폭주 몬스터 모집 알림 (친구가 부를 때, 없으면 켜짐)
 //   rv 는 처음 켤 때 따로 적지 않아요(없으면 켜짐) — 규칙에 rv 가 아직 없어도 알림 켜기가 막히지 않게요
 // - 안드로이드 앱(APK)에서는 쓰지 않아요 (웹뷰라서 웹 푸시가 안 돼요). 아이폰은 "홈 화면에 추가"한 앱에서만 돼요
 (() => {
@@ -83,11 +84,11 @@
   async function prefs() {
     try {
       const d = await ref().get(), v = d.exists ? d.data() : {};
-      return { duel: v.duel !== false, daily: v.daily !== false, tn: v.tn !== false, an: v.an !== false, rv: v.rv !== false, tr: v.tr !== false };
-    } catch (e) { return { duel: true, daily: true, tn: true, an: true, rv: true, tr: true }; }
+      return { duel: v.duel !== false, daily: v.daily !== false, tn: v.tn !== false, an: v.an !== false, rv: v.rv !== false, tr: v.tr !== false, rd: v.rd !== false };
+    } catch (e) { return { duel: true, daily: true, tn: true, an: true, rv: true, tr: true, rd: true }; }
   }
   async function setPref(k, v) {
-    if (!['duel', 'daily', 'tn', 'an', 'rv', 'tr'].includes(k)) return;
+    if (!['duel', 'daily', 'tn', 'an', 'rv', 'tr', 'rd'].includes(k)) return;
     await ref().set({ [k]: !!v, at: stamp() }, { merge: true });
   }
 
