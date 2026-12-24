@@ -528,9 +528,10 @@
         <i>+</i>
         <div class="co-pl co-a2"><span class="co-av" id="coMateAv"></span><span><b id="coMateName">친구</b><small id="coMateSt"></small></span></div>
       </div>
-      <p class="co-left"><span id="coLeftL"></span><b id="coLeftR"></b></p>
+      <p class="co-msg" id="coMsg" hidden></p>
+      <div class="co-stat"><span>점수<b id="coScore">0</b></span><span>목표<b id="coGoal">512</b></span><span><span id="coLeftL"></span><b id="coLeftR"></b></span></div>
       <div class="co-bar" id="coBar"><i id="coBarI"></i></div>
-      <div class="co-stat"><span>같이 모은 점수<b id="coScore">0</b></span><span>다음 목표<b id="coGoal">512</b></span></div>
+      <div class="co-mis" id="coMis"></div>
       <div class="board" id="coBoard">
         <div class="board__inner">
           <div class="board__cells" id="coCells"></div>
@@ -538,12 +539,16 @@
         </div>
         <span class="co-flag" id="coFlag"></span>
         <span class="co-hint" id="coHint" hidden></span>
+        <div class="co-pop" id="coPop" role="status" hidden></div>
+        <div class="co-said" id="coSaid" role="status" hidden></div>
         <div class="co-stuck" id="coStuck" hidden>
           <p>더 못 움직여요!</p>
+          <button class="co-btn co-btn--c2" id="coPow2" type="button">필살기 쓰기</button>
           <button class="co-btn" id="coUndo2" type="button">되돌리기 쓰기</button>
           <button class="co-btn co-btn--sub" id="coEnd" type="button">여기서 끝내기</button>
         </div>
       </div>
+      <button class="co-pow" id="coPow" type="button"><i aria-hidden="true"></i><span id="coPowT">필살기</span></button>
       <div class="co-acts" id="coSolo">
         <button class="co-btn co-btn--sub" id="coUndo" type="button">되돌리기</button>
         <button class="co-btn co-btn--sub" data-cosay type="button">한마디</button>
@@ -562,7 +567,6 @@
         <button class="co-btn co-btn--sub" id="coPoke" type="button">콕 찌르기</button>
         <button class="co-btn" id="coTake" type="button" hidden>이어서 두기</button>
       </div>
-      <p class="co-msg" id="coMsg" hidden></p>
       <p class="co-tip" id="coTip"></p>
     </main>
     <div class="modal co-modal" id="coModal"><div id="coResult"></div></div>
@@ -1702,6 +1706,7 @@
   <script src="./js/push.js"></script>
   <script src="./js/duel.js"></script>
   <script src="./js/duel-live.js"></script>
+  <script src="./js/coop-rules.js"></script>
   <script src="./js/coop.js"></script>
   <script src="./js/rival.js"></script>
   <script src="./js/tourney.js"></script>

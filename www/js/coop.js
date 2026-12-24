@@ -5,7 +5,8 @@
 // - 판 문서: game2048_coop/{id}
 //   { a: 초대한 사람, b: 받은 사람, pl: [a, b], st: 'p' 초대 | 'a' 진행 | 'e' 끝 | 'x' 거절, k: 약속 구석(0 왼위·1 오른위·2 왼아래·3 오른아래), at: 초대한 시각(서버),
 //     g: 보드 16칸(칸마다 log2 를 36진수 한 글자, 빈칸 '0'), r: 새 타일 순서를 정하는 수, s: 점수, mt: 최고 타일, n: 모두 둔 수, na·nb: 각자 둔 수,
-//     t: 지금 차례 'a'|'b', l: 이번 차례에 남은 수, d: 마지막에 민 방향, by: 마지막에 둔 사람, ua·ub: 되돌리기 쓴 횟수, p: 되돌릴 판 { g, r, s, mt } 또는 null,
+//     t: 지금 차례 'a'|'b', l: 이번 차례에 남은 수, d: 마지막에 민 방향, by: 마지막에 둔 사람, ua·ub: 되돌리기 쓴 횟수, p: 되돌릴 판 { g, r, s, mt, x } 또는 null,
+//     x: 하트·돌덩이·미션·필살기 게이지 (coop-rules.js 맨 위). 예전 판에는 없고, 다음 수부터 생겨요. 보드 g 에는 돌덩이 자리가 빈칸으로 적혀요
 //     mk: 512 부터 처음 만든 기록 { '512': { by, at(ms) } }, v: 바뀔 때마다 1씩 커지는 번호, u: 판이 마지막으로 바뀐 시각(서버),
 //     mg: 한마디 { by, x } 또는 null, pk: 콕 찌른 시각(서버) 또는 null, pb: 콕 찌른 사람 }
 //   판(g·s·n…)은 자기 차례인 사람만 써요 (규칙). 다른 기기에서 먼저 바뀌었으면(v) 쓰기가 막히고, 최신 판을 다시 받아요
@@ -55,44 +56,9 @@
   let toastT = 0;
   function toast(m) { const t = $('toast'); if (!t) return; t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
 
-  // ============ 판 계산 (화면과 상관없는 순수 함수) ============
-  const enc = (b) => b.map((v) => (v ? Math.round(Math.log2(v)).toString(36) : '0')).join('');
-  const dec = (s) => Array.from({ length: 16 }, (_, i) => { const k = parseInt((s || '')[i] || '0', 36) || 0; return k ? Math.pow(2, k) : 0; });
-  const cellAt = (dir, line, k) => (dir === 'L' ? line * 4 + k : dir === 'R' ? line * 4 + 3 - k : dir === 'U' ? k * 4 + line : (3 - k) * 4 + line);
-  // 밀기: { b: 새 보드, go: [{ from, to, die }], grown: [합쳐진 칸], gain, moved }
-  function slide(b, dir) {
-    const out = new Array(16).fill(0), go = [], grown = [];
-    let gain = 0, moved = false;
-    for (let line = 0; line < 4; line++) {
-      let k = 0, open = -1;   // open: 아직 이번 수에 안 합쳐진 마지막 칸
-      for (let j = 0; j < 4; j++) {
-        const from = cellAt(dir, line, j), v = b[from];
-        if (!v) continue;
-        if (open >= 0 && out[open] === v) {
-          out[open] = v * 2; gain += v * 2; grown.push(open); go.push({ from, to: open, die: true }); open = -1; moved = true;
-        } else {
-          const to = cellAt(dir, line, k++);
-          out[to] = v; open = to; go.push({ from, to, die: false });
-          if (to !== from) moved = true;
-        }
-      }
-    }
-    return { b: out, go, grown, gain, moved };
-  }
-  const canMove = (b) => ['L', 'R', 'U', 'D'].some((d) => slide(b, d).moved);
-  // 새 타일: 정해진 순서(r)를 따라가요. 앱을 껐다 켜도 같은 수를 두면 같은 자리에 같은 타일이 나와요
-  function rnd(r) {
-    r = (r + 0x6D2B79F5) >>> 0;
-    let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return { r, x: ((t ^ (t >>> 14)) >>> 0) / 4294967296 };
-  }
-  function spawn(b, r) {
-    const e = []; b.forEach((v, i) => { if (!v) e.push(i); });
-    if (!e.length) return { b, r, i: -1 };
-    const p = rnd(r), q = rnd(p.r), i = e[Math.floor(p.x * e.length)], nb = b.slice();
-    nb[i] = q.x < 0.9 ? 2 : 4;
-    return { b: nb, r: q.r, i };
-  }
+  const RU = window.AppCoopRules;   // 판 계산·하트·돌덩이·미션·필살기 (coop-rules.js)
+  const { enc, dec, spawn, ext, FULL } = RU;
+  const canGo = (d) => RU.canMove(dec(d.g), ext(d).st);
 
   // ============ 목록 구독 ============
   let games = [], unsub = null, subUid = '', failed = false, ready = false;
@@ -252,7 +218,47 @@
     busy = false; pend = '';
     $('coTiles').textContent = ''; tiles = [];
     dec(P.d.g).forEach((v, i) => { if (v) addTile(v, i); });
+    drawExtra();
   }
+  // 하트와 돌덩이. 하트는 타일에 붙어서 같이 움직이고, 돌덩이는 따로 그려요
+  function drawExtra() {
+    const x = ext(P.d);
+    tiles.forEach((t) => t.el.classList.toggle('is-heart', !!(x.h && x.h.includes(t.i))));
+    $('coTiles').querySelectorAll('.co-stone').forEach((e) => e.remove());
+    Object.keys(x.st).forEach((i) => { const e = el('i', 'co-stone' + (x.st[i] < RU.STONE_HP ? ' co-stone--2' : '')); e.dataset.i = i; e.style.setProperty('--r', i >> 2); e.style.setProperty('--c', i & 3); $('coTiles').appendChild(e); });
+  }
+  // 이 기기에서 처음 볼 때만 하는 설명
+  function first(k, text) { const s = readJson('game2048.coopTips', {}); if (s[k]) return false; s[k] = 1; writeJson('game2048.coopTips', s); toast(text); return true; }
+  function showEvents(ev, sd, was) {
+    const x = ext(P.d);
+    ev.hit.forEach((i) => { const e = $('coTiles').querySelector(`.co-stone[data-i="${i}"]`); if (e) e.classList.add('is-hit'); });
+    if (ev.heart) flash(ev.heart === 2 ? '짝꿍 하트 콤보!' : '하트 콤보!', 'heart', `+${RU.P_HEART * ev.heart}점`);
+    if (ev.broke.length) flash('돌덩이 깨기 성공!', 'stone');
+    ev.done.forEach((m) => flash('미션 성공!', 'mis', `${RU.MISSION[m.k].name(m)} · +${RU.P_MISSION}점`));
+    if (ev.stone >= 0) flash('방해꾼 등장!', 'imp', '돌덩이 옆에서 두 번 합치면 깨져요');
+    if (ev.heart || ev.broke.length || ev.done.length) sfx('bell');
+    if (ev.newHeart) first('heart', '하트가 붙은 두 타일을 합치면 콤보예요. 친구 차례에 나온 하트는 두 배!');
+    if (was.e < FULL && x.e >= FULL) flash('필살기 준비 끝!', 'pow', '2와 4를 한 번에 치워요');
+  }
+  // 보드 가운데 크게 뜨는 소식. 여러 개면 차례로 보여줘요
+  const pops = []; let popT = 0;
+  function flash(text, kind, sub) { pops.push([text, kind, sub]); if (!popT) nextPop(); }
+  function nextPop() {
+    const b = $('coPop'), q = pops.shift();
+    if (!q || !P) { popT = 0; b.hidden = true; return; }
+    b.className = 'co-pop co-pop--' + q[1]; b.textContent = ''; b.append(el('i'), el('b', '', q[0])); if (q[2]) b.append(el('small', '', q[2]));
+    b.hidden = false; popT = setTimeout(nextPop, 1150);
+  }
+  // 친구가 남긴 새 한마디: 처음 볼 때 보드 위에 크게 한 번
+  function popMsg() {
+    const g = P && P.d.mg;
+    if (!g || !g.x || g.by === C.uid || P.d.st !== 'a') return;
+    const s = readJson(SEEN_KEY, {}); if (s[P.id] && s[P.id].m === g.x) return;
+    markSeen(P.id, 'm', g.x);
+    const b = $('coSaid'); b.textContent = ''; const t = el('span', 'co-said__b'); t.append(el('small', '', `${nameOf(g.by)}님의 한마디`), el('b', '', g.x)); b.append(face(g.by, 'co-a2'), t); b.hidden = false; sfx('bell');
+    clearTimeout(saidT); saidT = setTimeout(() => { b.hidden = true; }, 3200);
+  }
+  let saidT = 0;
   const animMs = () => (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tms')) || 150) + 20;
   // 민 모습을 보여주고, 끝나면 새 타일. done 은 다 보여준 뒤에
   function animate(sl, sp, done) {
@@ -283,20 +289,17 @@
     if (P.d.st !== 'a') return;
     if (busy) { pend = dir; return; }
     if (!mine()) { toast(`지금은 ${nameOf(mateOf(P.d))}님 차례예요`); return; }
-    const d = P.d, b = dec(d.g), sl = slide(b, dir);
-    if (!sl.moved) return;
-    const sp = spawn(sl.b, d.r), top = Math.max(...sl.grown.map((i) => sl.b[i]), 0), made = [];
-    const mk = Object.assign({}, d.mk);
+    const d = P.d, o = RU.step(d, dir, P.sd);
+    if (!o) return;
+    const top = Math.max(...o.ev.made, 0), made = [], mk = Object.assign({}, d.mk);
     for (let v = 512; v <= top; v *= 2) if (!mk[v]) { mk[v] = { by: P.sd, at: Date.now() }; made.push(v); }
-    P.d = Object.assign({}, d, {
-      p: { g: d.g, r: d.r, s: d.s, mt: d.mt }, g: enc(sp.b), r: sp.r, s: d.s + sl.gain, mt: Math.max(d.mt, top), n: d.n + 1, ['n' + P.sd]: (d['n' + P.sd] || 0) + 1,
-      l: Math.max(0, d.l - 1), d: dir, by: P.sd, v: d.v + 1, mk
-    });
-    const stuck = !canMove(sp.b);
+    P.d = Object.assign({}, d, o.d, { l: Math.max(0, d.l - 1), mk });
+    const stuck = !canGo(P.d);
     if (!stuck && (mateHere() || P.d.l <= 0)) flip();   // 같이 보고 있으면 한 수마다, 아니면 30수를 다 뒀을 때
-    if (stuck && !undoLeft()) P.d.st = 'e';
+    if (stuck && !undoLeft() && !RU.power(P.d)) P.d.st = 'e';
     changed(stuck || P.d.t !== P.sd || made.length > 0);
-    animate(sl, sp, () => {
+    animate(o.sl, o.sp, () => {
+      drawExtra(); showEvents(o.ev, P.sd, ext(d));
       if (made.includes(2048)) result('win');
       else if (made.length) { toast(`${made[made.length - 1]} 완성! 둘이서 해냈어요`); sfx('bell'); }
       if (stuck) stuckNow();
@@ -305,43 +308,60 @@
     });
     drawInfo();
   }
+  // 판은 그대로 두고 차례·끝만 바꿀 때: 번호를 올리고 덧붙임도 그 번호에 맞춰요
+  const bump = (d, o) => Object.assign({}, d, { v: d.v + 1, x: Object.assign({}, ext(d), { v: d.v + 1 }) }, o);
   function flip() { P.d.t = other(P.d.t); P.d.l = TURN; }
   const undoLeft = () => UNDO_MAX - (P.d['u' + P.sd] || 0);
   const canUndo = () => mine() && !!P.d.p && P.d.by === P.sd && undoLeft() > 0;
   function undo() {
     if (!P || busy || !canUndo()) return;
     const d = P.d;
-    P.d = Object.assign({}, d, { g: d.p.g, r: d.p.r, s: d.p.s, mt: d.p.mt, p: null, n: d.n - 1, ['n' + P.sd]: d['n' + P.sd] - 1, l: Math.min(TURN, d.l + 1), ['u' + P.sd]: (d['u' + P.sd] || 0) + 1, d: '', v: d.v + 1 });
+    const x = Object.assign({}, d.p.x || Object.assign({}, ext(d), { h: null, st: {} }), { v: d.v + 1 });   // 예전 앱이 둔 수면 자리가 있는 덧붙임은 비워요
+    P.d = Object.assign({}, d, { g: d.p.g, r: d.p.r, s: d.p.s, mt: d.p.mt, x, p: null, n: d.n - 1, ['n' + P.sd]: d['n' + P.sd] - 1, l: Math.min(TURN, d.l + 1), ['u' + P.sd]: (d['u' + P.sd] || 0) + 1, d: '', v: d.v + 1 });
     sfx('undo'); $('coStuck').hidden = true;
     changed(true); drawBoard(); drawInfo();
   }
   function pass() {
     if (!mine() || busy || used() < PASS_MIN) return;
-    P.d = Object.assign({}, P.d, { v: P.d.v + 1 }); flip();
+    P.d = bump(P.d); flip();
     changed(true); drawInfo();
     toast(`${nameOf(mateOf(P.d))}님에게 넘겼어요`);
   }
   async function take() {
     if (!P || !canTake(P.d)) return;
-    P.d = Object.assign({}, P.d, { t: P.sd, l: TURN, v: P.d.v + 1 });
+    P.d = bump(P.d, { t: P.sd, l: TURN });
     changed(true); drawInfo();
-    if (!canMove(dec(P.d.g))) stuckNow();
+    if (!canGo(P.d)) stuckNow();
+  }
+  // 필살기 '작은 타일 정리': 2와 4를 모두 치워요. 수는 줄지 않고, 쓴 다음에는 그 앞으로 되돌릴 수 없어요
+  function usePower() {
+    if (!mine() || busy) return;
+    const x = ext(P.d), o = RU.power(P.d);
+    if (!o) { toast(x.e < FULL ? `합칠 때마다 게이지가 차요. 지금 ${Math.floor(x.e / FULL * 100)}%` : '지금은 치울 수 있는 2와 4가 없어요'); return; }
+    P.d = Object.assign({}, P.d, o.d); $('coStuck').hidden = true;
+    changed(true); drawInfo(); sweep(o.gone);
+  }
+  function sweep(gone) {   // 작은 타일이 반짝이며 사라져요
+    const p = P; busy = true;
+    tiles.filter((t) => gone.includes(t.i)).forEach((t) => t.el.classList.add('is-gone'));
+    flash('작은 타일 정리!', 'pow'); sfx('win');
+    setTimeout(() => { if (P === p) drawBoard(); }, 420);
   }
   // 더 못 움직여요: 되돌리기가 남았으면 쓸 기회를 주고, 아니면 결과
   function stuckNow() {
     if (P.d.st === 'e') { result('end'); return; }
-    $('coUndo2').hidden = !canUndo();
+    $('coUndo2').hidden = !canUndo(); $('coPow2').hidden = !RU.power(P.d);
     $('coStuck').hidden = false;
   }
   function finish() {
-    if (!mine() || canMove(dec(P.d.g))) return;
-    P.d = Object.assign({}, P.d, { st: 'e', v: P.d.v + 1 });
+    if (!mine() || canGo(P.d)) return;
+    P.d = bump(P.d, { st: 'e' });
     $('coStuck').hidden = true; changed(true); drawInfo(); result('end');
   }
 
   // ---------- 저장 ----------
   // 혼자 이어 둘 때는 0.7초에 한 번으로 묶고, 차례가 넘어가거나 끝나면 바로 보내요
-  const FIELDS = ['g', 'r', 's', 'mt', 'n', 'na', 'nb', 't', 'l', 'd', 'by', 'ua', 'ub', 'p', 'mk', 'v', 'st'];
+  const FIELDS = ['g', 'r', 's', 'mt', 'n', 'na', 'nb', 't', 'l', 'd', 'by', 'ua', 'ub', 'p', 'mk', 'v', 'st', 'x'];
   function changed(now) {
     P.dirty = true;
     if (now) { clearTimeout(P.sendT); P.sendT = 0; send(); } else if (!P.sendT) P.sendT = setTimeout(() => { if (P) { P.sendT = 0; send(); } }, SEND_GAP);
@@ -371,18 +391,18 @@
     if (!d) { if (isOn('coopplay')) leaveTo('판이 사라졌어요'); return; }
     if (d.v <= P.d.v) {
       const keep = P.d;
-      P.d = Object.assign({}, keep, { mg: d.mg, pk: d.pk, pb: d.pb, u: d.u });
+      P.d = Object.assign({}, keep, { mg: d.mg, pk: d.pk, pb: d.pb, u: d.u }); popMsg();
       if (d.st === 'e' && keep.st === 'a' && !P.dirty) { P.d.st = 'e'; result('end'); }   // 7일이 지나 끝난 판
       drawInfo(); return;
     }
-    const was = P.d; P.dirty = false; clearTimeout(P.sendT); P.sendT = 0; $('coStuck').hidden = true;
+    const was = P.d; pops.length = 0; P.dirty = false; clearTimeout(P.sendT); P.sendT = 0; $('coStuck').hidden = true;
     P.d = d;
-    const sl = d.n === was.n + 1 && d.d && d.by !== P.sd && !busy ? slide(dec(was.g), d.d) : null, sp = sl && sl.moved ? spawn(sl.b, was.r) : null;
+    const o = d.n === was.n + 1 && d.d && d.by !== P.sd && !busy ? RU.step(was, d.d, d.by) : null, swept = d.n === was.n && ext(d).pw > ext(was).pw ? RU.power(was) : null;
     const after = () => {
       if (d.mk && d.mk[2048] && !(was.mk || {})[2048]) result('win');
       else if (d.st === 'e' && was.st !== 'e') result('end');
     };
-    if (sp && enc(sp.b) === d.g) { hint(`${nameOf(mateOf(d))} ${ARROW[d.d]}`, d.d); animate(sl, sp, after); } else { drawBoard(); after(); }
+    if (o && o.d.g === d.g) { hint(`${nameOf(mateOf(d))} ${ARROW[d.d]}`, d.d); animate(o.sl, o.sp, () => { drawExtra(); showEvents(o.ev, d.by, ext(was)); after(); }); } else if (swept && swept.d.g === d.g && !busy) sweep(swept.gone); else { drawBoard(); after(); }
     drawInfo();
   }
 
@@ -420,6 +440,7 @@
     clearTimeout(p.sendT); send(); if (p.d.by === p.sd) putRank(p.d, true);
     clearInterval(p.beat); if (p.off) p.off(); if (p.bye) p.bye();
     clearTimeout(hintT); $('coHint').hidden = true;
+    clearTimeout(popT); popT = 0; pops.length = 0; $('coPop').hidden = true; clearTimeout(saidT); $('coSaid').hidden = true;
     P = null; busy = false; $('coModal').classList.remove('show'); $('coSay').classList.remove('show');
   }
   document.addEventListener('visibilitychange', () => {
@@ -446,8 +467,8 @@
     $('coMeName').textContent = C.nickname || '나'; $('coMateName').textContent = nm;
     $('coMeSt').textContent = d.st !== 'a' ? '끝난 판' : me ? '내 차례' : live ? '기다리는 중' : '다음 차례';
     $('coMateSt').textContent = d.st !== 'a' ? '끝난 판' : me ? (live ? '접속 중' : '다음 차례') : live ? '두는 중…' : `차례 · ${agoText(Date.now() - lastAt(d))}`;
-    $('coLeftL').textContent = live ? '● 둘 다 접속 중' : me ? '이번 차례에 남은 수' : d.st !== 'a' ? '이 판은 끝났어요' : `${nm}님을 기다려요`;
-    $('coLeftR').textContent = live ? '한 수씩 번갈아 둬요' : me ? `${d.l} / ${TURN}` : '';
+    $('coLeftR').textContent = d.st !== 'a' ? '끝난 판' : live ? '한 수씩' : me ? `${d.l} / ${TURN}` : '친구 차례';
+    $('coLeftL').textContent = live ? '● 접속 중' : me ? '남은 수' : '';
     $('coBar').hidden = live || !me; $('coBarI').style.width = `${d.l / TURN * 100}%`;
     $('coScore').textContent = nf(d.s);
     const goal = Object.keys(REWARDS).map(Number).find((v) => !(d.mk || {})[v]) || Math.max(8192, d.mt * 2);
@@ -458,17 +479,36 @@
     $('coUndo').textContent = `되돌리기 ${undoLeft()}`; $('coUndo').disabled = !canUndo();
     $('coPass').disabled = used() < PASS_MIN;
     $('coTake').hidden = !canTake(d); $('coPoke').disabled = !canPoke(d); $('coPoke').textContent = canPoke(d) ? '콕 찌르기' : '오늘은 찔렀어요';
-    const mg = d.mg && d.mg.x && !live ? d.mg : null;
-    $('coMsg').hidden = !mg; if (mg) $('coMsg').textContent = `${mg.by === C.uid ? '나' : nm}: ${mg.x}`;
+    const mg = d.mg && d.mg.x && d.st === 'a' ? d.mg : null, x = ext(d);
+    $('coMsg').hidden = !mg; if (mg) { $('coMsg').dataset.who = mg.by === C.uid ? 'me' : 'mate'; $('coMsg').textContent = mg.x; }
+    const box = $('coMis'); box.textContent = '';
+    x.ms.forEach((m) => {
+      const M = RU.MISSION[m.k], b = el('button', m.z ? 'is-done' : ''); b.type = 'button';
+      const i = el('i'); i.style.width = `${m.s / m.c * 100}%`;
+      b.append(el('b', '', M.name(m)), el('small', '', m.z ? '성공!' : `${m.s} / ${m.c}`), i);
+      b.addEventListener('click', () => toast(`${M.how(m)} (+${RU.P_MISSION}점)`)); box.append(b);
+    });
+    const pw = $('coPow'), pct = Math.floor(x.e / FULL * 100); pw.style.setProperty('--g', pct + '%'); pw.classList.toggle('is-full', x.e >= FULL); pw.hidden = d.st !== 'a';
+    $('coPowT').textContent = x.e >= FULL ? (me ? '필살기 쓰기 · 2와 4 정리' : '필살기 준비 끝!') : `필살기 · 작은 타일 정리 ${pct}%`;
     $('coTip').textContent = d.st !== 'a' ? '' : live ? '한 명이 나가면 저절로 30수씩 두는 방식으로 돌아가요.'
       : me ? (used() < PASS_MIN ? `${PASS_MIN}수부터 넘길 수 있어요. (앞으로 ${PASS_MIN - used()}수)` : `지금 넘기면 ${nm}님이 ${TURN}수를 둬요.`)
         : canTake(d) ? '하루가 지나서 내가 이어서 둘 수 있어요.' : '하루가 지나도 안 두면 내가 이어서 둘 수 있어요.';
+    fit();
   }
+  // 보드 말고 다른 것들의 높이를 재서, 한 화면에 다 들어가는 가장 큰 보드로 맞춰요 (게임 화면은 스크롤이 잠겨 있어요)
+  function fit() {
+    const app = $('coBoard').parentNode, b = $('coBoard');
+    if (!isOn('coopplay')) return;
+    const st = getComputedStyle(app), rest = app.getBoundingClientRect().height - b.getBoundingClientRect().height, top = app.getBoundingClientRect().top + window.scrollY;
+    const room = document.documentElement.clientHeight - parseFloat(getComputedStyle(document.body).paddingBottom || 0) - top - rest, wide = app.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    b.style.maxWidth = `${Math.max(200, Math.floor(Math.min(room, wide)))}px`;
+  }
+  window.addEventListener('resize', () => { if (P) fit(); });
   function seen(id, k) { const s = readJson(SEEN_KEY, {}); return !!(s[id] && s[id][k]); }
-  function markSeen(id, k) {
+  function markSeen(id, k, val) {
     const s = readJson(SEEN_KEY, {}), live = new Set(games.map((d) => d.id));
     Object.keys(s).forEach((x) => { if (!live.has(x)) delete s[x]; });
-    s[id] = Object.assign({}, s[id], { [k]: 1 }); writeJson(SEEN_KEY, s);
+    s[id] = Object.assign({}, s[id], { [k]: val || 1 }); writeJson(SEEN_KEY, s);
   }
   // 결과 창: 'win' 2048 달성 / 'end' 끝난 판
   function result(kind) {
@@ -485,6 +525,8 @@
     i1.style.width = `${Math.max(24, Math.min(76, pct))}%`; bar.append(i1, i2); c2.append(bar);
     const line = (k, v) => { const r = el('div', 'co-line'); r.append(el('span', '', k), el('b', '', v)); return r; };
     Object.keys(mk).map(Number).sort((x, y) => y - x).slice(0, 3).forEach((v) => c2.append(line(`${v} 만든 사람`, mk[v].by === sd ? '나' : nm)));
+    const x = ext(d), mis = x.ml * 3 + x.ms.filter((q) => q.z).length;
+    [['하트 콤보', x.hc], ['끝낸 미션', mis], ['쓴 필살기', x.pw]].forEach(([k, v]) => { if (v) c2.append(line(k, `${v}번`)); });
     const c3 = el('div', 'co-card'); c3.append(el('h3', '', '둘 다 받는 보상'));
     const got = Object.keys(REWARDS).filter((v) => mk[v]);
     if (!got.length) c3.append(el('p', 'co-note', '512를 만들면 둘 다 골드를 받아요. 다음엔 꼭!'));
@@ -506,16 +548,16 @@
     if (!P || P.id !== id) {
       close();
       const d = games.find((x) => x.id === id && (x.st === 'a' || x.st === 'e'));
-      if (!d) { if (ready) location.replace('#coop'); else $('coLeftL').textContent = '불러오는 중…'; return; }   // 앱이 막 켜졌으면 목록이 온 뒤에 다시 와요 (아래 coop:change)
+      if (!d) { if (ready) location.replace('#coop'); else $('coLeftR').textContent = '불러오는 중…'; return; }   // 앱이 막 켜졌으면 목록이 온 뒤에 다시 와요 (아래 coop:change)
       P = { id, sd: sideOf(d), d, dirty: false, sendT: 0, mateAt: 0 };
       $('coStuck').hidden = true;
       drawBoard(); if (d.st === 'a') enter();
       if (d.st === 'e') result('end');
       else if ((d.mk || {})[2048] && !seen(id, 'w')) result('win');
-      else if (mine() && !canMove(dec(d.g))) stuckNow();
+      else if (mine() && !canGo(d)) stuckNow();
     }
     [['coMeAv', C.uid], ['coMateAv', mateOf(P.d)]].forEach(([x, u]) => { $(x).textContent = ''; if (avatar) $(x).appendChild(avatar(userOf(u))); });
-    drawInfo();
+    drawInfo(); popMsg();
   }
   window.addEventListener('coop:change', () => { if (!P && isOn('coopplay')) openPlay(); });
 
@@ -546,7 +588,9 @@
       const poked = my && d.pb && d.pb !== C.uid && tms(d.pk) > lastAt(d);
       const sub = my ? (poked ? `콕! ${nm}님이 기다려요` : `${d.mt}까지 만듦 · ${nf(d.s)}점`) : `${nm} 차례 · ${agoText(Date.now() - lastAt(d))}`;
       const bs = my ? [btn('내 차례', '', () => openGame(d))] : [canTake(d) ? btn('이어서 두기', '', () => openGame(d)) : canPoke(d) ? btn('콕 찌르기', 'co-btn--sub', async () => { await poke(d); toast(`${nm}님을 콕 찔렀어요`); }) : null, canTake(d) ? null : btn('보기', 'co-btn--sub', () => openGame(d))].filter(Boolean);
-      c.append(rowOf(pair(C.uid, mateOf(d)), `${nm}님과`, sub, bs));
+      const r = rowOf(pair(C.uid, mateOf(d)), `${nm}님과`, sub, bs);
+      if (d.mg && d.mg.x && d.mg.by !== C.uid) r.querySelector('p').append(el('span', 'co-quote', d.mg.x));   // 친구가 남긴 한마디
+      c.append(r);
     });
     out.forEach((d) => c.append(rowOf(pair(C.uid, d.b), `${nameOf(d.b)}님과`, '초대를 받아 주길 기다려요', btn('취소', 'co-btn--sub', () => cancel(d)))));
     if (!act.length && !out.length) c.append(el('p', 'co-note', ready ? '친구와 한 보드를 번갈아 두며 같이 2048을 만들어요. 따로 접속하면 30수씩, 같이 접속하면 한 수씩 둬요.' : '불러오는 중…'));
@@ -568,6 +612,10 @@
     });
     r.append(el('p', 'co-note', `한 달이 끝나면 1위 짝은 둘 다 골드 ${nf(CROWN_GOLD)}과 '환상의 짝꿍' 칭호를 받아요.`));
     box.append(r);
+    const q = el('div', 'co-card'); q.append(el('h3', '', '판에서 생기는 일'));
+    [['heart', '하트 타일', '하트가 붙은 두 타일을 합치면 점수와 필살기 게이지를 받아요. 친구 차례에 나온 하트는 두 배예요.'], ['mis', '둘만의 미션', '세 개씩 나와요. 다 하면 새 미션이 나와요. 미션 칸을 누르면 하는 법이 보여요.'],
+      ['pow', '필살기', '합칠 때마다 게이지가 차고, 친구에 이어서 합치면 두 배로 차요. 다 차면 2와 4를 한 번에 치워요.'], ['imp', '방해꾼', '256부터 새 숫자를 만들면 돌덩이를 놓고 가요. 바로 옆에서 두 번 합치면 깨져요.']].forEach(([k, t, x]) => q.append(rowOf(el('i', 'co-ico co-ico--' + k), t, x)));
+    box.append(q);
     const w = el('div', 'co-card'); w.append(el('h3', '', '같이 만들면 둘 다 받아요'));
     Object.keys(REWARDS).forEach((v) => { const l = el('div', 'co-line'); l.append(el('span', '', `${v} 만들기`), el('b', '', `골드 ${nf(REWARDS[v])}`)); w.append(l); });
     w.append(el('p', 'co-note', '같은 짝은 숫자마다 한 주에 한 번, 전체 수의 30% 이상을 둔 사람만 받아요. 개인 최고 점수와 랭크에는 들어가지 않아요.')); box.append(w);
@@ -635,6 +683,7 @@
     document.addEventListener('touchmove', (e) => { if (isOn('coopplay') && e.cancelable && !(e.target.closest && e.target.closest('#coModal'))) e.preventDefault(); }, { passive: false });
     window.addEventListener('themechange', () => tiles.forEach(paint));
     $('coUndo').addEventListener('click', undo); $('coUndo2').addEventListener('click', undo);
+    $('coPow').addEventListener('click', usePower); $('coPow2').addEventListener('click', usePower); $('coSaid').addEventListener('click', () => { $('coSaid').hidden = true; });
     $('coPass').addEventListener('click', pass); $('coTake').addEventListener('click', take); $('coEnd').addEventListener('click', finish);
     $('coPoke').addEventListener('click', async () => { if (!P || !canPoke(P.d)) return; try { await poke(P.d); toast(`${nameOf(mateOf(P.d))}님을 콕 찔렀어요`); } catch (e) { toast(errText(e)); } });
     document.querySelectorAll('#coLive [data-say]').forEach((b) => b.addEventListener('click', () => say(b.dataset.say)));
@@ -651,6 +700,6 @@
     open, todo, listen,
     get active() { return active(); }, get best() { return active().reduce((m, d) => (d.s > (m ? m.s : -1) ? d : m), null); },
     nameOf, mateOf, isMine: (d) => d.t === sideOf(d),
-    _t: { slide, spawn, canMove, enc, dec, weekOf }   // 점검용
+    _t: { weekOf }   // 점검용
   };
 })();
