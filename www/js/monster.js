@@ -719,21 +719,27 @@
     });
   }
   // 내 파티 (12/17): 대표 크게 + 2~4번 칸
+  // 몬스터 소개 무대 (12/24 사용자 "전체적으로 몬스터 UI 손보자"): 배경 앞에 그림은 오른쪽, 이름·등급·타입은 왼쪽. 대표 카드·상세 창·결투장이 같이 써요
+  // opts: lab 이름 위 작은 글, bg 배경 그림 주소(없으면 도감에 적힌 사는 곳), cls
+  function monScene(m, s, opts) {
+    opts = opts || {};
+    const tx = textOf(m.id), room = tx && roomOf(tx.room), sc = el('div', 'mscn mg-' + m.g + (opts.cls ? ' ' + opts.cls : ''));
+    const bg = opts.bg || (room ? roomSrc(room.id) : ''); if (bg) sc.style.setProperty('--bg', `url("${new URL(bg, document.baseURI).href}")`);
+    sc.appendChild(sprite(m, s, 1.25, 'idle'));
+    const t = el('div', 'mscn__t'); t.appendChild(el('small', '', (opts.lab ? opts.lab + ' · ' : '') + `${s}단`)); t.appendChild(el('b', '', nameOf(m, s))); sc.appendChild(t);
+    const g = el('div', 'mscn__g'); g.appendChild(gradeTag(gradeOf(m.g))); g.appendChild(typeChip(m)); sc.appendChild(g);
+    return sc;
+  }
   function drawComp(st) {
     const box = $('monComp'); box.textContent = '';
     const m = st.comp && monOf(st.comp);
     if (!m) { box.appendChild(el('p', 'mcomp__none', '아직 함께하는 몬스터가 없어요. 알을 깨 보세요!')); return; }
     const head = el('div', 'mparty__head'); head.appendChild(el('b', '', '내 파티')); head.appendChild(el('small', '', `${st.party.length} / ${PARTY} · 경험치 👑 대표 100% · 나머지 ${Math.round(SHARE * 100)}%`)); box.appendChild(head);
     const lead = el('div', 'mparty__lead');
-    const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g);
-    lead.appendChild(sprite(m, s, 2, 'idle'));
-    const info = el('div', 'mcomp__info');
-    const top = el('div', 'mparty__top'); top.appendChild(el('span', 'mparty__crown', '👑 대표')); top.appendChild(gradeTag(g)); top.appendChild(typeChip(m)); info.appendChild(top);
-    info.appendChild(el('b', '', nameOf(m, s)));
-    info.appendChild(el('small', '', `${s}단 · 경험치 ${man(xp)}`));
-    if (TRAITS[m.tr]) info.appendChild(el('small', 'mparty__tr', `✨ 특성 ${TRAITS[m.tr].name}`));
-    info.appendChild(xpBar(m, xp));
-    lead.appendChild(info);
+    const xp = st.mons[m.id], s = stageOf(m, xp);
+    lead.appendChild(monScene(m, s, { lab: '👑 대표' }));
+    lead.appendChild(xpBar(m, xp));
+    const ln = el('div', 'mparty__ln'); ln.appendChild(el('span', '', `경험치 ${man(xp)}`)); if (TRAITS[m.tr]) ln.appendChild(el('span', 'mparty__tr', `✨ 특성 ${TRAITS[m.tr].name}`)); lead.appendChild(ln);
     lead.addEventListener('click', () => openSlot(0));
     box.appendChild(lead);
     const row = el('div', 'mparty__row');
@@ -1303,17 +1309,15 @@
     if (!m || !(m.id in st.mons)) { box.hidden = true; shId = ''; return; }
     const top = shId === m.id && !box.hidden ? box.scrollTop : 0; shId = m.id;
     box.textContent = ''; box.hidden = false;
-    const xp = st.mons[m.id], s = stageOf(m, xp), g = gradeOf(m.g), tr = TRAITS[m.tr];
+    const xp = st.mons[m.id], s = stageOf(m, xp), tr = TRAITS[m.tr];
     const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', closePick); box.appendChild(x);
-    const head = el('div', 'mdet__head'), info = el('div', 'mdet__info'), tags = el('div', 'mdet__tags');
-    head.appendChild(sprite(m, s, 1, 'idle'));
-    tags.appendChild(gradeTag(g)); tags.appendChild(typeChip(m)); tags.appendChild(el('small', '', `${s}단`)); info.appendChild(tags);
-    info.appendChild(el('b', 'mdet__nm', nameOf(m, s)));
+    box.appendChild(monScene(m, s, { lab: noOf(m), cls: 'mscn--det' }));
+    box.appendChild(xpBar(m, xp));
+    const info = el('div', 'mdet__info');
     if (tr) info.appendChild(el('small', 'mdet__tr', `✨ ${tr.name} · ` + (s === 3 ? tr.up : `${tr.desc} · 3단이 되면 ${tr.up}`)));
     if (st.from[m.id] && window.AppTrade) info.appendChild(window.AppTrade.fromLine(st.from[m.id], 'mdet__tr'));
     const bk = el('button', 'mdet__book', '📖 도감에서 보기'); bk.type = 'button'; bk.addEventListener('click', () => openBook(m.id)); info.appendChild(bk);
-    head.appendChild(info); box.appendChild(head);
-    box.appendChild(xpBar(m, xp));
+    box.appendChild(info);
     box.appendChild(el('p', 'mdet__hint', '파티 대표 몬스터는 판마다 얻은 점수만큼, 나머지 파티 몬스터는 그 ' + Math.round(SHARE * 100) + '%만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
       + (s === 3 ? ` · 3단 뒤로는 ${man(TRAIN)}점마다 전투력 +1, 또 뽑으면 +${DUP_POW}` : ` · 3단이 되면 전투력 ${gradeOf(m.g).pw}부터 시작해요`)));
     const at = st.party.indexOf(m.id), acts = el('div', 'mdet__acts');
@@ -2429,7 +2433,7 @@
   }
 
   window.AppMonster = {
-    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
+    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, monScene, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
     plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null

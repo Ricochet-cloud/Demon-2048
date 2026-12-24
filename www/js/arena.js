@@ -300,6 +300,12 @@
   const G = () => window.AppGold, M = () => window.AppMonster;
   const nf = (n) => Number(n || 0).toLocaleString('ko-KR');
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // 설명 글: 아이폰이 '0.8배'를 '0.' 과 '8배'로 끊어서, 소수는 한 덩어리로 묶어요 (12/24)
+  function elN(tag, cls, text) {
+    const e = el(tag, cls);
+    String(text).split(/(\S*\d\.\d\S*)/).forEach((x, i) => { if (!x) return; if (i % 2) { const n = el('span', '', x); n.style.cssText = 'display:inline;white-space:nowrap'; e.appendChild(n); } else e.appendChild(document.createTextNode(x)); });
+    return e;
+  }
   const sfx = (n, a, o) => { try { if (window.AppSound) window.AppSound.play(n, a, o); } catch (e) { /* 소리는 없어도 돼요 */ } };
   // 배틀 소리 (12/18): 내 쪽은 왼쪽·상대는 오른쪽 스피커, 콜로세움 울림, 칠 때마다 높낮이 조금씩 다르게, 큰 소리는 배경음악을 잠깐 줄여요
   const bsfx = (n, side, a, duck) => sfx(n, a, { pan: side === 'me' ? -0.45 : side === 'foe' ? 0.45 : 0, wet: 0.28, pitch: 0.06, duck: duck || 0 });
@@ -3392,13 +3398,13 @@
     const sec = (title, idx, on, lock, pickFn) => {
       const h = el('div', 'arsk__h'); h.appendChild(el('span', '', title)); h.appendChild(el('small', '', lock ? '' : '눌러서 바꾸기 · 무료')); box.appendChild(h);
       const g = el('div', 'arsk__g');
-      idx.forEach((i) => { const sk = SKILLS[t][i], c = el('button', 'arsk__c' + (i === on ? ' on' : '')); c.type = 'button'; c.appendChild(el('b', '', sk.name)); c.appendChild(el('small', '', sk.desc)); c.disabled = !!lock; if (!lock && i !== on) c.addEventListener('click', () => pickFn(i)); g.appendChild(c); });
+      idx.forEach((i) => { const sk = SKILLS[t][i], c = el('button', 'arsk__c' + (i === on ? ' on' : '')); c.type = 'button'; c.appendChild(el('b', '', sk.name)); c.appendChild(elN('small', '', sk.desc)); c.disabled = !!lock; if (!lock && i !== on) c.addEventListener('click', () => pickFn(i)); g.appendChild(c); });
       box.appendChild(g);
       if (lock) box.appendChild(el('p', 'arsk__lock', lock));
     };
     sec('⚔️ 결투장 기술 (2단)', S2, cur.a, stage < 2 ? '2단이 되면 쓸 수 있어요' : '', (i) => save(i, cur.b));
     if (SIG[m.id]) {
-      const s = el(cur.book ? 'button' : 'div', 'arsk__sig' + (cur.book ? ' arsk__sig--off' : '')); s.appendChild(el('b', '', `👑 전설 기술 「${SIG[m.id].name}」` + (stage < 3 ? ' · 3단이 되면' : '') + (cur.book ? ' · 눌러서 다시 쓰기' : ''))); s.appendChild(el('small', '', SIG[m.id].desc)); box.appendChild(s);
+      const s = el(cur.book ? 'button' : 'div', 'arsk__sig' + (cur.book ? ' arsk__sig--off' : '')); s.appendChild(el('b', '', `👑 전설 기술 「${SIG[m.id].name}」` + (stage < 3 ? ' · 3단이 되면' : '') + (cur.book ? ' · 눌러서 다시 쓰기' : ''))); s.appendChild(elN('small', '', SIG[m.id].desc)); box.appendChild(s);
       if (cur.book) { s.type = 'button'; s.addEventListener('click', () => save(cur.a, cur.b)); }
     } else sec('🌟 3단 기술', S3, cur.book ? -1 : cur.b, stage < 3 ? '3단이 되면 하나 더 생겨요' : '', (i) => save(cur.a, i));
     box.appendChild(bookBox(m, stage, cur, redraw));
@@ -3427,7 +3433,7 @@
       const id = k.id, have = !!own[id], on = cur.book === id, user = have ? bookUser(id, list) : '', price = bookPrice(id);
       const c = el('button', 'arsk__c arbk__c' + (on ? ' on' : '') + (have ? ' arbk__c--have' : '')); c.type = 'button';
       c.style.setProperty('--tc', bookTab === 'neu' ? NEU_C : TYPES[bookTab].c);
-      c.appendChild(el('b', '', k.name)); c.appendChild(el('small', '', k.desc));
+      c.appendChild(el('b', '', k.name)); c.appendChild(elN('small', '', k.desc));
       const um = user && user !== m.id ? A.monOf(user) : null;
       const foot = el('em', 'arbk__foot', on ? (stage < 3 ? '끼움 · 3단이 되면 써요' : '이 몬스터가 쓰는 중') : have ? (um ? `${A.nameOf(um, 3)}가 쓰는 중 · 눌러서 가져오기` : '가진 비급서 · 눌러서 끼우기') : `🪙 ${nf(price)}`);
       c.appendChild(foot);
@@ -3471,8 +3477,8 @@
     const st = el('div', 'armonpop__st');
     [['⚔️ 전투력', nf(Math.round(f.pow))], ['❤️ 체력', nf(Math.round(f.pow * BAL.hp))], ['💥 공격', nf(Math.round(f.pow * BAL.atk))]].forEach(([k, v]) => { const c = el('div'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); st.appendChild(c); });
     card.appendChild(st);
-    { const tr = traitOf(f.m, f.stage), p = el('p', 'armonpop__sk armonpop__tr'); p.appendChild(el('b', '', `✨ 특성 「${tr.name}」${trUp(f) ? ' 3단 강화' : ''}`)); p.appendChild(el('span', '', tr.desc)); card.appendChild(p); }
-    [[f.skill, '기술'], [f.skill2, '3단 기술']].forEach(([sk, lab]) => { if (sk) { const p = el('p', 'armonpop__sk'); p.appendChild(el('b', '', `${lab} 「${sk.name}」`)); p.appendChild(el('span', '', sk.desc)); card.appendChild(p); } });
+    { const tr = traitOf(f.m, f.stage), p = el('p', 'armonpop__sk armonpop__tr'); p.appendChild(el('b', '', `✨ 특성 「${tr.name}」${trUp(f) ? ' 3단 강화' : ''}`)); p.appendChild(elN('span', '', tr.desc)); card.appendChild(p); }
+    [[f.skill, '기술'], [f.skill2, '3단 기술']].forEach(([sk, lab]) => { if (sk) { const p = el('p', 'armonpop__sk'); p.appendChild(el('b', '', `${lab} 「${sk.name}」`)); p.appendChild(elN('span', '', sk.desc)); card.appendChild(p); } });
     if (!f.skill) card.appendChild(el('p', 'armonpop__sk armonpop__sk--no', '기술은 2단부터 생겨요'));
     const me = myFighter();
     if (me && !f.xp && f.xp !== 0) {   // 상대 몬스터면 내 대표와 상성
@@ -3493,18 +3499,21 @@
       mine.appendChild(el('p', 'foot', '함께하는 몬스터가 있어야 결투장에 들어갈 수 있어요.'));
       const b = el('button', 'btn', '🥚 알뽑기 하러 가기'); b.type = 'button'; b.dataset.go = 'mon'; mine.appendChild(b);
     } else {
-      const s = el('button', 'armine__spr'); s.type = 'button'; s.appendChild(M().sprite(me.m, me.stage, 0.9, 'idle')); s.addEventListener('click', () => monPop(me, '내 대표 몬스터')); mine.appendChild(s);
-      const info = el('div', 'armine__info');
-      const n = el('div', 'armine__name'); n.appendChild(M().gradeTag(M().gradeOf(me.m.g))); n.appendChild(el('b', '', me.name)); n.appendChild(typeTag(me.type)); info.appendChild(n);
-      info.appendChild(el('p', '', `⚔️ 결투 전투력 ${nf(me.pow)} · ${me.stage}단` + (me.stage < 3 ? ` (×${STAGE_MUL[me.stage - 1]})` : '')));
-      info.appendChild(el('p', '', `체력 ${nf(Math.round(me.pow * BAL.hp))} · 공격 ${nf(Math.round(me.pow * BAL.atk))}`));
-      info.appendChild(el('p', 'armine__sk', me.skill ? `기술 「${me.skill.name}」 ${me.skill.desc}` : '기술은 2단으로 진화하면 생겨요'));
-      if (me.skill2) info.appendChild(el('p', 'armine__sk armine__sk--2', `3단 기술 「${me.skill2.name}」 ${me.skill2.desc}`));
-      else if (me.skill) info.appendChild(el('p', 'armine__sk armine__sk--next', '3단으로 진화하면 기술이 하나 더 생겨요'));
+      // 12/24: 챔피언 정보 칸과 같은 모양 (무대 → 숫자 세 칸 → 기술 → 파티)
+      const s = el('button', 'armine__scene'); s.type = 'button'; s.setAttribute('aria-label', me.name + ' 정보');
+      s.appendChild(M().monScene(me.m, me.stage, { lab: '👑 내 대표', bg: './images/arena/stage.webp' })); s.addEventListener('click', () => monPop(me, '내 대표 몬스터')); mine.appendChild(s);
+      const info = el('div', 'armine__info'), st = el('div', 'ardet__st');
+      [['⚔️ 전투력', nf(me.pow), me.stage < 3 ? `${me.stage}단이라 ×${STAGE_MUL[me.stage - 1]}` : ''], ['❤️ 체력', nf(Math.round(me.pow * BAL.hp))], ['💥 공격', nf(Math.round(me.pow * BAL.atk))]]
+        .forEach(([k, v, sub]) => { const c = el('div'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); if (sub) c.appendChild(el('em', '', sub)); st.appendChild(c); });
+      info.appendChild(st);
+      const sk = (lab, k, sig) => { const c = el('div', 'armine__sk' + (sig ? ' sig' : '')), h = el('div'); h.appendChild(el('small', '', lab)); h.appendChild(el('b', '', k.name)); c.appendChild(h); c.appendChild(elN('p', '', k.desc)); info.appendChild(c); };
+      if (me.skill) sk('기술', me.skill);
+      if (me.skill2) sk(me.skill2.sig ? '👑 전설 기술' : '3단 기술', me.skill2, me.skill2.sig);
+      if (!me.skill2) info.appendChild(el('p', 'armine__next', me.skill ? '3단으로 진화하면 기술이 하나 더 생겨요' : '기술은 2단으로 진화하면 생겨요'));
       mine.appendChild(info);
       // 같이 나가는 파티
-      const team = myTeam(), row = el('div', 'armine__team');
-      row.appendChild(el('small', '', team.length > 1 ? `파티 ${team.length}마리가 같이 싸워요` : '몬스터 화면에서 파티를 4마리까지 꾸릴 수 있어요'));
+      const team = myTeam(), row = el('div', 'armine__team'), th = el('div', 'ardet__h');
+      th.appendChild(el('b', '', `내 파티 ${team.length}마리`)); th.appendChild(el('small', '', team.length > 1 ? '앞에서부터 차례로 싸워요' : '4마리까지 같이 싸울 수 있어요')); row.appendChild(th);
       row.appendChild(partyPics(team, { crown: true, who: '내 파티' }));
       const bc = window.AppBond && window.AppBond.chips(team.map((f) => f.m.id)); if (bc) row.appendChild(bc);
       const g = el('button', 'btn btn--sub armine__go', team.length < 4 ? '✏️ 파티 꾸리기' : '✏️ 파티 바꾸기'); g.type = 'button'; g.addEventListener('click', () => openPartyEd()); row.appendChild(g);

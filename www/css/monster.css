@@ -462,10 +462,16 @@ html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity:
 .mparty__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .mparty__head b { color: var(--gold); font-size: 14px; }
 .mparty__head small { font-size: 10px; color: var(--muted); }
-.mparty__lead { display: flex; align-items: center; gap: 12px; cursor: pointer; }
-.mparty__lead .mspr { margin: -14px -22px -10px -24px; }
-.mparty__top { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; }
-.mparty__top > span { white-space: nowrap; }
+.mparty__lead { margin-top: 6px; cursor: pointer; }
+.mparty__ln { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 11px; color: var(--lantern); }
+/* 몬스터 소개 무대 (monster.js monScene): 배경 앞, 오른쪽 그림 · 왼쪽 글 */
+.mscn { position: relative; height: 150px; overflow: hidden; border: 2px solid var(--mg, var(--gold));
+  background: linear-gradient(90deg, rgba(14, 8, 20, .72), rgba(14, 8, 20, .25) 45%, rgba(14, 8, 20, 0) 65%), var(--bg, none) 50% 85% / cover no-repeat, #3a2a4a; }
+.mscn .mspr, .mcomp .mscn .mspr { position: absolute; right: 4px; bottom: 3px; margin: 0; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
+.mscn__t { position: absolute; left: 10px; top: 9px; width: 54%; text-shadow: 1px 1px 0 #000, 0 0 5px #000; }
+.mscn__t small, .mcomp .mscn__t small { display: block; font-size: 11px; color: #ffd97a; }
+.mscn__t b { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; color: #fff; word-break: keep-all; }
+.mscn__g { position: absolute; left: 10px; bottom: 9px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 58%; }
 .mparty__crown { font-size: 10px; padding: 1px 5px; color: #1d140e; background: linear-gradient(180deg, #ffe58a, #e0a524); }
 .mparty__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .mparty__slot { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 2px 6px; font: inherit; color: var(--paper); cursor: pointer;
@@ -620,11 +626,7 @@ html[data-rm='1'] .mfrag--ok { animation: none; }
 #monDetail:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-width: 560px; max-height: 84vh; overflow-y: auto; overscroll-behavior: contain; margin: 0 auto; padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
   background: #2a1d15; border: 0; border-top: 3px solid var(--gold); box-shadow: 0 0 0 100vmax rgba(8, 4, 12, .6); animation: mSheet .22s ease-out; }
 html[data-rm='1'] #monDetail:not([hidden]) { animation: none; }
-.mdet__head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding-right: 34px; }
-.mdet__head .mspr { margin: -8px -4px 0 -10px; }
-.mdet__info { min-width: 0; }
-.mdet__tags { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--lantern); }
-.mdet__nm { display: block; margin: 4px 0 2px; font-size: 17px; color: var(--paper); }
+.mdet__info { margin-top: 7px; }
 .mdet__tr { display: block; font-size: 11px; line-height: 1.45; color: #e6d2ff; }
 .mdet__book { margin-top: 6px; padding: 4px 10px; font: inherit; font-size: 11px; color: #3d2a1c; background: #f1e0b8; border: 1px solid #a88657; cursor: pointer; }
 .card p.mdet__hint { margin-top: 6px; font-size: 10px; }
@@ -666,7 +668,7 @@ html[data-rm='1'] .mj__st--now i { animation: none; box-shadow: 0 0 0 4px rgba(2
 .mj__claim b { flex: none; color: #7a3d12; }
 .mj__claim:disabled { opacity: .6; }
 .mj__next { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--paper); color: #3b2a1f; }
-.mj__next .mspr { margin: -12px -16px -8px -16px; }
+.mj__next .mspr { margin: -10px -4px -6px -10px; }
 .mj__egg { flex: none; width: 46px; height: 46px; background: center / contain no-repeat; image-rendering: pixelated; }
 .mj__t { flex: 1; min-width: 0; }
 .mj__t small { display: block; font-size: 10.5px; color: #8a6244; }
@@ -784,8 +786,8 @@ html[data-rm='1'] .mprize::before { animation: none; }
 .mped__hint { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; min-height: 30px; }
 .mped__hint small { flex: 1; min-width: 0; font-size: 10px; color: var(--lantern); }
 .mped__hint .btn { width: auto; margin: 0; padding: 5px 9px; font-size: 11px; }
-.mped__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-.mped__chips .chip { display: inline-flex; align-items: center; gap: 2px; }
+.mped__chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+.mped__chips .chip { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
 .mped__chips .chip img { width: 14px; height: 14px; }
 .mped__done { position: sticky; bottom: 0; margin: 8px 0 0 !important; z-index: 2; box-shadow: 0 -10px 12px #2a1d15; margin-bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
 html[data-rm='1'] .mped__row--ask { animation: none; }
@@ -826,4 +828,11 @@ html[data-rm='1'] .mbond__chips--bar .mbond__chip { animation: none; }
 .mped .mdex.mped__in { outline: 2px solid #fff; outline-offset: 0; }
 .mped__slot.on { border-color: var(--mg, #fff); outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 12px rgba(255, 255, 255, .55); }
 .mped__slot--empty.on { background: rgba(255, 255, 255, .16); }
-.mparty__top .mgrade--st i { display: none; }   /* 좁아서 대표 카드는 별 없이 한 줄로 */
+
+/* ===== 이름이 … 로 잘리지 않게 두 줄까지, 옆 칸으로 그림이 안 넘어가게 (12/24) ===== */
+.mdex--gb small, .mparty__slot:has(.mgb) small, .mped__slot:has(.mgb) small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; align-content: center; height: 2.5em; font-size: 9px; line-height: 1.25; white-space: normal; word-break: keep-all; }
+.mparty__slot:has(.mgb) small { font-size: 11px; }
+.mparty__slot, .mped__slot { overflow: clip; }
+.mped .mped__vs { bottom: 37px; }
+.mped .mdex .mped__vs { bottom: 42px; }
+.mdet .mdet__x { z-index: 2; background: rgba(20, 12, 28, .85); border-color: var(--gold); }

@@ -22,11 +22,17 @@
 
 /* 내 몬스터 */
 .armine { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.armine__spr { flex: none; width: 100px; display: flex; justify-content: center; }
-.armine__info { flex: 1; min-width: 0; }
+.armine__scene { display: block; width: 100%; padding: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.armine__info { width: 100%; min-width: 0; }
 .armine__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 14px; color: var(--text, #f6ead8); }
-.armine__info p { line-height: 1.55; }
-.armine__sk { color: #ffd97a !important; }
+.armine__info .ardet__st { margin-top: 0; }
+.armine__sk { margin-top: 6px; padding: 6px 8px; background: rgba(0, 0, 0, .3); border-left: 3px solid #b98a4a; }
+.armine__sk.sig { border-left-color: #ffcf4a; background: linear-gradient(90deg, rgba(255, 207, 74, .18), rgba(0, 0, 0, .3)); }
+.armine__sk > div { display: flex; align-items: baseline; gap: 6px; }
+.armine__sk small { flex: none; font-size: 10px; color: var(--muted); }
+.armine__sk b { font-size: 13px; font-weight: 400; color: #ffd97a; }
+.armine .armine__sk p { margin: 2px 0 0; font-size: 11px; line-height: 1.5; color: #f3e6cf; word-break: keep-all; }
+.armine .armine__next { margin: 6px 0 0; font-size: 11px; text-align: center; color: var(--muted); }
 
 /* 챔피언 로드 */
 .arroad { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
@@ -462,7 +468,9 @@ span.arres__face { display: block; overflow: hidden; }
 .arfr__nt b { color: #ffcf4a; }
 
 /* ============ 폭주 몬스터 ============ */
-.artabs button { font-size: 12px; padding: 9px 4px; }
+.artabs button { min-width: 0; font-size: 12px; line-height: 1.25; padding: 7px 2px 6px; word-break: keep-all; }
+.armine .armine__go { display: block; width: 100%; margin: 8px 0 0; }
+.artabs i { display: block; margin-bottom: 2px; font-size: 16px; font-style: normal; }   /* 그림을 위로 올려서 이름이 한 줄에 (12/24) */
 .arraid__scene { position: relative; height: 170px; margin: 4px 0 8px; overflow: hidden; border: 2px solid #000;
   background: radial-gradient(ellipse at 50% 85%, rgba(255, 79, 200, .55), rgba(255, 79, 200, 0) 60%), url("../images/arena/stage.webp") 50% 70% / cover no-repeat, #2b1856; }
 .arraid__mon { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); }
@@ -560,9 +568,9 @@ html[data-rm='1'] .arbar__good { animation: none; }
 .artut__team .armine__pm .mspr { margin-left: calc(-56px * .5); }
 
 /* 몬스터 정보 카드 (12/17) — 파티 얼굴을 누르면 */
-button.armine__pm, button.armine__spr, button.ardet__spr { padding: 0; font: inherit; color: inherit; cursor: pointer; background: rgba(0, 0, 0, .35); }
-button.armine__spr, button.ardet__spr { background: none; border: 0; }
-button.armine__pm:active, button.armine__spr:active, button.ardet__spr:active { transform: scale(.94); }
+button.armine__pm, button.ardet__spr { padding: 0; font: inherit; color: inherit; cursor: pointer; background: rgba(0, 0, 0, .35); }
+button.ardet__spr { background: none; border: 0; }
+button.armine__pm:active, button.ardet__spr:active { transform: scale(.94); }
 .arfr__pics { margin-top: 4px; gap: 4px; }
 .arfr__pics .armine__pm { width: 36px; height: 36px; border-width: 1px; }
 .arfr__pics .armine__pm .mspr { margin-left: calc(-56px * .3); }
@@ -585,6 +593,7 @@ html[data-rm='1'] .armonpop, html[data-rm='1'] .armonpop__card { animation: none
 .armonpop__st small { display: block; font-size: 9px; color: #c9b49a; }
 .armonpop__st b { font-size: 14px; }
 .armonpop__sk { margin: 6px 0 0; padding: 5px 6px; font-size: 11px; text-align: left; background: rgba(0, 0, 0, .3); border-left: 3px solid var(--tc); }
+.armonpop__sk, .arsk__c small, .arsk__sig small { word-break: keep-all; }
 .armonpop__sk b { display: block; color: #ffe08a; font-weight: 400; }
 .armonpop__tr { border-left-color: #c9a6ff; }
 .armonpop__tr b { color: #e6d2ff; }
@@ -1281,8 +1290,8 @@ html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
 .arbk { margin-top: 4px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, .14); }
 .arbk__info { margin: 3px 0 5px; font-size: 9px; line-height: 1.4; color: #c9b49a; }
 .arbk__info--far { color: #ffcf8a; }
-.arbk__chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.arbk__chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; font: inherit; font-size: 10px; color: #f3e6cf; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; cursor: pointer; }
+.arbk__chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.arbk__chip { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 2px 8px; font: inherit; font-size: 10px; color: #f3e6cf; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; cursor: pointer; }
 .arbk__chip img { width: 12px; height: 12px; image-rendering: pixelated; }
 .arbk__chip.on { color: #2a1d10; background: var(--tc, #dfe4ee); border-color: var(--tc, #dfe4ee); }
 .arbk__g { margin-bottom: 4px; }
@@ -1332,8 +1341,8 @@ html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
 button.armine__pm--gr { background: linear-gradient(180deg, color-mix(in srgb, var(--mg) 45%, #1a0f14), #1a0f14); }   /* 검은 몬스터도 보이게 등급 색을 옅게 */
 .armine__pm--gr .mspr { bottom: 13px; }
 .armine__pmgr { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding-top: 1px; font: 700 10px/12px 'Galmuri', sans-serif; text-align: center; color: #1d140e; background: var(--mg); }
-.ardet__team .armine__pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ardet__team .armine__pm { width: 100%; }   /* 팀 얼굴은 네 칸을 꽉 채워요 */
+.armine__team .armine__pics, .ardet__team .armine__pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.armine__team .armine__pm, .ardet__team .armine__pm { width: 100%; }   /* 팀 얼굴은 네 칸을 꽉 채워요 */
 .arfr__pics .armine__pm--gr { height: 48px; border-width: 2px; }
 .arfr__pics .armine__pm--gr .mspr { bottom: 12px; }
 .arfr__pics .armine__pmgr { font-size: 9px; line-height: 11px; }
