@@ -966,9 +966,9 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <div class="wrap">
+      <div class="card mprize" id="monPrize" hidden></div>
       <div class="card mprize mticket" id="monTicket" hidden></div>
       <div class="card mprize meggtk" id="monEggTk" hidden></div>
-      <div class="card mprize" id="monPrize" hidden></div>
       <div class="card mcomp" id="monComp"></div>
       <div class="card mj" id="monJourney"></div>
       <div class="card mcare" id="monCare"></div>
@@ -1420,15 +1420,15 @@
       <div class="card admform" data-tab="etc">
         <h2>지난 결투 시즌 1~3등 <button class="admtag admtag--head" id="admArPrevReload" type="button">새로고침</button></h2>
         <div class="admpnlist" id="admArPrevList"></div>
-        <span class="admlbl">🥇 1등 (영웅까지 몬스터 고르기)</span>
+        <span class="admlbl" id="admArPrevL1">🥇 1등</span>
         <select class="field admselect" id="admArPrev1"></select>
-        <span class="admlbl">🥈 2등 (알 2개)</span>
+        <span class="admlbl" id="admArPrevL2">🥈 2등</span>
         <select class="field admselect" id="admArPrev2"></select>
-        <span class="admlbl">🥉 3등 (알 1개)</span>
+        <span class="admlbl" id="admArPrevL3">🥉 3등</span>
         <select class="field admselect" id="admArPrev3"></select>
         <button class="btn btn--wide" id="admArPrevSave" type="button">저장</button>
         <p class="form-err" id="admArPrevErr" role="status"></p>
-        <p class="admhint admhelp">몬스터 결투장의 지난달 결투 시즌 순위예요. 결투를 10판 이상 건 사람만 들어가고, 새 시즌이 시작되면(1일 오전 6시) 바로 정해져요. 칸을 '자동'으로 두면 자동 순위에서 나머지 사람으로 채워요. 이미 받은 보상은 그대로예요.</p>
+        <p class="admhint admhelp">몬스터 결투장의 바로 지난 시즌 순위예요. 시즌은 월요일 오전 6시마다 바뀌고 바로 정해져요. 보상은 시즌이 끝나고 2주 동안 받을 수 있어요. 칸을 '자동'으로 두면 자동 순위에서 나머지 사람으로 채워요. 이미 받은 보상은 그대로예요.</p>
       </div>
       <div class="card admform" data-tab="etc">
         <h2>라이벌 <button class="admtag admtag--head" id="admRivalReload" type="button">새로고침</button></h2>

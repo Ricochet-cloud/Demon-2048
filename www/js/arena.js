@@ -13,7 +13,7 @@
 // - 2단계 친구 고스트 결투: 챔피언 로드를 한 판(20초 넘게) 하면 내 공격 시간표가 '방어 기록'으로 저장돼요(더 잘했거나 몬스터가 바뀌었을 때만)
 //   · 친구에게 도전하면 그 친구의 기록이 그대로 다시 재생되며 공격해 와요 (실시간이 아니라 녹화)
 //   · 저장: game2048_arena_def/{uid} 방어 기록, game2048_arena_logs/{자동} 결투 한 판 기록 (규칙 추가 필요)
-//   · 결투 점수(Elo, 처음 1000, K=24)는 따로 저장하지 않고 이번 시즌(매달) 결투 기록을 시간순으로 다시 계산해요 (듀얼과 같은 방법)
+//   · 결투 점수(Elo, 처음 1000, K=24)는 따로 저장하지 않고 이번 시즌(매주 월요일 오전 6시부터) 결투 기록을 시간순으로 다시 계산해요 (듀얼과 같은 방법)
 //   · 하루 5번, 같은 친구에게 하루 2번(한국 시간 오전 6시에 바뀜), 이기면 20골드·지면 5골드
 // - 폭주 몬스터(12/15): 친구 모두가 같은 1단 몬스터(커지고 분홍빛) 하나를 퍼즐로 때려 잠재우는 연습장. 반격·시간 제한·보상 없음
 //   · 공유 문서 game2048_arena_raid/cur { i 몇 번째 몬스터, hp, max, last 막타 uid, lastAt } — 트랜잭션으로 깎고, 0 이 되면 막타 친 사람이 다음 몬스터로 넘겨요
@@ -2670,8 +2670,8 @@
 
   let FD = { t: 0, key: '', users: [], defs: {}, logs: [], rank: null, err: null }, frLoading = null;
   async function loadFriends(force) {
-    if (!cloudOn() || !window.AppSeason) return FD;
-    const key = window.AppSeason.key();
+    if (!cloudOn()) return FD;
+    const key = seasonKey();
     if (!force && FD.key === key && Date.now() - FD.t < 30000 && !FD.err) return FD;
     if (frLoading) return frLoading;
     frLoading = (async () => {
@@ -2699,20 +2699,51 @@
     FD.logs.push(doc); FD.rank = rankOf(FD.logs);
   }
 
-  // ============ 지난 시즌 결투왕 보상 (12/19) ============
-  // 지난달 결투 시즌 1·2·3등 → 1등: 영웅까지 아직 없는 몬스터 1마리 고르기(다 있으면 전설 조각 1개), 2등: 무료 알 2개, 3등: 무료 알 1개
-  // - 자격: 그 시즌에 결투를 PRIZE.min 판 이상 건 사람. 결투 점수가 같으면 승수가 많은 사람이 위
-  // - 결투 기록은 고칠 수 없어서 새 시즌(1일 오전 6시)이 시작되면 바로 정해져요 (듀얼처럼 기다리지 않아요)
-  // - 관리자가 game2048_config/arenaPrev { k: 시즌, top: [1등 uid, 2등, 3등] } 로 바꿀 수 있어요 ('' 칸은 자동 계산 순서로 채워요)
-  // - 받기는 다음 시즌 동안(한 달)만. 받은 표시 owned 'mnr:<시즌 6자리>:<등수>' 는 monster.js(prizeTx)가 몬스터와 같이 저장해요
-  const PRIZE = { min: 10, eggs: [0, 2, 1] }, PV_STORE = 'game2048.arenaPrev';
-  let PV = null, pvLoading = null;
+  // ============ 결투 시즌 (12/24부터 일주일마다) ============
+  // 한 시즌 = 월요일 오전 6시 ~ 다음 월요일 오전 6시 (weekly.js 와 같은 주). 이름은 'w' + 시작일 6자리 (예: w261221, 규칙의 season 7자 제한에 맞춤)
+  // 12월까지는 달마다('2026-12')였어요. 첫 주간 시즌(FIRST_WK)의 지난 시즌 = 그 마지막 달 시즌
+  const FIRST_WK = 'w261221', LAST_MONTH = '2026-12', WEEK_MS = 7 * 86400e3;
+  const isWk = (k) => /^w\d{6}$/.test(k);
+  const seasonKey = () => 'w' + wkKey().slice(2);
+  // 시즌이 시작한 시각 (월요일 오전 6시). 날짜로 더하고 빼요
+  function seasonAt(k, addDays) { return new Date(2000 + +k.slice(1, 3), +k.slice(3, 5) - 1, +k.slice(5, 7) + (addDays || 0), 6, 0, 0); }
+  const wkOf = (d) => 'w' + [d.getFullYear() % 100, d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('');
+  const prevSeason = (k) => (!isWk(k) || k < FIRST_WK ? '' : k === FIRST_WK ? LAST_MONTH : wkOf(seasonAt(k, -7)));
+  // 시즌 이름: '12/21~12/27' 또는 '12월'
+  function seasonName(k) {
+    if (!isWk(k)) return `${Number(k.split('-')[1])}월`;
+    const md = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+    return `${md(seasonAt(k))}~${md(seasonAt(k, 6))}`;
+  }
+  const seasonEnd = () => seasonAt(seasonKey(), 7);
+  function seasonLeft() {
+    const h = Math.max(0, seasonEnd() - Date.now()) / 3600e3;
+    return h >= 24 ? `${Math.floor(h / 24)}일 ${Math.floor(h % 24)}시간 남음` : h >= 1 ? `${Math.floor(h)}시간 남음` : '곧 끝나요';
+  }
+
+  // ============ 지난 시즌 보상 (12/19, 12/24 주간 + 참가상) ============
+  // 보상을 바꾸려면 여기 숫자만 고치면 돼요 (화면 글도 여기서 만들어요). 뽑기권 종류: e 알 · n 일반 · a 고급 · r 희귀 · h 영웅 · l 전설 (gold.js EGG_TK)
+  // - join: 그 시즌에 결투를 한 판이라도 건 사람 모두 (1~3등도 같이 받아요)
+  // - top: 1·2·3등이 더 받는 것. pick = 영웅까지 아직 없는 몬스터 1마리 고르기(다 있으면 전설 조각 1개), tk = 뽑기권
+  // - 1~3등 자격: 결투를 min 판 이상 건 사람 (마지막 달 시즌은 안내했던 대로 10판). 결투 점수가 같으면 승수가 많은 사람이 위
+  // - 결투 기록은 고칠 수 없어서 새 시즌(월요일 오전 6시)이 시작되면 바로 정해져요
+  // - 관리자가 game2048_config/arenaPrev { k: 시즌, top: [1등 uid, 2등, 3등], old: { k, top } } 로 바꿀 수 있어요 ('' 칸은 자동 계산 순서로, old = 그 전 시즌에 정한 것)
+  // - 시즌이 끝나고 keep 주 동안 받을 수 있어요. 받은 표시 owned 'mnr:<시즌 6자리>:<등수, 참가상은 0>' 는 monster.js(prizeTx)가 같이 저장해요
+  const PRIZE = { min: 5, minMonth: 10, keep: 2, join: { e: 3 }, top: [{ pick: true }, { tk: { h: 1 } }, { tk: { r: 2 } }] }, PV_STORE = 'game2048.arenaPrev2';
+  const minOf = (k) => (isWk(k) ? PRIZE.min : PRIZE.minMonth);
+  const tkText = (tk) => Object.entries(tk || {}).map(([k, n]) => `${G().EGG_TK[k].replace('몬스터 ', '')} ${n}장`).join(' + ');
+  // 등수만의 보상 글 (0 = 참가상)
+  const prizeText = (place, long) => (!place ? tkText(PRIZE.join) : [PRIZE.top[place - 1].pick ? (long ? '영웅까지 원하는 몬스터 1마리 고르기' : '몬스터 고르기') : '', tkText(PRIZE.top[place - 1].tk)].filter(Boolean).join(' + '));
+  let PVS = [], pvLoading = null;   // 받을 수 있는 지난 시즌들 [{ k, auto, join, fix, top }], 바로 지난 시즌이 맨 앞
+  // 받을 수 있는 지난 시즌 이름들
+  function prevKeys() { const out = []; let k = seasonKey(); for (let i = 0; i < PRIZE.keep; i++) { k = prevSeason(k); if (!k) break; out.push(k); } return out; }
+  const pvOk = () => { const ks = prevKeys(); return PVS.length === ks.length && ks.every((k, i) => PVS[i].k === k); };
   // 지난 시즌 기록 → 자격 있는 사람 순위 [{ uid, r, w, l, n }]
-  function prevAuto(logs) {
+  function prevAuto(logs, min) {
     const rk = rankOf(logs), n = {};
     logs.forEach((l) => { n[l.a] = (n[l.a] || 0) + 1; });
     return [...rk.entries()].map(([uid, v]) => ({ uid, r: v.r, w: v.w, l: v.l, n: n[uid] || 0 }))
-      .filter((p) => p.n >= PRIZE.min).sort((a, b) => b.r - a.r || b.w - a.w);
+      .filter((p) => p.n >= (min || PRIZE.min)).sort((a, b) => b.r - a.r || b.w - a.w);
   }
   // 관리자가 고른 칸 + 나머지는 자동 순서
   function prevTop(auto, fix) {
@@ -2720,42 +2751,58 @@
     return [0, 1, 2].map((i) => f[i] || rest.shift() || '').filter(Boolean);
   }
   async function loadPrize(force) {
-    if (!cloudOn() || !window.AppSeason) return PV;
-    const pk = window.AppSeason.prevKey(window.AppSeason.key());
-    if (!force && PV && PV.k === pk) return PV;
+    if (!cloudOn()) return PVS[0] || null;
+    if (!force && pvOk()) return PVS[0] || null;
     if (pvLoading) return pvLoading;
     pvLoading = (async () => {
       try {
-        let auto = null;
-        try { const c = JSON.parse(localStorage.getItem(PV_STORE) || 'null'); if (c && c.k === pk && Array.isArray(c.auto) && !force) auto = c.auto; } catch (e) { auto = null; }
-        if (!auto) {
-          const lq = await fsx().collection(LOG_COL).where('season', '==', pk).get();
+        const keys = prevKeys();
+        let store = {}; try { store = JSON.parse(localStorage.getItem(PV_STORE) || '{}') || {}; } catch (e) { store = {}; }
+        const next = {}, base = await Promise.all(keys.map(async (k) => {
+          const c = store[k];
+          if (!force && c && Array.isArray(c.auto) && Array.isArray(c.join)) { next[k] = c; return c; }
+          const lq = await fsx().collection(LOG_COL).where('season', '==', k).get();
           const logs = lq.docs.map((x) => x.data()).filter((l) => typeof l.at === 'number' && l.a && l.b).sort((a, b) => a.at - b.at);
-          auto = prevAuto(logs);
-          // 새 시즌이 10분 넘게 지났으면 이 기기에 저장해 두고 다시 읽지 않아요 (지난 시즌 기록은 더 안 늘어요)
-          if (Date.now() - startOf(window.AppSeason.key()) > 10 * 60e3) { try { localStorage.setItem(PV_STORE, JSON.stringify({ k: pk, auto })); } catch (e) { /* 무시 */ } }
-        }
-        let fix = null;
-        try { const s = await fsx().collection('game2048_config').doc('arenaPrev').get(); const d = s.exists ? s.data() : null; if (d && d.k === pk && Array.isArray(d.top) && d.top.some(Boolean)) fix = d.top.map((u) => String(u || '')); } catch (e) { /* 못 읽으면 자동 계산대로 */ }
-        PV = { k: pk, auto, fix, top: prevTop(auto, fix) };
+          const r = { auto: prevAuto(logs, minOf(k)), join: [...new Set(logs.map((l) => l.a))] };
+          // 끝나고 10분 넘게 지난 시즌은 이 기기에 저장해 두고 다시 읽지 않아요. 달 시즌은 옛 버전 앱이 더 적을 수 있어서 첫 주가 끝난 뒤부터
+          const end = isWk(k) ? seasonAt(k, 7) : seasonAt(FIRST_WK, 7);
+          if (Date.now() - end > 10 * 60e3) next[k] = r;
+          return r;
+        }));
+        try { localStorage.setItem(PV_STORE, JSON.stringify(next)); } catch (e) { /* 무시 */ }
+        let cfg = null;
+        try { const s = await fsx().collection('game2048_config').doc('arenaPrev').get(); cfg = s.exists ? s.data() : null; } catch (e) { /* 못 읽으면 자동 계산대로 */ }
+        PVS = keys.map((k, i) => {
+          const d = [cfg, cfg && cfg.old].find((x) => x && x.k === k && Array.isArray(x.top) && x.top.some(Boolean));
+          const fix = d ? d.top.map((u) => String(u || '')) : null;
+          return { k, auto: base[i].auto, join: base[i].join, fix, top: prevTop(base[i].auto, fix) };
+        });
       } catch (e) { console.warn('지난 결투 시즌 불러오기 실패', e); }
       finally { pvLoading = null; }
       try { window.dispatchEvent(new Event('arena:prize')); } catch (e) { /* 무시 */ }
-      return PV;
+      return PVS[0] || null;
     })();
     return pvLoading;
   }
-  // 이번 시즌이 시작한 시각 (1일 오전 6시)
-  function startOf(k) { const [y, m] = k.split('-').map(Number); return new Date(y, m - 1, 1, 6, 0, 0).getTime(); }
-  const prizeMark = (k) => 'mnr:' + String(k).replace('-', '') + ':';
-  // 내 보상: { k, place(1~3), eggs, done } 또는 null (아직 못 불러왔거나 3등 밖)
-  function myPrize() {
-    if (!PV || !window.AppSeason || PV.k !== window.AppSeason.prevKey(window.AppSeason.key())) return null;
-    const i = PV.top.indexOf(myUid()); if (i < 0) return null;
-    const owned = G() ? G().ownedList() : [], mk = prizeMark(PV.k);
-    return { k: PV.k, place: i + 1, eggs: PRIZE.eggs[i], done: owned.some((x) => String(x).startsWith(mk)), mark: mk + (i + 1) };
+  const prizeMark = (k) => 'mnr:' + String(k).replace(/\D/g, '') + ':';
+  // 한 시즌의 내 보상: { k, name, place(1~3, 참가상만이면 0), pick, tk: { 종류: 장수 }, until, done, mark, keep } 또는 null (참가 안 함)
+  function prizeOf(pv) {
+    const place = pv.top.indexOf(myUid()) + 1;
+    if (!place && !pv.join.includes(myUid())) return null;
+    const own = place ? PRIZE.top[place - 1] : {}, tk = Object.assign({}, PRIZE.join), mk = prizeMark(pv.k);
+    Object.entries(own.tk || {}).forEach(([k, n]) => { tk[k] = (tk[k] || 0) + n; });
+    const owned = G() ? G().ownedList() : [], end = isWk(pv.k) ? seasonAt(pv.k, 7) : seasonAt(FIRST_WK);
+    return { k: pv.k, name: seasonName(pv.k), place, pick: !!own.pick, tk, text: [own.tk, PRIZE.join].map(tkText).filter(Boolean).join(' + '),
+      until: new Date(end.getFullYear(), end.getMonth(), end.getDate() + 7 * PRIZE.keep, 6), done: owned.some((x) => String(x).startsWith(mk)), mark: mk + place, keep: prevKeys().map(prizeMark) };
   }
-  window.addEventListener('cloud:ready', () => { if (window.ARENA_OPEN && window.ARENA_OPEN()) setTimeout(() => loadPrize(), 1500); });
+  // 아직 안 받은 보상 (오래된 것부터). 없으면 null
+  function myPrize() {
+    if (!pvOk()) return null;
+    return PVS.map(prizeOf).filter((p) => p && !p.done).pop() || null;
+  }
+  const prizeSoon = () => setTimeout(() => { if (window.ARENA_OPEN && window.ARENA_OPEN()) loadPrize(); }, 1500);
+  window.addEventListener('cloud:ready', prizeSoon);
+  if (cloudOn()) prizeSoon();   // 이 파일보다 로그인이 먼저 끝났을 때
 
   // 오늘 남은 도전 (하루 5번, 같은 친구 2번)
   function canFight(uid) {
@@ -2803,7 +2850,7 @@
     clearPend();
     const uid = myUid(), before = (FD.rank && FD.rank.get(uid)) || { r: FR.start };
     const r0 = before.r;
-    const doc = { a: uid, b: b.ghost.uid, w: !!win, season: window.AppSeason.key(), at: Date.now(), ah: Math.round(teamR(b, 'me') * 100), bh: Math.round(teamR(b, 'foe') * 100), am: b.meTeam[0].m.id, bm: b.foeTeam[0].m.id };
+    const doc = { a: uid, b: b.ghost.uid, w: !!win, season: seasonKey(), at: Date.now(), ah: Math.round(teamR(b, 'me') * 100), bh: Math.round(teamR(b, 'foe') * 100), am: b.meTeam[0].m.id, bm: b.foeTeam[0].m.id };
     await fsx().collection(LOG_COL).add(doc);
     if (doc.season === FD.key) { FD.logs.push(doc); FD.rank = rankOf(FD.logs); }
     const gold = win ? FR.win : FR.lose;
@@ -2858,9 +2905,10 @@
     // 내 결투 점수 + 오늘 남은 도전
     const head = el('div', 'arfr__me');
     head.appendChild(el('b', 'arfr__elo', `⚔️ ${nf(myR.r)}`));
-    head.appendChild(el('span', '', `이번 시즌 ${myR.w}승 ${myR.l}패`));
+    head.appendChild(el('span', '', `이번 주 ${myR.w}승 ${myR.l}패`));
     head.appendChild(el('span', 'arfr__left', `오늘 남은 도전 ${c0.day} / ${FR.day}`));
     box.appendChild(head);
+    box.appendChild(seasonBox(FD.logs.filter((l) => l.a === uid).length));
     // 내 방어 기록
     const md = FD.defs[uid], def = el('div', 'arfr__def');
     if (md) {
@@ -2914,25 +2962,25 @@
     });
     box.appendChild(list);
     // 지난 시즌 결투왕 (12/19)
+    const PV = pvOk() ? PVS[0] : null, mp = myPrize();
     if (PV && PV.top.length) {
-      const pb = el('div', 'arfr__prev'); pb.appendChild(el('h3', '', `👑 지난 ${window.AppSeason.monthNo(PV.k)}월 결투왕`));
+      const pb = el('div', 'arfr__prev'); pb.appendChild(el('h3', '', `👑 지난 결투왕 · ${seasonName(PV.k)}`));
       const row = el('div', 'arfr__pod');
       PV.top.forEach((u, i) => {
         const c = el('div', 'arfr__podc arfr__podc--' + (i + 1) + (u === uid ? ' me' : ''));
         c.appendChild(el('i', '', ['🥇', '🥈', '🥉'][i])); c.appendChild(avEl(users.get(u) || {})); c.appendChild(el('b', '', nick(users.get(u)) + (u === uid ? ' (나)' : '')));
-        c.appendChild(el('small', '', ['몬스터 고르기', `알 ${PRIZE.eggs[1]}개`, `알 ${PRIZE.eggs[2]}개`][i]));
+        c.appendChild(el('small', '', prizeText(i + 1)));
         row.appendChild(c);
       });
       pb.appendChild(row);
-      const mp = myPrize();
-      if (mp && !mp.done) { const go = el('button', 'btn btn--wide arfr__prizego', '🏆 내 보상 받으러 가기'); go.type = 'button'; go.dataset.go = 'mon'; pb.appendChild(go); }
-      else if (mp) pb.appendChild(el('small', 'arfr__prizedone', '✓ 보상을 받았어요'));
+      const mine = prizeOf(PV);
+      if (mine && mine.done) pb.appendChild(el('small', 'arfr__prizedone', '✓ 보상을 받았어요'));
       box.appendChild(pb);
     }
     // 이번 시즌 순위
     const rl = [...rk.entries()].filter(([u]) => users.has(u)).sort((a, b) => b[1].r - a[1].r);
     if (rl.length) {
-      const rb = el('div', 'arfr__rank'); rb.appendChild(el('h3', '', `🏆 ${window.AppSeason ? window.AppSeason.monthNo(window.AppSeason.key()) + '월 ' : ''}결투 시즌 순위`));
+      const rb = el('div', 'arfr__rank'); rb.appendChild(el('h3', '', `🏆 이번 주 결투 순위 · ${seasonName(seasonKey())}`));
       rl.forEach(([u, v], i) => {
         const row = el('div', 'arfr__rrow' + (u === uid ? ' me' : ''));
         row.appendChild(el('i', '', String(i + 1))); row.appendChild(avEl(users.get(u)));
@@ -2940,10 +2988,23 @@
         row.appendChild(el('small', '', `${v.w}승 ${v.l}패`)); row.appendChild(el('em', '', nf(v.r)));
         rb.appendChild(row);
       });
-      rb.appendChild(el('small', 'arfr__rnote', `시즌이 끝나면 결투를 ${PRIZE.min}판 이상 건 사람 중 1등은 영웅까지 원하는 몬스터 1마리, 2등은 알 ${PRIZE.eggs[1]}개, 3등은 알 ${PRIZE.eggs[2]}개를 받아요`));
       box.appendChild(rb);
     }
-    box.appendChild(el('p', 'foot', `친구의 방어 기록(챔피언 로드에서 한 판의 공격 시간표)이 그대로 다시 재생되며 공격해 와요. 이기면 🪙${FR.win}, 지면 🪙${FR.lose}. 하루 ${FR.day}번, 같은 친구에게 하루 ${FR.per}번(오전 6시에 다시). 결투 점수는 매달 1000점부터 다시 시작해요.`));
+    box.appendChild(el('p', 'foot', `친구의 방어 기록(챔피언 로드에서 한 판의 공격 시간표)이 그대로 다시 재생되며 공격해 와요. 이기면 🪙${FR.win}, 지면 🪙${FR.lose}. 하루 ${FR.day}번, 같은 친구에게 하루 ${FR.per}번(오전 6시에 다시). 결투 점수는 매주 월요일 오전 6시에 ${nf(FR.start)}점부터 다시 시작해요.`));
+  }
+  // 이번 주 시즌 안내 + 보상표 (12/24). n = 이번 시즌에 내가 건 결투 수
+  function seasonBox(n) {
+    const box = el('div', 'arfr__ssn'), h = el('h3', '', '🎁 주간 결투 시즌 보상');
+    h.appendChild(el('span', 'arfr__ssnleft', seasonLeft())); box.appendChild(h);
+    const mp = myPrize();
+    if (mp) { const go = el('button', 'btn btn--wide arfr__prizego', mp.place ? `🏆 ${mp.name} 시즌 ${mp.place}등 보상 받으러 가기` : `🎁 ${mp.name} 시즌 참가 보상 받으러 가기`); go.type = 'button'; go.dataset.go = 'mon'; box.appendChild(go); }
+    const row = (cls, ic, name, text) => { const r = el('div', 'arfr__pz ' + cls); r.appendChild(el('i', '', ic)); r.appendChild(el('b', '', name)); r.appendChild(el('span', '', text)); box.appendChild(r); };
+    row('arfr__pz--1', '🥇', '1등', prizeText(1, true));
+    row('arfr__pz--2', '🥈', '2등', prizeText(2));
+    row('arfr__pz--3', '🥉', '3등', prizeText(3));
+    row('arfr__pz--0' + (n ? ' ok' : ''), n ? '✅' : '🥚', '참가한 모두', prizeText(0));
+    box.appendChild(el('small', 'arfr__rnote', `결투를 한 판만 걸어도 참가예요. 1~3등도 참가 보상을 같이 받고, ${PRIZE.min}판 이상 걸어야 순위 보상을 받아요 (이번 주 ${n}판 걸었어요). 월요일 오전 6시에 끝나요.`));
+    return box;
   }
   // 입구 탭: 챔피언 로드 / 친구 결투
   let tab = 'road';
@@ -3658,9 +3719,9 @@
     openTut,
     // 광장 게시판 '⚔️ 결투왕' 탭(monster.js): 이번 시즌 결투 점수 Map(uid → { r, w, l }) 또는 아직 안 불러왔으면 null
     npcToday, NPCS, NPC_BOSS,
-    // 지난 시즌 결투왕 보상 (12/19): prize() → 내 보상 { k, place, eggs, done, mark } 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → { k, auto, fix, top }
-    prize: myPrize, loadPrize, prizeBoard: () => PV, PRIZE, prevAuto, prevTop,
-    rank: () => (FD.t && !FD.err && FD.key === (window.AppSeason && window.AppSeason.key()) ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { tfx, TR, TR3, drawTr, tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    // 지난 시즌 결투왕 보상 (12/19): prize() → 아직 안 받은 내 보상(prizeOf) 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → 바로 지난 시즌 { k, auto, join, fix, top }
+    prize: myPrize, loadPrize, prizeBoard: () => PVS[0] || null, PRIZE, prizeText, seasonName, minOf, prevAuto, prevTop,
+    rank: () => (FD.t && !FD.err && FD.key === seasonKey() ? FD.rank : null), loadRank: () => loadFriends(),
+    _debug: { seasonKey, prevSeason, prevKeys, seasonEnd, PVS: () => PVS, tfx, TR, TR3, drawTr, tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

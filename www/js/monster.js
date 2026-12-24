@@ -8,8 +8,8 @@
 //     'mnc:<몬스터 id>'          함께하는 몬스터 = 파티 대표 (경험치는 이 몬스터에게만 쌓여요, 광장·폭주 몬스터에도 이 몬스터)
 //     'mnt:<2~4>:<몬스터 id>'    파티 2~4번 칸 (12/17, 결투장에 같이 데려가고 방에 같이 서 있어요)
 //     'mnf:<등급>:<개수>'         중복 조각 (12/17, 같은 등급 FRAG.need 개 → 한 등급 위 알, 전설은 FRAG.pick 개 → 고르는 전설)
-//     'mnr:<시즌 6자리>:<등수>'      지난 결투 시즌 1~3등 보상을 받은 표시 (12/19, arena.js prize). 지난 시즌 것만 남겨요
-//     'mne:<종류>:<장수>'           관리자가 준 뽑기권 (12/23, 종류 e = 알 뽑기권·n~l = 등급 뽑기권, gold.js EGG_TK · 여기 eggTkTx)
+//     'mnr:<시즌 6자리>:<등수>'      지난 결투 시즌 보상을 받은 표시 (12/19, arena.js prize, 참가 보상만이면 등수 0). 아직 받을 수 있는 시즌 것만 남겨요
+//     'mne:<종류>:<장수>'           관리자나 결투 시즌 보상으로 받은 뽑기권 (12/23, 종류 e = 알 뽑기권·n~l = 등급 뽑기권, gold.js EGG_TK · 여기 eggTkTx)
 //     'mnk:<칸>:<몬스터 id>:<맡긴 분>' 키우미집에 맡긴 몬스터 (12/17, 분 = Date.now()/60000), 'mnu:2' 키우미집 2번 칸 열림
 // - 그림: images/monsters/<그림 id>-<단계>.webp (dot-rig 로 구운 시트, 칸 112×112, 발 = 칸 바닥 가운데, 줄 = idle·walk·happy·sleep)
 //   새 몬스터 그림이 생기면 아래 MONS 에서 art 를 그 이름으로 바꾸면 돼요. art 가 없으면 '그림 준비 중' 알로 보여요
@@ -430,33 +430,29 @@
     });
     return res;
   }
-  // 결투 시즌 보상 (12/19): 1등은 영웅까지 아직 없는 몬스터 1마리(pickId), 다 있으면 전설 조각 1개 / 2·3등은 무료 알 (천장은 세고, 뽑은 횟수·첫 알 무료는 그대로)
-  // 받은 표시 'mnr:<시즌>:<등수>' 를 몬스터와 같이 저장해서 두 번 못 받아요. 결과 배열(알 개수만큼)을 돌려줘요
+  // 결투 시즌 보상 (12/19): p.pick 이면 영웅까지 아직 없는 몬스터 1마리(pickId), 다 있으면 전설 조각 1개 + p.tk 뽑기권 (12/24, 참가 보상 포함)
+  // 받은 표시 'mnr:<시즌>:<등수>' 를 몬스터와 같이 저장해서 두 번 못 받아요. 고른 몬스터 결과(없으면 null)를 돌려줘요
   const PRIZE_G = ['n', 'a', 'r', 'h'];
   const prizeLeft = (st) => MONS.filter((m) => PRIZE_G.includes(m.g) && !(m.id in st.mons));
   async function prizeTx(p, pickId) {
-    let out = [];
+    let out = null;
     await G().monTx((cur) => {
-      out = [];
+      out = null;
       const mk = p.mark.replace(/\d+$/, '');
       if (cur.owned.some((x) => String(x).startsWith(mk))) throw monErr('이미 받은 보상이에요.');
       const st = parse(cur.owned);
-      if (p.place === 1) {
-        if (!prizeLeft(st).length) { st.frag.l = (st.frag.l || 0) + 1; out.push({ fragL: true }); }
+      if (p.pick) {
+        if (!prizeLeft(st).length) st.frag.l = (st.frag.l || 0) + 1;
         else {
           const m = monOf(pickId);
           if (!m || !PRIZE_G.includes(m.g)) throw monErr('영웅까지의 몬스터 중에서 골라 주세요.');
           if (m.id in st.mons) throw monErr('이미 있는 몬스터예요. 다른 몬스터를 골라 주세요.');
-          out.push(Object.assign(give(st, m, false), { prize: 1 }));
-        }
-      } else {
-        for (let i = 0; i < p.eggs; i++) {
-          const r = roll(st.pity);
-          st.pity = HIGH.includes(r.g.id) ? 0 : st.pity + 1;
-          out.push(Object.assign(give(st, r.m, fragMode()), { pityHit: r.pityHit, prize: p.place }));
+          out = Object.assign(give(st, m, false), { prize: p.place });
         }
       }
-      cur.owned = [...cur.owned.filter((x) => !isMon(x) && !/^mnr:/.test(String(x))), ...pack(st), p.mark];
+      let owned = cur.owned.filter((x) => !isMon(x) && (!/^mnr:/.test(String(x)) || p.keep.some((k) => String(x).startsWith(k))));
+      Object.entries(p.tk).forEach(([k, n]) => { owned = G().withEggTk(owned, k, n); });
+      cur.owned = [...owned, ...pack(st), p.mark];
       return cur;
     });
     return out;
@@ -750,7 +746,7 @@
     }
     box.appendChild(row);
   }
-  // 지난 결투 시즌 1~3등 보상 카드 (12/19, 맨 위). 1등은 등급 칩 → 아직 없는 몬스터 → 한 번 더 눌러 받기
+  // 지난 결투 시즌 보상 카드 (12/19, 맨 위). 뽑기권은 받으면 아래 '내 뽑기권'에 들어가요. 1등은 등급 칩 → 아직 없는 몬스터 → 한 번 더 눌러 받기
   let przG = 'h', przPick = '';
   const AR = () => window.AppArena;
   function drawPrize(st) {
@@ -759,23 +755,24 @@
     box.hidden = !p || p.done;
     box.textContent = '';
     if (box.hidden) return;
-    const mo = window.AppSeason ? window.AppSeason.monthNo(p.k) : '', until = window.AppSeason ? window.AppSeason.endsAt() : null;
-    const endTxt = until ? `${until.getMonth() + 1}월 ${until.getDate()}일 오전 6시까지` : '이번 달 안에';
+    const endTxt = `${p.until.getMonth() + 1}월 ${p.until.getDate()}일 오전 6시까지`;
+    // 뽑기권(+ 전설 조각) 받기: 알 연출 없이 바로 저장
+    const claim = async (msg) => { busy = true; draw(); try { await prizeTx(p); toast(msg); sfx('record'); } catch (e) { toast(e.user ? e.message : '인터넷 연결이 필요해요. 잠시 뒤에 다시 눌러 주세요.'); } busy = false; draw(); };
     const head = el('div', 'mprize__head');
-    head.appendChild(el('span', 'mprize__medal', ['🥇', '🥈', '🥉'][p.place - 1]));
-    const ht = el('div', 'mprize__t'); ht.appendChild(el('b', '', `${mo}월 결투 시즌 ${p.place}등!`));
-    ht.appendChild(el('small', '', p.place === 1 ? `영웅까지, 아직 없는 몬스터 중 1마리를 골라요 · ${endTxt}` : `무료 알 ${p.eggs}개를 받아요 · ${endTxt}`));
+    head.appendChild(el('span', 'mprize__medal', ['🎁', '🥇', '🥈', '🥉'][p.place]));
+    const ht = el('div', 'mprize__t'); ht.appendChild(el('b', '', p.place ? `${p.name} 결투 시즌 ${p.place}등!` : `${p.name} 결투 시즌 참가 보상`));
+    ht.appendChild(el('small', '', (p.pick ? `영웅까지, 아직 없는 몬스터 1마리 고르기 + ${p.text}` : p.text) + ` · ${endTxt}`));
     head.appendChild(ht); box.appendChild(head);
-    if (p.place !== 1) {
-      const b = el('button', 'btn btn--wide mprize__go', `🥚 알 ${p.eggs}개 깨기`); b.type = 'button'; b.disabled = busy;
-      b.addEventListener('click', () => prizeEggs(p));
+    if (!p.pick) {
+      const b = el('button', 'btn btn--wide mprize__go', '🎟️ 뽑기권 받기'); b.type = 'button'; b.disabled = busy;
+      b.addEventListener('click', () => claim(`🎟️ ${p.text}을 받았어요!`));
       box.appendChild(b); return;
     }
     const left = prizeLeft(st);
     if (!left.length) {
-      const b = el('button', 'btn btn--wide mprize__go', '🧩 전설 조각 1개 받기'); b.type = 'button'; b.disabled = busy;
+      const b = el('button', 'btn btn--wide mprize__go', `🧩 전설 조각 1개 + ${p.text} 받기`); b.type = 'button'; b.disabled = busy;
       box.appendChild(el('p', 'mprize__note', '영웅까지의 몬스터를 모두 가지고 있어서 대신 전설 조각을 드려요.'));
-      b.addEventListener('click', async () => { busy = true; draw(); try { await prizeTx(p); toast('🧩 전설 조각 +1'); sfx('record'); } catch (e) { toast(e.user ? e.message : '인터넷 연결이 필요해요. 잠시 뒤에 다시 눌러 주세요.'); } busy = false; draw(); });
+      b.addEventListener('click', () => claim(`🧩 전설 조각 1개 + ${p.text}을 받았어요!`));
       box.appendChild(b); return;
     }
     const chips = el('div', 'mprize__chips');
@@ -799,8 +796,8 @@
       const AA = AR(), t = AA && AA.typeOf ? AA.typeOf(pm.id) : null, tr = AA && AA.traitOf ? AA.traitOf(pm) : null;
       box.appendChild(el('p', 'mprize__note', `${nameOf(pm, 1)} → ${nameOf(pm, 2)} → ${nameOf(pm, 3)}` + (t && AA.TYPES && AA.TYPES[t] ? ` · ${AA.TYPES[t].name}` : '') + (tr && tr.name ? ` · 특성 ${tr.name}` : '')));
     }
-    const go = el('button', 'btn btn--wide mprize__go', pm ? `🏆 ${nameOf(pm, 1)} 받기` : '받고 싶은 몬스터를 눌러 주세요'); go.type = 'button'; go.disabled = busy || !pm;
-    go.addEventListener('click', () => { const id = przPick; przPick = ''; doPull(() => prizeTx(p, id).then((l) => l[0]), pm.g, () => { pick = id; draw(); }); });   // 확인을 누르면 받은 몬스터 상세
+    const go = el('button', 'btn btn--wide mprize__go', pm ? `🏆 ${nameOf(pm, 1)} + ${p.text} 받기` : '받고 싶은 몬스터를 눌러 주세요'); go.type = 'button'; go.disabled = busy || !pm;
+    go.addEventListener('click', () => { const id = przPick; przPick = ''; doPull(() => prizeTx(p, id), pm.g, () => { pick = id; draw(); }); });   // 확인을 누르면 받은 몬스터 상세
     box.appendChild(go);
   }
   // 전설 몬스터 선택권 카드 (몬스터 화면 맨 위)
@@ -842,7 +839,6 @@
     const next = () => { if (rest && rest.length) doPull(() => Promise.resolve(rest.shift()), eggG, next); else hatchAuto = false; };
     doPull(() => make().then((l) => { rest = l.slice(1); return l[0]; }), eggG, next);
   }
-  const prizeEggs = (p) => eggChain(() => prizeTx(p), 'n');   // 결투 시즌 2·3등
   // 내 뽑기권 카드 (선택권 아래). 종류마다 한 줄, 2장부터는 이어서 까기
   function drawEggTk() {
     const box = $('monEggTk'); if (!box) return;
@@ -1375,7 +1371,7 @@
   ];
   const HALF_T = 'polygon(0 0, 100% 0, 100% 52%, 75% 56%, 69% 51%, 63% 55%, 58% 51%, 52% 56%, 47% 51%, 42% 55%, 36% 51%, 30% 55%, 25% 50%, 0 54%)';
   const HALF_B = 'polygon(0 54%, 25% 50%, 30% 55%, 36% 51%, 42% 55%, 47% 51%, 52% 56%, 58% 51%, 63% 55%, 69% 51%, 75% 56%, 100% 52%, 100% 100%, 0 100%)';
-  let hatchAuto = false, bgPre = null;   // '바로 깨기'를 누르면 이어지는 알(결투왕 보상 여러 개)도 바로
+  let hatchAuto = false, bgPre = null;   // '바로 깨기'를 누르면 이어지는 알(뽑기권 여러 장)도 바로
   function svgCracks() {
     const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 192 192'); svg.setAttribute('class', 'monres__crk');
@@ -2164,7 +2160,7 @@
     // 몬스터 결투장 친구 결투 점수 (arena.js, 이번 시즌). 결투장이 열린 사람에게만
     const AR = window.AppArena, arRank = () => (AR && AR.rank && AR.rank()) || null, arOf = (f) => { const r = arRank(); return r && f.u && r.get(f.u.uid); };
     if (AR && AR.rank && window.ARENA_OPEN && window.ARENA_OPEN()) {
-      CATS.push({ id: 'duel', t: '🏆 결투왕', only: arOf, none: '이번 달 친구 결투 기록이 아직 없어요. 결투장에서 친구에게 도전해 보세요!',
+      CATS.push({ id: 'duel', t: '🏆 결투왕', only: arOf, none: '이번 주 친구 결투 기록이 아직 없어요. 결투장에서 친구에게 도전해 보세요!',
         sort: (a, b) => arOf(b).r - arOf(a).r, mon: (f) => [f.m, f.stage], v: (f) => `${nf(arOf(f).r)}점`,
         bar: (f) => { const r = arOf(f), w = el('div', 'mxp mxp--pow'); w.appendChild(el('em', '', `${r.w}승 ${r.l}패`)); return w; } });
       if (boardRank) window.removeEventListener('arena:rank', boardRank);   // 예전 게시판 것은 떼요
@@ -2402,12 +2398,12 @@
   function homeLine(noTrade) {   // noTrade: 광장에서는 교환소 버튼이 따로 알려 줘요
     if (!G()) return null;
     const owned = G().ownedList(), st = parse(owned), m = st.comp && monOf(st.comp);
+    const pz = window.AppArena && window.AppArena.prize ? window.AppArena.prize() : null;   // 받을 기한이 있어서 맨 먼저
+    if (pz) return { text: pz.place ? `🏆 결투 시즌 ${pz.place}등 보상 받기` : '🎁 결투 시즌 참가 보상 받기', go: 'mon', hot: true };
     if (tickets(owned).length) return { text: '🐉 전설 몬스터 선택권 쓰기', go: 'mon', hot: true };
     const tk = Object.values(G().eggTkOf(owned)).reduce((a, n) => a + n, 0);
     if (tk) return { text: `🎟️ 몬스터 뽑기권 ${tk}장 쓰기`, go: 'mon', hot: true };
     if (!m) return { text: '🥚 첫 알 무료로 받기', go: 'mon', hot: true };
-    const pz = window.AppArena && window.AppArena.prize ? window.AppArena.prize() : null;
-    if (pz && !pz.done) return { text: `🏆 ${window.AppSeason ? window.AppSeason.monthNo(pz.k) + '월 ' : ''}결투왕 ${pz.place}등 보상 받기`, go: 'mon', hot: true };
     const tb = !noTrade && window.AppTrade && window.AppTrade.badge();
     if (tb && tb.hot) return { text: tb.text, go: 'trade', hot: true };
     const claim = missionState(owned).filter((x) => x.done && !x.got);

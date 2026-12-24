@@ -270,7 +270,7 @@
   }
 
   // ───────── 지난 결투 시즌 1~3등 (몬스터 결투장, 12/19) ─────────
-  // 자동 순위는 arena.js(prevAuto)와 같아요. 저장 = game2048_config/arenaPrev { k, top: [1등, 2등, 3등] ('' = 자동), by, at } (규칙 변경 없음)
+  // 자동 순위는 arena.js(prevAuto)와 같아요. 저장 = game2048_config/arenaPrev { k, top: [1등, 2등, 3등] ('' = 자동), old: 그 전 시즌에 정한 { k, top }, by, at } (규칙 변경 없음)
   let arPv = null;
   async function loadArPrev() {
     const err = $('admArPrevErr'); err.className = 'form-err'; err.textContent = '';
@@ -281,15 +281,16 @@
     const box = $('admArPrevList'); box.textContent = '';
     $('admArPrevSave').disabled = !arPv;
     if (!arPv) { box.textContent = '지난 결투 시즌 기록을 불러오지 못했어요.'; return; }
-    const mon = Number(arPv.k.split('-')[1]);
+    const AR = window.AppArena, name = AR.seasonName(arPv.k), min = AR.minOf(arPv.k);
+    [1, 2, 3].forEach((i) => { $('admArPrevL' + i).textContent = `${['🥇', '🥈', '🥉'][i - 1]} ${i}등 (${AR.prizeText(i)})`; });
     const row = document.createElement('div'); row.className = 'admpn';
     const t = document.createElement('span'); t.className = 'admpn__t';
-    const h = document.createElement('b'); h.textContent = `${mon}월 자동 순위 (10판 이상)`;
+    const h = document.createElement('b'); h.textContent = `${name} 자동 순위 (${min}판 이상)`;
     const sm = document.createElement('small');
-    sm.textContent = arPv.auto.length ? arPv.auto.slice(0, 5).map((p, i) => `${i + 1}. ${nameOf(p.uid)} ${p.r}점 (${p.w}승 ${p.l}패 · ${p.n}판)`).join(' · ') : '10판 이상 결투한 사람이 없어요';
+    sm.textContent = arPv.auto.length ? arPv.auto.slice(0, 5).map((p, i) => `${i + 1}. ${nameOf(p.uid)} ${p.r}점 (${p.w}승 ${p.l}패 · ${p.n}판)`).join(' · ') : `${min}판 이상 결투한 사람이 없어요`;
     t.appendChild(h); t.appendChild(sm); row.appendChild(t); box.appendChild(row);
     const now = document.createElement('small'); now.className = 'admhint';
-    now.textContent = '지금 보상: ' + (arPv.top.length ? arPv.top.map((u, i) => `${i + 1}등 ${nameOf(u)}`).join(' · ') : '없음') + (arPv.fix ? ' (관리자가 정함)' : '');
+    now.textContent = `참가 ${arPv.join.length}명 (${AR.prizeText(0)}씩) · 순위 보상: ` + (arPv.top.length ? arPv.top.map((u, i) => `${i + 1}등 ${nameOf(u)}`).join(' · ') : '없음') + (arPv.fix ? ' (관리자가 정함)' : '');
     box.appendChild(now);
     [1, 2, 3].forEach((i) => {
       const sel = $('admArPrev' + i); sel.textContent = '';
@@ -297,7 +298,7 @@
       opt('', '자동');
       const seen = new Set();
       arPv.auto.forEach((p) => { seen.add(p.uid); opt(p.uid, `${nameOf(p.uid)} (${p.r}점)`); });
-      users.forEach((u) => { if (u.uid && !seen.has(u.uid)) { seen.add(u.uid); opt(u.uid, `${u.nickname || '친구'} (10판 미만)`); } });
+      users.forEach((u) => { if (u.uid && !seen.has(u.uid)) { seen.add(u.uid); opt(u.uid, `${u.nickname || '친구'} (${min}판 미만)`); } });
       sel.value = (arPv.fix && arPv.fix[i - 1]) || '';
     });
   }
@@ -306,10 +307,12 @@
     if (!arPv) return;
     const top = [1, 2, 3].map((i) => $('admArPrev' + i).value);
     if (top.filter(Boolean).length !== new Set(top.filter(Boolean)).size) { err.textContent = '같은 사람을 두 칸에 넣을 수 없어요.'; return; }
-    const show = window.AppArena.prevTop(arPv.auto, top), mon = Number(arPv.k.split('-')[1]);
-    if (!window.confirm(`지난 ${mon}월 결투 시즌 보상을 이렇게 할까요?\n` + (show.length ? show.map((u, i) => `${i + 1}등 ${nameOf(u)}`).join('\n') : '없음'))) return;
+    const show = window.AppArena.prevTop(arPv.auto, top), name = window.AppArena.seasonName(arPv.k);
+    if (!window.confirm(`${name} 결투 시즌 보상을 이렇게 할까요?\n` + (show.length ? show.map((u, i) => `${i + 1}등 ${nameOf(u)}`).join('\n') : '없음'))) return;
     try {
-      await store().collection('game2048_config').doc('arenaPrev').set({ k: arPv.k, top, by: A.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() });
+      const ref = store().collection('game2048_config').doc('arenaPrev'), s = await ref.get(), d = s.exists ? s.data() : null;
+      const old = d && d.k !== arPv.k ? { k: String(d.k || ''), top: d.top || [] } : (d && d.old) || null;   // 그 전 시즌도 아직 받을 수 있어서 정한 것을 남겨 둬요
+      await ref.set({ k: arPv.k, top, old, by: A.user.uid, at: firebase.firestore.FieldValue.serverTimestamp() });
       ok(err, top.some(Boolean) ? '저장했어요. 친구 앱은 다음에 열 때 바뀌어요.' : '자동 순위로 되돌렸어요.');
       loadArPrev();
     } catch (e) { fail(err, e, '저장하지'); }
