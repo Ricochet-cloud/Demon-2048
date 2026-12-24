@@ -209,6 +209,7 @@
     t.el.classList.toggle('has-img', !!img);
     if (img) t.el.style.setProperty('--img', `url("${new URL(img, document.baseURI).href}")`); else t.el.style.removeProperty('--img');
   }
+  const at = (e, i) => { e.style.setProperty('--r', i >> 2); e.style.setProperty('--c', i & 3); return e; };
   const place = (t) => { t.el.style.setProperty('--r', t.i >> 2); t.el.style.setProperty('--c', t.i & 3); };
   function addTile(v, i, cls) {
     const e = el('div', 'tile' + (cls ? ' ' + cls : '')); e.appendChild(el('span'));
@@ -220,43 +221,52 @@
     dec(P.d.g).forEach((v, i) => { if (v) addTile(v, i); });
     drawExtra();
   }
-  // 하트와 돌덩이. 하트는 타일에 붙어서 같이 움직이고, 돌덩이는 따로 그려요
+  // 하트와 타르 방울(방해꾼, 규칙에서는 st). 하트는 타일에 붙어서 같이 움직이고, 타르 방울은 칸에 앉아 있어요
   function drawExtra() {
     const x = ext(P.d);
     tiles.forEach((t) => t.el.classList.toggle('is-heart', !!(x.h && x.h.includes(t.i))));
     $('coTiles').querySelectorAll('.co-stone').forEach((e) => e.remove());
-    Object.keys(x.st).forEach((i) => { const e = el('i', 'co-stone' + (x.st[i] < RU.STONE_HP ? ' co-stone--2' : '')); e.dataset.i = i; e.style.setProperty('--r', i >> 2); e.style.setProperty('--c', i & 3); $('coTiles').appendChild(e); });
+    Object.keys(x.st).forEach((i) => { const e = el('i', 'co-stone' + (x.st[i] < RU.STONE_HP ? ' co-stone--2' : '')); e.dataset.i = i; at(e, i); $('coTiles').appendChild(e); });
   }
   // 이 기기에서 처음 볼 때만 하는 설명
   function first(k, text) { const s = readJson('game2048.coopTips', {}); if (s[k]) return false; s[k] = 1; writeJson('game2048.coopTips', s); toast(text); return true; }
   function showEvents(ev, sd, was) {
     const x = ext(P.d);
     ev.hit.forEach((i) => { const e = $('coTiles').querySelector(`.co-stone[data-i="${i}"]`); if (e) e.classList.add('is-hit'); });
-    if (ev.heart) flash(ev.heart === 2 ? '짝꿍 하트 콤보!' : '하트 콤보!', 'heart', `+${RU.P_HEART * ev.heart}점`);
-    if (ev.broke.length) flash('돌덩이 깨기 성공!', 'stone');
-    ev.done.forEach((m) => flash('미션 성공!', 'mis', `${RU.MISSION[m.k].name(m)} · +${RU.P_MISSION}점`));
-    if (ev.stone >= 0) flash('방해꾼 등장!', 'imp', '돌덩이 옆에서 두 번 합치면 깨져요');
+    if (ev.heart) { burst(ev.at, 'heart', `+${RU.P_HEART * ev.heart}`); news('heart', ev.heart === 2 ? '짝꿍 하트 콤보!' : '하트 콤보!', `+${RU.P_HEART * ev.heart}점`); }
+    ev.broke.forEach((i) => burst(i, 'tar', `+${RU.P_STONE}`)); if (ev.broke.length) news('tar', '타르 방울이 도망갔어요!', `+${RU.P_STONE * ev.broke.length}점`);
+    if (ev.done.length) { ev.done.forEach((m) => { P.hot[m.k] = Date.now(); }); drawInfo(); setTimeout(() => { if (P) drawInfo(); }, HOT_MS + 30); }
+    if (ev.stone >= 0) { const e = $('coTiles').querySelector(`.co-stone[data-i="${ev.stone}"]`); if (e) e.classList.add('is-in'); news('tar', '타르 방울 등장!', '옆에서 두 번 합치면 도망가요'); }
     if (ev.heart || ev.broke.length || ev.done.length) sfx('bell');
     if (ev.newHeart) first('heart', '하트가 붙은 두 타일을 합치면 콤보예요. 친구 차례에 나온 하트는 두 배!');
-    if (was.e < FULL && x.e >= FULL) flash('필살기 준비 끝!', 'pow', '2와 4를 한 번에 치워요');
+    if (was.e < FULL && x.e >= FULL) news('pow', '필살기 준비 끝!', '2와 4를 한 번에 치워요');
   }
-  // 보드 가운데 크게 뜨는 소식. 여러 개면 차례로 보여줘요
+  // 소식은 보드를 가리지 않게: 일이 난 칸에서 터지고(burst), 글은 점수 줄 자리에 잠깐 나와요(news). 여러 개면 차례로
+  const HOT_MS = 1700, NEWS_MS = 1500;
   const pops = []; let popT = 0;
-  function flash(text, kind, sub) { pops.push([text, kind, sub]); if (!popT) nextPop(); }
-  function nextPop() {
-    const b = $('coPop'), q = pops.shift();
+  function news(kind, text, sub) { pops.push([kind, text, sub]); if (!popT) nextNews(); }
+  function nextNews() {
+    const b = $('coNews'), q = pops.shift();
     if (!q || !P) { popT = 0; b.hidden = true; return; }
-    b.className = 'co-pop co-pop--' + q[1]; b.textContent = ''; b.append(el('i'), el('b', '', q[0])); if (q[2]) b.append(el('small', '', q[2]));
-    b.hidden = false; popT = setTimeout(nextPop, 1150);
+    b.dataset.k = q[0]; b.textContent = ''; b.append(el('i', 'co-ico co-ico--' + q[0]), el('b', '', q[1])); if (q[2]) b.append(el('small', '', q[2]));
+    b.hidden = false; popT = setTimeout(nextNews, NEWS_MS);
   }
-  // 친구가 남긴 새 한마디: 처음 볼 때 보드 위에 크게 한 번
+  function burst(i, kind, text) {
+    const b = at(el('div', 'co-burst co-burst--' + kind), i);
+    for (let k = 0; k < 8; k++) { const e = el('i'), a = k * Math.PI / 4; e.style.setProperty('--x', `${Math.round(Math.cos(a) * 95)}%`); e.style.setProperty('--y', `${Math.round(Math.sin(a) * 95)}%`); b.append(e); }
+    b.append(el('b', '', text)); $('coFx').append(b); setTimeout(() => b.remove(), 1000);
+  }
+  // 친구가 남긴 새 한마디: 처음 볼 때 프로필 줄 위에 크게 한 번 (보드는 안 가려요). 그다음에는 프로필 옆 말풍선으로 남아요
   function popMsg() {
     const g = P && P.d.mg;
     if (!g || !g.x || g.by === C.uid || P.d.st !== 'a') return;
     const s = readJson(SEEN_KEY, {}); if (s[P.id] && s[P.id].m === g.x) return;
-    markSeen(P.id, 'm', g.x);
-    const b = $('coSaid'); b.textContent = ''; const t = el('span', 'co-said__b'); t.append(el('small', '', `${nameOf(g.by)}님의 한마디`), el('b', '', g.x)); b.append(face(g.by, 'co-a2'), t); b.hidden = false; sfx('bell');
-    clearTimeout(saidT); saidT = setTimeout(() => { b.hidden = true; }, 3200);
+    markSeen(P.id, 'm', g.x); bigMsg(g); sfx('bell');
+  }
+  function bigMsg(g) {
+    const b = $('coSaid'), my = g.by === C.uid; b.textContent = ''; b.dataset.who = my ? 'me' : 'mate';
+    const t = el('span', 'co-said__b'); t.append(el('small', '', my ? '내 한마디' : `${nameOf(g.by)}님의 한마디`), el('b', '', g.x)); b.append(face(g.by, my ? 'co-a1' : 'co-a2'), t); b.hidden = false;
+    clearTimeout(saidT); saidT = setTimeout(() => { b.hidden = true; }, 3600);
   }
   let saidT = 0;
   const animMs = () => (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tms')) || 150) + 20;
@@ -344,7 +354,7 @@
   function sweep(gone) {   // 작은 타일이 반짝이며 사라져요
     const p = P; busy = true;
     tiles.filter((t) => gone.includes(t.i)).forEach((t) => t.el.classList.add('is-gone'));
-    flash('작은 타일 정리!', 'pow'); sfx('win');
+    news('pow', '작은 타일 정리!'); sfx('win');
     setTimeout(() => { if (P === p) drawBoard(); }, 420);
   }
   // 더 못 움직여요: 되돌리기가 남았으면 쓸 기회를 주고, 아니면 결과
@@ -439,8 +449,8 @@
     const p = P;
     clearTimeout(p.sendT); send(); if (p.d.by === p.sd) putRank(p.d, true);
     clearInterval(p.beat); if (p.off) p.off(); if (p.bye) p.bye();
-    clearTimeout(hintT); $('coHint').hidden = true;
-    clearTimeout(popT); popT = 0; pops.length = 0; $('coPop').hidden = true; clearTimeout(saidT); $('coSaid').hidden = true;
+    clearTimeout(hintT); $('coHint').hidden = true; $('coBoard').dataset.push = '';
+    clearTimeout(popT); popT = 0; pops.length = 0; $('coNews').hidden = true; $('coFx').textContent = ''; clearTimeout(saidT); $('coSaid').hidden = true;
     P = null; busy = false; $('coModal').classList.remove('show'); $('coSay').classList.remove('show');
   }
   document.addEventListener('visibilitychange', () => {
@@ -450,9 +460,9 @@
 
   // ---------- 판 화면 그리기 ----------
   let hintT = 0;
-  function hint(text, dir, me) {   // 보드 위 짧은 말풍선 (친구가 민 방향·이쪽!·잘했어)
-    const h = $('coHint'); h.textContent = text; h.className = 'co-hint' + (me ? ' co-hint--me' : ''); h.dataset.d = dir || ''; h.hidden = false;
-    clearTimeout(hintT); hintT = setTimeout(() => { h.hidden = true; }, 1300);
+  function hint(text, dir, me) {   // 보드 테두리에 걸치는 짧은 말풍선 (친구가 민 방향·이쪽!·잘했어)
+    const h = $('coHint'); h.textContent = text; h.className = 'co-hint' + (me ? ' co-hint--me' : ''); h.dataset.d = dir || ''; $('coBoard').dataset.push = dir ? dir + (me ? '1' : '2') : ''; h.hidden = false;
+    clearTimeout(hintT); hintT = setTimeout(() => { h.hidden = true; $('coBoard').dataset.push = ''; }, 1300);
   }
   function face(uid, cls) {
     const b = el('span', 'co-av ' + cls), u = userOf(uid);
@@ -480,16 +490,18 @@
     $('coPass').disabled = used() < PASS_MIN;
     $('coTake').hidden = !canTake(d); $('coPoke').disabled = !canPoke(d); $('coPoke').textContent = canPoke(d) ? '콕 찌르기' : '오늘은 찔렀어요';
     const mg = d.mg && d.mg.x && d.st === 'a' ? d.mg : null, x = ext(d);
-    $('coMsg').hidden = !mg; if (mg) { $('coMsg').dataset.who = mg.by === C.uid ? 'me' : 'mate'; $('coMsg').textContent = mg.x; }
+    [['coMePl', true], ['coMatePl', false]].forEach(([id, my]) => { const has = !!mg && (mg.by === C.uid) === my, q = $(id).querySelector('q'); $(id).classList.toggle('has-msg', has); q.hidden = !has; q.textContent = has ? mg.x : ''; });
     const box = $('coMis'); box.textContent = '';
     x.ms.forEach((m) => {
-      const M = RU.MISSION[m.k], b = el('button', m.z ? 'is-done' : ''); b.type = 'button';
-      const i = el('i'); i.style.width = `${m.s / m.c * 100}%`;
-      b.append(el('b', '', M.name(m)), el('small', '', m.z ? '성공!' : `${m.s} / ${m.c}`), i);
+      const M = RU.MISSION[m.k], hot = Date.now() - (P.hot[m.k] || 0), b = el('button', (m.z ? 'is-done' : '') + (hot < HOT_MS ? ' is-hot' : '')); b.type = 'button';
+      if (hot < HOT_MS) b.style.setProperty('--dl', `${-hot}ms`);   // 다시 그려도 반짝임이 처음부터 돌지 않게
+      const i = el('i', 'co-mis__bar'), n = el('b', '', m.z ? (hot < HOT_MS ? `+${RU.P_MISSION}` : '성공!') : String(m.s)); i.style.width = `${m.s / m.c * 100}%`;
+      if (!m.z) n.append(el('span', '', `/${m.c}`));
+      b.append(el('i', 'co-mis__ic co-mis__ic--' + m.k), n, el('small', '', M.name(m)), i);
       b.addEventListener('click', () => toast(`${M.how(m)} (+${RU.P_MISSION}점)`)); box.append(b);
     });
     const pw = $('coPow'), pct = Math.floor(x.e / FULL * 100); pw.style.setProperty('--g', pct + '%'); pw.classList.toggle('is-full', x.e >= FULL); pw.hidden = d.st !== 'a';
-    $('coPowT').textContent = x.e >= FULL ? (me ? '필살기 쓰기 · 2와 4 정리' : '필살기 준비 끝!') : `필살기 · 작은 타일 정리 ${pct}%`;
+    $('coPowT').textContent = x.e >= FULL ? '필살기!' : `필살기 ${pct}%`; pw.setAttribute('aria-label', x.e >= FULL ? '필살기 쓰기, 2와 4 정리' : `필살기 게이지 ${pct}%`);
     $('coTip').textContent = d.st !== 'a' ? '' : live ? '한 명이 나가면 저절로 30수씩 두는 방식으로 돌아가요.'
       : me ? (used() < PASS_MIN ? `${PASS_MIN}수부터 넘길 수 있어요. (앞으로 ${PASS_MIN - used()}수)` : `지금 넘기면 ${nm}님이 ${TURN}수를 둬요.`)
         : canTake(d) ? '하루가 지나서 내가 이어서 둘 수 있어요.' : '하루가 지나도 안 두면 내가 이어서 둘 수 있어요.';
@@ -549,7 +561,7 @@
       close();
       const d = games.find((x) => x.id === id && (x.st === 'a' || x.st === 'e'));
       if (!d) { if (ready) location.replace('#coop'); else $('coLeftR').textContent = '불러오는 중…'; return; }   // 앱이 막 켜졌으면 목록이 온 뒤에 다시 와요 (아래 coop:change)
-      P = { id, sd: sideOf(d), d, dirty: false, sendT: 0, mateAt: 0 };
+      P = { id, sd: sideOf(d), d, dirty: false, sendT: 0, mateAt: 0, hot: {} };
       $('coStuck').hidden = true;
       drawBoard(); if (d.st === 'a') enter();
       if (d.st === 'e') result('end');
@@ -571,6 +583,39 @@
   }
   function openGame(d) { writeJson(CUR_KEY, d.id); if (go) go('coopplay'); }
   let go = null;
+  // 지금 보드를 그대로 줄인 그림. 하트와 타르 방울도 보여요
+  function miniBoard(d) {
+    const b = el('div', 'board co-mini'), n = el('div', 'board__inner'), cs = el('div', 'board__cells'), ts = el('div', 'board__tiles'), x = ext(d);
+    for (let i = 0; i < 16; i++) cs.append(el('div', 'cell'));
+    dec(d.g).forEach((v, i) => { if (!v) return; const t = { v, i, el: el('div', 'tile' + (x.h && x.h.includes(i) ? ' is-heart' : '')) }; t.el.append(el('span')); paint(t); place(t); ts.append(t.el); });
+    Object.keys(x.st).forEach((i) => ts.append(at(el('i', 'co-stone'), i)));
+    n.append(cs, ts); b.append(n); return b;
+  }
+  // 같이 하는 판 한 장. 내 차례면 크게 빛나요
+  function gameCard(d) {
+    const my = d.t === sideOf(d), nm = nameOf(mateOf(d)), c = el('div', 'co-game' + (my ? ' is-my' : '')), t = el('div', 'co-game__t');
+    const poked = my && d.pb && d.pb !== C.uid && tms(d.pk) > lastAt(d), take = !my && canTake(d);
+    const h = el('div', 'co-game__h'), who = el('b', '', `${nm}님과`); h.append(pair(C.uid, mateOf(d)), who);
+    t.append(h, el('p', 'co-game__s', my ? (poked ? `콕! ${nm}님이 기다려요` : '내 차례예요!') : take ? '내가 이어서 둘 수 있어요' : `${nm} 차례 · ${agoText(Date.now() - lastAt(d))}`), el('p', 'co-game__n', `${d.mt}까지 만듦 · ${nf(d.s)}점`));
+    if (d.mg && d.mg.x && d.mg.by !== C.uid) t.append(el('span', 'co-quote', d.mg.x));   // 친구가 남긴 한마디
+    const bs = el('div', 'co-game__b');
+    if (my || take) bs.append(btn(my ? '두러 가기' : '이어서 두기', '', () => openGame(d)));
+    else { if (canPoke(d)) bs.append(btn('콕 찌르기', 'co-btn--sub', async () => { await poke(d); toast(`${nm}님을 콕 찔렀어요`); })); bs.append(btn('보기', 'co-btn--sub', () => openGame(d))); }
+    const m = miniBoard(d); m.addEventListener('click', () => openGame(d)); c.append(m, t, bs); return c;
+  }
+  // 설명과 보상은 '?' 안에
+  function openHow() {
+    const s = readJson('game2048.coopTips', {}); s.how = 1; writeJson('game2048.coopTips', s);
+    const box = $('coHowIn'); box.textContent = '';
+    const q = el('div', 'co-card'); q.append(el('h3', '', '이렇게 해요'));
+    [['pair', '한 보드를 같이', `따로 접속하면 ${TURN}수씩, 같이 보고 있으면 한 수씩 번갈아 둬요.`], ['heart', '하트 타일', '하트가 붙은 두 타일을 합치면 점수와 필살기 게이지를 받아요. 친구 차례에 나온 하트는 두 배예요.'], ['mis', '둘만의 미션', '세 개씩 나와요. 다 하면 새 미션이 나와요. 미션 칸을 누르면 하는 법이 보여요.'],
+      ['pow', '필살기', '합칠 때마다 게이지가 차고, 친구에 이어서 합치면 두 배로 차요. 다 차면 2와 4를 한 번에 치워요.'], ['tar', '타르 방울', '256부터 새 숫자를 만들면 나타나 칸을 막아요. 바로 옆에서 두 번 합치면 도망가요.']].forEach(([k, t, x]) => q.append(rowOf(el('i', 'co-ico co-ico--' + k), t, x)));
+    const w = el('div', 'co-card'); w.append(el('h3', '', '같이 만들면 둘 다 받아요'));
+    Object.keys(REWARDS).forEach((v) => { const l = el('div', 'co-line'); l.append(el('span', '', `${v} 만들기`), el('b', '', `골드 ${nf(REWARDS[v])}`)); w.append(l); });
+    w.append(el('p', 'co-note', '같은 짝은 숫자마다 한 주에 한 번, 전체 수의 30% 이상을 둔 사람만 받아요. 개인 최고 점수와 랭크에는 들어가지 않아요.'));
+    const b = el('button', 'co-big', '알겠어요'); b.type = 'button'; b.addEventListener('click', () => { $('coHow').classList.remove('show'); drawLobby(); });
+    box.append(q, w, b); $('coHow').classList.add('show'); $('coHow').scrollTop = 0;
+  }
   function drawLobby() {
     const box = $('coLobby'); if (!box) return;
     if (making) { drawNew(box); return; }
@@ -582,27 +627,14 @@
       inc.forEach((d) => c.append(rowOf(face(d.a, 'co-a2'), nameOf(d.a), d.mg && d.mg.x ? `"${d.mg.x}"` : `약속 구석 · ${CORNERS[d.k] || ''}`, [btn('거절', 'co-btn--sub', () => refuse(d)), btn('같이 하기', 'co-btn--c2', async () => { await accept(d); toast(`${nameOf(d.a)}님과 시작! ${nameOf(d.a)}님이 먼저 둬요`); })])));
       box.append(c);
     }
-    const c = el('div', 'co-card'), h = el('h3', '', '같이 하는 판'); h.append(el('small', '', `${act.length + out.length} / ${MAX_OPEN}`)); c.append(h);
-    act.forEach((d) => {
-      const my = d.t === sideOf(d), nm = nameOf(mateOf(d));
-      const poked = my && d.pb && d.pb !== C.uid && tms(d.pk) > lastAt(d);
-      const sub = my ? (poked ? `콕! ${nm}님이 기다려요` : `${d.mt}까지 만듦 · ${nf(d.s)}점`) : `${nm} 차례 · ${agoText(Date.now() - lastAt(d))}`;
-      const bs = my ? [btn('내 차례', '', () => openGame(d))] : [canTake(d) ? btn('이어서 두기', '', () => openGame(d)) : canPoke(d) ? btn('콕 찌르기', 'co-btn--sub', async () => { await poke(d); toast(`${nm}님을 콕 찔렀어요`); }) : null, canTake(d) ? null : btn('보기', 'co-btn--sub', () => openGame(d))].filter(Boolean);
-      const r = rowOf(pair(C.uid, mateOf(d)), `${nm}님과`, sub, bs);
-      if (d.mg && d.mg.x && d.mg.by !== C.uid) r.querySelector('p').append(el('span', 'co-quote', d.mg.x));   // 친구가 남긴 한마디
-      c.append(r);
-    });
+    const c = el('div', 'co-card'), h = el('h3', '', '같이 하는 판'), hb = el('button', 'co-q' + (readJson('game2048.coopTips', {}).how ? '' : ' is-new'), '? 하는 법'); hb.type = 'button'; hb.addEventListener('click', openHow);
+    h.append(el('small', '', `${act.length + out.length} / ${MAX_OPEN}`), hb); c.append(h);
+    act.slice().sort((x, y) => (y.t === sideOf(y)) - (x.t === sideOf(x))).forEach((d) => c.append(gameCard(d)));
     out.forEach((d) => c.append(rowOf(pair(C.uid, d.b), `${nameOf(d.b)}님과`, '초대를 받아 주길 기다려요', btn('취소', 'co-btn--sub', () => cancel(d)))));
     if (!act.length && !out.length) c.append(el('p', 'co-note', ready ? '친구와 한 보드를 번갈아 두며 같이 2048을 만들어요. 따로 접속하면 30수씩, 같이 접속하면 한 수씩 둬요.' : '불러오는 중…'));
     box.append(c);
     const nb = el('button', 'co-big', '+ 친구 불러서 새 판'); nb.type = 'button'; nb.disabled = act.length + out.length >= MAX_OPEN;
     nb.addEventListener('click', () => { making = { uid: '', k: 2, msg: '' }; drawLobby(); window.scrollTo(0, 0); }); box.append(nb);
-    const done = ended().slice(0, 3);
-    if (done.length) {
-      const e = el('div', 'co-card'); e.append(el('h3', '', '끝난 판'));
-      done.forEach((d) => e.append(rowOf(pair(C.uid, mateOf(d)), `${nameOf(mateOf(d))}님과`, `${d.mt}까지 · ${nf(d.s)}점`, btn('결과', seen(d.id, 'e') ? 'co-btn--sub' : '', () => openGame(d)))));
-      box.append(e);
-    }
     const r = el('div', 'co-card'), rh = el('h3', '', `${SE.monthNo(SE.key())}월 짝꿍 순위`); rh.append(el('small', '', SE.leftText())); r.append(rh);
     const list = rank.k === SE.key() ? rank.list : null;
     if (!list || !list.length) r.append(el('p', 'co-note', list ? '아직 기록이 없어요. 첫 짝꿍이 되어 보세요!' : '불러오는 중…'));
@@ -612,13 +644,12 @@
     });
     r.append(el('p', 'co-note', `한 달이 끝나면 1위 짝은 둘 다 골드 ${nf(CROWN_GOLD)}과 '환상의 짝꿍' 칭호를 받아요.`));
     box.append(r);
-    const q = el('div', 'co-card'); q.append(el('h3', '', '판에서 생기는 일'));
-    [['heart', '하트 타일', '하트가 붙은 두 타일을 합치면 점수와 필살기 게이지를 받아요. 친구 차례에 나온 하트는 두 배예요.'], ['mis', '둘만의 미션', '세 개씩 나와요. 다 하면 새 미션이 나와요. 미션 칸을 누르면 하는 법이 보여요.'],
-      ['pow', '필살기', '합칠 때마다 게이지가 차고, 친구에 이어서 합치면 두 배로 차요. 다 차면 2와 4를 한 번에 치워요.'], ['imp', '방해꾼', '256부터 새 숫자를 만들면 돌덩이를 놓고 가요. 바로 옆에서 두 번 합치면 깨져요.']].forEach(([k, t, x]) => q.append(rowOf(el('i', 'co-ico co-ico--' + k), t, x)));
-    box.append(q);
-    const w = el('div', 'co-card'); w.append(el('h3', '', '같이 만들면 둘 다 받아요'));
-    Object.keys(REWARDS).forEach((v) => { const l = el('div', 'co-line'); l.append(el('span', '', `${v} 만들기`), el('b', '', `골드 ${nf(REWARDS[v])}`)); w.append(l); });
-    w.append(el('p', 'co-note', '같은 짝은 숫자마다 한 주에 한 번, 전체 수의 30% 이상을 둔 사람만 받아요. 개인 최고 점수와 랭크에는 들어가지 않아요.')); box.append(w);
+    const done = ended().slice(0, 3), fresh = done.some((d) => !seen(d.id, 'e'));
+    if (done.length) {
+      const e = el('div', 'co-card'); e.append(el('h3', '', '끝난 판'));
+      done.forEach((d) => e.append(rowOf(pair(C.uid, mateOf(d)), `${nameOf(mateOf(d))}님과`, `${d.mt}까지 · ${nf(d.s)}점`, btn('결과', seen(d.id, 'e') ? 'co-btn--sub' : '', () => openGame(d)))));
+      if (fresh) box.insertBefore(e, r); else box.append(e);   // 아직 안 본 결과가 있으면 순위보다 먼저
+    }
   }
   function drawNew(box) {
     const old = $('coNewMsg'); if (old) making.msg = old.value;
@@ -661,7 +692,7 @@
     if (name === 'coop' && isOn('coop')) { drawLobby(); try { await loadRank(true); } catch (e) { console.warn('짝꿍 순위 읽기 실패', e); rank = { k: SE.key(), at: 0, list: [] }; } if (isOn('coop')) drawLobby(); }
     if (name === 'coopplay' && isOn('coopplay')) openPlay();
   }
-  window.addEventListener('screenchange', (e) => { if (e.detail !== 'coopplay') close(); if (e.detail !== 'coop') making = null; });
+  window.addEventListener('screenchange', (e) => { if (e.detail !== 'coopplay') close(); if (e.detail !== 'coop') { making = null; $('coHow').classList.remove('show'); } });
 
   // ============ 손짓·버튼 ============
   (() => {
@@ -684,6 +715,8 @@
     window.addEventListener('themechange', () => tiles.forEach(paint));
     $('coUndo').addEventListener('click', undo); $('coUndo2').addEventListener('click', undo);
     $('coPow').addEventListener('click', usePower); $('coPow2').addEventListener('click', usePower); $('coSaid').addEventListener('click', () => { $('coSaid').hidden = true; });
+    ['coMePl', 'coMatePl'].forEach((id) => $(id).addEventListener('click', () => { if (P && P.d.mg && P.d.mg.x && $(id).classList.contains('has-msg')) bigMsg(P.d.mg); }));   // 말풍선이 길어 잘렸으면 눌러서 크게
+    $('coHow').addEventListener('click', (e) => { if (e.target === $('coHow')) $('coHow').classList.remove('show'); });
     $('coPass').addEventListener('click', pass); $('coTake').addEventListener('click', take); $('coEnd').addEventListener('click', finish);
     $('coPoke').addEventListener('click', async () => { if (!P || !canPoke(P.d)) return; try { await poke(P.d); toast(`${nameOf(mateOf(P.d))}님을 콕 찔렀어요`); } catch (e) { toast(errText(e)); } });
     document.querySelectorAll('#coLive [data-say]').forEach((b) => b.addEventListener('click', () => say(b.dataset.say)));

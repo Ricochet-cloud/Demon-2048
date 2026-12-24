@@ -515,6 +515,7 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <div class="wrap" id="coLobby"></div>
+    <div class="modal co-modal" id="coHow"><div id="coHowIn"></div></div>
   </section>
   <section class="screen screen--game screen--coplay" data-screen="coopplay" id="screen-coopplay">
     <div class="topbar">
@@ -524,23 +525,24 @@
     </div>
     <main class="app">
       <div class="co-turn">
-        <div class="co-pl co-a1"><span class="co-av" id="coMeAv"></span><span><b id="coMeName">나</b><small id="coMeSt"></small></span></div>
-        <i>+</i>
-        <div class="co-pl co-a2"><span class="co-av" id="coMateAv"></span><span><b id="coMateName">친구</b><small id="coMateSt"></small></span></div>
+        <div class="co-pl co-a1" id="coMePl"><span class="co-av" id="coMeAv"></span><span class="co-pl__t"><b id="coMeName">나</b><small id="coMeSt"></small><q hidden></q></span></div>
+        <div class="co-pl co-a2" id="coMatePl"><span class="co-av" id="coMateAv"></span><span class="co-pl__t"><b id="coMateName">친구</b><small id="coMateSt"></small><q hidden></q></span></div>
+        <div class="co-said" id="coSaid" role="status" hidden></div>
       </div>
-      <p class="co-msg" id="coMsg" hidden></p>
-      <div class="co-stat"><span>점수<b id="coScore">0</b></span><span>목표<b id="coGoal">512</b></span><span><span id="coLeftL"></span><b id="coLeftR"></b></span></div>
-      <div class="co-bar" id="coBar"><i id="coBarI"></i></div>
+      <div class="co-stat">
+        <span>점수<b id="coScore">0</b></span><span>목표<b id="coGoal">512</b></span><span><span id="coLeftL"></span><b id="coLeftR"></b></span>
+        <i class="co-bar" id="coBar"><i id="coBarI"></i></i>
+        <div class="co-news" id="coNews" role="status" hidden></div>
+      </div>
       <div class="co-mis" id="coMis"></div>
       <div class="board" id="coBoard">
         <div class="board__inner">
           <div class="board__cells" id="coCells"></div>
           <div class="board__tiles" id="coTiles"></div>
+          <div class="co-fx" id="coFx" aria-hidden="true"></div>
         </div>
         <span class="co-flag" id="coFlag"></span>
         <span class="co-hint" id="coHint" hidden></span>
-        <div class="co-pop" id="coPop" role="status" hidden></div>
-        <div class="co-said" id="coSaid" role="status" hidden></div>
         <div class="co-stuck" id="coStuck" hidden>
           <p>더 못 움직여요!</p>
           <button class="co-btn co-btn--c2" id="coPow2" type="button">필살기 쓰기</button>
@@ -548,6 +550,7 @@
           <button class="co-btn co-btn--sub" id="coEnd" type="button">여기서 끝내기</button>
         </div>
       </div>
+      <div class="co-foot">
       <button class="co-pow" id="coPow" type="button"><i aria-hidden="true"></i><span id="coPowT">필살기</span></button>
       <div class="co-acts" id="coSolo">
         <button class="co-btn co-btn--sub" id="coUndo" type="button">되돌리기</button>
@@ -566,6 +569,7 @@
         <button class="co-btn co-btn--sub" data-cosay type="button">한마디</button>
         <button class="co-btn co-btn--sub" id="coPoke" type="button">콕 찌르기</button>
         <button class="co-btn" id="coTake" type="button" hidden>이어서 두기</button>
+      </div>
       </div>
       <p class="co-tip" id="coTip"></p>
     </main>

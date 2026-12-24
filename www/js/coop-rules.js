@@ -2,7 +2,7 @@
 // 판에 덧붙는 것은 판 문서의 x 에 모여 있어요 (없는 예전 판은 다음 수부터 생겨요)
 //   x = { v: 이 덧붙임이 맞는 판 번호, r: 덧붙임용 무작위 수,
 //         h: 하트 두 칸 [i, j] 또는 null, hs: 하트가 나온 차례 'a'|'b', ht: 하트가 사라지는 수, hn: 다음 하트가 나올 수 있는 수, hc: 하트 콤보 횟수,
-//         st: 돌덩이 { 칸: 남은 두드림 }, sm: 방해꾼이 이미 나온 숫자, sq: 아직 못 놓은 돌덩이,
+//         st: 돌덩이(화면에서는 칸에 앉은 타르 방울) { 칸: 남은 두드림 }, sm: 방해꾼이 이미 나온 숫자, sq: 아직 못 놓은 돌덩이,
 //         e: 필살기 게이지(0~FULL), pw: 필살기 쓴 횟수, lm: 마지막에 합친 사람,
 //         ms: 미션 세 개 [{ k 종류, a 숫자, c 목표, s 지금, z 됨 }], ml: 몇 번째 미션 묶음 }
 // 업데이트 안 된 앱이 두면 x.v 가 판 번호와 어긋나요 → 자리가 있는 것(하트·돌덩이)만 치우고 게이지·미션은 이어가요 (ext)
@@ -161,6 +161,6 @@
     return { gone, d: { p: null, g: enc(nb), v: d.v + 1, x } };
   }
 
-  const api = { FULL, STONE_HP, HEART_LIFE, P_HEART, P_MISSION, MISSION, enc, dec, slide, canMove, spawn, ext, step, power };
+  const api = { FULL, STONE_HP, HEART_LIFE, P_HEART, P_MISSION, P_STONE, MISSION, enc, dec, slide, canMove, spawn, ext, step, power };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else window.AppCoopRules = api;
 })();
