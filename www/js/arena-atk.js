@@ -7,20 +7,20 @@
     shoot: '쏘기', throw: '던지기', breath: '뿜기', sound: '소리', magic: '마법', wing: '날갯짓 바람', swarm: '떼·분신' };
   const LIST = {
     bite: 'wolf:번개 송곳니|neonhound:네온 이빨|thiefant:큰턱 깨물기|batmask:흡혈 송곳니|mimic:보물상자 덥석|appledragon:아삭 깨물기|orochi:여덟 머리 깨물기|zombieshark:뼈 상어 이빨|bonedog:지옥불 세 입',
-    claw: 'imp:그림자 손톱|dragon:강철 발톱|blackcat:보랏빛 냥펀치 할퀴기|cybercrow:강철 발톱 급강하|darkness:어둠의 손아귀|bear:광폭 곰 발톱|sunlion:해바라기 사자 발톱|obsidcrab:흑요석 집게',
-    slash: 'skull:푸른불 대검|mushroom:나무칼 베기|princess:여왕의 검|ronin:팔검 베기|lazysword:누워서 한 번 베기|fallknight:타락한 마검|mantis:꽃잎 낫|dullahan:유령 대검|cursedsword:마검 저절로 베기|dragonqueen:용염검|flamingo:불깃털 검무|mossknight:이끼 묘검|assassin:사신의 낫|tengu:초밥 쌍칼|pirate:유령선장의 커틀러스|scarecrow:수확의 낫|sawshark:체인톱 갈기|paladin:맹세의 대검|stagsamurai:흑철 쌍검',
+    claw: 'imp:그림자 손톱|dragon:강철 발톱|blackcat:보랏빛 냥펀치 할퀴기|cybercrow:강철 발톱 급강하|darkness:어둠의 손아귀|bear:광폭 곰 발톱|sunlion:해바라기 사자 발톱|obsidcrab:흑요석 집게|clawking:집게손 뽑기',
+    slash: 'skull:푸른불 대검|mushroom:나무칼 베기|princess:여왕의 검|ronin:팔검 베기|lazysword:누워서 한 번 베기|fallknight:타락한 마검|mantis:꽃잎 낫|dullahan:유령 대검|cursedsword:마검 저절로 베기|dragonqueen:용염검|flamingo:불깃털 검무|mossknight:이끼 묘검|assassin:사신의 낫|tengu:초밥 쌍칼|pirate:유령선장의 커틀러스|scarecrow:수확의 낫|sawshark:체인톱 갈기|paladin:맹세의 대검|stagsamurai:흑철 쌍검|bloodfiend:핏빛 낫 베기|cheonma:비취 검기',
     stab: 'bee:벌침 창|skewer:꼬치 찌르기|emberdeer:잿불 뿔 찌르기|drillmole:드릴 뚫기|bamboo:죽창 찌르기|beetle:강철 뿔 찌르기|rooster:대장군의 창|scorpion:전갈 독침|bonefish:가시 세우기|ironbrella:우산 끝 찌르기|seagod:황금 삼지창',
-    punch: 'firemonkey:불꽃 주먹|bunny:깡총 어퍼컷|wildboy:각성 정권|ranger:합체 로켓 주먹|sandmuscle:모래 근육 펀치|mannequin:꼭두각시 발차기|gorilla:바즈라 장풍|zebra:사이키 쿵후|panda:취권|stickman:각성 연타|asura:여섯 팔 연타|tiger:챔피언 훅|hopebringer:희망의 주먹|brickman:블록 로켓 주먹|ladybug:무당 권법|frostarm:빙결 의수 펀치',
-    ram: 'cupcat:찻잔 방패 박치기|grandpa:1호선 돌진|tiresnail:터보 휠 돌진|ostrich:천둥 질주|gemturtle:수정 등껍질 박치기|hotrodrat:화염 머신 돌진|windrhino:태엽 돌진|glider:번개 활공 박치기|pegasus:불꽃 말발굽 돌진|steamdino:증기 박치기',
-    slam: 'golem:2048 타일 주먹 찍기|chonkcat:뚱냥 깔아뭉개기|dokkaebi:도깨비 방망이|citygolem:건물 내려찍기|mochi:찹쌀 엉덩방아|maze:움직이는 벽|gravgoat:중력 누르기|sneaker:운동화 짓밟기|icegolem:빙하 내려찍기|curry:카레 폭탄 찍기|rabbitcop:전기 곤봉|pinkgoblin:로켓 해머|jailgorilla:쇠공 내려찍기|chandelier:샹들리에 떨어지기|spaceclimber:피켈 내려찍기',
-    whip: 'acorn:나무덩굴 후려치기|tarslime:끈적 혓바닥|yarnling:털실 채찍|toad:독 혓바닥|gumiho:아홉 꼬리 치기|yokaigran:백발 휘감기|ramen:면발 채찍|tissue:휴지 휘감기|filmghost:필름 채찍|crtghost:머리카락 휘감기',
-    shoot: 'robot:어깨 대포|peacock:칼날 깃 쏘기|octomech:여덟 문 대포|wolfhunter:장총 사격|cactus:쌍권총 난사|lotus:연꽃 저격|remotedog:리모컨 광선|boba:타피오카 펄 발사|scrapgenius:고철 레이저|maid:무기고 일제 사격|analogpc:데이터 광선',
+    punch: 'firemonkey:불꽃 주먹|bunny:깡총 어퍼컷|wildboy:각성 정권|ranger:합체 로켓 주먹|sandmuscle:모래 근육 펀치|mannequin:꼭두각시 발차기|gorilla:바즈라 장풍|zebra:사이키 쿵후|panda:취권|stickman:각성 연타|asura:여섯 팔 연타|tiger:챔피언 훅|hopebringer:희망의 주먹|brickman:블록 로켓 주먹|ladybug:무당 권법|frostarm:빙결 의수 펀치|roo:별빛 분신 펀치|muaythai:번개 하이킥',
+    ram: 'cupcat:찻잔 방패 박치기|grandpa:1호선 돌진|tiresnail:터보 휠 돌진|ostrich:천둥 질주|gemturtle:수정 등껍질 박치기|hotrodrat:화염 머신 돌진|windrhino:태엽 돌진|glider:번개 활공 박치기|pegasus:불꽃 말발굽 돌진|steamdino:증기 박치기|eaglepilot:초음속 급강하|bonerider:불꽃 바퀴 돌진',
+    slam: 'golem:2048 타일 주먹 찍기|chonkcat:뚱냥 깔아뭉개기|dokkaebi:도깨비 방망이|citygolem:건물 내려찍기|mochi:찹쌀 엉덩방아|maze:움직이는 벽|gravgoat:중력 누르기|sneaker:운동화 짓밟기|icegolem:빙하 내려찍기|curry:카레 폭탄 찍기|rabbitcop:전기 곤봉|pinkgoblin:로켓 해머|jailgorilla:쇠공 내려찍기|chandelier:샹들리에 떨어지기|spaceclimber:피켈 내려찍기|stonefoot:하늘에서 쿵 발도장',
+    whip: 'acorn:나무덩굴 후려치기|tarslime:끈적 혓바닥|yarnling:털실 채찍|toad:독 혓바닥|gumiho:아홉 꼬리 치기|yokaigran:백발 휘감기|ramen:면발 채찍|tissue:휴지 휘감기|filmghost:필름 채찍|crtghost:머리카락 휘감기|scrubtowel:때수건 빡빡 밀기|invisible:쇠사슬 후려치기|mummy:붕대 휘감기',
+    shoot: 'robot:어깨 대포|peacock:칼날 깃 쏘기|octomech:여덟 문 대포|wolfhunter:장총 사격|cactus:쌍권총 난사|lotus:연꽃 저격|remotedog:리모컨 광선|boba:타피오카 펄 발사|scrapgenius:고철 레이저|maid:무기고 일제 사격|analogpc:데이터 광선|pearlshell:진주알 쏘기',
     throw: 'slime64:64 타일 던지기|puff:별 던지기|mud:진흙 덩이 던지기|gangster:돈다발 뿌리기|pierrot:저글링 공 던지기|snowking:눈덩이 던지기|cake:딸기 던지기|sukiyaki:전골 건더기 던지기|raccoon:깡통 던지기|hauntroom:유령 책 던지기|soccerlizard:슈퍼 슛|coconut:코코넛 던지기|sunyoyo:태양 요요|casinobunny:트럼프 카드 날리기|jellydragon:선물 상자 던지기|burger:패티 던지기|waffle:와플 던지기|yamsanta:군고구마 던지기|earth:달 던지기|banana:쓰레기 봉투 던지기|coingent:금화 던지기',
-    breath: 'droplet:물줄기 뿜기|matcha:뜨거운 말차 붓기|inkdragon:먹물 뿜기|whitedragon:순백 숨결|icebear:아이스크림 냉기|lavadino:용암 뿜기|skydragon:진주 물결 숨결|perfume:향기 분사|camel:오아시스 물대포|leviathan:심해 물기둥|opalflame:오팔 불꽃 뿜기',
+    breath: 'droplet:물줄기 뿜기|matcha:뜨거운 말차 붓기|inkdragon:먹물 뿜기|whitedragon:순백 숨결|icebear:아이스크림 냉기|lavadino:용암 뿜기|skydragon:진주 물결 숨결|perfume:향기 분사|camel:오아시스 물대포|leviathan:심해 물기둥|opalflame:오팔 불꽃 뿜기|blackkoi:흑진주 물결',
     sound: 'mermaid:인어의 노래|speakermoth:우퍼 폭음|sonicdragon:폭음 포효|pianogator:피아노 쾅쾅|wishbell:천 소원 종소리|seraphant:천상의 나팔 소리|guitarape:전기 기타 솔로',
-    magic: 'ghostdoll:등불 저주|penguin:서리 지팡이|starwhale:별똥별 마법|succubus:매혹의 하트|sage:은하 마법진|creator:창조의 빛|gateangel:천국의 열쇠 빛|genie:램프 요술|ironlord:철의 마도술|hellmage:지옥 포털|timecat:시계 마법진|peachdevil:복숭아 저주',
+    magic: 'ghostdoll:등불 저주|penguin:서리 지팡이|starwhale:별똥별 마법|succubus:매혹의 하트|sage:은하 마법진|creator:창조의 빛|gateangel:천국의 열쇠 빛|genie:램프 요술|ironlord:철의 마도술|hellmage:지옥 포털|timecat:시계 마법진|peachdevil:복숭아 저주|mudang:오방신 부채춤|gravqueen:중력 붕괴',
     wing: 'seraph:천상의 날갯짓|phoenix:불깃털 폭풍|butterfly:무지개 가루 바람|cloudmonkey:구름 돌풍|swallow:칼바람|dreammoth:꿈가루 바람|manta:산호 지느러미 물결|jewelqueen:보석 날개 바람|chimera:키메라 회오리',
-    swarm: 'fox:그림자 분신|flylord:파리 떼 부르기|virus:바이러스 증식|starfish:오형제 총출동|pigeon:비둘기 떼|paperbird:종이학 떼|sparrows:참새 군단 돌격|talmask:백 개 탈춤|maskghost:천의 가면 분신|emotion:다섯 감정 출동'
+    swarm: 'fox:그림자 분신|flylord:파리 떼 부르기|virus:바이러스 증식|starfish:오형제 총출동|pigeon:비둘기 떼|paperbird:종이학 떼|sparrows:참새 군단 돌격|talmask:백 개 탈춤|maskghost:천의 가면 분신|emotion:다섯 감정 출동|dumpling:만두 형제 합동 권법'
   };
   const OF = {};
   Object.keys(LIST).forEach((k) => LIST[k].split('|').forEach((s) => { const i = s.indexOf(':'); OF[s.slice(0, i)] = { k, kind: KIND[k], name: s.slice(i + 1) }; }));
