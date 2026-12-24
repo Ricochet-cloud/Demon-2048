@@ -537,7 +537,7 @@
     const ch = saved.challenge;
     clearBoard();
     if (ch.done) { score = ch.score || 0; maxTile = ch.tile || 0; over = true; updateHud(); showModal('오늘의 도전 완료', false); return; }
-    if (resumeFrom(ch.game)) { if (!canMove()) { over = true; score = score; endChallenge(); saveGame(); showModal('오늘의 도전 끝', false); } updateHud(); return; }
+    if (resumeFrom(ch.game)) { if (!canMove()) { over = true; endChallenge(); saveGame(); showModal('오늘의 도전 끝', false); } updateHud(); return; }
     rngState = hashSeed('2048-challenge-' + day);
     addRandomTile(); addRandomTile();
     saveGame(); updateHud();

@@ -112,15 +112,15 @@
     },
     // 하는 일 — 신청(다른 친구에게 보낸 신청은 바뀌어요) · 취소 · 수락 · 거절(이 기기에서 숨김) · 끝내기 · 상대가 끝냈을 때 정리
     async request(uid) {
-      if (this.partner) throw userError('지금 라이벌이 있어요. 끝낸 뒤에 신청할 수 있어요.');
+      if (this.partner) throw userErr('지금 라이벌이 있어요. 끝낸 뒤에 신청할 수 있어요.');
       if (docs[uid] && docs[uid].r === me()) return this.accept(uid);   // 상대가 이미 나에게 신청했으면 바로 수락
-      if (this.isTaken(uid)) throw userError('이 친구는 이미 다른 친구와 라이벌이에요.');
+      if (this.isTaken(uid)) throw userErr('이 친구는 이미 다른 친구와 라이벌이에요.');
       await write(uid);
     },
-    async cancel() { if (this.partner) throw userError('라이벌이 된 뒤에는 취소할 수 없어요.'); await write(''); },
+    async cancel() { if (this.partner) throw userErr('라이벌이 된 뒤에는 취소할 수 없어요.'); await write(''); },
     async accept(uid) {
-      if (this.partner) throw userError('지금 라이벌이 있어요. 끝낸 뒤에 받을 수 있어요.');
-      if (!docs[uid] || docs[uid].r !== me()) throw userError('이 친구의 신청이 없어요. 신청을 취소했을 수 있어요.');
+      if (this.partner) throw userErr('지금 라이벌이 있어요. 끝낸 뒤에 받을 수 있어요.');
+      if (!docs[uid] || docs[uid].r !== me()) throw userErr('이 친구의 신청이 없어요. 신청을 취소했을 수 있어요.');
       await write(uid);
     },
     decline(uid) {
@@ -130,7 +130,7 @@
     },
     async end() {
       const L = this.lock();
-      if (this.partner && !L.canEnd) throw userError('다음 월요일 판정 뒤에 끝낼 수 있어요.');
+      if (this.partner && !L.canEnd) throw userErr('다음 월요일 판정 뒤에 끝낼 수 있어요.');
       await write('');
     },
     async leave() { await write(''); },   // 상대가 끝냈을 때 내 쪽도 정리

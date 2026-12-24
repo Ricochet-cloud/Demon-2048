@@ -1796,6 +1796,8 @@
   // 친구 문서(owned)만 읽어요 (랭킹이 읽는 것과 같아서 규칙·사용량 그대로). 배경 그림: images/monsters/plaza.webp (없으면 CSS 임시 배경)
   const PLAZA_IMG = './images/monsters/plaza.webp';
   let plazaTok = 0;
+  // 광장을 나가면 바로 멈춰요 (다시 들어오면 새로 그려요). 예전엔 안 보이는 광장의 몬스터가 계속 걷고, 들어갈 때마다 옛 광장이 메모리에 남았어요
+  window.addEventListener('screenchange', (e) => { if (e.detail !== 'plaza') plazaTok++; });
   const gIdx = (id) => GRADES.findIndex((g) => g.id === id);
   // users → 광장 사람들 [{ u, m, xp, stage, dex, top: { m, stage, gi } }]
   function plazaFolk(users, me) {
@@ -1911,9 +1913,10 @@
       vp.scrollLeft = Math.max(0, cx * scene.clientWidth - vp.clientWidth / 2);
       sfx('click');
     });
-    window.addEventListener('screenchange', function off() { closeBig(); if (!alive()) window.removeEventListener('screenchange', off); });
+    const rz = () => zoomFit();
+    window.addEventListener('screenchange', function off() { closeBig(); if (!alive()) { window.removeEventListener('screenchange', off); window.removeEventListener('resize', rz); } });
     requestAnimationFrame(zoomFit);
-    window.addEventListener('resize', function rz() { if (!alive()) { window.removeEventListener('resize', rz); return; } zoomFit(); });
+    window.addEventListener('resize', rz);
     wrap.appendChild(plazaNewsEl(plazaNews(folk, me), rm));
     const info = el('div', 'card mpinfo'); info.hidden = true;
     if (!folk.length) scene.appendChild(el('p', 'mroom__empty', '아직 광장에 나온 몬스터가 없어요'));
@@ -2109,6 +2112,7 @@
     const s = sprite(m, stage, 1, act || 'idle'); s.style.setProperty('--mk', MINI_K[stage - 1] || 0.5);
     box.appendChild(s); return box;
   }
+  let boardRank = null;
   function plazaBoard(folk, avatar) {
     const card = el('div', 'mpboard');
     const head = el('div', 'mpboard__head'); head.appendChild(el('h2', '', '📜 광장 자랑 게시판')); card.appendChild(head);
@@ -2155,7 +2159,9 @@
       CATS.push({ id: 'duel', t: '🏆 결투왕', only: arOf, none: '이번 달 친구 결투 기록이 아직 없어요. 결투장에서 친구에게 도전해 보세요!',
         sort: (a, b) => arOf(b).r - arOf(a).r, mon: (f) => [f.m, f.stage], v: (f) => `${nf(arOf(f).r)}점`,
         bar: (f) => { const r = arOf(f), w = el('div', 'mxp mxp--pow'); w.appendChild(el('em', '', `${r.w}승 ${r.l}패`)); return w; } });
-      window.addEventListener('arena:rank', () => { if (cat.id === 'duel' && card.isConnected) draw(); });
+      if (boardRank) window.removeEventListener('arena:rank', boardRank);   // 예전 게시판 것은 떼요
+      boardRank = () => { if (cat.id === 'duel' && card.isConnected) draw(); };
+      window.addEventListener('arena:rank', boardRank);
     }
     let cat = CATS[0];
     const tabs = el('div', 'mpboard__tabs'), body = el('div', 'mpboard__body');

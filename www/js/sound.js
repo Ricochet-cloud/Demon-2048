@@ -245,7 +245,7 @@
       noise(t + 0.05, 0.12, 0.1, 4200, 0.8, 'bandpass');
       noise(t + 0.13, 0.05, 0.12, 700, 0.7, 'lowpass');
     },
-    stamp() {                                          // 도장 "쿵" (챔피언 안내서 숨은 이야기가 열릴 때)
+    cbstamp() {                                        // 도장 "쿵" (챔피언 안내서 숨은 이야기가 열릴 때)
       const t = ctx.currentTime;
       thump(t, 0.6);
       noise(t, 0.03, 0.18, 1500, 0.8, 'lowpass');

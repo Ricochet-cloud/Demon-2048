@@ -182,7 +182,7 @@
     sc.appendChild(hd);
     if (won) {
       const st = el('div', 'cb__stamp', '격파'), bit = 1 << ci;
-      if (!(seen() & bit)) { st.classList.add('new'); markSeen(bit); setTimeout(() => sfx('stamp'), reduce() ? 0 : 520); }
+      if (!(seen() & bit)) { st.classList.add('new'); markSeen(bit); setTimeout(() => sfx('cbstamp'), reduce() ? 0 : 520); }
       pg.appendChild(st);
     }
     // 파트너 1 → 2 → 3단
