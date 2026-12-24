@@ -306,6 +306,8 @@
   const reduce = () => !!(window.AppMotion && window.AppMotion.reduce());
   let toastTimer = null;
   function toast(msg) { const t = $('toast'); if (!t) return; t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+  // 상성 글: 코스믹은 때릴 때마다 타입이 바뀌어서 숫자 대신 '매번 달라요'
+  const muTxt = (a, b) => (a === 'cosmic' ? '매번 달라요' : '×' + mult(a, b));
   function typeTag(t, small) {
     const s = el('span', 'artype' + (small ? ' artype--s' : '')); s.style.setProperty('--tc', TYPES[t].c);
     const i = el('img'); i.src = typeImg(t); i.alt = ''; s.appendChild(i); s.appendChild(el('b', '', TYPES[t].name)); return s;
@@ -2951,7 +2953,7 @@
       const gt = ghostTeam({ f: ghostFighter(u.uid, u, d), def: d });
       info.appendChild(partyPics(gt, { cls: 'arfr__pics', sc: 0.3, crown: true, who: nick(u) + '의 파티' }));
       if (me) {
-        const give = me.type === 'cosmic' ? '운' : '×' + mult(me.type, t), take = t === 'cosmic' ? '운' : '×' + mult(t, me.type);
+        const give = muTxt(me.type, t), take = muTxt(t, me.type);
         info.appendChild(el('small', 'arfr__mu', `상성 내 공격 ${give} · 받는 공격 ${take}`));
       }
       row.appendChild(info);
@@ -3349,7 +3351,7 @@
     const nm = el('div', 'armine__name arraid__name'); nm.appendChild(el('b', '', '폭주 ' + M().nameOf(m, 1))); nm.appendChild(typeTag(t, true)); box.appendChild(nm);
     const hp = el('div', 'arraid__hp'); const hi = el('i'); hi.style.width = Math.max(0, d.hp / d.max * 100) + '%'; hp.appendChild(hi); hp.appendChild(el('em', '', `${nf(Math.max(0, d.hp))} / ${nf(d.max)}`)); box.appendChild(hp);
     const me = myFighter();
-    if (me) box.appendChild(el('p', 'ardet__mu', `상성: 내 공격 ${me.type === 'cosmic' ? '공격마다 운' : '×' + mult(me.type, t)} · 반격 없음`));
+    if (me) box.appendChild(el('p', 'ardet__mu', `상성: 내 공격 ${muTxt(me.type, t)} · 반격 없음`));
     const np = present().length;
     if (np) box.appendChild(el('p', 'arraid__stat arraid__stat--now', `🔥 지금 친구 ${np}명이 때리는 중!`));
     box.appendChild(el('p', 'arraid__stat', `지금까지 잠재운 몬스터 ${nf(d.i)}마리` + (d.last ? ` · 마지막 막타 ${d.last === myUid() ? '나' : nick(RS.names && RS.names.get(d.last))}` : '')));
@@ -3474,7 +3476,7 @@
     if (!f.skill) card.appendChild(el('p', 'armonpop__sk armonpop__sk--no', '기술은 2단부터 생겨요'));
     const me = myFighter();
     if (me && !f.xp && f.xp !== 0) {   // 상대 몬스터면 내 대표와 상성
-      const give = me.type === 'cosmic' ? '운' : '×' + mult(me.type, f.type), take = f.type === 'cosmic' ? '운' : '×' + mult(f.type, me.type);
+      const give = muTxt(me.type, f.type), take = muTxt(f.type, me.type);
       card.appendChild(el('p', 'armonpop__mu', `내 ${me.name} 공격 ${give} · 받는 공격 ${take}`));
     }
     card.appendChild(el('small', 'armonpop__x', '아무 데나 누르면 닫혀요'));
@@ -3529,50 +3531,59 @@
   function renderDetail(me, p) {
     const box = $('arDet'); box.textContent = '';
     const i = pickIdx, b = tunedBot(i), f = botFighter(i, b), open = i <= p.week;
-    const top = el('div', 'ardet__top');
-    const face = el('img', 'ardet__face'); face.src = botImg(b); face.alt = ''; top.appendChild(face);
-    const s = el('button', 'ardet__spr'); s.type = 'button'; s.setAttribute('aria-label', f.name + ' 정보'); s.appendChild(M().sprite(f.m, f.stage, 0.75, 'idle')); s.addEventListener('click', () => monPop(f, '챔피언 ' + b.name)); top.appendChild(s);
-    const info = el('div', 'ardet__info');
-    const nm = el('div', 'armine__name'); nm.appendChild(el('b', '', `${b.boss ? '최종 ' : ''}챔피언 ${b.name}`)); info.appendChild(nm);
-    const ml = el('div', 'armine__name'); ml.appendChild(M().gradeTag(M().gradeOf(f.m.g))); ml.appendChild(el('span', '', f.name)); ml.appendChild(typeTag(f.type, true)); info.appendChild(ml);
-    info.appendChild(el('p', '', `⚔️ ${b.pw}${b.basePw && b.basePw !== b.pw ? ` (원래 ${b.basePw})` : ''} · ${(b.iv / 1000).toFixed(1)}초마다 공격` + (f.skill ? ` · 기술 「${f.skill.name}」` : '') + (f.skill2 ? ` · ${f.skill2.sig ? '👑 ' : ''}「${f.skill2.name}」` : '')));
-    if (b.boss) info.appendChild(el('p', '', '마지막 몬스터는 체력이 0이 되면 한 번 다시 일어나요'));
-    info.appendChild(tuneLine(b));
-    top.appendChild(info);
-    box.appendChild(top);
+    // 12/24 사용자 "좀 안 예쁜 것 같아": 결투 무대 위에 챔피언·파트너 → 숫자 세 칸 → 기술 → 팀 → 상성 순서로 한 줄씩
+    const sc = el('div', 'ardet__scene' + (b.boss ? ' ardet__scene--boss' : ''));
+    const who = el('div', 'ardet__who'); who.appendChild(el('small', '', b.boss ? '최종 챔피언' : '챔피언')); who.appendChild(el('b', '', b.name)); sc.appendChild(who);
+    const rd = el('button', 'ardet__book', '📖 소개 읽기'); rd.type = 'button';   // 챔피언 안내서의 이 챔피언 쪽 (champbook.js)
+    rd.addEventListener('click', () => { if (window.AppChampBook) window.AppChampBook.open(b.ci); });
+    sc.appendChild(rd);
+    const face = el('img', 'ardet__face'); face.src = botImg(b); face.alt = ''; sc.appendChild(face);
+    const s = el('button', 'ardet__spr'); s.type = 'button'; s.setAttribute('aria-label', f.name + ' 정보'); s.appendChild(M().sprite(f.m, f.stage, 1.1, 'idle')); s.addEventListener('click', () => monPop(f, '챔피언 ' + b.name)); sc.appendChild(s);
+    box.appendChild(sc);
+    const ml = el('div', 'ardet__mon'); ml.appendChild(M().gradeTag(M().gradeOf(f.m.g))); ml.appendChild(el('b', '', f.name)); ml.appendChild(typeTag(f.type, true)); box.appendChild(ml);
+    const pct = Math.round(b.rr * 100), st = el('div', 'ardet__st');
+    [['⚔️ 전투력', nf(b.pw), b.basePw && b.basePw !== b.pw ? `원래 ${nf(b.basePw)}` : '원래 그대로'], ['⏱️ 상대 공격', (b.iv / 1000).toFixed(1) + '초', '마다 한 번'], ['🎁 보상', '×' + b.rr.toFixed(2), pct > 100 ? '더 받아요' : pct < 100 ? '덜 받아요' : '그대로']]
+      .forEach(([k, v, sub], j) => { const c = el('div', j === 2 ? (pct > 100 ? 'up' : pct < 100 ? 'dn' : '') : ''); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); c.appendChild(el('em', '', sub)); st.appendChild(c); });
+    box.appendChild(st);
+    box.appendChild(tuneLine(b));
+    const sks = [[f.skill, '기술'], [f.skill2, f.skill2 && f.skill2.sig ? '👑 전설 기술' : '3단 기술']].filter((x) => x[0]);
+    if (sks.length) {
+      const sk = el('div', 'ardet__sk');
+      sks.forEach(([k, lab]) => { const c = el('div', k.sig ? 'sig' : ''); c.appendChild(el('small', '', lab)); c.appendChild(el('b', '', k.name)); sk.appendChild(c); });
+      box.appendChild(sk);
+    }
+    if (b.boss) box.appendChild(el('p', 'ardet__note', '🔥 마지막 몬스터는 쓰러져도 한 번 다시 일어나요'));
     const team = botTeam(i);
     if (team.length > 1) {
-      const row = el('div', 'ardet__team'); row.appendChild(el('small', '', `몬스터 ${team.length}마리 · ${secTxt(BAL.time + TEAM_SEC * (team.length - 1))} · 파트너 빼고 매일 바뀌어요`));
+      const row = el('div', 'ardet__team'), h = el('div', 'ardet__h'); h.appendChild(el('b', '', `팀 ${team.length}마리 · ${secTxt(BAL.time + TEAM_SEC * (team.length - 1))}`)); h.appendChild(el('small', '', '파트너 빼고 매일 바뀌어요')); row.appendChild(h);
       row.appendChild(partyPics(team, { who: '챔피언 ' + b.name })); box.appendChild(row);
     }
     if (me) {
-      const give = me.type === 'cosmic' ? '공격마다 운' : '×' + mult(me.type, f.type), take = f.type === 'cosmic' ? '공격마다 운' : '×' + mult(f.type, me.type);
-      box.appendChild(el('p', 'ardet__mu', `상성(파트너와 내 대표): 내 공격 ${give} · 받는 공격 ${take}`));
+      const vsb = el('div', 'ardet__vs'), h = el('div', 'ardet__h'); h.appendChild(el('b', '', '상성')); h.appendChild(el('small', '', `내 ${me.name} vs ${f.name}`)); vsb.appendChild(h);
+      const mu = el('div', 'ardet__mus');
+      [['내 공격', me.type, f.type, 1], ['받는 공격', f.type, me.type, -1]].forEach(([k, x, y, good]) => {
+        const v = x === 'cosmic' ? 0 : (mult(x, y) - 1) * good, c = el('div', v > 0 ? 'up' : v < 0 ? 'dn' : ''); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', muTxt(x, y))); mu.appendChild(c);
+      });
+      vsb.appendChild(mu);
       // 내 파티 전체가 이 챔피언 팀에 유리한지 (12/19)
       const vs = team.map((x) => x.type), mt = myTeam(), sum = mt.reduce((a, x) => { const v = vsOne(x.type, vs); if (v > 0) a.up++; else if (v < 0) a.dn++; return a; }, { up: 0, dn: 0 });
       const pr = el('div', 'ardet__party');
       pr.appendChild(el('span', '', `내 파티 ${mt.length}마리: ` + (sum.up || sum.dn ? [sum.up ? `유리 ${sum.up}` : '', sum.dn ? `불리 ${sum.dn}` : ''].filter(Boolean).join(' · ') : '상성 보통')));
       const eb = el('button', 'btn btn--sub', '✏️ 맞춰 바꾸기'); eb.type = 'button'; eb.addEventListener('click', () => openPartyEd()); pr.appendChild(eb);
-      box.appendChild(pr);
+      vsb.appendChild(pr); box.appendChild(vsb);
     }
     const n = i + 1;
     const rw = n > p.best ? `첫 격파 🪙 ${b.first}` : n === p.week + 1 ? `이번 주 🪙 ${b.week}` : '이번 주 보상 받음';
     box.appendChild(el('p', 'ardet__rw', rw));
-    const rd = el('button', 'ardet__book', '📖 소개 읽기'); rd.type = 'button';   // 챔피언 안내서의 이 챔피언 쪽 (champbook.js)
-    rd.addEventListener('click', () => { if (window.AppChampBook) window.AppChampBook.open(b.ci); });
-    nm.appendChild(rd);
     const go = el('button', 'btn btn--wide ardet__go', open ? (n <= p.week ? '다시 싸우기' : '⚔️ 도전!') : '앞 챔피언을 먼저 이겨요'); go.type = 'button';
     go.disabled = !open || !me;
     go.addEventListener('click', () => start(i));
     box.appendChild(go);
   }
-  // 난이도 맞춤 안내 한 줄 (12/21): 내 파티 평균 → 이 챔피언 세기, 보상 배율
+  // 난이도 맞춤 안내 한 줄 (12/21): 내 파티 평균 → 이 챔피언 세기 (보상 배율은 위 숫자 칸)
   function tuneLine(b) {
-    const p = el('p', 'ardet__tune'), pct = Math.round(b.rr * 100);
-    const how = b.pw <= Math.round(b.basePw * (b.boss ? TUNE.bossFloor : TUNE.floor)) ? ' · 최저선' : b.pw >= Math.round(b.basePw * TUNE.cap) ? ' · 최고선' : '';
-    p.appendChild(el('span', '', `🎯 내 파티 평균 ⚔️ ${nf(Math.round(myAvgPow()))}에 맞춘 세기${how}`));
-    p.appendChild(el('b', 'ardet__tunerw' + (pct > 100 ? ' up' : pct < 100 ? ' dn' : ''), `보상 ×${(b.rr).toFixed(2)}`));
-    return p;
+    const how = b.pw <= Math.round(b.basePw * (b.boss ? TUNE.bossFloor : TUNE.floor)) ? ' (가장 약하게)' : b.pw >= Math.round(b.basePw * TUNE.cap) ? ' (가장 세게)' : '';
+    return el('p', 'ardet__tune', `🎯 내 파티 평균 ${nf(Math.round(myAvgPow()))}에 맞춘 세기${how}`);
   }
   // '🧢 오늘의 도전자' 탭
   function renderNpc() {

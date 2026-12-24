@@ -41,18 +41,44 @@
 .arroad__b--lock .arroad__ty { opacity: .35; }
 .arroad__b.on { outline: 2px solid #fff; outline-offset: 1px; }
 .ardet { margin-top: 10px; padding: 10px; background: rgba(0, 0, 0, .22); border: 2px dashed rgba(240, 185, 90, .35); }
-.ardet__top { display: flex; align-items: center; gap: 8px; }
-.ardet__face { flex: none; width: 56px; height: 56px; border: 2px solid #ffcf4a; }
-.ardet__spr { flex: none; width: 84px; height: 84px; display: flex; justify-content: center; }
-.ardet__info { flex: 1; min-width: 0; }
-.ardet__info p { font-size: 11px; line-height: 1.5; }
+/* 위쪽 무대 (12/24): 왼쪽 챔피언, 오른쪽 파트너 */
+.ardet__scene { position: relative; height: 146px; overflow: hidden; border: 2px solid #ffb35a;
+  background: linear-gradient(rgba(12, 6, 24, .5), rgba(12, 6, 24, 0) 45%), url("../images/arena/stage.webp") 50% 100% / cover no-repeat, #2b1856; }
+.ardet__scene--boss { background-image: linear-gradient(rgba(6, 10, 30, .45), rgba(6, 10, 30, 0) 45%), url("../images/arena/summit.webp"); }
+.ardet__who { position: absolute; left: 10px; top: 7px; text-shadow: 1px 1px 0 #000, 0 0 5px #000; }
+.ardet__who small { display: block; font-size: 10px; line-height: 1.2; color: #ffd97a; }
+.ardet__who b { font-size: 18px; line-height: 1.25; color: #fff; }
+.ardet__face { position: absolute; left: 10px; bottom: 9px; width: 78px; height: 78px; border: 2px solid #ffcf4a; box-shadow: 0 0 0 2px #1a0f05, 0 4px 0 2px rgba(0, 0, 0, .45); }
+.ardet__spr { position: absolute; right: 12px; bottom: 2px; }
+.ardet__scene .ardet__book { position: absolute; right: 7px; top: 7px; z-index: 1; margin: 0; }
+.ardet p { word-break: keep-all; }
+.ardet__mon { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 7px; margin-top: 9px; }
+.ardet__mon > b { font-size: 15px; color: #fff3d6; }
+.ardet__st, .ardet__sk, .ardet__mus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; text-align: center; }
+.ardet__sk, .ardet__mus { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin-top: 6px; }
+.ardet__st > div, .ardet__sk > div, .ardet__mus > div { min-width: 0; padding: 5px 3px; background: rgba(0, 0, 0, .34); border: 1px solid rgba(255, 217, 122, .22); }
+.ardet__st small, .ardet__sk small, .ardet__mus small { display: block; font-size: 10px; color: var(--muted); }
+.ardet__st b { display: block; font-size: 17px; line-height: 1.35; color: #fff; }
+.ardet__st em { display: block; font-size: 10px; font-style: normal; color: var(--muted); }
+.ardet__st .up b { color: #ffd97a; }
+.ardet__st .dn b { color: #9fb4c8; }
+.ardet__sk b { display: block; font-size: 12px; font-weight: 400; line-height: 1.4; color: #ffe9c4; word-break: keep-all; }
+.ardet__sk .sig { border-color: #ffcf4a; background: linear-gradient(rgba(255, 207, 74, .2), rgba(0, 0, 0, .3)); }
+.ardet__sk .sig small { color: #ffd97a; }
+.ardet .ardet__tune, .ardet .ardet__note { margin: 6px 0 0; font-size: 11px; line-height: 1.45; text-align: center; color: #cfe6ff; }   /* 12/21 난이도 자동 맞춤 */
+.ardet .ardet__note { color: #ffb08a; }
+.ardet__h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ardet__h b { flex: none; font-size: 12px; color: #ffd97a; }
+.ardet__h small { min-width: 0; font-size: 10px; color: var(--muted); text-align: right; word-break: keep-all; }
+.ardet__vs { margin-top: 10px; padding-top: 7px; border-top: 1px dashed rgba(255, 255, 255, .15); }
+.ardet__mus b { font-size: 13px; font-weight: 400; color: #fff; }
+.ardet__mus .up { border-color: #5fbf5a; }
+.ardet__mus .up b { color: #9be08b; }
+.ardet__mus .dn { border-color: #c8553f; }
+.ardet__mus .dn b { color: #ff9a80; }
 .ardet__mu, .ardet__rw { margin-top: 6px !important; text-align: center; }
 .ardet__rw { color: #ffd97a !important; }
 .ardet__go { margin-top: 8px; }
-.ardet__info .ardet__tune { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 3px; font-size: 10px; color: #cfe6ff; }   /* 12/21 난이도 자동 맞춤 */
-.ardet__tunerw { padding: 0 5px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .3); color: #fff; font-weight: 400; }
-.ardet__tunerw.up { color: #ffd97a; border-color: rgba(255, 217, 122, .6); }
-.ardet__tunerw.dn { color: #9fb4c8; }
 
 /* 상성표 */
 .archart__ring { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 8px; }
@@ -412,7 +438,8 @@ html[data-rm='1'] .arb__mon.down { transition: none; transform: none; }
 .arfr__top b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arfr__top small, .arfr__mu { font-size: 11px; color: var(--muted); }
 .arfr__mn { display: flex; align-items: center; gap: 5px; font-size: 11px; min-width: 0; }
-.arfr__mn span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arfr__mn { flex-wrap: wrap; }
+.arfr__mn span:last-child { word-break: keep-all; }   /* 전투력이 … 로 잘리지 않게 줄을 바꿔요 */
 .arfr__go { flex: none; padding: 8px 10px; font-size: 12px; }
 .arfr__rrow { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font-size: 12px; border-bottom: 1px dashed rgba(255, 255, 255, .12); }
 .arfr__rrow i { width: 18px; text-align: center; font-style: normal; color: #ffcf4a; font-weight: 700; }
@@ -761,7 +788,7 @@ img.arface--npc { background: radial-gradient(circle at 50% 35%, #fff6dc, #e7c98
 .arnpc__c--t1 { --tier: #6ad0ff; }
 .arnpc__c--t2 { --tier: #ffcf4a; }
 .arnpc__c--t3 { --tier: #ff6a8a; background: linear-gradient(135deg, rgba(60, 8, 24, .75), rgba(20, 12, 28, .7)); }
-.arnpc__fw { position: relative; flex: none; width: 84px; }
+.arnpc__fw { position: relative; flex: none; align-self: flex-start; width: 84px; }
 .arnpc__face { display: block; width: 84px; height: 84px; border: 2px solid var(--tier); image-rendering: auto;
   background: radial-gradient(circle at 50% 35%, #fff6dc, #e7c98a 70%, #b98a4a); }
 .arnpc__c--t3 .arnpc__face { background: radial-gradient(circle at 50% 35%, #5a2a44, #1d0f1c 75%); }
@@ -1069,8 +1096,9 @@ html[data-rm='1'] .arsq__mate.hop .mspr { animation: none; }
 .arb--raid .arfx--foe.arfx--ground { bottom: 30%; }
 .arb--raid .arfx--foe.arfx--head { bottom: 72%; }
 /* 챔피언 상세: 내 파티 상성 한 줄 + 맞춰 바꾸기 (12/19) */
-.ardet__party { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font-size: 11px; }
-.ardet__party .btn { width: auto; margin: 0; padding: 5px 9px; font-size: 11px; }
+.ardet__party { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 11px; }
+.ardet__party .btn { width: auto; margin: 0; padding: 5px 9px; font-size: 11px; flex: none; white-space: nowrap; }
+.ardet__party span { min-width: 0; word-break: keep-all; }
 /* ============ 레드 마지막 몬스터 부활 (12/20, arena.js redRevive) ============
    .arrv = 화면 덮개(흑백·빨간 실루엣·심장 맥박·컷인 띠), .arrv-sky = 붉은 하늘(무대 안, 몬스터 뒤), .arrv-pil = 바닥 금·불기둥·불티·각성 도장
    부활한 몬스터는 .rv-aura + .arrv-aura(몸 뒤 빨간 불꽃) + .arrv-eye(눈빛 반짝). 동작 줄이기는 아래 html[data-rm='1'] 묶음 */
@@ -1301,8 +1329,11 @@ html[data-rm='1'] .arrg__flash { animation-duration: .5s; }
 .armonpop__gr { margin: -12px -14px 6px; padding: 5px 0; font-size: 16px; font-weight: 700; line-height: 1.2; color: #1d140e; background: var(--mg); border-bottom: 2px solid var(--mg-d); }
 .armonpop__gr i { margin-left: 6px; font-size: 13px; font-style: normal; }
 .armine__pm--gr { height: 64px; border-color: var(--mg); }
+button.armine__pm--gr { background: linear-gradient(180deg, color-mix(in srgb, var(--mg) 45%, #1a0f14), #1a0f14); }   /* 검은 몬스터도 보이게 등급 색을 옅게 */
 .armine__pm--gr .mspr { bottom: 13px; }
 .armine__pmgr { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding-top: 1px; font: 700 10px/12px 'Galmuri', sans-serif; text-align: center; color: #1d140e; background: var(--mg); }
+.ardet__team .armine__pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ardet__team .armine__pm { width: 100%; }   /* 팀 얼굴은 네 칸을 꽉 채워요 */
 .arfr__pics .armine__pm--gr { height: 48px; border-width: 2px; }
 .arfr__pics .armine__pm--gr .mspr { bottom: 12px; }
 .arfr__pics .armine__pmgr { font-size: 9px; line-height: 11px; }
