@@ -130,7 +130,7 @@ html[data-rm='1'] .dpstamp--big { animation: none; }
 .dptm button { flex: 1; min-width: 0; min-height: 54px; padding: 4px 2px; font: 700 15px 'Galmuri', sans-serif; color: var(--muted); background: #3d291d; border: 2px solid #8a6244; cursor: pointer; }
 .dptm small { display: block; margin-top: 4px; font-size: 10px; font-weight: 400; word-break: keep-all; }
 .dptm .on { color: #fff; background: #5a4030; border-color: #fff; }
-.dptb { display: grid; grid-template-columns: 42px 1.15fr .8fr 1.05fr .9fr; row-gap: 6px; align-items: center; text-align: center; }
+.dptb { display: grid; grid-template-columns: 48px repeat(3, minmax(0, 1fr)); row-gap: 6px; align-items: center; text-align: center; }
 .dptb small { font-size: 11px; color: var(--muted); white-space: nowrap; } .dptb span { font-size: 12px; text-align: left; } .dptb b { font-size: 14px; color: #fff; white-space: nowrap; }
 .dptb .y { color: #ffcf4a; }
 .dppay p { margin: 7px 0 0; font-size: 11px; color: var(--muted); word-break: keep-all; }
@@ -182,3 +182,16 @@ html[data-rm='1'] .dps__carry { display: none; }
 @keyframes dpBurst { 0% { transform: scale(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: scale(14); opacity: 0; } }
 @keyframes dpUp { from { transform: translateY(16px); opacity: 0; } }
 html[data-rm='1'] :is(.dpfx i, .dps__bub, .dpslot--back) { animation: none; } html[data-rm='1'] .dpfx--glint i { opacity: .8; }
+/* ===== 대성공 특별 보상 (12/25): 고급~전설 알 · 조각 · 영약 ===== */
+.dpbi { width: 34px; height: 34px; object-fit: cover; image-rendering: pixelated; } i.dpbi { display: flex; align-items: center; justify-content: center; font-size: 23px; font-style: normal; }
+.dps__sp { text-align: right; } .dps__egg { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: 2px; font-weight: 700; color: var(--mg, #ffcf80); } .dps__egg .dpbi { width: 18px; height: 18px; }
+.dpbh { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; } .dpbh b { font-size: 13px; color: #ffcf4a; } .dpbh small { font-size: 11px; color: var(--muted); }
+.dpbon { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; text-align: center; }
+.dpbon > div { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 5px 1px 6px; background: rgba(0, 0, 0, .34); border: 1px solid var(--mg, #8a6244); }
+.dpbon small { margin-top: 2px; font-size: 11px; white-space: nowrap; } .dpbon b { margin-top: 3px; font-size: 13px; color: var(--mg, #ffcf80); }
+.dpbon .hot { box-shadow: 0 0 0 1px var(--mg), 0 0 9px var(--mg); } .dpbon em { position: absolute; right: -1px; top: -1px; padding: 2px 4px; font-size: 10px; font-style: normal; color: #20150e; background: var(--mg); }
+.dpwin { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 10px; background: radial-gradient(circle at 42px 50%, color-mix(in srgb, var(--mg) 45%, transparent), transparent 110px), rgba(26, 17, 12, .96); border: 3px solid var(--mg, #ffcf4a); box-shadow: 0 0 16px var(--mg, #ffcf4a); }
+.dpwin .dpbi { flex: none; width: 66px; height: 66px; font-size: 44px; } .dpwin > div { flex: 1; min-width: 0; } .dpwin small { font-size: 11px; color: var(--paper); } .dpwin b { display: block; margin-top: 2px; font-size: 19px; color: var(--mg, #ffcf4a); } .dpwin p { margin: 4px 0 0; font-size: 12px; line-height: 1.45; word-break: keep-all; }
+.dpwin .btn { flex: none; padding: 9px 10px; font-size: 13px; }
+.dpnew > .dpwin { animation: dpPop .5s cubic-bezier(.2, 1.6, .4, 1) 2.1s both; }
+.dppay p.y { color: #ffcf4a; }

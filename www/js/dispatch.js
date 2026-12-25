@@ -1,5 +1,5 @@
 // 몬스터 파견 (12/24) — 화면 #dispatch, 모양은 css/dispatch.css
-// - 파티에 없는 몬스터 1~3마리를 2·4·8시간 여행 보내고 보상(경험치·조각·골드·가끔 알 뽑기권)을 받아요. 실패는 없고 '대성공' 확률만 있어요
+// - 파티에 없는 몬스터 1~3마리를 2·4·8시간 여행 보내고 보상(경험치·조각·골드, 대성공이면 가끔 고급~전설 알·영약)을 받아요. 실패는 없고 '대성공' 확률만 있어요
 // - 저장 (규칙 변경 없음, owned 안 표시. 읽기는 monster.js parse 의 trips·away·tripN, 쓰기는 여기):
 //     'mnj:<칸 1~3>:<파견지>:<시간>:<떠난 분>:<대성공 %>'  'mnh:<칸>:<몬스터>'  'mno:3' 3번 칸 열림  'mny:<YYYYMMDD>:<횟수>' 오늘 보낸 횟수
 //     대성공 확률은 떠날 때 정해서 적어 둬요 (그 뒤에 조건이 바뀌어도 그대로)
@@ -11,65 +11,78 @@
 
   // ============ 설정 ============
   const SLOT3 = 1000, PER_DAY = 4, OPEN = 4, TEAM = 3, MAX_C = 80;   // 3번째 칸 골드 · 하루 횟수 · 하루에 열리는 곳 · 한 팀 최대 · 대성공 최대 %
-  // xp 1마리마다, p = 조각 기대 개수(1.2 = 1개 확정 + 20% 로 하나 더), egg = 대성공 때 알 뽑기권 확률. [보통, 대성공]
+  // xp 1마리마다, p = 조각 기대 개수(1.2 = 1개 확정 + 20% 로 하나 더). [보통, 대성공]
   const PAY = {
-    2: { xp: [6000, 9000], gold: [8, 10], p: [0.15, 0.3], egg: 0 },
-    4: { xp: [11000, 16500], gold: [14, 18], p: [0.3, 0.6], egg: 0 },
-    8: { xp: [20000, 30000], gold: [20, 25], p: [0.6, 1.2], egg: 0.1 }
+    2: { xp: [6000, 9000], gold: [8, 10], p: [0.15, 0.3] },
+    4: { xp: [11000, 16500], gold: [14, 18], p: [0.3, 0.6] },
+    8: { xp: [20000, 30000], gold: [20, 25], p: [0.6, 1.2] }
   };
   const FRAG_W = { n: 65, a: 30, r: 5 };                                  // 조각 등급 %
+  // 대성공 특별 보상 (12/25): 여행마다 아래에서 많아야 하나. 숫자 = 나올 확률 % [2시간, 4시간, 8시간] — 여기만 고치면 화면의 표도 같이 바뀌어요
+  //   파견지의 egg 와 같은 등급 알은 HOT 배. 알은 뽑기권(gold.js EGG_TK)으로 들어가요
+  const BONUS = {
+    e: { name: '알 뽑기권', w: [2, 5, 10] },          // 확률 그대로 알 1번
+    a: { name: '고급 알', w: [1.5, 3, 6] },           // 여기부터는 그 등급 몬스터가 꼭 나와요
+    r: { name: '희귀 알', w: [0.8, 1.5, 3] },
+    h: { name: '영웅 알', w: [0.2, 0.5, 1] },
+    l: { name: '전설 알', w: [0.1, 0.2, 0.4] },
+    fh: { name: '영웅 조각', w: [0.5, 1, 2] },
+    fl: { name: '전설 조각', w: [0.1, 0.2, 0.5] },
+    x: { name: '성장의 영약', w: [0.7, 1.5, 3] }      // 간 몬스터 하나가 바로 다음 단으로. 모두 3단이면 영웅 조각
+  };
+  const HOT = 2;
   const BASE = 10, BY_ST = { 1: 0, 2: 5, 3: 10 }, BY_G = { n: 0, a: 0, r: 1, h: 2, l: 3 }, BY_COND = 20;   // 대성공 %
-  const SP = { luck: '대성공 +10%', xp: '경험치 +20%', frag: '조각 +10%' };   // 파견지마다 하나 (sp)
+  const SP = { luck: '대성공 +10%', xp: '경험치 +20%', frag: '조각 +10%' };   // 파견지마다 하나 (sp). egg = 이곳에서 HOT 배로 잘 나오는 알 등급
   // room = 이미 있는 몬스터 방 배경, 없으면 trip 폴더
   // log = 여행 중 한 줄, ok·big = 돌아왔을 때 일기 (보통 / 대성공). {a} {b} = 간 몬스터 이름, {a이} = 이/가 {a은} = 은/는 {a을} = 을/를
   // say = 파견지 한 줄 소개, fx = 그림 위에 떠다니는 것 (leaf 나뭇잎 · petal 꽃잎 · ember 불티 · glint 반짝이 · dust 먼지 · bit 네모 빛, css .dpfx--)
   const PLACES = [
-    { id: 'meadow', room: 1, name: '모험의 시골길', fx: 'leaf', say: '풀숲과 갈림길이 이어지는 느긋한 산책길', t: ['grass', 'water', 'elec'], sp: 'luck',
+    { id: 'meadow', room: 1, name: '모험의 시골길', fx: 'leaf', say: '풀숲과 갈림길이 이어지는 느긋한 산책길', t: ['grass', 'water', 'elec'], sp: 'luck', egg: 'a',
       log: ['{a이} 풀숲이 바스락거릴 때마다 멈춰 서요.', '{a이} 표지판을 거꾸로 읽고 왔던 길을 한 번 더 걸었어요.', '{a이} 밀밭에서 머리만 내놓고 숨바꼭질 중이에요.', '{a은} 언덕 위에서 도시락을 먹었어요. 아직 아침인데요.'],
       ok: ['{a이} 갈림길마다 왼쪽만 골랐더니 마을 한 바퀴를 돌았어요. 그래도 다리는 튼튼해졌대요.', '{a은} 울타리 고치는 할머니를 도와드리고 간식을 받아 왔어요.'],
       big: ['{a이} 키 큰 풀숲에 뛰어들었다가 발에 딱딱한 게 걸렸어요. 누가 두고 간 보물 주머니였어요!', '소나기를 피하던 {a이} 헛간에서 낡은 지도를 찾았어요. 표시된 나무 밑을 팠더니 정말 나왔어요!'] },
-    { id: 'digital', room: 1, name: '디지털 숲', fx: 'bit', say: '빛나는 숫자가 나무 사이를 떠다니는 숲', t: ['elec', 'cosmic', 'grass'], sp: 'xp',
+    { id: 'digital', room: 1, name: '디지털 숲', fx: 'bit', say: '빛나는 숫자가 나무 사이를 떠다니는 숲', t: ['elec', 'cosmic', 'grass'], sp: 'xp', egg: 'a',
       log: ['{a이} 네모난 나뭇잎을 세다가 1024에서 잠들었어요.', '{a의} 그림자가 0.5초 늦게 따라와요.', '{a이} 오래된 단말기에 인사했더니 단말기도 인사했어요.', '{a은} 숲이 새로고침될 때마다 깜짝 놀라요.'],
       ok: ['{a은} 숲 끝까지 갔다가 화면 밖이라서 돌아왔어요.', '{a이} 버그를 한 마리 잡았어요. 진짜 벌레였어요.'],
       big: ['{a이} 단말기 비밀번호를 한 번에 맞혔어요. 2048이었대요. 숨은 폴더에 보물이 가득했어요!', '길을 막던 오류 창을 {a이} 머리로 밀었더니 창 뒤에서 선물이 쏟아졌어요!'] },
-    { id: 'ruins', room: 1, name: '고대 석판 유적', fx: 'dust', say: '옛 글자가 새겨진 돌판이 잠든 유적', t: ['dark', 'light'], sp: 'frag',
+    { id: 'ruins', room: 1, name: '고대 석판 유적', fx: 'dust', say: '옛 글자가 새겨진 돌판이 잠든 유적', t: ['dark', 'light'], sp: 'frag', egg: 'h',
       log: ['{a이} 석판 그림과 눈싸움을 하고 있어요. 지금은 지는 중이에요.', '{a이} 횃불 앞에서 그림자 놀이를 해요.', '{a은} 이상한 글자를 소리 내어 읽다가 스스로 무서워졌어요.', '{a이} 항아리를 세 번 두드렸더니 항아리가 네 번 두드렸어요.'],
       ok: ['{a이} 비밀 문인 줄 알고 벽을 온종일 밀었어요. 그냥 벽이었어요.', '{a은} 석판 먼지를 깨끗이 털어 주고 왔어요. 석판이 조금 웃은 것 같대요.'],
       big: ['{a이} 재채기를 하자 천장에서 돌이 떨어졌어요. 그런데 돌 안에 보물 상자가 들어 있었어요!', '석판이 낸 수수께끼에 {a이} "배고파요"라고 답했어요. 정답이었어요!'] },
-    { id: 'shrine', room: 1, name: '요괴 신사 축제', fx: 'ember', say: '등불 아래 가면 가게가 열리는 밤 축제', t: ['fire', 'dark'], sp: 'luck',
+    { id: 'shrine', room: 1, name: '요괴 신사 축제', fx: 'ember', say: '등불 아래 가면 가게가 열리는 밤 축제', t: ['fire', 'dark'], sp: 'luck', egg: 'r',
       log: ['{a이} 노점 앞에서 움직이지 않아요. 세 번째 꼬치래요.', '{a이} 북소리에 맞춰 몸을 흔들어요.', '{a이} 가면을 썼더니 아무도 못 알아봐요. 본인만 그렇게 생각해요.', '{a은} 금붕어 건지기에서 종이만 다섯 장 썼어요.'],
       ok: ['{a이} 뽑은 운세는 소소한 길이었어요. 소소하게 기뻐하며 돌아왔어요.', '{a이} 줄을 섰는데 끝까지 가 보니 화장실 줄이었어요.'],
       big: ['{a이} 축제 길에서 길을 잃었어요. 그런데 가면 가게 뒤에서 반짝이는 상자를 찾았지 뭐예요!', '{a이} 등불을 주워 줬더니 주인이 꼬리가 여럿인 분이었어요. 답례가 어마어마해요!'] },
     // 12/24 사용자 그림 (원본 /mnt/project-files/monster/dispatch/original)
-    { id: 'treasure', name: '보물섬 항구', fx: 'glint', say: '보물 지도를 든 배들이 모이는 항구', t: ['water', 'fire'], sp: 'frag',
+    { id: 'treasure', name: '보물섬 항구', fx: 'glint', say: '보물 지도를 든 배들이 모이는 항구', t: ['water', 'fire'], sp: 'frag', egg: 'h',
       log: ['{a이} 배 밑에서 갈매기와 빵을 두고 협상 중이에요.', '{a은} 선장 자리에 앉아 봤어요. 발이 안 닿아요.', '{a이} 밧줄에 걸려 자기를 묶었어요.', '{a이} 바다를 향해 큰 소리로 꿈을 외쳤어요. 꿈은 점심이래요.'],
       ok: ['{a은} 보물 지도를 샀는데 이 항구 안내도였어요.', '{a이} 갑판을 반짝반짝 닦고 품삯을 받아 왔어요.'],
       big: ['낚시하던 {a이} 헌 장화를 건졌어요. 그런데 장화 안에 금화가 가득했어요!', '{a이} 통에 숨어 졸다가 보물섬까지 다녀왔어요. 본인은 아직도 모르고 있어요!'] },
-    { id: 'ninja', name: '바람골 닌자 마을', fx: 'leaf', say: '나뭇잎 사이로 그림자들이 수련하는 마을', t: ['grass', 'fire', 'elec'], sp: 'xp',
+    { id: 'ninja', name: '바람골 닌자 마을', fx: 'leaf', say: '나뭇잎 사이로 그림자들이 수련하는 마을', t: ['grass', 'fire', 'elec'], sp: 'xp', egg: 'a',
       log: ['{a이} 나무 뒤에 숨었어요. 꼬리가 다 보여요.', '{a이} 물 위를 걸어 보려다 헤엄을 배웠어요.', '{a은} 통나무로 바꿔치기를 했는데 통나무가 더 잘생겼대요.', '{a이} 지붕 위를 달리다 간식 냄새에 멈췄어요.'],
       ok: ['{a은} 분신술 시험을 봤어요. 분신이 먼저 집에 가 버렸어요.', '{a이} 두루마리를 끝까지 펼쳤더니 국수 가게 차림표였어요.'],
       big: ['{a이} 마을 어르신의 잃어버린 고양이를 찾아 줬어요. 답례가 비밀 창고 열쇠였어요!', '훈련용 기둥을 {a이} 콩 때렸더니 뚝 부러지며 숨겨 둔 보물이 나왔어요!'] },
-    { id: 'wall', name: '거대한 벽의 마을', fx: 'dust', say: '하늘까지 솟은 벽 안쪽의 조용한 마을', t: ['light', 'fire'], sp: 'xp',
+    { id: 'wall', name: '거대한 벽의 마을', fx: 'dust', say: '하늘까지 솟은 벽 안쪽의 조용한 마을', t: ['light', 'fire'], sp: 'xp', egg: 'r',
       log: ['{a이} 벽 높이를 재다가 목이 뻐근해졌어요.', '{a은} 벽 너머에서 난 쿵 소리를 못 들은 척하고 있어요.', '{a이} 건초 수레에서 뒹굴다 건초가 됐어요.', '{a이} 망루에서 내려오는 계단을 세다가 다시 올라갔어요.'],
       ok: ['{a이} 벽에 난 작은 금을 껌으로 막고 왔어요. 마을이 안전해졌대요.', '{a은} 하루 내내 보초를 섰어요. 나타난 건 배고픈 참새뿐이었어요.'],
       big: ['{a이} 벽에 기대자 벽돌 하나가 쏙 들어갔어요. 비밀 창고가 열렸어요!', '{a이} 줄을 타고 휙 날아 지붕에 걸린 보물 주머니를 낚아챘어요. 착지는 못 했어요!'] },
-    { id: 'wisteria', name: '등꽃 피는 밤산', fx: 'petal', say: '보랏빛 등꽃이 밤새 흩날리는 산길', t: ['water', 'dark', 'fire'], sp: 'frag',
+    { id: 'wisteria', name: '등꽃 피는 밤산', fx: 'petal', say: '보랏빛 등꽃이 밤새 흩날리는 산길', t: ['water', 'dark', 'fire'], sp: 'frag', egg: 'r',
       log: ['{a이} 꽃잎을 머리에 얹고 얌전한 척해요.', '{a이} 숯 바구니를 지고 산을 오르고 있어요. 부탁받은 적은 없어요.', '{a은} 숨을 크게 쉬는 연습을 하다가 하품을 했어요.', '{a이} 돌계단에서 자기 발소리에 놀랐어요.'],
       ok: ['{a이} 숯 굽는 집에서 군고구마를 얻어먹고 왔어요. 코가 새까매요.', '{a은} 커다란 바위를 가르겠다고 노려봤어요. 바위는 무사해요.'],
       big: ['{a이} 재채기를 하자 등꽃이 우수수 떨어지고, 꽃 아래 묻힌 상자가 드러났어요!', '안개 속에서 길 잃은 아이를 {a이} 집에 데려다줬어요. 가족이 귀한 보물을 내줬어요!'] },
-    { id: 'alchemy', name: '태엽 연금술 도시', fx: 'ember', say: '톱니바퀴와 마법진이 함께 도는 도시', t: ['elec', 'light'], sp: 'frag',
+    { id: 'alchemy', name: '태엽 연금술 도시', fx: 'ember', say: '톱니바퀴와 마법진이 함께 도는 도시', t: ['elec', 'light'], sp: 'frag', egg: 'r',
       log: ['{a이} 기차 시간표를 외우다가 기차를 놓쳤어요.', '{a이} 바닥 동그라미 위에서 손뼉을 쳐요. 아무 일도 안 일어나요.', '{a은} 톱니바퀴와 같은 속도로 돌다가 어지러워졌어요.', '{a이} 파란 물약 냄새를 맡고 파란 트림을 했어요.'],
       ok: ['{a이} 돌멩이를 금으로 바꾸려 했어요. 따뜻한 돌멩이가 됐어요.', '{a은} 고장 난 시계를 고쳤어요. 지금은 거꾸로 가요.'],
       big: ['{a이} 간식을 통에 떨어뜨렸는데 번쩍하더니 보물로 바뀌었어요. 간식은 돌아오지 않아요!', '{a이} 태엽을 끝까지 감자 시계탑 문이 열리고 선물이 굴러 나왔어요!'] },
-    { id: 'canyon', name: '별구슬 황무지', fx: 'dust', say: '소원 구슬이 떨어졌다는 붉은 협곡', t: ['fire', 'cosmic'], sp: 'xp',
+    { id: 'canyon', name: '별구슬 황무지', fx: 'dust', say: '소원 구슬이 떨어졌다는 붉은 협곡', t: ['fire', 'cosmic'], sp: 'xp', egg: 'l',
       log: ['{a이} 손에 힘을 모으고 있어요. 벌써 세 시간째 기합만 넣어요.', '{a은} 바위기둥에 올라갔다가 내려오는 법을 고민해요.', '{a이} 무거운 도복을 입고 수련해요. 사실은 젖은 도복이에요.', '{a이} 저 멀리 번쩍이는 빛을 보고 못 본 척했어요.'],
       ok: ['{a은} 주먹으로 바위를 쳤어요. 바위가 이겼어요.', '{a이} 하얀 돔 집에서 우주만큼 큰 밥그릇을 비우고 왔어요.'],
       big: ['{a이} 주황색 구슬인 줄 알고 주운 귤 밑에 진짜 보물이 있었어요!', '{a이} 기합을 크게 넣자 땅이 갈라지고 묻혀 있던 보물이 튀어 올랐어요!'] },
-    { id: 'moonlight', name: '달빛 변신 거리', fx: 'glint', say: '달이 뜨면 누구나 반짝 변신하는 거리', t: ['light', 'cosmic'], sp: 'luck',
+    { id: 'moonlight', name: '달빛 변신 거리', fx: 'glint', say: '달이 뜨면 누구나 반짝 변신하는 거리', t: ['light', 'cosmic'], sp: 'luck', egg: 'h',
       log: ['{a이} 달을 보며 변신 자세를 연습해요. 변신은 안 했어요.', '{a이} 인형 뽑기에 이마를 대고 있어요.', '{a은} 보석 가게 유리에 비친 자기 모습에 반했어요.', '{a이} 장미 한 송이를 던지고 멋지게 돌아섰어요. 다시 주우러 갔어요.'],
       ok: ['{a은} 오락실에서 동전을 다 썼지만 최고 기록에 이름을 남겼어요.', '{a이} 리본을 묶다가 가로등과 한 몸이 됐어요.'],
       big: ['달빛이 비추자 {a이} 반짝하고 변신했어요. 3초뿐이었지만 보물 상자를 여는 데는 충분했어요!', '{a이} 인형 뽑기를 단번에 성공했어요. 인형 배 속에 보물이 들어 있었어요!'] },
-    { id: 'skyisle', name: '구름 위 떠 있는 섬', fx: 'petal', say: '구름 위에 홀로 떠 있는 오래된 정원', t: ['grass', 'water', 'light'], sp: 'luck',
+    { id: 'skyisle', name: '구름 위 떠 있는 섬', fx: 'petal', say: '구름 위에 홀로 떠 있는 오래된 정원', t: ['grass', 'water', 'light'], sp: 'luck', egg: 'l',
       log: ['{a이} 구름을 한 입 먹어 봤어요. 싱거웠대요.', '{a이} 섬 끝에서 아래를 보고 조용히 뒷걸음쳤어요.', '{a은} 오래된 나무뿌리를 베고 낮잠을 자요.', '{a이} 폭포가 어디로 떨어지는지 궁금해해요. 아래 사람들은 비인 줄 알아요.'],
       ok: ['{a은} 하늘 정원의 풀을 뽑아 주고 왔어요. 뽑고 보니 꽃이었어요.', '{a이} 바람을 타 보려다 잔디밭을 세 바퀴 굴렀어요.'],
       big: ['파란 수정이 빛나자 {a이} 둥실 떠올라 아무도 못 가 본 탑 꼭대기에서 보물을 찾았어요!', '{a이} 이끼 낀 돌문에 하품을 했더니 문이 열렸어요. 천 년 만에 온 손님이래요!'] }
@@ -130,7 +143,12 @@
   }
   const teamOf = (st, ids) => ids.filter((id) => id in st.mons).map((id) => { const m = M().monOf(id); return { id, m, s: M().stageOf(m, st.mons[id]) }; });
   const chance = (d, team) => (!team.length ? 0 : Math.min(MAX_C, BASE + (d.p.sp === 'luck' ? 10 : 0) + team.reduce((a, x) => a + BY_ST[x.s] + BY_G[x.m.g], 0) + d.conds.filter((c) => c.ok(team)).length * BY_COND));
-  const payOf = (p, h, big) => { const y = PAY[h], k = big ? 1 : 0; return { xp: Math.round(y.xp[k] * (p.sp === 'xp' ? 1.2 : 1)), gold: y.gold[k], p: y.p[k] + (p.sp === 'frag' ? 0.1 : 0), egg: big ? y.egg : 0 }; };
+  const payOf = (p, h, big) => { const y = PAY[h], k = big ? 1 : 0; return { xp: Math.round(y.xp[k] * (p.sp === 'xp' ? 1.2 : 1)), gold: y.gold[k], p: y.p[k] + (p.sp === 'frag' ? 0.1 : 0) }; };
+  // 특별 보상 [{ id, name, pct, hot }]
+  const bonusOf = (p, h) => Object.entries(BONUS).map(([id, b]) => { const hot = p.egg === id; return { id, name: b.name, hot, pct: b.w[{ 2: 0, 4: 1, 8: 2 }[h]] * (hot ? HOT : 1) }; });
+  const bonusImg = (id) => (id in { e: 1, a: 1, r: 1, h: 1, l: 1 } ? `./images/monsters/egg-${id === 'e' ? 'n' : id}.webp` : '');
+  const bonusIc = (id) => { if (!bonusImg(id)) return el('i', 'dpbi', id === 'x' ? '🧪' : '🧩'); const i = el('img', 'dpbi'); i.src = bonusImg(id); i.alt = ''; return i; };
+  const bonusCls = (id) => 'mg-' + ({ e: 'n', fh: 'h', fl: 'l', x: 'a' }[id] || id);
   // 왜 못 보내는지 ('' = 보낼 수 있음)
   const whyNot = (st, id) => (id in st.away ? '파견 중' : st.party.includes(id) ? '파티' : Object.values(st.care).some((c) => c.id === id) ? '키우미집' : window.AppTrade && window.AppTrade.posted(id) ? '교환소' : '');
 
@@ -181,16 +199,22 @@
       const p = placeOf(t.place), big = Math.random() * 100 < t.c, y = payOf(p, PAY[t.h] ? t.h : 2, big), frags = {};
       const mons = teamOf(st, t.ids).map((x) => {
         const x0 = st.mons[x.id], x1 = Math.min(999999999, x0 + y.xp); st.mons[x.id] = x1;
-        return { id: x.id, m: x.m, x0, x1, from: x.s, to: M().stageOf(x.m, x1) };
+        return { id: x.id, m: x.m, x0, x1, gain: x1 - x0, from: x.s, to: M().stageOf(x.m, x1) };
       });
       let n = Math.floor(y.p + 1e-9); if (Math.random() < y.p - n) n++;
       for (let i = 0; i < n; i++) { let r = Math.random() * 100, g = 'n'; for (const q in FRAG_W) { if (r < FRAG_W[q]) { g = q; break; } r -= FRAG_W[q]; } frags[g] = (frags[g] || 0) + 1; st.frag[g] = (st.frag[g] || 0) + 1; }
-      const egg = Math.random() < y.egg ? 1 : 0;
+      let bonus = null;
+      if (big) { let r = Math.random() * 100; const b = bonusOf(p, PAY[t.h] ? t.h : 2).find((q) => { r -= q.pct; return r < 0; }); if (b) bonus = { id: b.id }; }
+      if (bonus && bonus.id === 'x') {   // 성장의 영약: 3단이 아닌 몬스터 하나 (보상 경험치를 받은 뒤 기준)
+        const can = mons.filter((x) => x.to < 3), x = can[Math.floor(Math.random() * can.length)];
+        if (x) { x.x1 = M().gradeOf(x.m.g).evo[x.to - 1]; st.mons[x.id] = x.x1; x.to = M().stageOf(x.m, x.x1); x.elixir = true; bonus.mon = x; } else bonus.id = 'fh';
+      }
+      if (bonus && /^f/.test(bonus.id)) { const g = bonus.id[1]; st.frag[g] = (st.frag[g] || 0) + 1; }
       cur.gold = (cur.gold || 0) + y.gold;
       let owned = M().repack(drop(cur.owned, k), st);
-      if (egg) owned = G().withEggTk(owned, 'e', 1);
+      if (bonus && G().EGG_TK[bonus.id]) owned = G().withEggTk(owned, bonus.id, 1);
       cur.owned = owned;
-      out = { p, t, big, y, mons, frags, egg };
+      out = { p, t, big, y, mons, frags, bonus };
       return cur;
     });
     return out;
@@ -265,11 +289,17 @@
   // 받는 것 표: 보통 / 대성공
   function payTable(p, h, n) {
     const t = el('div', 'dptb'), a = payOf(p, h, false), z = payOf(p, h, true), pt = (x) => { const k = Math.floor(x + 1e-9), r = Math.round((x - k) * 100); return k ? `${k}개` + (r ? `+${r}%` : '') : `${r}%`; };
-    ['', `${ICON.xp} 경험치`, `${ICON.gold} 골드`, `${ICON.frag} 조각`, '알 뽑기권'].forEach((x) => t.appendChild(el('small', '', x)));
-    [['보통', a, ''], ['대성공', z, 'y']].forEach(([nm, y, k]) => { [nm, nf(y.xp), y.gold, pt(y.p), y.egg ? `${y.egg * 100}%` : '-'].forEach((x, i) => t.appendChild(el(i ? 'b' : 'span', k, x))); });
+    ['', `${ICON.xp} 경험치`, `${ICON.gold} 골드`, `${ICON.frag} 조각`].forEach((x) => t.appendChild(el('small', '', x)));
+    [['보통', a, ''], ['대성공', z, 'y']].forEach(([nm, y, k]) => { [nm, nf(y.xp), y.gold, pt(y.p)].forEach((x, i) => t.appendChild(el(i ? 'b' : 'span', k, x))); });
     const w = el('div', 'dppay'); w.appendChild(t); w.appendChild(el('p', '', `경험치는 ${n > 1 ? `${n}마리가 각각` : '보낸 몬스터마다'} 받아요. %는 나올 확률이에요.`)); return w;
   }
-  const label = (box, p) => { box.appendChild(el('b', 'dps__nm', p.name)); box.appendChild(el('span', 'dps__sp', SP[p.sp])); return box; };
+  // 대성공 특별 보상 표
+  function bonusTable(p, h) {
+    const w = el('div', 'dppay'), bh = el('div', 'dpbh'); bh.appendChild(el('b', '', '대성공 특별 보상')); bh.appendChild(el('small', '', `${h}시간 · 최대 1개`)); w.appendChild(bh);
+    const g = el('div', 'dpbon'); bonusOf(p, h).forEach((q) => { const c = el('div', bonusCls(q.id) + (q.hot ? ' hot' : '')); if (q.hot) c.appendChild(el('em', '', `${HOT}배`)); c.appendChild(bonusIc(q.id)); c.appendChild(el('small', '', q.name)); c.appendChild(el('b', '', `${+q.pct.toFixed(2)}%`)); g.appendChild(c); }); w.appendChild(g);
+    w.appendChild(el('p', '', '고급~전설 알은 그 등급 몬스터가 꼭 나와요. 영약은 간 몬스터 하나를 바로 진화시켜요.')); return w;
+  }
+  const label = (box, p) => { box.appendChild(el('b', 'dps__nm', p.name)); const t = el('span', 'dps__sp', SP[p.sp]); if (p.egg) { const e = el('span', 'dps__egg ' + bonusCls(p.egg)); e.appendChild(bonusIc(p.egg)); e.appendChild(document.createTextNode(`${BONUS[p.egg].name} ${HOT}배`)); t.appendChild(e); } box.appendChild(t); return box; };
   const bar = (pct, cls) => { const b = el('div', 'dpbar' + (cls ? ' ' + cls : '')), i = el('i'); i.style.width = Math.max(0, Math.min(100, pct)) + '%'; b.appendChild(i); return b; };
   function condEl(c, met) {
     const s = el('span', 'dpc' + (met ? ' dpc--ok' : ''));
@@ -287,8 +317,8 @@
     const step = (n, pics, t, sub) => { const c = el('div'); const i = el('div', 'dpguide__pic'); i.appendChild(pics); c.appendChild(i); c.appendChild(el('b', '', `${n}. ${t}`)); c.appendChild(el('small', '', sub)); s.appendChild(c); };
     step(1, prop('bag'), '보내기', '파티에 없는 몬스터 1~3마리'); step(2, me ? M().sprite(me.m, me.s, 0.55, 'walk') : prop('diary'), '기다리기', '2·4·8시간, 앱을 꺼도 돼요'); step(3, prop('open'), '보상 받기', '돌아오면 상자를 열어요'); g.appendChild(s);
     const u = el('ul', 'dpguide__get');
-    [[ICON.xp, '경험치', '몬스터가 자라고 진화해요'], [ICON.frag, '조각', '모으면 더 높은 등급 알로 바꿔요'], [ICON.gold, '골드', '알 뽑기와 상점에서 써요'], ['egg', '알 뽑기권', '8시간 대성공 때 가끔 나와요']].forEach(([i, t, w]) => {
-      const l = el('li'), ic = el('i', '', i === 'egg' ? null : i); if (i === 'egg') { const e = el('img'); e.src = './images/monsters/egg-n.webp'; e.alt = ''; ic.appendChild(e); }
+    [[ICON.xp, '경험치', '몬스터가 자라고 진화해요'], [ICON.frag, '조각', '모으면 더 높은 등급 알로 바꿔요'], [ICON.gold, '골드', '알 뽑기와 상점에서 써요'], ['egg', '알', '대성공이면 고급부터 전설 알까지 나올 수 있어요']].forEach(([i, t, w]) => {
+      const l = el('li'), ic = el('i', '', i === 'egg' ? null : i); if (i === 'egg') { const e = el('img'); e.src = bonusImg('l'); e.alt = ''; ic.appendChild(e); }
       l.appendChild(ic); l.appendChild(el('b', '', t)); l.appendChild(el('span', '', w)); u.appendChild(l);
     }); g.appendChild(u);
     g.appendChild(btn('btn btn--sub btn--wide', '알겠어요', () => { try { localStorage.setItem(GUIDE, 'off'); } catch (e) { /* 저장 못 해도 접기만 해요 */ } guideOpen = false; sfx('click'); draw(); }));
@@ -348,7 +378,7 @@
     const cs = el('div', 'dpconds'); d.conds.forEach((q) => { const e = condEl(q, q.ok(team)); e.appendChild(el('i', '', ` +${BY_COND}%`)); cs.appendChild(e); }); tb.appendChild(cs); box.appendChild(tb);
     box.appendChild(head('얼마나 다녀올까요', '오래 갈수록 많이 받아요'));
     const tm = el('div', 'dptm'); [2, 4, 8].forEach((h) => { const b = btn(h === hours ? 'on' : '', `${h}시간`, () => { hours = h; sfx('click'); draw(); }); b.appendChild(el('small', '', `${clock(nowMin() + h * 60)}까지`)); b.setAttribute('aria-pressed', h === hours); tm.appendChild(b); }); box.appendChild(tm);
-    box.appendChild(payTable(d.p, hours, team.length));
+    const pt = payTable(d.p, hours, team.length); pt.appendChild(el('p', 'y', '대성공이면 고급~전설 알도 나올 수 있어요. 확률은 맨 아래에 있어요.')); box.appendChild(pt);
     // 고르면 새 조건이 맞는 몬스터에 '조건' 표시. 같은 무리·다른 타입 셋은 짝이 있어야 해서 첫 마리는 짝이 있는 몬스터에
     const free = teamOf(st, Object.keys(st.mons).filter((id) => !whyNot(st, id))), gi = (m) => M().GRADES.findIndex((g) => g.id === m.g);
     const hd = head('누구를 보낼까요', `${team.length} / ${TEAM}마리`), rec = bestTeam(d, free), same = rec.length === sel.length && rec.every((id) => sel.includes(id));
@@ -370,6 +400,7 @@
     });
     box.appendChild(grid);
     if (!free.length) box.appendChild(partyHint());
+    box.appendChild(bonusTable(d.p, hours));
     const ft = el('div', 'dpft'), b = btn('btn', busy ? '보내는 중이에요...' : team.length ? `${team.length}마리 ${hours}시간 파견 보내기` : '몬스터를 골라 주세요', () => run(async () => {
       cur = await send(d, hours, sel.slice()); sfx('bell'); leaving = true; view = 'trip'; window.scrollTo(0, 0);
       setTimeout(() => { leaving = false; if (on() && view === 'trip') draw(); }, document.documentElement.dataset.rm === '1' ? 1200 : 3000);
@@ -394,7 +425,7 @@
     ls.slice(0, nx < 0 ? 3 : nx).forEach((x) => { const q = el('p', ''); q.appendChild(el('small', '', agoTxt(x.at))); q.appendChild(document.createTextNode(x.s)); dy.appendChild(q); });
     if (nx >= 0) { const n = Math.max(1, Math.ceil(ls[nx].at - gone)); dy.appendChild(el('p', 'dim', `${n >= 60 ? `${Math.floor(n / 60)}시간${n % 60 ? ` ${n % 60}분` : ''}` : `${n}분`} 뒤에 ${nx ? '다음' : '첫'} 소식이 와요`)); }
     box.appendChild(dy);
-    box.appendChild(head('돌아오면 받아요', `${t.h}시간 여행`)); box.appendChild(payTable(p, PAY[t.h] ? t.h : 2, team.length));
+    box.appendChild(head('돌아오면 받아요', `${t.h}시간 여행`)); box.appendChild(payTable(p, PAY[t.h] ? t.h : 2, team.length)); box.appendChild(bonusTable(p, PAY[t.h] ? t.h : 2));
     const b = btn('btn btn--sub btn--wide', arm === 'recall' ? '보상 없이 데려올까요? 한 번 더 누르기' : '지금 데려오기 (보상 없음)', twice('recall', () => run(async () => { await recall(cur); view = 'list'; toast('몬스터를 데려왔어요'); }))); b.disabled = busy; box.appendChild(b);
   }
 
@@ -416,22 +447,27 @@
     box.appendChild(el('div', 'dpstamp' + (r.big ? ' dpstamp--big' : ''), r.big ? '대성공!' : '잘 다녀왔어요'));
     box.appendChild(label(scene(r.p, r.mons.map((x) => ({ m: x.m, s: x.to })), 'happy', 'dps--m' + (r.big ? ' dps--gold' : '')), r.p));
     const sc = box.lastChild, fresh = r.fresh; r.fresh = false; box.classList.toggle('dpnew', !!fresh); if (fresh) { sc.appendChild(prop('chest', 'dps__box dps__box--shut')); sc.appendChild(el('span', 'dps__glow')); } sc.appendChild(prop('open', 'dps__box'));
+    const bo = r.bonus, evo = r.mons.filter((x) => x.to > x.from).map((x) => ({ id: x.id, from: x.from, to: x.to }));
+    if (bo) {
+      const c = el('div', 'dpwin ' + bonusCls(bo.id)), tx = el('div'), eg = !!bonusImg(bo.id); c.appendChild(bonusIc(bo.id)); tx.appendChild(el('small', '', '특별 보상')); tx.appendChild(el('b', '', BONUS[bo.id].name + (bo.id === 'e' ? ' 1장' : bo.mon ? '' : ' 1개')));
+      tx.appendChild(el('p', '', bo.mon ? `${M().nameOf(bo.mon.m, bo.mon.from)}${jong(M().nameOf(bo.mon.m, bo.mon.from)) ? '이' : '가'} 마시고 ${bo.mon.to}단이 됐어요!` : bo.id === 'e' ? '골드 없이 알을 한 번 깰 수 있어요' : eg ? `${M().gradeOf(bo.id).name} 몬스터가 꼭 나와요. 뽑기권으로 넣어 뒀어요` : '조각 칸에 넣어 뒀어요')); c.appendChild(tx);
+      if (eg) c.appendChild(btn('btn', '깨러 가기', () => { res = null; view = 'list'; location.hash = '#mon'; if (evo.length) M().evolve(evo.splice(0)); }));
+      box.appendChild(c);
+    }
     const dy = el('div', 'dpdiary'); dy.appendChild(prop('diary')); dy.appendChild(el('b', '', '오늘의 여행 일기')); dy.appendChild(el('p', '', r.diary)); box.appendChild(dy);
     r.mons.forEach((x, i) => {
       const g = M().gradeOf(x.m.g), lo = x.to === 1 ? 0 : g.evo[x.to - 2], hi = x.to === 3 ? 0 : g.evo[x.to - 1], T = M().TRAIN;
       const pc = (v) => (x.to === 3 ? ((Math.max(v, lo) - lo) % T) / T * 100 : (Math.max(v, lo) - lo) / (hi - lo) * 100), up = M().powerOf(x.m, x.x1) - M().powerOf(x.m, x.x0);
       const row = el('div', 'dprx'); row.appendChild(M().sprite(x.m, x.to, 0.5, 'happy'));
       const w = el('div', ''); w.appendChild(el('b', '', M().nameOf(x.m, x.to))); const br = bar(pc(x.x1)); if (fresh) { const f = br.firstChild; f.style.width = (x.to > x.from || pc(x.x1) < pc(x.x0) ? 0 : pc(x.x0)) + '%'; setTimeout(() => { f.style.width = pc(x.x1) + '%'; }, OPEN_MS + 700 + i * 200); } w.appendChild(br); w.appendChild(el('small', '', x.to === 3 ? `전투력 ${nf(M().powerOf(x.m, x.x1))}` : `${x.to + 1}단까지 ${nf(hi - x.x1)}`)); row.appendChild(w);
-      const e = el('div', 'dprx__r'); const num = el('b', '', `+${nf(x.x1 - x.x0)}`); e.appendChild(num); if (fresh) setTimeout(() => countUp(num, x.x1 - x.x0, OPEN_MS + 700 + i * 200), 0); if (x.to > x.from) e.appendChild(el('small', 'y', `${x.to}단 진화!`)); else if (up) e.appendChild(el('small', '', `전투력 +${up}`)); row.appendChild(e);
+      const e = el('div', 'dprx__r'); const num = el('b', '', `+${nf(x.gain)}`); e.appendChild(num); if (fresh) setTimeout(() => countUp(num, x.gain, OPEN_MS + 700 + i * 200), 0); if (x.to > x.from) e.appendChild(el('small', 'y', `${x.elixir ? '영약 ' : ''}${x.to}단 진화!`)); else if (up) e.appendChild(el('small', '', `전투력 +${up}`)); row.appendChild(e);
       box.appendChild(row);
     });
     const got = el('div', 'dpgot'), cell = (n, t, cls, img) => { const c = el('div', cls || ''); c.style.setProperty('--i', got.children.length); if (/^\./.test(img)) { const i = el('img'); i.src = img; i.alt = ''; c.appendChild(i); } else c.appendChild(el('i', '', img)); c.appendChild(el('b', '', n)); c.appendChild(el('small', '', t)); got.appendChild(c); };
     cell(`+${r.y.gold}`, '골드', '', ICON.gold);
     Object.entries(r.frags).forEach(([g, n]) => cell(`+${n}`, `${M().gradeOf(g).name} 조각`, 'mg-' + g, ICON.frag));
-    if (r.egg) cell('1장', '알 뽑기권', 'mg-l', './images/monsters/egg-n.webp');
     box.appendChild(got);
     if (!Object.keys(r.frags).length) box.appendChild(el('p', 'dpnote', '이번엔 조각을 못 찾았어요.'));
-    const evo = r.mons.filter((x) => x.to > x.from).map((x) => ({ id: x.id, from: x.from, to: x.to }));
     const end = () => { res = null; go('list'); if (evo.length) M().evolve(evo.splice(0)); };
     box.appendChild(btn('btn btn--wide', '확인', end));
     const st = state(), nd = again && today().find((x) => x.p.id === again.place);
@@ -463,5 +499,5 @@
   window.addEventListener('screenchange', (e) => { if (e.detail !== 'dispatch') clearTimeout(tick); });
   window.addEventListener('gold:change', () => { if (on() && !busy && !leaving && view !== 'done') draw(); });
 
-  window.AppDispatch = { open, back, badge, PLACES, _debug: { send, claim, recall, openSlot3, today, chance, payOf, state, teamOf, logs, story, whyNot } };
+  window.AppDispatch = { open, back, badge, PLACES, _debug: { bonusOf, send, claim, recall, openSlot3, today, chance, payOf, state, teamOf, logs, story, whyNot } };
 })();
