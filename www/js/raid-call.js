@@ -31,7 +31,7 @@
   const seen = () => { if (call) put(SEEN, call.at); put(HUSH, Date.now()); };
   const markSeen = () => { seen(); draw(); };
   const fromFriend = () => !!call && call.u !== C.uid && left() > 0;
-  const slept = () => raidI != null && typeof call.i === 'number' && raidI !== call.i;   // 부른 몬스터가 벌써 잠들었어요
+  const slept = () => raidI != null && typeof call.i === 'number' && call.i < 900000 && raidI !== call.i;   // 부른 몬스터가 벌써 잠들었어요
   const gone = () => !!pals && palAt - call.at > 60e3 && !fresh().some((p) => p.uid === call.u);   // 부른 친구가 나갔어요 (막 부른 1분은 기다려요)
   const calling = () => fromFriend() && get(SEEN) < call.at && !slept() && !gone();
   const visiting = (s) => { const t = document.querySelector('[data-artab].on'); return s === 'arena' && !!t && t.dataset.artab === 'raid'; };
@@ -52,9 +52,10 @@
   }
 
   // ───────── 부르기 ─────────
-  async function send() {
+  const BOSS_I = 900000;   // i 가 이보다 크면 대장 레이드에서 부른 거예요 (boss.js)
+  async function send(boss) {
     if (busy || !on() || left()) return;
-    const inf = window.AppArena && window.AppArena.raidInfo(); if (!inf) { toast('폭주 몬스터를 불러오는 중이에요'); return; }
+    const inf = window.AppArena && (boss ? window.AppArena.bossInfo() : window.AppArena.raidInfo()); if (!inf) { toast('폭주 몬스터를 불러오는 중이에요'); return; }
     busy = true; draw();
     try {
       await col(COL).doc('cur').set({ u: C.uid, at: firebase.firestore.FieldValue.serverTimestamp(), i: inf.i, n: inf.name.slice(0, 24) });
@@ -65,8 +66,8 @@
     busy = false; draw();
   }
   // 부르기 버튼 (입구 카드·배틀 무대가 같이 써요)
-  function button(cls) {
-    const b = el('button', cls); b.type = 'button'; b.dataset.raidcall = ''; b.addEventListener('click', send); paint(b); return b;
+  function button(cls, boss) {
+    const b = el('button', cls); b.type = 'button'; b.dataset.raidcall = ''; b.addEventListener('click', () => send(!!boss)); paint(b); return b;
   }
   function paint(b) {
     const l = left(), t = l ? `📣 ${Math.ceil(l / 60e3)}분 뒤 가능` : b.classList.contains('arb__call') ? '📣 부르기' : '📣 친구 부르기';
@@ -79,7 +80,7 @@
   const go = () => { markSeen(); if (screen() === 'arena') { window.AppArena.openRaid(); return; } want = true; location.hash = '#arena'; };
   function monEl(i) {   // 부른 몬스터 얼굴
     const w = el('i', 'rc__mon'), A = window.AppArena, M = window.AppMonster;
-    try { w.appendChild(M.sprite(A.raidMonOf(i), 1, 0.6, 'idle')); } catch (e) { w.textContent = '💗'; }
+    try { const bi = i >= BOSS_I && A.bossInfo(); w.appendChild(bi ? M.sprite(M.monOf(bi.m), 3, 0.42, 'idle') : M.sprite(A.raidMonOf(i), 1, 0.6, 'idle')); } catch (e) { w.textContent = '💗'; }
     return w;
   }
   function drawBar(s) {
@@ -102,14 +103,14 @@
     const L = on() ? livePals() : [], f = on() && calling(), show = f || (L.length > 0 && Date.now() - get(HUSH) > LIVE);
     box.hidden = !show; if (!show || s !== 'home') return;
     const who = f ? call.u : L[0].uid, more = L.filter((p) => p.uid !== who).length;
-    const key = [who, more, f, f ? call.i : L[0].m, nameOf(who)].join(); if (box.dataset.k === key) return;
+    const key = [who, more, f, f ? call.i : L[0].m + (L[0].b || ''), nameOf(who)].join(); if (box.dataset.k === key) return;
     box.dataset.k = key; box.textContent = '';
     const hit = el('button', 'rc__hit'); hit.type = 'button'; hit.addEventListener('click', go); box.appendChild(hit);
     if (f) hit.appendChild(monEl(call.i));
     else { const w = el('i', 'rc__mon rc__mon--pal'); try { w.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(L[0].m), L[0].st || 1, 0.6, 'idle')); } catch (e) { w.textContent = '💗'; } hit.appendChild(w); }
     const t = el('span', 'rc__t');
     t.appendChild(el('b', '', f ? `📣 ${nameOf(who)}님이 불러요!` : `🔥 ${nameOf(who)}님${more ? ` 외 ${more}명` : ''}이 때리는 중`));
-    t.appendChild(el('small', '', f ? call.n + (L.length ? ` · 지금 ${L.length}명` : '') : '폭주 몬스터를 같이 잠재워요'));
+    t.appendChild(el('small', '', f ? call.n + (L.length ? ` · 지금 ${L.length}명` : '') : L[0].b ? '오늘의 대장을 같이 잡아요' : '폭주 몬스터를 같이 잠재워요'));
     hit.appendChild(t); hit.appendChild(el('em', 'rc__more', '같이 때리기 ›'));
     const x = el('button', 'rc__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', markSeen); box.appendChild(x);
   }
@@ -157,5 +158,5 @@
   }, 15e3);
   boot();
 
-  window.AppRaidCall = { button, send, _debug: { get call() { return call; }, draw, peek } };
+  window.AppRaidCall = { button, send, forRaid: () => !!call && call.i < BOSS_I && left() > 0, _debug: { get call() { return call; }, draw, peek } };
 })();
