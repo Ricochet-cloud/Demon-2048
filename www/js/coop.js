@@ -189,9 +189,22 @@
   };
   const refuse = (d) => db().collection(COL).doc(d.id).update({ st: 'x' });
   const cancel = (d) => db().collection(COL).doc(d.id).delete();   // 내가 보낸 초대 거두기
-  const canPoke = (d) => d.st === 'a' && d.t !== sideOf(d) && Date.now() - tms(d.pk) > POKE_MS;
+  // 방금 찌른 때. 저장하는 동안에는 서버 시각(pk)이 비어 있어서, 이게 없으면 버튼이 다시 살아나 두 번 눌려요
+  const poked = new Map();
+  const canPoke = (d) => d.st === 'a' && d.t !== sideOf(d) && Date.now() - Math.max(tms(d.pk), poked.get(d.id) || 0) > POKE_MS;
   const canTake = (d) => d.st === 'a' && d.t !== sideOf(d) && Date.now() - lastAt(d) > TAKE_MS;
-  const poke = (d) => db().collection(COL).doc(d.id).update({ pk: TS(), pb: C.uid });
+  async function poke(d) {
+    const ref = db().collection(COL).doc(d.id);
+    poked.set(d.id, Date.now());
+    try { await ref.update({ pk: TS(), pb: C.uid }); } catch (e) {
+      // 막혔으면 최신 판을 보고 이유를 가려요: 이미 찔러져 있으면 된 거예요 (연결이 끊겨 같은 저장이 두 번 간 때)
+      const x = /permission|insufficient/i.test(String(e && (e.code || e.message))) ? await ref.get({ source: 'server' }).catch(() => null) : null, n = x && x.exists ? x.data() : null;
+      if (n && n.pb === C.uid && Date.now() - tms(n.pk) < POKE_MS) return;
+      poked.delete(d.id);
+      if (n && (n.st !== 'a' || n.t === sideOf(n))) throw userErr(n.st === 'a' ? '벌써 내 차례가 됐어요!' : '이미 끝난 판이에요');
+      throw e;
+    }
+  }
 
   // ============ 판 화면 ============
   let P = null;          // 지금 보는 판 { id, sd, d: 판 문서 내용(내가 방금 둔 것까지), dirty, sendT, mate: 친구 접속 신호 ... }
@@ -611,9 +624,9 @@
   // 같이 하는 판 한 장. 내 차례면 크게 빛나요
   function gameCard(d) {
     const my = d.t === sideOf(d), nm = nameOf(mateOf(d)), c = el('div', 'co-game' + (my ? ' is-my' : '')), t = el('div', 'co-game__t');
-    const poked = my && d.pb && d.pb !== C.uid && tms(d.pk) > lastAt(d), take = !my && canTake(d);
+    const nudged = my && d.pb && d.pb !== C.uid && tms(d.pk) > lastAt(d), take = !my && canTake(d);
     const h = el('div', 'co-game__h'), who = el('b', '', `${nm}님과`); h.append(pair(C.uid, mateOf(d)), who);
-    t.append(h, el('p', 'co-game__s', my ? (poked ? `콕! ${nm}님이 기다려요` : '내 차례예요!') : take ? '내가 이어서 둘 수 있어요' : `${nm} 차례 · ${agoText(Date.now() - lastAt(d))}`), el('p', 'co-game__n', `${d.mt}까지 만듦 · ${nf(d.s)}점`));
+    t.append(h, el('p', 'co-game__s', my ? (nudged ? `콕! ${nm}님이 기다려요` : '내 차례예요!') : take ? '내가 이어서 둘 수 있어요' : `${nm} 차례 · ${agoText(Date.now() - lastAt(d))}`), el('p', 'co-game__n', `${d.mt}까지 만듦 · ${nf(d.s)}점`));
     if (d.mg && d.mg.x && d.mg.by !== C.uid) t.append(el('span', 'co-quote', d.mg.x));   // 친구가 남긴 한마디
     const bs = el('div', 'co-game__b');
     if (my || take) bs.append(btn(my ? '두러 가기' : '이어서 두기', '', () => openGame(d)));
@@ -737,7 +750,7 @@
     ['coMePl', 'coMatePl'].forEach((id) => $(id).addEventListener('click', () => { if (P && P.d.mg && P.d.mg.x && $(id).classList.contains('has-msg')) bigMsg(P.d.mg); }));   // 말풍선이 길어 잘렸으면 눌러서 크게
     $('coHow').addEventListener('click', (e) => { if (e.target === $('coHow')) $('coHow').classList.remove('show'); });
     $('coPass').addEventListener('click', pass); $('coTake').addEventListener('click', take); $('coEnd').addEventListener('click', finish);
-    $('coPoke').addEventListener('click', async () => { if (!P || !canPoke(P.d)) return; try { await poke(P.d); toast(`${nameOf(mateOf(P.d))}님을 콕 찔렀어요`); } catch (e) { toast(errText(e)); } });
+    $('coPoke').addEventListener('click', async () => { if (!P || !canPoke(P.d)) return; const d = P.d, go = poke(d); drawInfo(); try { await go; toast(`${nameOf(mateOf(d))}님을 콕 찔렀어요`); } catch (e) { console.warn('콕 찌르기 실패', e); toast(errText(e)); drawInfo(); } });
     document.querySelectorAll('#coLive [data-say]').forEach((b) => b.addEventListener('click', () => say(b.dataset.say)));
     document.querySelectorAll('[data-cosay]').forEach((b) => b.addEventListener('click', () => { $('coSayIn').value = ''; $('coSay').classList.add('show'); $('coSayIn').focus(); }));
     $('coSayNo').addEventListener('click', () => $('coSay').classList.remove('show'));
