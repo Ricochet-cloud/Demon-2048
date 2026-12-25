@@ -1,7 +1,11 @@
 /* ============ 대장 레이드 (12/25, js/boss.js) — 폭주 몬스터 화면(css/raid.css)에 얹어요 ============ */
-/* 대장은 원래 색 그대로 (폭주 분홍 필터 없음) */
-.arb--dj .arb__mon--foe .mspr, .arb--dj .arb__mon--foe .mspr *, .bossscene .arraid__mon .mspr, .bossscene .arraid__mon .mspr * { filter: none; }
-.arb--dj .arb__mon--foe::before, .bossscene .arraid__mon::before { display: none; }
+/* 대장도 폭주한 모습 (12/25 사용자): 폭주 몬스터보다 짙은 자홍 + 검붉은 기운, 분노하면 새빨갛게. 잠들면 원래 색으로 돌아와요 */
+.arb--dj .arb__mon--foe .mspr, .bossscene .arraid__mon .mspr { filter: sepia(.85) saturate(3) hue-rotate(272deg) brightness(.8) contrast(1.2) drop-shadow(0 0 2px #ff3fc0) drop-shadow(0 0 10px rgba(255, 50, 180, .9)); }
+.arb__stage[data-boss='rage'] .arb__mon--foe .mspr, .bossscene[data-boss='rage'] .arraid__mon .mspr { filter: sepia(.9) saturate(4) hue-rotate(318deg) brightness(.9) contrast(1.25) drop-shadow(0 0 2px #ff5a2a) drop-shadow(0 0 12px rgba(255, 30, 10, .95)); }
+.bossscene[data-boss='dead'] .arraid__mon .mspr { filter: none; }
+.arb--dj .arb__mon--foe::before, .bossscene .arraid__mon::before { width: 150%; height: 90%; bottom: -10px; background: radial-gradient(ellipse, rgba(255, 60, 190, .75), rgba(120, 0, 90, .45) 45%, rgba(60, 0, 50, 0) 72%); }
+[data-boss='rage'] .arb__mon--foe::before, .bossscene[data-boss='rage'] .arraid__mon::before { background: radial-gradient(ellipse, rgba(255, 90, 30, .8), rgba(170, 0, 0, .5) 45%, rgba(60, 0, 0, 0) 72%); }
+.bossscene[data-boss='dead'] .arraid__mon::before { display: none; }
 .arboss { border-color: #ffcf4a; }
 .arboss h2 { color: #ffcf4a; }
 .bossgift { margin: 0 0 10px; }
@@ -32,12 +36,12 @@
 .bossban em i { display: block; width: 100%; height: 100%; background: var(--c); }
 .arb--dj .arb__stage:has(.bossban--ch) .arb__say { visibility: hidden; }
 .arb--dj .arb__stage:has(.bossban) .arb__say { top: 34px; }
-[data-boss='open'] { --rg: #ffb84a; --rg2: #ffe6b0; }
+[data-boss='open'] { --rg: #ff4fc8; --rg2: #ffc2ee; }
 [data-boss='dome'] { --rg: #5ab4ff; --rg2: #cfeaff; }
 [data-boss='charge'] { --rg: #ff9a3a; --rg2: #ffe0a8; }
 [data-boss='rage'] { --rg: #ff3a2a; --rg2: #ffb0a0; }
 [data-boss='dead'] { --rg: #7a8cff; --rg2: #ccd6ff; }
-.arb--dj .rdx--back { background: linear-gradient(rgba(30, 10, 60, .55), rgba(60, 20, 60, .2) 50%, rgba(30, 6, 40, .25)); }
+.arb--dj .rdx--back { background: linear-gradient(rgba(60, 0, 80, .72), rgba(110, 0, 90, .4) 50%, rgba(50, 0, 56, .32)); }
 [data-boss='rage'] .rdx--back { background: linear-gradient(rgba(130, 0, 0, .8), rgba(170, 20, 0, .5) 50%, rgba(70, 0, 0, .5)); }
 [data-boss='dome'] .arb__mon--foe::after, [data-boss='dome'] .arraid__mon::after { content: ''; position: absolute; left: 50%; bottom: -12px; z-index: 1; width: 190px; height: 168px; margin-left: -95px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, transparent 62%, rgba(110, 195, 255, .35) 88%, rgba(215, 243, 255, .85) 95%, transparent 100%); animation: bossDome 2.4s ease-in-out infinite; }
