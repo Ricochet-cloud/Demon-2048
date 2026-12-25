@@ -1687,8 +1687,8 @@
     }
     box.appendChild(stage);
     if (B.raid) {
-      raidSky(stage, B.foe.type);
-      const fit = () => stage.style.setProperty('--sk', Math.min(1, stage.clientHeight / 180).toFixed(3));   // 무대가 낮은 폰: 큰 폭주 몬스터가 위로 안 잘리게 같이 작아져요
+      const full = B.boss ? 222 : 180; if (!B.boss) raidSky(stage, B.foe.type);   // 대장은 커서 무대가 더 높아야 제 크기예요. 하늘도 전용 배경 그대로
+      const fit = () => stage.style.setProperty('--sk', Math.min(1, stage.clientHeight / full).toFixed(3));   // 무대가 낮은 폰: 큰 폭주 몬스터가 위로 안 잘리게 같이 작아져요
       fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
     }
     const goal = el('div', 'arb__goal'); goal.id = 'arbGoal'; box.appendChild(goal);
@@ -3484,13 +3484,13 @@
     };
     if (boss) presBeat();
     B.me = B.meTeam[0];   // 레이드도 파티 교체 (12/19 사용자): 체력바 아래 얼굴을 눌러 바꿔요, 반격이 없어서 체력은 그대로
-    const intro = reduce() ? 1500 : 3000;
+    const intro = boss ? BOSS.introMs() : reduce() ? 1500 : 3000;
     B.goAt = B.t0 + intro; B.t0 = B.goAt; B.foe.nextAt = Infinity; B.cheerAt = B.goAt + 6000; B.beatAt = Date.now() + RAID.beatMs; B.roarAt = B.goAt + ROAR.first;
     if (boss) { B.end = B.goAt + BOSS.N.ms; B.foe.nextAt = B.goAt + BOSS.N.iv; }
     B.sqAt = B.goAt + SQUAD.firstMs; B.sqHalf = B.saidHalf; B.sqDone = false;
     buildBattle(); drawParty(); drawRaidCard();
     nextPuzzle();
-    countdown();
+    if (boss) BOSS.intro(); else countdown();
     B.tick = setInterval(loop, 100);
     document.documentElement.classList.add('arena-lock');
   }
@@ -3503,6 +3503,12 @@
     attack: (f) => attack(f, B.me, 1, { basic: true }),
     pure: (n) => pureHit(B.foe, B.me, n, B.foe.type),
     shake() { const st = $('arbStage'); if (!st || reduce()) return; st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); },
+    fight(ms) {   // 등장 장면이 끝나면 (또는 눌러서 넘기면) 여기서부터 3분
+      if (!B || !B.boss || B.over) return; const n = Date.now(), fx = $('arbFx'), a = $('arbMe');
+      B.goAt = B.t0 = B.pzAt = n + ms; B.end = B.goAt + BOSS.N.ms; B.foe.nextAt = B.goAt + BOSS.N.iv; B.roarAt = B.goAt + ROAR.first; B.cheerAt = B.goAt + 6000;
+      if (a) a.classList.remove('enter'); bsfx('gong', '', null, 0.3);
+      if (fx) { const d = el('div', 'arb__cd arb__cd--go', 'FIGHT!'); fx.appendChild(d); setTimeout(() => d.remove(), 900); }
+    },
     gainStart(my, by) { if (by) { my.lastBy = by.name; my.lastById = by.id; if (!my.gain) { my.gain = {}; my.xpPre = xpSnap(); } } },
     gain(my, id, n) { raidGain(my, id, n); if (B === my && !my.over) drawTime(); else raidFlush(true); },
     gainRows, flush: raidFlush, partyXp: (n) => { try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: n, kind: 'raid' } })); } catch (e) { /* 무시 */ } },

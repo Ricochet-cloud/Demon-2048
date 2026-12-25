@@ -51,3 +51,67 @@
 @keyframes bossCh { from { transform: scale(.8); } to { transform: scale(1.08); } }
 html[data-rm='1'] :is(.arb__mon--foe, .arraid__mon)::after { animation: none; }
 @media (max-width: 350px) { .bossban span { font-size: 10px; padding: 4px 4px 3px; } .bossban { left: 62px; right: 44px; } }
+/* ---------- 대장 전용 배경 (12/25 사용자 그림 images/arena/boss.webp) ---------- */
+.arb--dj .arb__stage { background: url("../images/arena/boss.webp") 50% 60% / cover no-repeat, #2b0a30; }
+.arraid__scene.bossscene { height: 250px; background: url("../images/arena/boss.webp") 50% 60% / cover no-repeat, #2b0a30; }
+#arBattle.arb--dj .arb__stage { height: clamp(165px, 28vh, 262px); }
+.arb--dj, .bossscene { --foot: 17%; }
+.arb--dj .arb__mon--foe, .bossscene .arraid__mon { bottom: 17% !important; }
+.arb--dj .arb__stage::before { background: linear-gradient(rgba(20, 0, 26, .3), transparent 45%, rgba(20, 0, 26, .3)); }
+.arb--dj .rdx__pil { opacity: .22; }
+.arb--dj .rdx--back, .bossscene::before { background: linear-gradient(rgba(30, 0, 44, .62), rgba(50, 0, 60, .34) 50%, rgba(30, 0, 40, .3)); transition: background 1s; }
+.bossscene::before { content: ''; position: absolute; inset: 0; }
+.arb__stage[data-boss='dome'] .rdx--back, .bossscene[data-boss='dome']::before { background: linear-gradient(rgba(0, 20, 90, .74), rgba(10, 40, 130, .46) 50%, rgba(0, 16, 70, .4)); }
+.arb__stage[data-boss='charge'] .rdx--back, .bossscene[data-boss='charge']::before { background: linear-gradient(rgba(30, 10, 20, .8), rgba(120, 44, 0, .46) 50%, rgba(50, 12, 0, .4)); }
+.arb__stage[data-boss='rage'] .rdx--back, .bossscene[data-boss='rage']::before { background: linear-gradient(rgba(90, 0, 0, .74), rgba(150, 10, 0, .42) 50%, rgba(50, 0, 0, .4)); }
+.bossscene[data-boss='dead']::before { background: linear-gradient(rgba(20, 24, 90, .66), rgba(50, 60, 150, .4)); }
+/* 땅 균열 */
+.bscrk { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 44%; pointer-events: none; }
+.bscrk svg { display: block; width: 100%; height: 100%; }
+.bscrk path { fill: none; stroke: #16040c; stroke-width: 6; vector-effect: non-scaling-stroke; }
+.bscrk path + path { stroke: var(--rg); stroke-width: 2.4; filter: drop-shadow(0 0 3px var(--rg)); }
+.bscrk g { opacity: 0; transition: opacity .5s; }
+[data-boss='dome'] .bscrk .c1, [data-boss='charge'] .bscrk :is(.c1, .c2), [data-boss='rage'] .bscrk g { opacity: 1; }
+[data-boss='rage'] .bscrk path + path { stroke: #ffd04a; stroke-width: 3.4; animation: bsLava 1s ease-in-out infinite alternate; }
+@keyframes bsLava { to { stroke: #ff5a1a; } }
+/* 큰 기술 캔버스: 모을 땐 대장 뒤, 떨어질 땐 맨 앞 */
+.bsfx { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.bsfx.front { z-index: 6; }
+/* ---------- 등장 장면 ---------- */
+.arb--dj .arb__mon--foe.bs-wait { visibility: hidden; }
+.arb--dj .arb__mon--foe.bs-drop { transition: none; animation: bsDrop .6s cubic-bezier(.5, 0, .9, .6); }
+@keyframes bsDrop { 0% { transform: translateY(-190%); animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 40% { transform: none; } 48% { transform: scale(1.14, .82); } 68% { transform: scale(.95, 1.06); } 100% { transform: none; } }
+.arb--dj .arb__mon--foe { transform-origin: 50% 100%; }
+.arb--dj .arb__stage:has(.bs-drop)::after { content: ''; position: absolute; left: 50%; bottom: 8%; z-index: 4; width: 90px; height: 28px; margin-left: -45px; border: 6px solid #ffd6f4; border-radius: 50%; opacity: 0; animation: bsDust .5s ease-out .24s; pointer-events: none; }
+@keyframes bsDust { from { transform: scale(.4); opacity: 1; } to { transform: scale(5); opacity: 0; } }
+.bsin { position: absolute; inset: 0; z-index: 40; overflow: hidden; cursor: pointer; background: rgba(8, 0, 10, .86); transition: background .25s; -webkit-tap-highlight-color: transparent; }
+.bsin[data-p='name'] { background: linear-gradient(transparent 42%, rgba(8, 0, 10, .82) 56%); }
+.bsin__tape { position: absolute; left: -12%; width: 124%; padding: 7px 0 5px; overflow: hidden; white-space: nowrap; font: 400 16px 'Galmuri', sans-serif; color: #1a0a00; border: solid #1a0a00; border-width: 3px 0;
+  background: #ffc93a; box-shadow: 0 0 0 5px #ffc93a, 0 0 26px rgba(255, 60, 40, .8); transition: translate .25s ease-in; }
+.bsin__tape span { display: inline-block; animation: bsTape 9s linear infinite; }
+.bsin__tape--a { top: 27%; rotate: -5deg; animation: bsTapeIn .28s ease-out both; }
+.bsin__tape--b { top: 58%; rotate: 4deg; animation: bsTapeIn2 .28s ease-out .08s both; }
+.bsin__tape--b span { animation-direction: reverse; }
+@keyframes bsTape { to { transform: translateX(-50%); } }
+@keyframes bsTapeIn { from { transform: translateX(-110%); } }
+@keyframes bsTapeIn2 { from { transform: translateX(110%); } }
+.bsin[data-p='name'] .bsin__tape--a { translate: 0 -420px; }
+.bsin[data-p='name'] .bsin__tape--b { translate: 0 620px; }
+.bsin__warn { position: absolute; left: 0; right: 0; top: 43%; text-align: center; font: 400 40px/1.2 'Galmuri', sans-serif; letter-spacing: 4px; color: #ff4a3a; text-shadow: 3px 3px 0 #2a0006, 0 0 18px rgba(255, 40, 30, .9); animation: bsBlink .4s steps(2, jump-none) infinite; }
+@keyframes bsBlink { from { opacity: 1; } to { opacity: .35; } }
+.bsin[data-p='name'] .bsin__warn { display: none; }
+.bsin__name { position: absolute; left: 0; right: 0; top: 60%; display: none; text-align: center; font-family: 'Galmuri', sans-serif; }
+.bsin[data-p='name'] .bsin__name { display: block; }
+.bsin__name small { display: inline-block; padding: 3px 10px; font-size: 13px; color: #ffe08a; background: #3a0a30; border: 2px solid #ff8ad9; animation: arIn .3s .25s both; }
+.bsin__name b { display: block; margin: 8px 6px 6px; font-weight: 400; font-size: 34px; line-height: 1.2; word-break: keep-all; color: #fff; text-shadow: 3px 3px 0 #c8186a, 0 0 20px #ff4fc8; animation: bsName .35s ease-out .25s both; }
+@keyframes bsName { 0% { transform: scale(2.4); opacity: 0; } 70% { transform: scale(.95); opacity: 1; } 100% { transform: none; } }
+.bsin__name i { font-style: normal; font-size: 13px; color: #ffd6f2; animation: arIn .3s .7s both; }
+.bsin__skip { position: absolute; right: 14px; bottom: 14px; font: 400 12px 'Galmuri', sans-serif; font-style: normal; color: #d8c0d8; }
+html[data-rm='1'] :is(.bsin__tape, .bsin__tape span, .bsin__warn, .bsin__name *, .bscrk path) { animation: none !important; }
+@media (max-width: 350px) { .bsin__name b { font-size: 27px; } }
+/* 커진 대장에 맞춘 보호막·기운 크기 (낮은 무대에서는 대장과 같이 작아져요) */
+.arb__stage[data-boss='dome'] .arb__mon--foe::after { width: calc(290px * var(--sk, 1)); height: calc(236px * var(--sk, 1)); margin-left: calc(-145px * var(--sk, 1)); bottom: -14px; }
+.arb--dj .bs-charge .arb__mon--foe::after { width: calc(300px * var(--sk, 1)); height: calc(260px * var(--sk, 1)); margin-left: calc(-150px * var(--sk, 1)); }
+.arb--dj .arb__fx { z-index: 8; }
+.arb--dj .bossban--ch { z-index: 9; }
+.bossscene[data-boss='dome'] .arraid__mon::after { width: 236px; height: 206px; margin-left: -118px; }

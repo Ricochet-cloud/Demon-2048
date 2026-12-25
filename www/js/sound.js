@@ -298,6 +298,11 @@
       osc('sine', 150 - n * 8, 50, t, 0.16, 0.5 + n * 0.04, sfxBus, 0.002);
       noise(t, 0.05, 0.32 + n * 0.03, 1300 - n * 120, 0.7, 'lowpass');
     },
+    siren() {                                          // 대장 등장 경고: 낮게 두 번 울리는 사이렌 + 쿵
+      const t = ctx.currentTime;
+      [0, 0.55].forEach((d) => { osc('sawtooth', 180, 330, t + d, 0.42, 0.14, sfxBus, 0.05); osc('triangle', 90, 165, t + d, 0.42, 0.24, sfxBus, 0.05); });
+      taiko(t, 0.4);
+    },
     boom() {                                           // 압살: 펑! 터지는 큰 울림 + 쏴아 흩어지는 소리 + 낮게 내려앉는 두 음
       const t = ctx.currentTime;
       osc('sine', 110, 32, t, 0.7, 0.8, sfxBus, 0.002); taiko(t, 0.6);

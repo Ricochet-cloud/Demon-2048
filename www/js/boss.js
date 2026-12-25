@@ -16,7 +16,7 @@ window.AppBoss = (X) => {
     good: 2, bad: 0.5, rage: 1.3, pal: 1.5, palMs: 5000,   // 보호막에 유리한 타입 / 나머지, 분노 때 내 공격, 합동 공격
     iv: 5000, atk: 0.12, rageAtk: 1.5,             // 대장 공격: 간격, 맞는 몬스터 최대 체력의 비율 (4마리 기준), 분노 때
     chEvery: 40000, ch: 8000, chHit: 0.45,         // 큰 기술: 40초마다 마지막 8초 동안 힘을 모아요. 못 막으면 최대 체력의 45%
-    hitXp: 10, winXp: 50000, loseXp: 20000, mvp: 100, scale: 1.35
+    hitXp: 10, winXp: 50000, loseXp: 20000, mvp: 100, scale: 2
   };
   const Z = [
     { k: 'open', ic: '⚔️', n: '싸우는 중' },
@@ -25,7 +25,7 @@ window.AppBoss = (X) => {
     { k: 'rage', ic: '💢', n: '분노' }
   ];
   const zoneOf = (hp, max) => { const r = hp / Math.max(1, max); return r > N.z[0] ? 0 : r > N.z[1] ? 1 : r > N.z[2] ? 2 : 3; };
-  const { el, nf, $, M, G, toast, sfx } = X;
+  const { el, nf, $, M, G, toast, sfx } = X, FX = window.AppBossFx;
   const uid = X.uid, today = () => X.dayOf(Date.now());
   const col = () => firebase.firestore().collection(COL);
   const sum = (o) => Object.values(o || {}).reduce((a, n) => a + (+n || 0), 0);
@@ -152,12 +152,16 @@ window.AppBoss = (X) => {
     if (bs.k >= 0 && (z !== 2 || k !== bs.k)) {
       const kk = bs.k, blocked = z !== 2 || bs.blk === kk || (D && (D.b || 0) >= kk);
       bs.k = -1; banner();
-      if (z === 2) {
-        if (blocked) { X.floatTxt('me', bs.blk === kk ? '막았다!' : '친구가 막아 줬다!', '#9be08b', true); sfx('record'); } else { X.hitMe(); X.shake(); X.pure(Math.round(B.me.max * N.chHit)); if (X.B() !== B || B.over) return; }
+      if (z !== 2) { if (bs.fx) bs.fx.clear(); } else {
+        if (bs.fx) bs.fx.impact(blocked);
+        setTimeout(() => {   // 땅에 닿는 순간
+          if (X.B() !== B || B.over) return; X.shake();
+          if (blocked) { X.floatTxt('me', bs.blk === kk ? '막았다!' : '친구가 막아 줬다!', '#9be08b', true); sfx('record'); } else { X.hitMe(); X.pure(Math.round(B.me.max * N.chHit)); }
+        }, FX.LAND);
         B.foe.nextAt = Math.max(B.foe.nextAt, now + 2500);
       }
     }
-    if (z === 2 && bs.k < 0 && ph >= from && ph < from + 700) { bs.k = k; bs.kEnd = (k + 1) * N.chEvery; banner(); sfx('gauge'); }
+    if (z === 2 && bs.k < 0 && ph >= from && ph < from + 700) { bs.k = k; bs.kEnd = (k + 1) * N.chEvery; if (bs.fx) bs.fx.charge(now, bs.kEnd); banner(); sfx('gauge'); }
     if (bs.k >= 0) { const g = $('bossBar'); if (g) g.style.width = Math.max(0, (bs.kEnd - now) / N.ch * 100) + '%'; }
     else if (now >= B.foe.nextAt) {
       const n = Math.max(1, B.meTeam.length), f = B.foe, hp = f.hp;
@@ -173,11 +177,20 @@ window.AppBoss = (X) => {
   }
   // 무대 모습 (구간이 바뀔 때)
   function look() { const st = $('arbStage'), B = X.B(); if (st) st.dataset.boss = Z[B.boss.zone].k; banner(); info(); }
+  // 등장 장면 (js/boss-fx.js): 경고 → 쿵 → 이름 → FIGHT!
+  const introMs = () => (X.reduce() ? 1500 : FX.INTRO) + 400;
+  function intro() {
+    const B = X.B(), box = $('arBattle'), foe = $('arbFoe'), rm = X.reduce(); if (!B || !box || !foe) return;
+    foe.classList.add('bs-wait');
+    FX.intro(box, { rm, grade: M().gradeOf(B.foe.m.g).name, type: X.TYPES[B.foe.type].name, name: B.foe.name,
+      land() { if (X.B() !== B) return; foe.classList.remove('bs-wait', 'enter'); if (!rm) { foe.classList.add('bs-drop'); setTimeout(() => foe.classList.remove('bs-drop'), 700); } setTimeout(() => { if (X.B() === B) { X.shake(); sfx('pound', 5); } }, rm ? 0 : 230); },
+      end() { if (X.B() === B) X.fight(400); }, skip() {} });
+  }
   function banner() {
     const st = $('arbStage'), B = X.B(); if (!st || !B || !B.boss) return;
     const bs = B.boss, ch = bs.k >= 0, done = ch && (bs.blk === bs.k || (D && (D.b || 0) >= bs.k)), sg = X.TYPES[X.strongVs(B.foe.type)];
     let b = $('bossBan');
-    const txt = ch ? (done ? '막을 준비 완료!' : '8초 안에 퍼즐을 풀어 막아요!') : bs.zone === 1 ? `${sg.name} 타입으로 때리면 2배!` : '';
+    const txt = ch ? (done ? '막을 준비 완료!' : FX.SK[B.foe.type] + '! 퍼즐을 풀어 막아요') : bs.zone === 1 ? `${sg.name} 타입으로 때리면 2배!` : '';
     st.classList.toggle('bs-charge', ch);
     if (!txt) { if (b) b.remove(); return; }
     if (!b) { b = el('div', 'bossban'); b.id = 'bossBan'; st.appendChild(b); }
@@ -186,6 +199,8 @@ window.AppBoss = (X) => {
   }
   // 배틀 화면을 막 만든 뒤 (arena.js buildBattle)
   function build(st) {
+    const crk = FX.cracks(), old = st.querySelector('.rdx--back'); if (old) old.after(crk); else st.prepend(crk);
+    X.B().boss.fx = FX.attach(st, X.B().foe.type, X.reduce());
     const t = el('div', 'bosst', '⏱ 3:00'); t.id = 'bossT'; st.appendChild(t);
     const hp = document.querySelector('#arBattle .arbar--foe .arbar__hp');
     if (hp) N.z.forEach((z) => { const i = el('u', 'bosstk'); i.style.right = z * 100 + '%'; hp.appendChild(i); });
@@ -202,7 +217,7 @@ window.AppBoss = (X) => {
   // ───────── 끝 ─────────
   function end(why) {
     const B = X.B(); if (!B || !B.boss || B.over) return;
-    X.stop(why); banner();
+    X.stop(why); if (B.boss.fx) B.boss.fx.clear(); banner();
     const q = hitQ;
     const wait = new Promise((r) => setTimeout(r, why === 'quit' ? 0 : X.reduce() ? 600 : 1500));
     Promise.all([q, wait]).then(() => { X.flush(true); if (X.B() === B) result(B, why); });
@@ -281,8 +296,8 @@ window.AppBoss = (X) => {
       const p = prize(due), b = el('button', 'btn btn--wide bossgift', `🎁 보상 받기 · 경험치 ${nf(sum(p.xp))}${p.egg ? ` · 알 뽑기권 ${p.egg}장` : ''}${p.gold ? ` · ${p.gold}골드` : ''}`);
       b.type = 'button'; b.disabled = busy; b.addEventListener('click', claim); box.appendChild(b);
     }
-    const sc = el('div', 'arraid__scene bossscene'); sc.dataset.boss = dead ? 'dead' : z.k;
-    const mon = el('div', 'arraid__mon'); mon.appendChild(M().sprite(m, 3, 1.5, dead ? 'sleep' : 'idle')); sc.appendChild(mon);
+    const sc = el('div', 'arraid__scene bossscene'); sc.dataset.boss = dead ? 'dead' : z.k; if (!dead) sc.appendChild(FX.cracks());
+    const mon = el('div', 'arraid__mon'); mon.appendChild(M().sprite(m, 3, 1.75, dead ? 'sleep' : 'idle')); sc.appendChild(mon);
     sc.appendChild(el('b', 'arraid__no', '👑 오늘의 대장'));
     const g = el('div', 'arraid__g'); g.appendChild(el('i', 'arbar__gr mg-' + m.g, M().gradeOf(m.g).name)); g.appendChild(X.typeTag(t, true)); sc.appendChild(g);
     box.appendChild(sc);
@@ -311,7 +326,7 @@ window.AppBoss = (X) => {
   // 하루가 바뀌면 새 대장으로 (화면을 켜 둔 채 아침 6시를 지날 때)
   setInterval(() => { if (document.hidden || X.tab() !== 'raid') return; const B = X.B(); if (unsub && day !== today() && !(B && B.boss)) { oldAt = 0; listen(); draw(); } else if (err && X.onScreen() && Date.now() > retry) { retry = Date.now() + 60e3; listen(); } }, 15e3);
 
-  return { N, listen, stop: stopListen, draw, hit, mul, solved, tick, build, info, end, go, claim,
+  return { N, listen, stop: stopListen, draw, hit, mul, solved, tick, build, intro, introMs, info, end, go, claim,
     get doc() { return D; }, info2: () => (M() ? { i: 900000, name: name((D && D.m) || pick(today())).slice(0, 24), m: (D && D.m) || pick(today()) } : null),
     _debug: { nextMax, pick, zoneOf, dues, set(d) { D = d; } } };
 };
