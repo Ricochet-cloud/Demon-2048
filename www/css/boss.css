@@ -74,8 +74,8 @@ html[data-rm='1'] :is(.arb__mon--foe, .arraid__mon)::after { animation: none; }
 [data-boss='dome'] .bscrk .c1, [data-boss='charge'] .bscrk :is(.c1, .c2), [data-boss='rage'] .bscrk g { opacity: 1; }
 [data-boss='rage'] .bscrk path + path { stroke: #ffd04a; stroke-width: 3.4; animation: bsLava 1s ease-in-out infinite alternate; }
 @keyframes bsLava { to { stroke: #ff5a1a; } }
-/* 큰 기술 캔버스: 모을 땐 대장 뒤, 떨어질 땐 맨 앞 */
-.bsfx { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+/* 큰 기술 캔버스: 모을 땐 대장과 우리 편 사이, 떨어질 땐 맨 앞 */
+.bsfx { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
 .bsfx.front { z-index: 6; }
 /* ---------- 등장 장면 ---------- */
 .arb--dj .arb__mon--foe.bs-wait { visibility: hidden; }
