@@ -1538,6 +1538,7 @@
     window.addEventListener('gold:change', () => { if ((document.querySelector('.screen--mon.active') || dexOn()) && !busy) draw(); });
     window.addEventListener('arena:prize', () => { if (document.querySelector('.screen--mon.active') && !busy) draw(); });
     window.addEventListener('game2048:xp', onXp);
+    window.addEventListener('game2048:xpflush', (e) => { const q = !!(e.detail && e.detail.quiet); if (q) lineAt = Date.now(); flushXp(q); });
     window.addEventListener('cloud:ready', () => setTimeout(() => { flushXp(true); showEvo(); }, 2500));   // 못 올린 경험치·못 본 진화
   }
 
@@ -1551,16 +1552,24 @@
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 공간 없음 */ } };
   const monOpen = () => { try { return typeof window.MON_OPEN === 'function' && window.MON_OPEN(); } catch (e) { return false; } };
   // xp = 대표 100% · 나머지 파티 SHARE, all = 파티 모두 100% (결투장 승리)
-  // one = { 몬스터 id: 경험치 } 그 몬스터가 100%, 나머지 파티는 SHARE (폭주 몬스터 막타 친 몬스터, 12/19)
+  // one = { 몬스터 id: 경험치 } 그 몬스터가 100%, 나머지 파티는 SHARE (폭주 몬스터: 때린 만큼 + 막타, 12/25)
   function addPending(n, all, mon) {
     const p = lsGet(PEND_KEY), uid = uidNow(), same = p && p.uid === uid;
     const one = Object.assign({}, same && p.one || {});
     if (mon) one[mon] = Math.min(9999999, (one[mon] | 0) + n);
     lsSet(PEND_KEY, { uid, xp: Math.min(9999999, (same ? p.xp | 0 : 0) + (all || mon ? 0 : n)), all: Math.min(9999999, (same ? p.all | 0 : 0) + (all ? n : 0)), one });
   }
-  let flushing = false;
+  // 저장한 만큼만 빼요: 저장하는 동안 새로 쌓인 경험치(폭주 몬스터 다음 한 대 등)는 남겨 둬요
+  function takePending(p) {
+    const q = lsGet(PEND_KEY); if (!q || q.uid !== p.uid) return;
+    const one = {}; Object.keys(q.one || {}).forEach((id) => { const n = (q.one[id] | 0) - ((p.one && p.one[id]) | 0); if (n > 0) one[id] = n; });
+    const xp = Math.max(0, (q.xp | 0) - (p.xp | 0)), all = Math.max(0, (q.all | 0) - (p.all | 0));
+    lsSet(PEND_KEY, xp || all || Object.keys(one).length ? { uid: q.uid, xp, all, one } : null);
+  }
+  let flushing = false, again = false;
   async function flushXp(quiet) {
-    if (flushing || !G()) return;
+    if (!G()) return;
+    if (flushing) { again = true; return; }   // 저장 중이면 끝나고 한 번 더
     const p = lsGet(PEND_KEY), uid = uidNow();
     if (!p || !(p.xp || p.all || (p.one && Object.keys(p.one).length)) || p.uid !== uid) { if (p && p.uid !== uid) lsSet(PEND_KEY, null); return; }
     flushing = true;
@@ -1604,9 +1613,10 @@
         cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
         return cur;
       });
-      lsSet(PEND_KEY, null);
-    } catch (e) { flushing = false; return; }   // 인터넷이 없으면 다음에 (기기에 남아 있어요)
+      takePending(p);
+    } catch (e) { flushing = again = false; return; }   // 인터넷이 없으면 다음에 (기기에 남아 있어요)
     flushing = false;
+    if (again) { again = false; setTimeout(() => flushXp(true), 0); }
     if (!got) return;
     if (got.evos.length) { const q = lsGet(EVO_KEY) || []; got.evos.forEach((e) => q.push(Object.assign({ uid }, e))); lsSet(EVO_KEY, q); setTimeout(showEvo, 1400); }
     if (!quiet && !got.evos.some((e) => e.id === got.m.id)) {
@@ -1619,6 +1629,7 @@
     const n = Math.min(XP_CAP, Math.max(0, Math.floor((e.detail && e.detail.score) || 0)));
     if (!n || !monOpen() || !uidNow()) return;
     const kind = e.detail && e.detail.kind;
+    if (e.detail && e.detail.hold) { addPending(n, false, monOf(e.detail.mon) ? e.detail.mon : ''); return; }   // 모아 두기만: 폭주 몬스터는 한 대마다 저장하지 않고 잠들거나 나갈 때 한 번에 (game2048:xpflush)
     if (kind === 'arena' || kind === 'raid') lineAt = Date.now();   // 결투장은 결과 카드·막타 글자에 경험치 보드가 있어서 토스트는 안 띄워요 (12/20)
     setTimeout(() => xpLine(n, kind), 60);   // 판 끝 창에 경험치 줄 (창이 먼저 떠야 해서 살짝 뒤에)
     addPending(n, !!(e.detail && e.detail.party), e.detail && typeof e.detail.mon === 'string' && monOf(e.detail.mon) ? e.detail.mon : '');

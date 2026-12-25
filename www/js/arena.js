@@ -15,9 +15,9 @@
 //   · 저장: game2048_arena_def/{uid} 방어 기록, game2048_arena_logs/{자동} 결투 한 판 기록 (규칙 추가 필요)
 //   · 결투 점수(Elo, 처음 1000, K=24)는 따로 저장하지 않고 이번 시즌(매주 월요일 오전 6시부터) 결투 기록을 시간순으로 다시 계산해요 (듀얼과 같은 방법)
 //   · 하루 5번, 같은 친구에게 하루 2번(한국 시간 오전 6시에 바뀜), 이기면 20골드·지면 5골드
-// - 폭주 몬스터(12/15): 친구 모두가 같은 1단 몬스터(커지고 분홍빛) 하나를 퍼즐로 때려 잠재우는 연습장. 반격·시간 제한·보상 없음
+// - 폭주 몬스터(12/15): 친구 모두가 같은 1단 몬스터(커지고 분홍빛) 하나를 퍼즐로 때려 잠재우는 연습장. 반격·시간 제한 없음, 때린 만큼 경험치(RAID)
 //   · 공유 문서 game2048_arena_raid/cur { i 몇 번째 몬스터, hp, max, last 막타 uid, lastAt } — 트랜잭션으로 깎고, 0 이 되면 막타 친 사람이 다음 몬스터로 넘겨요
-//   · 누가 얼마나 때렸는지는 저장하지 않아요. 잠들면 막타 친 사람만 크게 띄우고 3초 뒤 다음 몬스터. 챔피언들이 가끔 응원해요
+//   · 누가 얼마나 때렸는지는 저장하지 않아요. 경험치는 때린 사람 화면에서 바로 계산해요. 잠들면 막타 친 사람을 띄우고 3초 뒤 다음 몬스터. 챔피언들이 가끔 응원해요
 // - 공개 전에는 관리자만 (app.js ARENA_PUBLIC)
 (() => {
   'use strict';
@@ -1785,7 +1785,12 @@
   function secTxt(ms) { const s = Math.round(ms / 1000), m = Math.floor(s / 60), r = s % 60; return m ? m + '분' + (r ? ' ' + r + '초' : '') : r + '초'; }
   function drawTime() {
     const g = $('arbTime'); if (!g || !B) return;
-    if (B.raid) { g.textContent = '∞'; const nx = $('arbNext'); if (nx) nx.textContent = '반격 없음 · 편하게 연습'; return; }
+    if (B.raid) {   // 레이드는 시간 제한이 없어서 그 자리에: 보너스까지 몇 마리 · 이번 몬스터에게서 모은 경험치
+      const n = Object.values(B.gain || {}).reduce((s, x) => s + x, 0), nx = $('arbNext'), t = '+' + nf(n);
+      if (g.textContent !== t) g.textContent = t;
+      if (nx) nx.textContent = `보너스 ${(B.run || 0) % RAID.run}/${RAID.run} · 경험치`;
+      return;
+    }
     const left = Math.max(0, B.end - Date.now());
     const sec = Math.ceil(left / 1000);
     g.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -2617,7 +2622,7 @@
     if (!rm) setTimeout(() => box.classList.remove('arxp--run'), last + 200);   // 진화 연출(monster.js showEvo)은 이게 끝나고 나와요
     return box;
   }
-  function close() { if (B && B.raid) presBeat(true); stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); if (tab === 'fr') renderFriends(); if (tab === 'raid') drawRaidCard(); }
+  function close() { if (B && B.raid) { presBeat(true); hitQ.then(() => raidFlush(false)); } stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); if (tab === 'fr') renderFriends(); if (tab === 'raid') drawRaidCard(); }
 
   // ============ 2단계: 친구 고스트 결투 ============
   const DEF_COL = 'game2048_arena_def', LOG_COL = 'game2048_arena_logs';
@@ -3085,7 +3090,7 @@
 
   // ============ 폭주 몬스터 (친구 모두가 함께 잠재우기) ============
   const RAID_COL = 'game2048_arena_raid', RAID_ID = 'cur';
-  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, killXp: 30000, party: [0.62, 0.5], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구), seenMs 안에 신호가 온 친구만 보여요   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
+  const RAID = { hp: 1500, cap: 600, sleepMs: 3000, scale: 2.4, killXp: 30000, hitXp: 10, palK: 1.2, palMs: 60000, run: 5, runXp: 30000, party: [0.62, 0.5], seenMs: 60000, beatMs: 20000 };   // party = 아래 줄 몬스터 크기(나·친구), seenMs 안에 신호가 온 친구만 보여요 · 경험치(12/25): 피해 1마다 hitXp, 막타 killXp, palMs 안에 친구도 때렸으면 둘 다 ×palK, 내가 때린 몬스터가 run 마리 잠들 때마다 runXp   // hp = 한 마리 체력(퍼즐 약 30개), cap = 한 번에 깎을 수 있는 최대 (규칙과 같아요)
   // 챔피언 응원 [CHAMPS 번호, 한마디] (이 게임에서 새로 쓴 대사)
   const CHEER = {
     any: [[9, '좋아, 그 기세야!'], [0, '야, 그것밖에 안 돼? 더 세게!'], [5, '하하! 힘내라, 젊은이!'], [7, '무대는 아직 안 끝났어!'], [8, '땀 흘린 만큼 강해져!'],
@@ -3188,26 +3193,38 @@
   }
   // 한 대 때리기: 트랜잭션으로 깎고, 0 이하면 내가 막타 → 다음 몬스터로
   let hitQ = Promise.resolve();
+  const together = () => Date.now() - (RS.palAt || 0) < RAID.palMs;   // 친구도 방금 때렸어요
+  // 경험치는 때릴 때마다 기기에 모으고(hold) 잠들거나 나갈 때 한 번에 저장해요. my.gain = { 몬스터 id: 이번 몬스터에게서 모은 양 } (보드·화면 글자용)
+  function raidGain(my, id, n) {
+    if (!id || !n) return;
+    try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: n, kind: 'raid', mon: id, hold: true } })); } catch (e) { /* 무시 */ }
+    if (my && my.gain) my.gain[id] = (my.gain[id] || 0) + n;
+  }
+  const raidFlush = (quiet) => { try { window.dispatchEvent(new CustomEvent('game2048:xpflush', { detail: { quiet } })); } catch (e) { /* 무시 */ } };
   function raidHit(dmg) {
     dmg = Math.max(1, Math.min(RAID.cap, Math.round(dmg)));
-    let killed = false;
-    const by = B && B.raid && B.me ? { id: B.me.m.id, name: B.me.name } : null;   // 막타 경험치는 때린 그 몬스터에게 (12/19)
-    if (by) { B.lastBy = by.name; B.lastById = by.id; B.xpPre = xpSnap(); }   // 막타면 받기 전 파티 모습으로 경험치 보드
+    let killed = false, got = 0;
+    const my = B && B.raid ? B : null, by = my && my.me ? { id: my.me.m.id, name: my.me.name } : null;   // 경험치는 때린 그 몬스터에게 (12/19)
+    if (by) { my.lastBy = by.name; my.lastById = by.id; if (!my.gain) { my.gain = {}; my.xpPre = xpSnap(); } }   // 받기 전 파티 모습으로 경험치 보드
     hitQ = hitQ.then(() => fsx().runTransaction(async (t) => {
-      killed = false;
+      killed = false; got = 0;
       const x = await t.get(raidRef()); if (!x.exists) return;
       const d = x.data(), nhp = d.hp - dmg;
-      killed = nhp <= 0;
+      killed = nhp <= 0; got = Math.min(dmg, d.hp);
       if (nhp > 0) t.update(raidRef(), { hp: nhp, h: myUid() });   // h = 방금 때린 사람 (친구 화면에서 그 몬스터가 공격하는 모습만, 기록은 안 남겨요)
       else t.update(raidRef(), { i: d.i + 1, hp: RAID.hp, max: RAID.hp, last: myUid(), lastAt: Date.now(), h: myUid() });
     })).then(() => {
-      // 막타 보상: 막타 친 몬스터 한 마리에게 경험치 (monster.js 가 받아요. 일반 판 한 판 최대와 같은 양까지)
-      if (killed) { try { window.dispatchEvent(new CustomEvent('game2048:xp', { detail: { score: RAID.killXp, kind: 'raid', mon: by ? by.id : '' } })); } catch (e) { /* 무시 */ } }
+      if (!by) return;
+      const k = together() ? RAID.palK : 1; if (k > 1) my.palGot = true;
+      raidGain(my, by.id, Math.round(got * RAID.hitXp * k));          // 때린 만큼
+      if (killed) raidGain(my, by.id, Math.round(RAID.killXp * k));   // 막타
+      if (B !== my || my.over) raidFlush(true); else drawTime();      // 때리고 바로 나갔으면 여기서 저장
     }).catch((e) => { console.warn('폭주 몬스터 때리기 실패', e); toast('공격이 전해지지 않았어요. 인터넷 연결을 확인해 주세요.'); });
     return hitQ;
   }
   const nameOfUid = (uid) => (uid === myUid() ? '내가' : `${nick(RS.names && RS.names.get(uid))}님이`);
   function onRaidDoc(prev, d) {
+    if (prev && d.h && d.h !== myUid() && (d.i !== prev.i || d.hp < prev.hp)) RS.palAt = Date.now();
     drawRaidCard();
     if (!B || !B.raid || B.over) return;
     if (d.i !== B.raidI) { if (d.h && d.h !== myUid()) palHit(d.h, 0); raidSleep(d); return; }
@@ -3225,22 +3242,32 @@
     const foe = $('arbFoe'), fx = $('arbFx');
     if (foe) { const sp = foe.querySelector('.mspr'); if (sp) sp.replaceWith(M().sprite(B.foe.m, 1, RAID.scale, 'sleep')); foe.classList.add('asleep'); }
     raidMoodSet($('arbStage'), 'sleep');
-    if (fx) {
+    hitQ.then(() => {   // 보내던 마지막 한 대까지 더한 다음에 (체력 문서가 먼저 바뀌어 보일 수 있어요)
+      const g = my.gain || {}, hit = Object.keys(g).length > 0, pal = my.palGot; my.gain = null; my.palGot = false;
+      let bonus = false;
+      if (hit) {   // 내가 한 대라도 때린 몬스터만 세요. 막타는 누가 쳐도 돼요
+        my.run = (my.run || 0) + 1; bonus = my.run % RAID.run === 0;
+        if (bonus) { const id = my.lastById; g[id] = (g[id] || 0) + RAID.runXp; raidGain(null, id, RAID.runXp); }
+        raidFlush(true);
+      }
+      if (!fx || !fx.isConnected || B !== my || my.over) return;
       const k = el('div', 'arb__raidko');
       k.appendChild(el('b', '', '💤 잠재웠다!'));
-      k.appendChild(el('span', '', `${nameOfUid(d.last)} 막타!`));
-      if (d.last === myUid()) {
-        const pre = B.xpPre || [], kid = B.lastById, sh = (M() && M().SHARE) || 0.3;
-        const rows = pre.filter((p) => p.m.id === kid).concat(pre.filter((p) => p.m.id !== kid)).map((p) => ({ m: p.m, xp: p.xp, add: p.m.id === kid ? xpAdd(RAID.killXp) : Math.floor(xpAdd(RAID.killXp) * sh), lead: p.m.id === kid }));
-        if (rows.length && rows[0].m.id === kid) {   // 배틀 무대가 낮아서 막타 친 몬스터 한 줄 + 나머지는 한 줄 글자로
-          const bd = xpBoard(rows.slice(0, 1), reduce(), '', true);
-          if (rows.length > 1) bd.appendChild(el('small', 'arxp__mates', `파티 ${rows.length - 1}마리도 +${xman(rows[1].add)}씩`));
+      k.appendChild(el('span', '', [`${nameOfUid(d.last)} 막타!`, bonus ? `${my.run}마리째 보너스 +${xman(RAID.runXp)}` : hit && pal ? '같이 +20%' : ''].filter(Boolean).join(' · ')));
+      if (hit) {
+        const pre = my.xpPre || [], kid = my.lastById, sh = (M() && M().SHARE) || 0.3;
+        const add = (id) => Object.keys(g).reduce((s, x) => s + (x === id ? g[x] : Math.floor(g[x] * sh)), 0);   // 때린 몬스터 100%, 나머지 파티 SHARE (monster.js flushXp 와 같은 계산)
+        const rows = pre.filter((p) => p.m.id === kid).concat(pre.filter((p) => p.m.id !== kid)).map((p) => ({ m: p.m, xp: p.xp, add: add(p.m.id), lead: p.m.id === kid }));
+        if (rows.length && rows[0].m.id === kid) {   // 배틀 무대가 낮아서 마지막에 때린 몬스터 한 줄 + 나머지는 한 줄 글자로
+          const bd = xpBoard(rows.slice(0, 1), reduce(), '', true), rest = rows.slice(1).map((r) => r.add), top = Math.max(0, ...rest);
+          if (rest.length) bd.appendChild(el('small', 'arxp__mates', rest.every((n) => n === top) ? `파티 ${rest.length}마리도 +${xman(top)}씩` : `파티 ${rest.length}마리도 +${xman(Math.min(...rest))}~${xman(top)}`));
           k.appendChild(bd);
         }
-        else k.appendChild(el('em', '', `⭐ ${B.lastBy || B.me.name} 경험치 +${nf(RAID.killXp)}`));
+        else k.appendChild(el('em', '', `⭐ ${my.lastBy || my.me.name} 경험치 +${nf(g[kid] || 0)}`));
       }
-      fx.appendChild(k); setTimeout(() => k.remove(), RAID.sleepMs + (d.last === myUid() ? 700 : 0));   // 내 막타면 경험치 바가 다 찰 때까지 조금 더
-    }
+      fx.appendChild(k); setTimeout(() => k.remove(), RAID.sleepMs + (hit ? 700 : 0));   // 경험치 바가 다 찰 때까지 조금 더
+      drawTime();
+    });
     sfx(d.last === myUid() ? 'record' : 'bell');
     cheer('kill');
     B.lockUntil = Math.max(B.lockUntil, Date.now() + RAID.sleepMs); B.lockWhy = '다음 몬스터가 와요';
@@ -3307,13 +3334,13 @@
   // 상대 체력 카드 아래: 기분 · 몇 번째 · 같이 있는 사람 수
   function drawRaidInfo() {
     const bar = document.querySelector('#arBattle .arbar--foe'), st = $('arbStage'); if (!bar || !B || !B.raid) return;
-    const md = B.sleeping ? 'sleep' : raidMood({ hp: B.foe.hp, max: B.foe.max }), n = present().length + 1, key = [md, B.raidI, n].join();
+    const md = B.sleeping ? 'sleep' : raidMood({ hp: B.foe.hp, max: B.foe.max }), n = present().length + 1, pal = together(), key = [md, B.raidI, n, pal].join();
     raidMoodSet(st, md);
     let w = bar.querySelector('.rdinfo'); if (w && w.dataset.k === key) return;
     if (!w) { w = el('div', 'rdinfo'); bar.appendChild(w); }
     w.dataset.k = key; w.textContent = '';
     w.appendChild(el('b', 'rdmood rdmood--' + md, MOODS[md].join(' ')));
-    w.appendChild(el('span', '', n > 1 ? `👥 ${n}명이 같이` : `${nf(B.raidI + (B.sleeping ? 0 : 1))}번째`));
+    w.appendChild(el('span', '', pal ? '🤝 같이 +20%' : n > 1 ? `👥 ${n}명이 같이` : `${nf(B.raidI + (B.sleeping ? 0 : 1))}번째`));
   }
   // 챔피언 응원: 얼굴을 바꾸고 말풍선
   function cheer(kind) {
@@ -3495,7 +3522,7 @@
     const bs = el('div', 'arraid__btns'); bs.appendChild(go); if (window.AppRaidCall) bs.appendChild(window.AppRaidCall.button('btn btn--sub')); box.appendChild(bs);
     // 숫자 세 칸
     const next = (Math.floor(d.i / 50) + 1) * 50, inf = el('div', 'arraid__inf');
-    [['내 공격', me ? muTxt(me.type, t) : '-', me ? me.name : '몬스터가 필요해요'], ['막타 경험치', '+' + nf(RAID.killXp), '막타 친 몬스터'], ['잠재운 몬스터', nf(d.i) + '마리', `${nf(next)}까지 ${next - d.i}마리`]].forEach(([a, b, c]) => {
+    [['내 공격', me ? muTxt(me.type, t) : '-', me ? me.name : '몬스터가 필요해요'], ['경험치', '최대 ' + xman(RAID.killXp + RAID.hp * RAID.hitXp), `막타 ${xman(RAID.killXp)} 포함`], ['잠재운 몬스터', nf(d.i) + '마리', `${nf(next)}까지 ${next - d.i}마리`]].forEach(([a, b, c]) => {
       const x = el('div'); x.appendChild(el('small', '', a)); x.appendChild(el('b', '', b)); x.appendChild(el('span', '', c)); inf.appendChild(x);
     });
     box.appendChild(inf);
@@ -3511,7 +3538,7 @@
     const how = el('details', 'arraid__how'); how.open = howOpen; how.addEventListener('toggle', () => { if (how.isConnected) howOpen = how.open; });
     how.appendChild(el('summary', '', '어떻게 하나요?'));
     const ul = el('ul');
-    ['퍼즐을 풀면 때려요. 반격도 시간 제한도 없어요.', `막타를 친 몬스터가 경험치 ${nf(RAID.killXp)}을 받아요. 누가 얼마나 때렸는지는 안 남아요.`, '체력바 아래 얼굴을 누르면 파티 몬스터를 바꿔요.', `가끔 챔피언 ${SQUAD.n[0]}~${SQUAD.n[1]}명이 도와주러 와요. 막타는 언제나 내 몫!`, '📣 친구 부르기를 누르면 알림을 켠 친구 폰으로 알림이 가요.'].forEach((x) => ul.appendChild(el('li', '', x)));
+    ['퍼즐을 풀면 때려요. 반격도 시간 제한도 없어요.', `때린 만큼 경험치를 받아요. 한 마리를 혼자 다 때리면 ${nf(RAID.hp * RAID.hitXp)}이에요.`, `막타를 치면 ${nf(RAID.killXp)}을 더 받아요.`, '친구도 1분 안에 같이 때렸으면 둘 다 경험치 +20%!', `나가지 않고 ${RAID.run}마리를 재울 때마다 보너스 ${nf(RAID.runXp)}. 막타는 친구가 쳐도 괜찮아요.`, '파티의 나머지 몬스터도 30%씩 같이 자라요.', '체력바 아래 얼굴을 누르면 파티 몬스터를 바꿔요.', `가끔 챔피언 ${SQUAD.n[0]}~${SQUAD.n[1]}명이 도와주러 와요. 막타는 언제나 내 몫!`, '📣 친구 부르기를 누르면 알림을 켠 친구 폰으로 알림이 가요.'].forEach((x) => ul.appendChild(el('li', '', x)));
     how.appendChild(ul); box.appendChild(how);
   }
 
@@ -3882,7 +3909,7 @@
     const has = !!myFighter(); if (has && !hadMon) { renderLobby(); if (tab === 'raid') drawRaidCard(); } hadMon = has;
   });
 
-  window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena') { closeTutQuiet(); if (B && B.raid) presBeat(true); raidStop(); if ($('arRaid')) $('arRaid').textContent = ''; } if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
+  window.addEventListener('screenchange', (e) => { if (e.detail !== 'arena') { closeTutQuiet(); if (B && B.raid) { presBeat(true); hitQ.then(() => raidFlush(false)); } raidStop(); if ($('arRaid')) $('arRaid').textContent = ''; } if (e.detail !== 'arena' && B) { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } } });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#arTutBtn')) openTut(); });
   document.addEventListener('click', (e) => { if (e.target.id === 'arReset') resetMine().then(() => { toast('결투장 진행을 지웠어요'); renderLobby(); }); });
 

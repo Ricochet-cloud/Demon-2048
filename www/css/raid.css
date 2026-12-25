@@ -111,3 +111,6 @@
 html[data-rm='1'] .rdx__ring, html[data-rm='1'] .rdx__say, html[data-rm='1'] .rdjoin, html[data-rm='1'] .rcbar { animation: none; }
 html[data-rm='1'] .rdx__em, html[data-rm='1'] .rdx__rock { animation: none; opacity: .8; bottom: calc(10% + var(--z) * 14); }
 html[data-rm='1'] .rdx__z { animation: none; opacity: 1; margin: calc(var(--k) * -16px) 0 0 calc(var(--k) * 13px); }
+/* 퍼즐 줄 오른쪽: 보너스까지 몇 마리 · 모은 경험치 (12/25) */
+.arb--raid .arb__goal-r { white-space: nowrap; }
+@media (max-width: 350px) { .arb--raid .arb__goal-r small { display: none; } }
