@@ -299,10 +299,19 @@
     { id: 'library', name: '달빛 유령 서재', price: 1000, fl: .85, lc: '#b8a0ff', fx: 'wisp' },
     { id: 'lava', name: '용암 수정 동굴', price: 1500, fl: .67, lc: '#ff6420', fx: 'ember' },
     { id: 'icepalace', name: '오로라 얼음 궁전', price: 1500, fl: .73, lc: '#90e8ff', fx: 'snow' },
+    // 12/26 파견지 그림 8장: trip = 그림이 images/monsters/trip/ 에 있어요 (dispatch.js PLACES 와 같은 그림을 같이 써요)
+    { id: 'treasure', trip: 1, name: '보물섬 항구', price: 1000, fl: .66, lc: '#ffe9a8', fx: 'spark' },
+    { id: 'ninja', trip: 1, name: '바람골 닌자 마을', price: 1000, fl: .65, lc: '#fff0a8', fx: 'leaf' },
+    { id: 'wall', trip: 1, name: '거대한 벽의 마을', price: 1000, fl: .69, lc: '#ffb070', fx: 'dust' },
+    { id: 'canyon', trip: 1, name: '별구슬 황무지', price: 1000, fl: .61, lc: '#ffd8a0', fx: 'dust' },
+    { id: 'wisteria', trip: 1, name: '등꽃 피는 밤산', price: 1500, fl: .71, lc: '#c8a0ff', fx: 'petal' },
+    { id: 'alchemy', trip: 1, name: '태엽 연금술 도시', price: 1500, fl: .60, lc: '#ffc070', fx: 'ember' },
+    { id: 'moonlight', trip: 1, name: '달빛 변신 거리', price: 1500, fl: .70, lc: '#ffb8f0', fx: 'spark' },
+    { id: 'skyisle', trip: 1, name: '구름 위 떠 있는 섬', price: 1500, fl: .67, lc: '#e8ffc0', fx: 'seed' },
   ];
   const ROOM_BASIC = { fl: .63, lc: '#ffe0a0', fx: 'dust' };
   const roomOf = (id) => ROOMS.find((r) => r.id === id);
-  const roomSrc = (id, small) => `./images/monsters/rooms/${id}${small ? '-s' : ''}.webp`;
+  const roomSrc = (id, small) => `./images/monsters/${(roomOf(id) || {}).trip ? 'trip' : 'rooms'}/${id}${small ? '-s' : ''}.webp`;
   const MRB_RE = /^mrb:([a-z0-9]{1,12})$/, MRS_RE = /^mrs:([a-z0-9]{1,12})$/;
   const isRoomX = (x) => MRB_RE.test(String(x)) || MRS_RE.test(String(x));
   // owned → { have: { id: true }, use: '' (기본 방) | id }

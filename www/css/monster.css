@@ -508,7 +508,7 @@ html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity:
 
 /* 방: 파티 무대 (12/18) — 대표 앞 가운데 + 받침대·조명, 나머지는 V자로 뒤에 (monster.js STAGE_POS)
    방 높이는 그림 비율(3:2) 그대로라 --fd(바닥 깊이 %)가 그림 속 바닥과 맞아요 */
-.mroom--party { height: auto; aspect-ratio: 3 / 2; min-height: 220px; }
+.mroom--party { width: 100%; height: auto; aspect-ratio: 3 / 2; min-height: 220px; }
 .mroom--img { --lc: #ffe0a0; }
 /* 빛·그림자 층 (roomEl). z: 배경 0 · 바닥 웅덩이 1 · 안개 3 · 조명 4 · 받침/몬스터 8~20 · 빛 덮개 30 · 가장자리 31 · 입자 32 */
 .mroom__pool, .mroom__mist, .mroom__lt, .mroom__vg, .mroom__beam, .mroom__fx { position: absolute; pointer-events: none; }
@@ -550,7 +550,7 @@ html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity:
 .mroom__mon--p.mroom__mon--left .mspr { filter: drop-shadow(1px -1px 0 var(--lc)) drop-shadow(0 0 5px rgba(0, 0, 0, .35)); }   /* 뒤집힌 그림은 빛 방향도 같이 뒤집혀서 되돌려요 */
 .mroom .mroom__mon--p.mroom__mon--sel .mspr { filter: drop-shadow(0 0 6px rgba(255, 220, 110, .9)); }
 .mroom__plate .mparty__crown { font-size: 10px; }
-.mbg__pv .mroom--party { min-height: 190px; }
+.mbg__pv .mroom--party { height: auto; min-height: 190px; }
 .mbg__pv .mroom__mon--p { cursor: default; }
 /* 떠다니는 입자 (roomFx): --x 가로 자리, --y 세로 자리(반짝이·먼지), --t 한 바퀴, --d 시작 어긋남, --k 크기, --dx 옆으로 흐르기 */
 .mroom__fx { inset: 0; z-index: 32; overflow: hidden; }
