@@ -38,12 +38,12 @@
   const today = () => 'mnx:' + G().dayKey().replace(/-/g, '');
   const usedOf = (owned) => (owned || []).includes(today());
   const atMs = (p) => (p.at && p.at.toMillis ? p.at.toMillis() : 0);
-  // 한 사람의 몬스터: has(id) 경험치(없으면 -1) · busy(id) '파티 중' | '키우미집' | ''
+  // 한 사람의 몬스터: has(id) 경험치(없으면 -1) · busy(id) '대표' | '파티 중' | '키우미집' | ''
   function bagOf(owned) {
     const st = M().parse(owned || []), care = Object.values(st.care).map((c) => c.id);
     // 서버와 같은 기준: 파티에 다 안 들어간 옛 표시(mnc·mnt·mnk)가 남아 있어도 막혀요
     const raw = new Set(); (owned || []).forEach((x) => { const r = /^(?:mnc|mnt:[2-4]|mnk:[12]|mnh:[1-3]):([a-z0-9]{1,12})(?::\d+)?$/.exec(String(x)); if (r) raw.add(r[1]); });
-    return { st, used: usedOf(owned), has: (id) => (id in st.mons ? st.mons[id] : -1), busy: (id) => (id in st.away ? '파견 중' : care.includes(id) ? '키우미집' : raw.has(id) ? '파티 중' : '') };
+    return { st, used: usedOf(owned), has: (id) => (id in st.mons ? st.mons[id] : -1), busy: (id) => (id in st.away ? '파견 중' : care.includes(id) ? '키우미집' : id === st.comp ? '대표' : raw.has(id) ? '파티 중' : '') };
   }
   const myBag = () => bagOf(G().ownedList());
   const wantsOf = (p) => (p.w || []).map((s) => { const r = String(s).split(':'), m = M().monOf(r[0]); return m && { m, min: +r[1] || 0, s: M().stageOf(m, +r[1] || 0) }; }).filter(Boolean);
@@ -148,7 +148,7 @@
       wantsOf(p).forEach((w, i) => { const f = frame(w.m, w.s, minTxt(w.s), 's'); if (fits[i].t) f.appendChild(tagEl(fits[i].t, fits[i].ok)); ws.appendChild(f); });
       row(pp, frame(m, M().stageOf(m, xp), subOf(m, xp), 'm'), ws, '줄게요', fits.length > 1 ? '이 중 하나 구해요' : '구해요');
       if (p.msg) pp.appendChild(el('p', 'trmsg', `“${p.msg}”`));
-      const why = o.busy(p.m) ? `잠시 멈춤 · 친구가 ${o.busy(p.m) === '파티 중' ? '파티에 넣었어요' : '키우미집에 맡겼어요'}` : bag.has(p.m) >= 0 ? '이미 가진 몬스터예요' : !can ? '바꿀 수 있는 몬스터가 아직 없어요' : bag.used ? '오늘 교환은 마쳤어요' : o.used ? '친구가 오늘 교환을 마쳤어요 · 내일 바꿀 수 있어요' : '';
+      const why = o.busy(p.m) ? `잠시 멈춤 · 친구가 ${o.busy(p.m) === '파티 중' ? '파티에 넣었어요' : o.busy(p.m) === '대표' ? '대표로 골랐어요' : '키우미집에 맡겼어요'}` : bag.has(p.m) >= 0 ? '이미 가진 몬스터예요' : !can ? '바꿀 수 있는 몬스터가 아직 없어요' : bag.used ? '오늘 교환은 마쳤어요' : o.used ? '친구가 오늘 교환을 마쳤어요 · 내일 바꿀 수 있어요' : '';
       if (why) pp.appendChild(el('p', 'trno', why));
       else pp.appendChild(btn('btn trgo', '교환하기', () => accept(p, m, xp, fits.filter((f) => f.ok))));
       box.appendChild(pp);
@@ -161,7 +161,7 @@
       const o = bagOf(userOf(p.u).owned), m = M().monOf(p.m), xp = o.has(p.m), w = wantsOf(p)[0], gx = bag.has(w.m.id), pp = paper(p.u, leftTxt(p));
       row(pp, frame(m, M().stageOf(m, Math.max(0, xp)), xp < 0 ? '지금 없음' : subOf(m, xp), 'm'), frame(w.m, M().stageOf(w.m, Math.max(0, gx)), gx < 0 ? '지금 없음' : subOf(w.m, gx), 'm'), '친구가 줄게요', '내 몬스터를 구해요');
       if (p.msg) pp.appendChild(el('p', 'trmsg', `“${p.msg}”`));
-      const why = xp < 0 ? '친구에게 그 몬스터가 지금 없어요' : o.busy(p.m) ? '친구가 그 몬스터를 쓰고 있어요' : gx < 0 ? '나에게 그 몬스터가 지금 없어요' : bag.busy(w.m.id) ? `내 몬스터가 ${bag.busy(w.m.id) === '파티 중' ? '파티' : '키우미집'}에 있어요. 먼저 빼 주세요` : bag.has(p.m) >= 0 ? '이미 가진 몬스터예요' : o.has(w.m.id) >= 0 ? '친구가 그 몬스터를 이미 얻었어요' : bag.used ? '오늘 교환은 마쳤어요 · 내일 바꿀 수 있어요' : o.used ? '친구가 오늘 교환을 마쳤어요 · 내일 바꿀 수 있어요' : '';
+      const why = xp < 0 ? '친구에게 그 몬스터가 지금 없어요' : o.busy(p.m) ? '친구가 그 몬스터를 쓰고 있어요' : gx < 0 ? '나에게 그 몬스터가 지금 없어요' : bag.busy(w.m.id) === '대표' ? '내 대표 몬스터예요. 다른 몬스터를 대표로 먼저 골라 주세요' : bag.busy(w.m.id) ? `내 몬스터가 ${bag.busy(w.m.id) === '파티 중' ? '파티' : '키우미집'}에 있어요. 먼저 빼 주세요` : bag.has(p.m) >= 0 ? '이미 가진 몬스터예요' : o.has(w.m.id) >= 0 ? '친구가 그 몬스터를 이미 얻었어요' : bag.used ? '오늘 교환은 마쳤어요 · 내일 바꿀 수 있어요' : o.used ? '친구가 오늘 교환을 마쳤어요 · 내일 바꿀 수 있어요' : '';
       if (why) pp.appendChild(el('p', 'trno', why));
       const bs = el('div', 'trbtns');
       bs.appendChild(btn('btn btn--sub', '거절', async (e) => { const b = e.currentTarget; b.disabled = true; try { await posts().doc(p.id).update({ st: 'n' }); toast('신청을 거절했어요'); } catch (x) { toast('거절하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); } load(true); }));
@@ -178,7 +178,7 @@
       wantsOf(p).forEach((w) => ws.appendChild(frame(w.m, dir ? M().stageOf(w.m, p.gx || 0) : w.s, dir ? subOf(w.m, p.gx || 0) : minTxt(w.s), 's')));
       row(pp, frame(m, M().stageOf(m, Math.max(0, xp)), xp < 0 ? '지금 없음' : subOf(m, xp), 'm'), ws, '줄게요', dir ? '이걸 구해요' : '이 중 하나 구해요');
       if (p.msg) pp.appendChild(el('p', 'trmsg', `“${p.msg}”`));
-      const why = p.st === 'n' ? '친구가 이번엔 거절했어요' : dead ? '48시간이 지나 내려갔어요' : xp < 0 ? '이 몬스터가 지금 없어서 친구들에게 안 보여요' : bag.busy(p.m) ? `잠시 멈춤 · ${bag.busy(p.m) === '파티 중' ? '파티' : '키우미집'}에서 빼면 다시 바꿀 수 있어요` : dir ? '친구의 답을 기다리고 있어요' : '바꿀 친구를 기다리고 있어요';
+      const why = p.st === 'n' ? '친구가 이번엔 거절했어요' : dead ? '48시간이 지나 내려갔어요' : xp < 0 ? '이 몬스터가 지금 없어서 친구들에게 안 보여요' : bag.busy(p.m) === '대표' ? '잠시 멈춤 · 다른 몬스터를 대표로 고르면 다시 바꿀 수 있어요' : bag.busy(p.m) ? `잠시 멈춤 · ${bag.busy(p.m) === '파티 중' ? '파티' : '키우미집'}에서 빼면 다시 바꿀 수 있어요` : dir ? '친구의 답을 기다리고 있어요' : '바꿀 친구를 기다리고 있어요';
       pp.appendChild(el('p', 'trno', why));
       pp.appendChild(btn('btn btn--sub trgo', p.st === 'o' && !dead ? (dir ? '신청 취소' : '글 내리기') : '지우기', async (e) => { const q = e.currentTarget; q.disabled = true; try { await posts().doc(p.id).delete(); toast(dir ? '신청을 지웠어요' : '글을 내렸어요'); } catch (x) { toast('지우지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); } load(true); }));
       box.appendChild(pp);
@@ -337,7 +337,7 @@
       clear(sGive); const gr = el('div', 'trgrid'), have = M().MONS.filter((m) => bag.has(m.id) >= 0).sort((a, b) => !!bag.busy(a.id) - !!bag.busy(b.id) || byGrade(a, b) || bag.has(b.id) - bag.has(a.id)), f = friends.find((x) => x.u.uid === to);
       have.forEach((m) => { const xp = bag.has(m.id), s = M().stageOf(m, xp), off = bag.busy(m.id) || (f && f.bag.has(m.id) >= 0 ? '친구가 있음' : ''); gr.appendChild(cell(m, s, `${s}단`, give === m.id, off, () => { give = give === m.id ? '' : m.id; sfx('click'); drawGive(); foot(); })); });
       sGive.appendChild(have.length ? gr : el('p', 'trhint', '아직 몬스터가 없어요. 알을 먼저 깨 보세요!'));
-      if (have.some((m) => bag.busy(m.id))) sGive.appendChild(el('p', 'trhint', '파티와 키우미집에 있는 몬스터는 먼저 빼야 보낼 수 있어요.'));
+      if (have.some((m) => bag.busy(m.id))) sGive.appendChild(el('p', 'trhint', '대표 몬스터와 파티, 키우미집에 있는 몬스터는 먼저 빼야 보낼 수 있어요.'));
     });
     const holders = (id) => friends.filter((f) => f.bag.has(id) >= 0 && !f.bag.busy(id));
     const drawWant = () => keep(sWant, () => {

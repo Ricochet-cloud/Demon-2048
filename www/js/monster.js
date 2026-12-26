@@ -5,7 +5,8 @@
 // - 계정에 저장 (규칙 변경 없음, game2048_users 의 owned 안에 짧은 표시로):
 //     'mn:<몬스터 id>:<경험치>'  가진 몬스터 (경험치로 1·2·3단이 정해져요)
 //     'mnp:<천장 횟수>:<뽑은 횟수>' 뽑기 기록
-//     'mnc:<몬스터 id>'          함께하는 몬스터 = 파티 대표 (경험치는 이 몬스터에게만 쌓여요, 광장·폭주 몬스터에도 이 몬스터)
+//     'mnl:<몬스터 id>'          대표 몬스터 (12/26 사용자: 파티와 따로 골라요. 광장·방·듀얼 카드에 보이고 판 경험치 100%). 없으면 파티 1번이 대표, 한 번 저장하면 그때 대표로 굳어요
+//     'mnc:<몬스터 id>'          파티 1번 칸 (결투에서 먼저 나가요. 12/26 전에는 대표이기도 했어요)
 //     'mnt:<2~4>:<몬스터 id>'    파티 2~4번 칸 (12/17, 결투장에 같이 데려가고 방에 같이 서 있어요)
 //     'mnf:<등급>:<개수>'         중복 조각 (12/17, 같은 등급 FRAG.need 개 → 한 등급 위 알, 전설은 FRAG.pick 개 → 고르는 전설)
 //     'mnr:<시즌 6자리>:<등수>'      지난 결투 시즌 보상을 받은 표시 (12/19, arena.js prize, 참가 보상만이면 등수 0). 아직 받을 수 있는 시즌 것만 남겨요
@@ -370,22 +371,23 @@
   }
 
   // owned → { mons: { id: xp }, pity, pulls, comp }
-  const MN_RE = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/, MNP_RE = /^mnp:(\d{1,3}):(\d{1,6})$/, MNC_RE = /^mnc:([a-z0-9]{1,12})$/, MNT_RE = /^mnt:([2-4]):([a-z0-9]{1,12})$/,
+  const MN_RE = /^mn:([a-z0-9]{1,12}):(\d{1,9})$/, MNP_RE = /^mnp:(\d{1,3}):(\d{1,6})$/, MNC_RE = /^mnc:([a-z0-9]{1,12})$/, MNL_RE = /^mnl:([a-z0-9]{1,12})$/, MNT_RE = /^mnt:([2-4]):([a-z0-9]{1,12})$/,
     MNK_RE = /^mnk:([12]):([a-z0-9]{1,12}):(\d{1,9})$/, MNU_RE = /^mnu:2$/, MNF_RE = /^mnf:([narhl]):(\d{1,4})$/;
   // 교환소 표시 (12/23, 서버 함수 g2048Trade 가 적어요 — pack 은 건드리지 않아요): mnd 친구에게 보낸 몬스터(도감에 '만난 적 있음'), mnw 누구에게서 왔는지
   const MND_RE = /^mnd:([a-z0-9]{1,12}):(\d{1,9})$/, MNW_RE = /^mnw:([a-z0-9]{1,12}):([A-Za-z0-9]{1,40})$/, isTr = (x) => /^mn[dwx]:/.test(String(x));
   // 파견 표시 (12/24, dispatch.js 가 적어요 — pack 은 건드리지 않아요)
   const MNJ_RE = /^mnj:([1-3]):([a-z0-9]{1,9}):(\d{1,2}):(\d{1,9}):(\d{1,3})$/, MNH_RE = /^mnh:([1-3]):([a-z0-9]{1,12})$/, isTrip = (x) => /^mn[jhoy]:/.test(String(x));
   const PARTY = 4;
-  const isMon = (x) => MN_RE.test(String(x)) || MNP_RE.test(String(x)) || MNC_RE.test(String(x)) || MNT_RE.test(String(x)) || MNK_RE.test(String(x)) || MNU_RE.test(String(x)) || MNF_RE.test(String(x));
-  // party = [대표, 2번, 3번, 4번] (빈 칸 없이 앞으로 모아요), comp = party[0]
+  const isMon = (x) => MN_RE.test(String(x)) || MNP_RE.test(String(x)) || MNC_RE.test(String(x)) || MNL_RE.test(String(x)) || MNT_RE.test(String(x)) || MNK_RE.test(String(x)) || MNU_RE.test(String(x)) || MNF_RE.test(String(x));
+  // party = [1번, 2번, 3번, 4번] (빈 칸 없이 앞으로 모아요), comp = 대표 (파티에 없어도 돼요)
   function parse(owned) {
-    const out = { mons: {}, pity: 0, pulls: 0, comp: '', party: [], care: {}, careN: 1, frag: {}, met: {}, from: {}, away: {}, trips: {}, tripN: 2 }, slots = {}, went = [];   // trips = { 칸: { place, h, t: 떠난 분, c: 대성공 %, ids } }, away = { 몬스터: 칸 }
+    const out = { mons: {}, pity: 0, pulls: 0, comp: '', party: [], care: {}, careN: 1, frag: {}, met: {}, from: {}, away: {}, trips: {}, tripN: 2 }, slots = {}, went = []; let lead = '';   // trips = { 칸: { place, h, t: 떠난 분, c: 대성공 %, ids } }, away = { 몬스터: 칸 }
     (owned || []).forEach((x) => {
       const s = String(x); let r;
       if ((r = MN_RE.exec(s)) && monOf(r[1])) out.mons[r[1]] = Math.max(out.mons[r[1]] || 0, +r[2]);
       else if ((r = MNP_RE.exec(s))) { out.pity = +r[1]; out.pulls = +r[2]; }
-      else if ((r = MNC_RE.exec(s)) && monOf(r[1])) out.comp = r[1];
+      else if ((r = MNC_RE.exec(s)) && monOf(r[1])) slots[1] = r[1];
+      else if ((r = MNL_RE.exec(s))) lead = r[1];
       else if ((r = MNT_RE.exec(s)) && monOf(r[2])) slots[r[1]] = r[2];
       else if ((r = MNK_RE.exec(s)) && monOf(r[2])) out.care[r[1]] = { id: r[2], t: +r[3] };
       else if ((r = MND_RE.exec(s)) && monOf(r[1])) out.met[r[1]] = +r[2];
@@ -399,17 +401,16 @@
     Object.keys(out.care).forEach((k) => { if (!(out.care[k].id in out.mons) || (k === '2' && out.careN < 2)) delete out.care[k]; });
     went.forEach(([k, id]) => { if (out.trips[k] && id in out.mons && !(id in out.away)) { out.trips[k].ids.push(id); out.away[id] = k; } });
     const caring = [...Object.values(out.care).map((c) => c.id), ...Object.keys(out.away)];
-    if (out.comp && !(out.comp in out.mons)) out.comp = '';
-    [out.comp, slots[2], slots[3], slots[4]].forEach((id) => { if (id && id in out.mons && !out.party.includes(id) && !caring.includes(id)) out.party.push(id); });
-    out.comp = out.party[0] || '';
+    [slots[1], slots[2], slots[3], slots[4]].forEach((id) => { if (id && id in out.mons && !out.party.includes(id) && !caring.includes(id)) out.party.push(id); });
+    out.comp = lead in out.mons && !caring.includes(lead) ? lead : out.party[0] || '';
     return out;
   }
   function pack(st) {
     const list = Object.keys(st.mons).map((id) => `mn:${id}:${Math.min(999999999, Math.floor(st.mons[id]))}`);
     list.push(`mnp:${Math.min(999, st.pity)}:${Math.min(999999, st.pulls)}`);
     const party = (st.party || []).filter((id, i, a) => id in st.mons && a.indexOf(id) === i).slice(0, PARTY);
-    if (st.comp && !party.includes(st.comp)) party.unshift(st.comp);
-    party.slice(0, PARTY).forEach((id, i) => list.push(i ? `mnt:${i + 1}:${id}` : 'mnc:' + id));
+    if (st.comp && st.comp in st.mons) list.push('mnl:' + st.comp);
+    party.forEach((id, i) => list.push(i ? `mnt:${i + 1}:${id}` : 'mnc:' + id));
     Object.keys(st.care || {}).forEach((k) => list.push(`mnk:${k}:${st.care[k].id}:${Math.floor(st.care[k].t)}`));
     if (st.careN >= 2) list.push('mnu:2');
     Object.keys(st.frag || {}).forEach((g) => { if (st.frag[g] > 0) list.push(`mnf:${g}:${Math.min(9999, st.frag[g])}`); });
@@ -551,7 +552,7 @@
     await G().monTx((cur) => {
       const st = parse(cur.owned);
       if (!(id in st.mons)) throw Object.assign(new Error('아직 없는 몬스터예요.'), { user: true });
-      st.party = fn(st.party.slice()).filter(Boolean).slice(0, PARTY); st.comp = st.party[0] || '';
+      st.party = fn(st.party.slice()).filter(Boolean).slice(0, PARTY); if (!st.comp) st.comp = st.party[0] || '';   // 파티를 바꿔도 대표는 그대로
       out = st.party;
       cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
       return cur;
@@ -607,7 +608,7 @@
     await G().monTx((cur) => {
       const st = parse(cur.owned);
       out = fn(st, cur) || {};
-      st.comp = st.party[0] || '';
+      if (!st.comp) st.comp = st.party[0] || '';
       cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
       return cur;
     });
@@ -617,6 +618,7 @@
     if (!(id in st.mons)) throw monErr('아직 없는 몬스터예요.');
     if (Object.values(st.care).some((c) => c.id === id)) throw monErr('이미 맡긴 몬스터예요.');
     if (id in st.away) throw monErr(AWAY_MSG);
+    if (id === st.comp) throw monErr('대표 몬스터는 맡길 수 없어요. 다른 몬스터를 대표로 먼저 골라 주세요.');
     const k = ['1', '2'].slice(0, st.careN).find((x) => !st.care[x]);
     if (!k) throw monErr(st.careN < 2 ? '키우미집이 꽉 찼어요. 2번 칸을 열거나 먼저 데려와 주세요.' : '키우미집이 꽉 찼어요. 먼저 한 마리를 데려와 주세요.');
     if (st.party.length === 1 && st.party[0] === id) throw monErr('파티에 한 마리뿐이라 맡길 수 없어요. 다른 몬스터를 먼저 파티에 넣어 주세요.');
@@ -636,13 +638,13 @@
     if ((cur.gold || 0) < CARE.slot2) throw monErr(`골드가 모자라요. ${nf(CARE.slot2)}골드예요.`);
     cur.gold -= CARE.slot2; st.careN = 2;
   });
-  // 대표로: 파티 안이면 대표와 자리 바꾸기, 밖이면 대표가 되고 원래 대표는 빈 칸으로 (칸이 꽉 찼으면 4번 칸 몬스터가 빠져요)
-  const setComp = (id) => partyTx(id, (p) => {
-    if (Object.values(mine().care).some((c) => c.id === id)) throw Object.assign(new Error('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.'), { user: true }); noTrip(id);
-    const i = p.indexOf(id);
-    if (i > 0) { p[i] = p[0]; p[0] = id; return p; }
-    if (i === 0) return p;
-    return [id, ...p].slice(0, PARTY);
+  // 대표로 (12/26): 파티와 결투 순서는 그대로 두고 대표만 바꿔요
+  const setComp = (id) => careTx((st) => {
+    if (!(id in st.mons)) throw monErr('아직 없는 몬스터예요.');
+    if (Object.values(st.care).some((c) => c.id === id)) throw monErr('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.');
+    if (id in st.away) throw monErr(AWAY_MSG);
+    if (window.AppTrade && window.AppTrade.posted(id)) throw monErr('교환소에 올려 둔 몬스터예요. 교환 글을 먼저 내려 주세요.');
+    st.comp = id;
   });
   const partyAdd = (id) => partyTx(id, (p) => {
     if (p.includes(id)) return p;
@@ -651,7 +653,7 @@
     return [...p, id];
   });
   const partyDel = (id) => partyTx(id, (p) => {
-    if (p[0] === id) throw Object.assign(new Error('대표 몬스터는 뺄 수 없어요. 다른 몬스터를 대표로 바꿔 주세요.'), { user: true });
+    if (p.length === 1 && p[0] === id) throw monErr('파티에는 한 마리가 꼭 있어야 해요. 다른 몬스터를 먼저 넣어 주세요.');
     return p.filter((x) => x !== id);
   });
   // i 번 칸에 id 넣기 (파티에 이미 있으면 두 칸 자리 바꾸기, 빈 칸이면 맨 뒤에)
@@ -662,7 +664,7 @@
     if (i < p.length) p[i] = id; else p.push(id);
     return p;
   });
-  const partyUp = (id) => partyTx(id, (p) => { const i = p.indexOf(id); if (i > 1) { p[i] = p[i - 1]; p[i - 1] = id; } return p; });
+  const partyUp = (id) => partyTx(id, (p) => { const i = p.indexOf(id); if (i > 0) { p[i] = p[i - 1]; p[i - 1] = id; } return p; });
   // (관리자 시험용) 내 몬스터 기록 지우기
   async function resetAll() { await G().monTx((cur) => { cur.owned = cur.owned.filter((x) => !isMon(x) && !isRoomX(x) && !isTr(x) && !isTrip(x) && !MNG_RE.test(String(x))); return cur; }); }   // 산 배경도 지워요 (골드는 안 돌려줘요)
 
@@ -744,7 +746,6 @@
       box.appendChild(row);
     });
   }
-  // 내 파티 (12/17): 대표 크게 + 2~4번 칸
   // 몬스터 소개 무대 (12/24 사용자 "전체적으로 몬스터 UI 손보자"): 배경 앞에 그림은 오른쪽, 이름·등급·타입은 왼쪽. 대표 카드·상세 창·결투장이 같이 써요
   // opts: lab 이름 위 작은 글, bg 배경 그림 주소(없으면 도감에 적힌 사는 곳), cls
   function monScene(m, s, opts) {
@@ -756,22 +757,25 @@
     const g = el('div', 'mscn__g'); g.appendChild(gradeTag(gradeOf(m.g))); g.appendChild(typeChip(m)); sc.appendChild(g);
     return sc;
   }
+  // 대표 크게 (12/26 부터 파티와 따로) + 결투 파티 1~4번 칸 (12/17)
   function drawComp(st) {
     const box = $('monComp'); box.textContent = '';
     const m = st.comp && monOf(st.comp);
     if (!m) { box.appendChild(el('p', 'mcomp__none', '아직 함께하는 몬스터가 없어요. 알을 깨 보세요!')); return; }
-    const head = el('div', 'mparty__head'); head.appendChild(el('b', '', '내 파티')); head.appendChild(el('small', '', `${st.party.length} / ${PARTY} · 경험치 👑 대표 100% · 나머지 ${Math.round(SHARE * 100)}%`)); box.appendChild(head);
+    const head = el('div', 'mparty__head'); head.appendChild(el('b', '', '👑 내 대표')); head.appendChild(el('small', '', '광장·방·듀얼에 보여요 · 경험치 100%')); box.appendChild(head);
     const lead = el('div', 'mparty__lead');
     const xp = st.mons[m.id], s = stageOf(m, xp);
-    lead.appendChild(monScene(m, s, { lab: '👑 대표' }));
+    lead.appendChild(monScene(m, s, { lab: st.party.includes(m.id) ? `파티 ${st.party.indexOf(m.id) + 1}번` : '파티 밖' }));
     lead.appendChild(xpBar(m, xp));
     const ln = el('div', 'mparty__ln'); ln.appendChild(el('span', '', `경험치 ${man(xp)}`)); if (TRAITS[m.tr]) ln.appendChild(el('span', 'mparty__tr', `✨ 특성 ${TRAITS[m.tr].name}`)); lead.appendChild(ln);
-    lead.addEventListener('click', () => openSlot(0));
+    lead.addEventListener('click', () => openPick(m.id));
     box.appendChild(lead);
+    const chg = el('button', 'btn btn--sub btn--wide mparty__chg', '👑 대표 바꾸기'); chg.type = 'button'; chg.addEventListener('click', openLead); box.appendChild(chg);
+    const h2 = el('div', 'mparty__head mparty__head--team'); h2.appendChild(el('b', '', '⚔️ 결투 파티')); h2.appendChild(el('small', '', `1번부터 싸워요 · 경험치 ${Math.round(SHARE * 100)}%`)); box.appendChild(h2);
     const row = el('div', 'mparty__row');
-    for (let i = 1; i < PARTY; i++) {
+    for (let i = 0; i < PARTY; i++) {
       const id = st.party[i], pm = id && monOf(id), c = el('button', 'mparty__slot' + (pm ? ' mg-' + pm.g : ' mparty__slot--empty')); c.type = 'button';
-      c.appendChild(el('i', 'mparty__no', String(i + 1)));
+      c.appendChild(el('i', 'mparty__no', (i + 1) + (id && id === st.comp ? '👑' : '')));
       if (pm) {
         const ps = stageOf(pm, st.mons[id]);
         c.appendChild(gradeBar(pm));
@@ -1034,11 +1038,11 @@
       v.appendChild(el('small', '', '· 유리 = 상대 타입을 더 많이 이겨요'));
       box.appendChild(v);
     }
-    // 파티 4칸 (1번 = 대표 = 결투에서 먼저 나가요)
+    // 파티 4칸 (1번 = 결투에서 먼저 나가요, 👑 = 대표)
     const row = el('div', 'mped__row');
     for (let k = 0; k < PARTY; k++) {
       const id = st.party[k], m = id && monOf(id), c = el('button', 'mped__slot' + (k === slotI ? ' on' : '') + (m ? ' mg-' + m.g : ' mped__slot--empty')); c.type = 'button';
-      c.appendChild(el('i', 'mped__no', k ? String(k + 1) : '👑'));
+      c.appendChild(el('i', 'mped__no', (k + 1) + (id && id === st.comp ? '👑' : '')));
       if (m) {
         const sg = stageOf(m, st.mons[id]);
         c.appendChild(gradeBar(m));
@@ -1051,7 +1055,7 @@
       c.addEventListener('click', () => {
         if (busy) return;
         if (slotI >= 0 && slotI !== k && st.party[slotI] && m) {   // 두 칸 자리 바꾸기
-          const a = slotI; edDo(() => partySet(k, st.party[a]), k === 0 || a === 0 ? '대표가 바뀌었어요' : '자리를 바꿨어요', -1);
+          const a = slotI; edDo(() => partySet(k, st.party[a]), '자리를 바꿨어요', -1);
           return;
         }
         slotI = slotI === k ? -1 : (m || k <= st.party.length ? Math.min(k, st.party.length) : st.party.length); drawSlot();
@@ -1062,10 +1066,10 @@
     const cur = slotI >= 0 && st.party[slotI];
     const hint = el('div', 'mped__hint');
     hint.appendChild(el('small', '', slotI < 0 ? (st.party.length < PARTY ? '아래 몬스터를 누르면 빈 칸에 들어가요 · 칸을 누르면 그 칸을 바꿔요' : '바꿀 칸을 먼저 눌러요')
-      : cur ? `${slotI ? slotI + 1 + '번' : '대표'} 칸: 아래 몬스터로 바꾸거나, 다른 칸을 눌러 자리 바꾸기` : '이 칸에 넣을 몬스터를 아래에서 눌러요'));
+      : cur ? `${slotI + 1}번 칸${slotI ? '' : '(먼저 싸워요)'}: 아래 몬스터로 바꾸거나, 다른 칸을 눌러 자리 바꾸기` : '이 칸에 넣을 몬스터를 아래에서 눌러요'));
     if (cur) {
       const info = el('button', 'btn btn--sub', '자세히'); info.type = 'button'; info.addEventListener('click', () => { const id = cur; closeSlot(); openPick(id); }); hint.appendChild(info);
-      if (slotI > 0) { const out = el('button', 'btn btn--sub', '빼기'); out.type = 'button'; out.addEventListener('click', () => edDo(() => partyDel(cur), '파티에서 뺐어요', -1)); hint.appendChild(out); }
+      if (st.party.length > 1) { const out = el('button', 'btn btn--sub', '빼기'); out.type = 'button'; out.addEventListener('click', () => edDo(() => partyDel(cur), '파티에서 뺐어요', -1)); hint.appendChild(out); }
     }
     box.appendChild(hint);
     // 파티 궁합 (mon-bond.js): 켜진 것 + 한 마리만 더 있으면 되는 것 (누르면 아래 목록이 그 무리만 보여요)
@@ -1092,14 +1096,14 @@
       const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mdex--gb mg-' + m.g + (at >= 0 ? ' mped__in' : '')); b.type = 'button';
       b.appendChild(gradeBar(m));
       b.appendChild(sprite(m, sg, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(el('em', 'mped__pw', `${sg}단 ⚔️${nf(bPow(m, st.mons[m.id]))}`)); b.appendChild(typeIc(m, 'mtyic--corner'));
-      if (at >= 0) b.appendChild(el('span', 'mdex__tag mdex__tag--on', at === 0 ? '✓대표' : `✓${at + 1}번`));
+      if (at >= 0) b.appendChild(el('span', 'mdex__tag mdex__tag--on', `✓${at + 1}번`));
       const vt = vsTag(m); if (vt) b.appendChild(vt);
       b.addEventListener('click', () => {
         if (busy) return;
         let k = slotI;
         if (k < 0) { if (st.party.length >= PARTY) { toast('바꿀 칸을 먼저 눌러요'); row.classList.remove('mped__row--ask'); void row.offsetWidth; row.classList.add('mped__row--ask'); return; } k = st.party.length; }
         if (k === at) return;
-        edDo(() => partySet(k, m.id), at >= 0 ? '자리를 바꿨어요' : `${nameOf(m, sg)}을(를) ${k ? k + 1 + '번 칸에' : '대표로'} 넣었어요`, 'next');
+        edDo(() => partySet(k, m.id), at >= 0 ? '자리를 바꿨어요' : `${nameOf(m, sg)}을(를) ${k + 1}번 칸에 넣었어요`, 'next');
       });
       grid.appendChild(b);
     });
@@ -1109,6 +1113,39 @@
     box.appendChild(done);
     ov.appendChild(box);
     box.scrollTop = keepScroll;
+  }
+  // ============ 대표 고르기 창 (12/26 사용자 "대표몬스터는 따로 설정하고 싶어") ============
+  // 누르면 바로 바뀌고 닫혀요. 결투 파티와 순서는 그대로
+  function openLead() {
+    let tf = '';
+    const ov = el('div', 'mslot'), box = el('div', 'mslot__box mped'), close = () => ov.remove();
+    ov.id = 'monLead'; ov.addEventListener('click', (e) => { if (e.target === ov) close(); }); ov.appendChild(box);
+    const paint = () => {
+      const st = mine(), out = [...Object.values(st.care).map((c) => c.id), ...Object.keys(st.away)], keep = box.scrollTop;
+      const all = Object.keys(st.mons).map(monOf).filter((m) => m && !out.includes(m.id)), have = new Set(all.map(typeOfM));
+      box.textContent = '';
+      const head = el('div', 'mslot__head'); head.appendChild(el('b', '', '👑 대표 바꾸기'));
+      const x = el('button', 'mdet__x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', close); head.appendChild(x); box.appendChild(head);
+      box.appendChild(el('small', 'mslot__hint', '광장·내 방·듀얼에 보이고 판 경험치를 100% 받아요. 결투 파티와 순서는 바뀌지 않아요.'));
+      const chips = el('div', 'mped__chips');
+      const chip = (t, label) => { const c = el('button', 'chip' + (tf === t ? ' on' : '')); c.type = 'button'; if (t) { c.style.setProperty('--tc', typeInfo(t).c); const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = ''; c.appendChild(i); } c.appendChild(document.createTextNode(label)); c.addEventListener('click', () => { tf = t; paint(); }); chips.appendChild(c); };
+      chip('', '전체'); TYPE_ORDER.forEach((t) => { if (have.has(t)) chip(t, typeInfo(t).name); }); box.appendChild(chips);
+      const gi = (m) => GRADES.findIndex((g) => g.id === m.g), grid = el('div', 'mdexgrid mslot__grid');
+      all.filter((m) => !tf || typeOfM(m) === tf).sort((a, b) => (b.id === st.comp) - (a.id === st.comp) || gi(b) - gi(a) || st.mons[b.id] - st.mons[a.id]).forEach((m) => {
+        const s = stageOf(m, st.mons[m.id]), on = m.id === st.comp, at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mdex--gb mg-' + m.g + (on ? ' mped__in' : '')); b.type = 'button';
+        b.appendChild(gradeBar(m)); b.appendChild(sprite(m, s, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, s))); b.appendChild(el('em', 'mped__pw', `${s}단`)); b.appendChild(typeIc(m, 'mtyic--corner'));
+        if (on || at >= 0) b.appendChild(el('span', 'mdex__tag' + (on ? ' mdex__tag--on' : ''), on ? '✓대표' : `파티${at + 1}`));
+        b.addEventListener('click', async () => {
+          if (busy) return; if (on) { close(); return; }
+          busy = true;
+          try { await setComp(m.id); toast(`👑 ${josa(nameOf(m, s), '이', '가')} 대표가 됐어요!`); sfx('click'); close(); } catch (e) { toast(e && e.user ? e.message : '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'); }
+          busy = false; draw();
+        });
+        grid.appendChild(b);
+      });
+      box.appendChild(grid); box.scrollTop = keep;
+    };
+    paint(); document.body.appendChild(ov);
   }
   // 창은 열어 둔 채 저장하고 다시 그려요. sel = 다음에 고를 칸 (-1 없음, 'next' 다음 빈 칸)
   async function edDo(fn, msg, sel) {
@@ -1197,7 +1234,7 @@
       b.appendChild(el('b', '', nameOf(m, s)));
       b.appendChild(el('small', '', got ? '●'.repeat(s) + '○'.repeat(3 - s) : '못 만남'));
       if (got && !own) b.appendChild(el('span', 'mbk__tag mbk__tag--met', '보냄'));
-      if (inP) b.appendChild(el('span', 'mbk__tag', st.comp === m.id ? '대표' : '파티'));
+      if (inP || st.comp === m.id) b.appendChild(el('span', 'mbk__tag', st.comp === m.id ? '대표' : '파티'));
       else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mbk__tag mbk__tag--care', '🏡'));
       else if (m.id in st.away) b.appendChild(el('span', 'mbk__tag', '파견'));
       b.addEventListener('click', () => openBook(m.id));
@@ -1212,7 +1249,7 @@
     sel.value = dexP; sel.addEventListener('change', () => { turnPage(Number(sel.value) - dexP); }); turn.appendChild(sel);
     tb('▶', 1, dexP >= pages - 1, '다음 쪽');
   }
-  // 내 몬스터 (12/23, 몬스터 화면): 가진 몬스터만 모은 칸. 누르면 관리 창(drawDetail). 파티 먼저 → 등급 높은 순 → 많이 키운 순
+  // 내 몬스터 (12/23, 몬스터 화면): 가진 몬스터만 모은 칸. 누르면 관리 창(drawDetail). 대표 → 파티 → 등급 높은 순 → 많이 키운 순
   let myG = '', myT = '';
   function drawMine(st) {
     const box = $('monMine'), bar = $('monMineBar'), have = MONS.filter((m) => m.id in st.mons);
@@ -1230,15 +1267,15 @@
       chip(r1, '전체', !myG, () => { myG = ''; }); GRADES.forEach((g) => chip(r1, g.name, myG === g.id, () => { myG = myG === g.id ? '' : g.id; }));
       chip(r2, '전체', !myT, () => { myT = ''; }); TYPE_ORDER.forEach((t) => chip(r2, typeInfo(t).name, myT === t, () => { myT = myT === t ? '' : t; }, t));
     } else { myG = ''; myT = ''; }
-    const pi = (m) => { const i = st.party.indexOf(m.id); return i < 0 ? 9 : i; }, gi = (m) => GRADES.findIndex((g) => g.id === m.g);
+    const pi = (m) => { if (m.id === st.comp) return -1; const i = st.party.indexOf(m.id); return i < 0 ? 9 : i; }, gi = (m) => GRADES.findIndex((g) => g.id === m.g);
     const list = have.filter((m) => (!myG || m.g === myG) && (!myT || typeOfM(m) === myT)).sort((a, b) => pi(a) - pi(b) || gi(b) - gi(a) || st.mons[b.id] - st.mons[a.id]);
     list.forEach((m) => {
-      const s = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mdex--gb mg-' + m.g); b.type = 'button';
+      const s = stageOf(m, st.mons[m.id]), inP = st.party.includes(m.id), b = el('button', 'mdex mdex--got mdex--gb mg-' + m.g); b.type = 'button';
       b.appendChild(gradeBar(m));
       b.appendChild(sprite(m, s, 1, 'idle', true));
       b.appendChild(el('small', '', nameOf(m, s)));
       b.appendChild(typeIc(m, 'mtyic--corner'));
-      if (at >= 0) b.appendChild(el('span', 'mdex__tag', at === 0 ? '대표' : '파티'));
+      if (inP || m.id === st.comp) b.appendChild(el('span', 'mdex__tag', m.id === st.comp ? '대표' : '파티'));
       else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mdex__tag mdex__tag--care', '🏡'));
       else if (m.id in st.away) b.appendChild(el('span', 'mdex__tag', '파견'));
       b.addEventListener('click', () => openPick(m.id));
@@ -1327,7 +1364,7 @@
     if (st.from[m.id] && window.AppTrade) info.appendChild(window.AppTrade.fromLine(st.from[m.id], 'mdet__tr'));
     const bk = el('button', 'mdet__book', '📖 도감에서 보기'); bk.type = 'button'; bk.addEventListener('click', () => openBook(m.id)); info.appendChild(bk);
     box.appendChild(info);
-    box.appendChild(el('p', 'mdet__hint', '파티 대표 몬스터는 판마다 얻은 점수만큼, 나머지 파티 몬스터는 그 ' + Math.round(SHARE * 100) + '%만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
+    box.appendChild(el('p', 'mdet__hint', '👑 대표 몬스터는 판마다 얻은 점수만큼, 파티 몬스터는 그 ' + Math.round(SHARE * 100) + '%만큼 자라요 (모든 판 · 듀얼·토너먼트 · 오늘의 도전 · 피라미드, 한 판 최대 ' + man(XP_CAP) + ')'
       + (s === 3 ? ` · 3단 뒤로는 ${man(TRAIN)}점마다 전투력 +1, 또 뽑으면 +${DUP_POW}` : ` · 3단이 되면 전투력 ${gradeOf(m.g).pw}부터 시작해요`)));
     const at = st.party.indexOf(m.id), acts = el('div', 'mdet__acts');
     const act = (label, fn, msg, sub) => {
@@ -1343,15 +1380,15 @@
     if (careK) {
       box.appendChild(el('p', 'mdet__on', `🏡 키우미집 ${careK}번 칸에 맡겼어요 · 쌓인 경험치 +${nf(careXp(st.care[careK]))}`));
     } else if (m.id in st.away) box.appendChild(el('p', 'mdet__on', '🎒 지금 파견 가 있어요. 돌아오면 파티에 넣을 수 있어요'));
-    else if (at === 0) box.appendChild(el('p', 'mdet__on', '👑 지금 파티 대표예요'));
     else {
-      if (at > 0) box.appendChild(el('p', 'mdet__on', `파티 ${at + 1}번 칸이에요`));
-      act('👑 대표로', setComp, `${nm}이(가) 대표가 됐어요!`);
+      const lead = m.id === st.comp, where = [lead ? '👑 지금 대표예요' : '', at >= 0 ? `결투 파티 ${at + 1}번 칸이에요` : ''].filter(Boolean).join(' · ');
+      if (where) box.appendChild(el('p', 'mdet__on', where));
+      if (!lead) act('👑 대표로', setComp, `${josa(nm, '이', '가')} 대표가 됐어요!`);
       if (at < 0) act('＋ 파티에 넣기', partyAdd, `${nm}을(를) 파티에 넣었어요`, true);
-      if (at > 1) act('▲ 한 칸 앞으로', partyUp, '순서를 바꿨어요', true);
-      if (at > 0) act('파티에서 빼기', partyDel, `${nm}을(를) 파티에서 뺐어요`, true);
+      if (at > 0) act('▲ 한 칸 앞으로', partyUp, '순서를 바꿨어요', true);
+      if (at >= 0 && st.party.length > 1) act('파티에서 빼기', partyDel, `${nm}을(를) 파티에서 뺐어요`, true);
     }
-    if (!careK && !(m.id in st.away) && !(at === 0 && st.party.length === 1)) act('🏡 키우미집에 맡기기', careLeave, `${nm}을(를) 키우미집에 맡겼어요`, true);
+    if (!careK && !(m.id in st.away) && m.id !== st.comp && !(at === 0 && st.party.length === 1)) act('🏡 키우미집에 맡기기', careLeave, `${nm}을(를) 키우미집에 맡겼어요`, true);
     if (window.AppMonsterXp && Object.keys(st.mons).length > 1) {
       const b = el('button', 'btn btn--sub', '✨ 경험치 옮기기'); b.type = 'button';
       b.addEventListener('click', () => window.AppMonsterXp.open(m.id, () => { draw(); if (lsGet(EVO_KEY)) setTimeout(showEvo, 200); }));
@@ -1560,7 +1597,7 @@
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 공간 없음 */ } };
   const monOpen = () => { try { return typeof window.MON_OPEN === 'function' && window.MON_OPEN(); } catch (e) { return false; } };
-  // xp = 대표 100% · 나머지 파티 SHARE, all = 파티 모두 100% (결투장 승리)
+  // xp = 대표 100% · 나머지 파티 SHARE, all = 파티 모두 100% (결투장 승리. 대표가 파티 밖이면 싸우지 않았으니 못 받아요)
   // one = { 몬스터 id: 경험치 } 그 몬스터가 100%, 나머지 파티는 SHARE (폭주 몬스터: 때린 만큼 + 막타, 12/25)
   function addPending(n, all, mon) {
     const p = lsGet(PEND_KEY), uid = uidNow(), same = p && p.uid === uid;
@@ -1606,9 +1643,9 @@
             mates++; mateAdd = Math.max(mateAdd, padd);
           });
         });
-        st.party.forEach((id) => {   // 대표 = party[0] 와 같아요
+        [...new Set([m.id, ...st.party])].forEach((id) => {   // 대표는 파티 밖에 있어도 xp 를 받아요
           const pm = monOf(id); if (!pm || !(id in st.mons)) return;
-          const lead = id === st.comp, add = (lead ? xp : Math.floor(xp * SHARE)) + all;
+          const lead = id === st.comp, add = (lead ? xp : Math.floor(xp * SHARE)) + (st.party.includes(id) ? all : 0);
           if (!add) return;
           const before = stageOf(pm, st.mons[id]);
           st.mons[id] = Math.min(999999999, st.mons[id] + add);
@@ -1617,8 +1654,9 @@
           if (!lead) { mates++; mateAdd = Math.max(mateAdd, add); }
         });
         if (focus) { got = { m: focus.m, add: focus.add, xp: st.mons[focus.m.id], before: focus.before, after: stageOf(focus.m, st.mons[focus.m.id]), evos, mates, mateAdd }; cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)]; return cur; }
-        const before = evos.find((e) => e.id === m.id);
-        got = { m, add: xp + all, xp: st.mons[m.id], before: before ? before.from : stageOf(m, st.mons[m.id]), after: stageOf(m, st.mons[m.id]), evos, mates, mateAdd };
+        const inP = st.party.includes(m.id), sm = xp || inP ? m : monOf(st.party[0]) || m;   // 토스트에 보여 줄 몬스터 (파티만 받은 경험치면 파티 1번)
+        const before = evos.find((e) => e.id === sm.id);
+        got = { m: sm, add: xp + (xp && !inP ? 0 : all), xp: st.mons[sm.id], before: before ? before.from : stageOf(sm, st.mons[sm.id]), after: stageOf(sm, st.mons[sm.id]), evos, mates: sm === m ? mates : mates - 1, mateAdd };
         cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
         return cur;
       });
@@ -1721,20 +1759,21 @@
     }
     room.appendChild(box);
   }
-  // 파티 무대 (12/18, 단체 사진 → 무대): 대표는 앞 가운데 크게 + 받침대·조명, 2·3번은 양옆 뒤로 조금 작게·높게(V자), 4번은 맨 뒤 대표 어깨 너머
+  // 파티 무대 (12/18, 단체 사진 → 무대. 12/26: 대표가 파티 밖이면 대표 + 파티 4마리 = 5마리까지): 대표는 앞 가운데 크게 + 받침대·조명, 2·3번은 양옆 뒤로 조금 작게·높게(V자), 4번은 맨 뒤 대표 어깨 너머
   //   b = 발 높이(바닥 깊이 --fd 에 대한 비율), sc = 크기 배율, dim = 뒤일수록 조금 어둡게(깊이)
   const LINE_SC = [1.75, 1.02, 0.76];   // 단계마다 크기를 맞춰 비슷한 키로(1단 키 40·2단 70·3단 95 → 약 70px)
   const STAGE_POS = {
     1: [{ x: 50, b: 0.2, sc: 1.75 }],
     2: [{ x: 40, b: 0.18, sc: 1.65 }, { x: 76, b: 0.62, sc: 1.12, dim: 1 }],
     3: [{ x: 50, b: 0.16, sc: 1.6 }, { x: 19, b: 0.58, sc: 1.1, dim: 1 }, { x: 81, b: 0.58, sc: 1.1, dim: 1 }],
-    4: [{ x: 48, b: 0.14, sc: 1.58 }, { x: 16, b: 0.54, sc: 1.06, dim: 1 }, { x: 84, b: 0.54, sc: 1.06, dim: 1 }, { x: 68, b: 0.92, sc: 0.88, dim: 2 }]
+    4: [{ x: 48, b: 0.14, sc: 1.58 }, { x: 16, b: 0.54, sc: 1.06, dim: 1 }, { x: 84, b: 0.54, sc: 1.06, dim: 1 }, { x: 68, b: 0.92, sc: 0.88, dim: 2 }],
+    5: [{ x: 50, b: 0.08, sc: 1.3 }, { x: 14, b: 0.3, sc: 1, dim: 1 }, { x: 86, b: 0.3, sc: 1, dim: 1 }, { x: 31, b: 0.98, sc: 0.84, dim: 2 }, { x: 69, b: 0.98, sc: 0.84, dim: 2 }]
   };
   function partyStage(room, st, sleepy, onPick, scale) {
-    const k = scale || 1, mons = [], n = Math.min(4, Math.max(1, st.party.length)), pos = STAGE_POS[n];
+    const k = scale || 1, mons = [], ids = [st.comp, ...st.party.filter((id) => id !== st.comp)].filter(Boolean), n = Math.max(1, ids.length), pos = STAGE_POS[n];
     room.classList.add('mroom--party', 'mroom--n' + n);
     room.appendChild(el('i', 'mroom__beam'));
-    st.party.slice(0, 4).forEach((id, i) => {
+    ids.forEach((id, i) => {
       const m = monOf(id), xp = st.mons[id], s = stageOf(m, xp), P = pos[i], sc = LINE_SC[s - 1] * P.sc * k;
       const bot = `calc(var(--fd) * ${P.b})`, z = 20 - Math.round(P.b * 10);
       const ped = el('i', 'mroom__ped' + (i === 0 ? ' mroom__ped--lead' : ''));
@@ -2300,7 +2339,7 @@
     const nMons = Object.keys(st.mons).length, gold = G() ? G().gold : 0;
     const left = (to) => (m && s < to ? `${nameOf(m, s)} ${to}단까지 ${man(g.evo[to - 2] - xp)} 남았어요` : '');
     const morePart = (need) => (nMons >= need
-      ? { hint: '파티 빈 칸(+)을 눌러 몬스터를 넣어요. 파티 몬스터는 대표가 받는 경험치의 30%를 같이 받아요', btn: (b) => { b.textContent = '👆 파티 칸으로'; scrollTo(b, '#monComp'); } }
+      ? { hint: '파티 빈 칸(+)을 눌러 몬스터를 넣어요. 파티 몬스터는 판 경험치의 30%를 같이 받아요', btn: (b) => { b.textContent = '👆 파티 칸으로'; scrollTo(b, '#monComp'); } }
       : { hint: `알을 하나 더 깨요 (${nf(PRICE)}골드${gold >= PRICE ? ' · 지금 깰 수 있어요' : ''}). 미션 보상 골드로 깰 수 있어요`, btn: (b) => { b.textContent = '👇 알 깨러 가기'; scrollTo(b, '.mgacha'); } });
     switch (ms.id) {
       case 'egg': return { hint: '처음 알은 무료예요. 어떤 몬스터가 나올까요?', btn: (b) => { b.textContent = '🥚 첫 알 무료로 깨기'; b.addEventListener('click', () => doPull()); } };
@@ -2395,7 +2434,7 @@
         fill.style.width = Math.max(2, Math.min(100, Math.round((x1 - lo) / (hi - lo) * 100))) + '%'; bar.appendChild(fill); t.appendChild(bar);
         t.appendChild(el('small', '', (s1 > s0 ? `✨ ${s1}단 진화! · ` : '') + `${s1 + 1}단까지 ${man(hi - x1)} 남음`));
       } else t.appendChild(el('small', '', (s1 > s0 ? '✨ 3단 진화! · ' : '') + `⚔️ 전투력 ${nf(powerOf(m, x1))}`));
-      const mates = st.party.length - 1;
+      const mates = st.party.filter((id) => id !== m.id).length;
       if (mates > 0) t.appendChild(el('small', 'mxl__mates', `파티 ${mates}마리도 +${man(Math.floor(n * SHARE))}씩`));
     }
     box.appendChild(t);
@@ -2418,7 +2457,7 @@
     row.appendChild(node('blue', '🎮 2048 한 판', '판 점수 = 경험치 (모든 모드)'));
     row.appendChild(node('blue', '🏡 키우미집', `안 해도 시간마다 ${man(CARE.perH)}`));
     bx.appendChild(row);
-    bx.appendChild(arrow(`👑 대표 100% · 파티 나머지 ${Math.round(SHARE * 100)}%`));
+    bx.appendChild(arrow(`👑 대표 100% · 파티 ${Math.round(SHARE * 100)}%`));
     bx.appendChild(node('', '✨ 진화 1단 → 2단 → 3단', '급하면 영약(골드)으로 바로 진화'));
     if (arenaOn()) {
       bx.appendChild(arrow(''));
@@ -2460,9 +2499,9 @@
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
     // owned → 함께하는 몬스터 { m, stage, xp } 또는 null
     compOf(owned) { const st = parse(owned), m = st.comp && monOf(st.comp); return m ? { m, stage: stageOf(m, st.mons[m.id]), xp: st.mons[m.id] } : null; },
-    // owned → 파티 [{ m, stage, xp }] (대표가 맨 앞, 최대 4)
     openParty(opts) { openSlot(-1, opts); },   // 결투장에서 파티 바꾸기 창 (12/19): opts { vs: [타입], vsName, onClose }
-    partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id] }; }); },
+    // owned → 결투 파티 [{ m, stage, xp, lead }] (1번부터, 최대 4). lead = 대표
+    partyOf(owned) { const st = parse(owned); return st.party.map((id) => { const m = monOf(id); return { m, stage: stageOf(m, st.mons[id]), xp: st.mons[id], lead: id === st.comp }; }); },
     PARTY, TRAITS, XP_CAP, SHARE, TRAIN,   // 결투장 경험치 보드(arena.js xpBoard)가 계산할 때
     typeOfM, typeIc, typeInfo, monErr,   // 파견(dispatch.js)이 같이 써요
     repack: (owned, st) => [...owned.filter((x) => !isMon(x)), ...pack(st)],   // parse 한 st 를 고친 뒤 owned 로 되돌리기 (파견 표시는 그대로)
@@ -2471,7 +2510,7 @@
     XFER, spareXp, xferGet, moveXp,   // 경험치 옮기기 창(monster-xp.js)
     guide: openGuide,   // 한 장 안내도 (광장 버튼)
     homeLine,   // 홈 광장 버튼 아래 줄 (app.js refreshHome)
-    _debug: { doPull, prizeTx, ticketTx, eggTkTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
+    _debug: { setComp, partySet, partyDel, doPull, prizeTx, ticketTx, eggTkTx, fragFuse, careLeave, careTake, careOpen, careXp, elixir, roll, pull, resetAll, roomBuy, roomUse, flushXp, showEvo, XP_CAP, simulate(n) { const c = {}; let p = 0; for (let i = 0; i < n; i++) { const r = roll(p); c[r.g.id] = (c[r.g.id] || 0) + 1; p = HIGH.includes(r.g.id) ? 0 : p + 1; } return c; } }
   };
   bind();
 })();

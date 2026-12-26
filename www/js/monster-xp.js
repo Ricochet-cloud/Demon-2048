@@ -51,12 +51,12 @@
     function picker() {
       const sec = el('div', 'trsec'), h = el('h3', '', side === 'from' ? '보내는 몬스터 고르기' : '받는 몬스터 고르기'), gr = el('div', 'trgrid');
       h.appendChild(el('small', '', side === 'from' ? '옮길 수 있는 경험치 순' : '파티 먼저')); sec.appendChild(h);
-      const g = (x) => M().GRADES.findIndex((q) => q.id === M().monOf(x).g), p = (x) => { const i = st.party.indexOf(x); return i < 0 ? 9 : i; };
+      const g = (x) => M().GRADES.findIndex((q) => q.id === M().monOf(x).g), p = (x) => { if (x === st.comp) return -1; const i = st.party.indexOf(x); return i < 0 ? 9 : i; };
       const ids = Object.keys(mons).filter((x) => x !== (side === 'from' ? to : from));
       ids.sort(side === 'from' ? (a, b) => (posted(a) - posted(b)) || spare(b) - spare(a) : (a, b) => (posted(a) - posted(b)) || p(a) - p(b) || g(b) - g(a) || mons[b] - mons[a]);
       ids.forEach((x) => {
         const m = M().monOf(x), s = M().stageOf(m, mons[x]), bad = posted(x) ? '교환소' : side === 'from' && !can(x) ? '여유 없음' : '';
-        const f = T().ui.frame(m, s, side === 'from' ? man(spare(x)) : `${s}단` + (st.party.includes(x) ? ' · 파티' : caring.includes(x) ? ' · 키우미' : x in st.away ? ' · 파견' : ''), 's');
+        const f = T().ui.frame(m, s, side === 'from' ? man(spare(x)) : `${s}단` + (x === st.comp ? ' · 대표' : st.party.includes(x) ? ' · 파티' : caring.includes(x) ? ' · 키우미' : x in st.away ? ' · 파견' : ''), 's');
         const c = btn('trcell mg-' + m.g + ((side === 'from' ? from : to) === x ? ' on' : '') + (bad ? ' off' : ''), null, () => choose(x));
         [...f.childNodes].forEach((n) => c.appendChild(n)); if (bad) { c.disabled = true; c.appendChild(el('span', 'trcell__off', bad)); }
         gr.appendChild(c);

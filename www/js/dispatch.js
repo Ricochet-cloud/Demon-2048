@@ -150,9 +150,9 @@
   const bonusIc = (id) => { if (!bonusImg(id)) return el('i', 'dpbi', id === 'x' ? '🧪' : '🧩'); const i = el('img', 'dpbi'); i.src = bonusImg(id); i.alt = ''; return i; };
   const bonusCls = (id) => 'mg-' + ({ e: 'n', fh: 'h', fl: 'l', x: 'a' }[id] || id);
   // 왜 못 보내는지 ('' = 보낼 수 있음)
-  const whyNot = (st, id) => (id in st.away ? '파견 중' : st.party.includes(id) ? '파티' : Object.values(st.care).some((c) => c.id === id) ? '키우미집' : window.AppTrade && window.AppTrade.posted(id) ? '교환소' : '');
+  const whyNot = (st, id) => (id in st.away ? '파견 중' : id === st.comp ? '대표' : st.party.includes(id) ? '파티' : Object.values(st.care).some((c) => c.id === id) ? '키우미집' : window.AppTrade && window.AppTrade.posted(id) ? '교환소' : '');
 
-  const WHY = { '파견 중': '이미 파견 가 있어서', 파티: '파티에 있어서', 키우미집: '키우미집에 있어서', 교환소: '교환소에 올려 둬서' };
+  const WHY = { '파견 중': '이미 파견 가 있어서', 대표: '대표 몬스터라서', 파티: '파티에 있어서', 키우미집: '키우미집에 있어서', 교환소: '교환소에 올려 둬서' };
 
   // 추천 팀: 지금 보낼 수 있는 몬스터로 대성공 확률이 가장 높은 1~3마리. 같으면 여럿 → 아직 덜 큰 몬스터 먼저
   const bestMemo = {};

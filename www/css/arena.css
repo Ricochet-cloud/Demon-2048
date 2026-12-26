@@ -564,7 +564,7 @@ html[data-rm='1'] .arbar__good { animation: none; }
 .armine__pics { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 .armine__pm { position: relative; width: 52px; height: 52px; overflow: hidden; background: rgba(0, 0, 0, .35); border: 2px solid var(--tc); }
 .armine__pm .mspr { position: absolute; left: 50%; bottom: 0; margin-left: calc(-56px * .42); }
-.armine__pm.on::before { content: '👑'; position: absolute; top: 0; left: 1px; z-index: 1; font-size: 10px; }
+.armine__pm.on::before { content: '1'; position: absolute; top: 0; left: 0; z-index: 1; padding: 0 4px; font: 700 10px/13px 'Galmuri', sans-serif; color: #1d140e; background: #fff; }   /* 먼저 나가는 1번 (대표 👑 는 파티와 따로, 12/26) */
 .armine__pmty { position: absolute; right: 1px; top: 1px; z-index: 1; width: 14px; height: 14px; }
 .armine__go { margin-top: 6px; }
 .artut__team { justify-content: center; }
@@ -579,7 +579,7 @@ button.armine__pm:active, button.ardet__spr:active { transform: scale(.94); }
 .arfr__pics .armine__pm { width: 36px; height: 36px; border-width: 1px; }
 .arfr__pics .armine__pm .mspr { margin-left: calc(-56px * .3); }
 .arfr__pics .armine__pmty { width: 11px; height: 11px; }
-.arfr__pics .armine__pm.on::before { font-size: 8px; }
+.arfr__pics .armine__pm.on::before { padding: 0 3px; font-size: 9px; line-height: 11px; }
 .armonpop { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(8, 4, 12, .6); animation: arPopIn .18s ease-out; }
 @keyframes arPopIn { from { opacity: 0; } }
 .armonpop__card { position: relative; width: min(300px, 100%); padding: 12px 14px 10px; text-align: center; color: #f6ead8;

@@ -336,15 +336,12 @@
     const sk = skillsOf(uid, c.m.id, c.stage);
     return { m: c.m, stage: c.stage, xp: c.xp, name: A.nameOf(c.m, c.stage), type: t, pow: battlePow(c.m, c.xp), skill: sk.skill, skill2: sk.skill2 };
   }
-  function myFighter() {
-    const A = M(); if (!A || !G()) return null;
-    const c = A.compOf(G().ownedList()); return c ? fighterOf(c) : null;
-  }
-  // 내 파티 (대표가 맨 앞)
+  // 먼저 나가는 몬스터 = 파티 1번 (12/26: 대표는 따로 고르는 몬스터라 결투와 상관없어요)
+  const myFighter = () => myTeam()[0] || null;
+  // 내 파티 (1번부터)
   function myTeam() {
     const A = M(); if (!A || !G()) return [];
-    const list = A.partyOf ? A.partyOf(G().ownedList()) : [A.compOf(G().ownedList())].filter(Boolean);
-    return list.filter((c) => c && c.m).map(fighterOf);
+    return A.partyOf(G().ownedList()).filter((c) => c && c.m).map(fighterOf);
   }
   // 파티 바꾸기 창 (monster.js openParty): 지금 탭의 상대 타입을 넘겨 유리·불리 표시, 닫으면 로비 다시 그리기 (12/19)
   function vsOne(t, list) {
@@ -2562,7 +2559,7 @@
   // 동작 줄이기(html[data-rm='1'])면 움직임 없이 처음부터 다 채운 모습: 이번에 받은 양은 밝은 색 칸으로만 보여요
   // 경험치는 monster.js 가 따로 저장해요(game2048:xp). 여기는 받기 바로 전 파티 모습(b.xpPre = xpSnap)으로 계산만 해요
   function xpSnap() {
-    try { const A = M(), G0 = G(); if (!A || !G0 || !A.partyOf) return []; return A.partyOf(G0.ownedList()).filter((p) => p.m).map((p, i) => ({ m: p.m, xp: p.xp | 0, lead: i === 0 })); } catch (e) { return []; }
+    try { const A = M(), G0 = G(); if (!A || !G0 || !A.partyOf) return []; return A.partyOf(G0.ownedList()).filter((p) => p.m).map((p) => ({ m: p.m, xp: p.xp | 0, lead: p.lead })); } catch (e) { return []; }
   }
   const xpAdd = (n) => Math.min((M() && M().XP_CAP) || 50000, Math.max(0, Math.floor(n || 0)));
   const xman = (n) => (n >= 10000 ? (n % 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') : n / 10000) + '만' : nf(n));
@@ -3527,7 +3524,7 @@
     const d = RS.d; if (!d) { box.appendChild(el('p', 'foot', '불러오는 중이에요...')); return; }
     const m = raidMon(d.i), t = typeOf(m.id), me = myFighter(), tm = myTeam(), md = raidMood(d);
     // 무대: 뒤에 폭주 몬스터, 앞에 나 + 지금 때리는 친구들. 체력만 바뀌면 무대는 그대로 둬요 (하늘이 처음부터 다시 그려지지 않게)
-    const pals = present().slice(0, 4), mine = tm.length ? tm.slice(0, 1) : me ? [me] : [];   // 내 쪽은 대표만 (12/24 사용자: 파티 전부는 안 보여도 돼요)
+    const pals = present().slice(0, 4), mine = tm.length ? tm.slice(0, 1) : me ? [me] : [];   // 내 쪽은 파티 1번만 (12/24 사용자: 파티 전부는 안 보여도 돼요)
     const key = [d.i, mine.map((f) => f.m.id + f.stage), pals.map((p) => p.uid + p.m + p.st + nick(RS.names && RS.names.get(p.uid)))].join('|');
     let sc = keep && keep.dataset.k === key ? keep : null;
     if (!sc) {
@@ -3690,7 +3687,7 @@
     [[f.skill, '기술'], [f.skill2, '3단 기술']].forEach(([sk, lab]) => { if (sk) { const p = el('p', 'armonpop__sk'); p.appendChild(el('b', '', `${lab} 「${sk.name}」`)); p.appendChild(elN('span', '', sk.desc)); card.appendChild(p); } });
     if (!f.skill) card.appendChild(el('p', 'armonpop__sk armonpop__sk--no', '기술은 2단부터 생겨요'));
     const me = myFighter();
-    if (me && !f.xp && f.xp !== 0) {   // 상대 몬스터면 내 대표와 상성
+    if (me && !f.xp && f.xp !== 0) {   // 상대 몬스터면 내 파티 1번과 상성
       const give = muTxt(me.type, f.type), take = muTxt(f.type, me.type);
       card.appendChild(el('p', 'armonpop__mu', `내 ${me.name} 공격 ${give} · 받는 공격 ${take}`));
     }
@@ -3710,7 +3707,7 @@
     } else {
       // 12/24: 챔피언 정보 칸과 같은 모양 (무대 → 숫자 세 칸 → 기술 → 파티)
       const s = el('button', 'armine__scene'); s.type = 'button'; s.setAttribute('aria-label', me.name + ' 정보');
-      s.appendChild(M().monScene(me.m, me.stage, { lab: '👑 내 대표', bg: './images/arena/stage.webp' })); s.addEventListener('click', () => monPop(me, '내 대표 몬스터')); mine.appendChild(s);
+      s.appendChild(M().monScene(me.m, me.stage, { lab: '⚔️ 파티 1번', bg: './images/arena/stage.webp' })); s.addEventListener('click', () => monPop(me, '내 파티 1번 몬스터')); mine.appendChild(s);
       const info = el('div', 'armine__info'), st = el('div', 'ardet__st');
       [['⚔️ 전투력', nf(me.pow), me.stage < 3 ? `${me.stage}단이라 ×${STAGE_MUL[me.stage - 1]}` : ''], ['❤️ 체력', nf(Math.round(me.pow * BAL.hp))], ['💥 공격', nf(Math.round(me.pow * BAL.atk))]]
         .forEach(([k, v, sub]) => { const c = el('div'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); if (sub) c.appendChild(el('em', '', sub)); st.appendChild(c); });
