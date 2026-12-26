@@ -625,12 +625,52 @@
     });
   }
 
+  // ---------- 판 화면 위쪽의 상대 선수 카드 (#rtPanel, css/duel-live.css) ----------
+  // 상대의 카드 배경·테두리·프레임·이름 효과·대표 몬스터를 그대로 보여줘요. 실시간 듀얼의 점수·미니 보드·시간은 duel-live.js 가, 보통 듀얼은 아래 oppTick 이 채워요
+  let oppD = null;   // 보통 듀얼: 지금 두는 대결 문서
+  function drawOpp(d, other, rt) {
+    const u = duUser(other), me = duUser(C.uid), card = $('rtCard'), p = $('rtPanel');
+    const put = (id, e) => { $(id).textContent = ''; if (e) $(id).appendChild(e); };
+    card.className = 'rtp__card' + (bgOf(u.bg) ? ' bg-' + u.bg : ' rtp__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : '');
+    put('rtAv', avatarEl(u.avatar, u.nickname, u.frame, u.photo));
+    put('rtMyAv', avatarEl(me.avatar, me.nickname, me.frame, me.photo));
+    put('rtName', nameLine(u, 'pname--big', rt));   // 실시간은 옆에 미니 보드가 있어서 등급 배지를 빼요
+    const m = MON_OPEN() ? window.AppMonster.compOf(u.owned || []) : null;
+    put('rtMon', m ? window.AppMonster.sprite(m.m, m.stage, 1, 'idle') : null);
+    p.dataset.kind = rt ? 'rt' : 'nm';
+    $('rtPtLbl').textContent = $('rtGap').textContent = ''; $('rtTugBox').style.visibility = ''; $('rtFlip').className = 'rtp__flip';
+    oppD = rt ? null : d;
+    p.hidden = !!rt;   // 실시간은 RT.play 가 판을 열면서 보여줘요
+    oppTick();
+  }
+  // 보통 듀얼: 상대가 먼저 끝냈으면 그 점수가 목표, 아니면 어디까지 했는지만 (하는 중인 점수는 끝나야 알 수 있어요)
+  function oppTick() {
+    const g = window.Game2048;
+    if (!oppD || !g.duel || g.duel.id !== oppD.id) return;
+    const M = D.mine(), x = M.active.concat(M.recent).find((e) => e.d.id === oppD.id);
+    if (x) oppD = x.d;
+    const o = D.sideOf(oppD) === 'a' ? 'b' : 'a', done = oppD['f' + o] === true, ing = !done && oppD['s' + o] != null;
+    const mine = g.snap().s, goal = done ? oppD['s' + o] || 0 : 0, p = $('rtPanel');
+    $('rtLive').textContent = done ? '먼저 끝냄' : ing ? '하는 중' : '아직 안 함';
+    $('rtLive').className = 'rtp__live' + (done ? ' rtp__live--end' : ing ? '' : ' rtp__live--lost');
+    $('rtPtLbl').textContent = done ? '넘을 점수' : ing ? '점수는 끝나면 보여요' : '내가 먼저 도전해요!';
+    $('rtOpp').textContent = done ? nf(goal) : '';
+    $('rtMe').textContent = nf(mine);
+    $('rtTugBox').style.visibility = done ? '' : 'hidden';
+    $('rtTug').style.width = Math.max(3, Math.min(97, ((mine + 1) / (mine + goal + 2)) * 100)) + '%';
+    $('rtGap').textContent = !done ? '' : mine > goal ? `${nf(mine - goal)}점 앞서요!` : mine === goal ? '동점!' : `${nf(goal - mine)}점 남음`;
+    p.classList.toggle('rtp--ahead', done && mine > goal);
+  }
+  window.addEventListener('game2048:duelhud', oppTick);
+  window.addEventListener('duel:change', oppTick);
+
   async function startDuel(d) {
     try { await D.begin(d.id); } catch (e) { showMsg(DUEL_ERR(e)); return; }
     duelSure = '';
     const other = d.a === C.uid ? d.b : d.a;
     await playVs(d, other);
     window.Game2048.setMode(D.KINDS[d.m].mode, { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}` } });
+    drawOpp(d, other, false);
     go('game');
   }
 
@@ -777,9 +817,9 @@
       if (!ok) { RT.stop(); return; }
       duelSure = '';
       window.Game2048.setMode('timeattack', { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}`, rt: true, go: goLocal, a: d.a, b: d.b, name: duName(other) } });
+      drawOpp(d, other, true);
       go('game');
-      const u = duUser(other);
-      RT.play(d, goLocal, { name: duName(other), av: avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
+      RT.play(d, goLocal, { name: duName(other) });
     });
   }
 
@@ -794,9 +834,11 @@
     if (!r || r.uid !== C.uid) { rtBackOff(); return; }
     window.Game2048.setMode('timeattack', { duel: { id: r.id, seed: r.seed, label: r.label, rt: true, go: r.go, a: r.a, b: r.b, name: r.name, run: r } });
     history.replaceState(history.state, '', '#duel'); go('game');   // 끝나고 '뒤로' 가면 듀얼 화면으로
+    const other = r.a === C.uid ? r.b : r.a;
+    drawOpp(r, other, true);
     RT.play({ id: r.id, a: r.a, b: r.b }, r.go, { name: r.name });
     rtBackOff();
-    C.loadAll().then((us) => { duelUsers = us; const u = duUser(r.a === C.uid ? r.b : r.a), act = RT.active; if (act && act.id === r.id) RT.face(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); }).catch(() => {});
+    C.loadAll().then((us) => { duelUsers = us; const act = RT.active; if (act && act.id === r.id) { drawOpp(r, other, true); $('rtPanel').hidden = false; } }).catch(() => {});
   });
 
   // ---------- 결과 공개 연출: 처음 보는 결과가 있으면 화면을 열 때 한 번 보여줘요 ----------

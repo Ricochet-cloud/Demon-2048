@@ -7,7 +7,7 @@
 // - 대기실 장난(12/23): 대기실에 있는 동안엔 b·mt·n 이 비어 있어서 여기에 실어요 (규칙을 바꾸지 않아도 돼요). 판이 시작되면 진짜 보드로 덮여요
 //   n: 상대 카드를 두드린 횟수(기싸움), mt: 한마디를 보낸 횟수, b: 마지막 한마디 기호 한 글자 (미니 보드가 빈칸으로 읽는 기호만: SAYS 는 app.js)
 // - 보드는 한 수마다 보내되 0.4초 안의 수는 묶어서 한 번 (3분 판 하나에 쓰기 200~400번)
-// - 판 화면(B 배치): 힌트·점수판 자리에 상대 미니 보드 + 점수 줄다리기 + 남은 시간 (#rtPanel, css/duel-live.css)
+// - 판 화면(B 배치): 힌트·점수판 자리에 상대 선수 카드(미니 보드 포함) + 점수 줄다리기 + 남은 시간 (#rtPanel, css/duel-live.css). 카드의 얼굴·이름은 app.js drawOpp 가 그려요
 (() => {
   'use strict';
 
@@ -111,7 +111,7 @@
   function leave() { if (!S) return; if (S.phase === 'lobby') put({ w: null, rd: null }); stop(); }
 
   // ---------- 판 ----------
-  // app.js 가 3·2·1 이 끝나면 불러요. view = { name, av: 상대 사진 요소 }
+  // app.js 가 3·2·1 이 끝나면 불러요. view = { name: 상대 이름 }
   function play(d, goLocal, view) {
     if (!S || S.d.id !== d.id) {   // 대기실 연결이 없으면 (드물게) 새로 붙어요
       stop();
@@ -172,7 +172,7 @@
   });
 
   // ---------- 내가 먼저 끝났을 때: 나가지 않고 상대 판을 크게 구경해요 ----------
-  // 자리를 바꿔요: 위쪽 작은 보드 = 끝난 내 판, 큰 보드(#rtWatch) = 상대 판. 상대도 끝나거나 시간이 다 되면 결과 창이 떠요
+  // 자리를 바꿔요: 위쪽 작은 보드 = 끝난 내 판('내 판' 표시), 큰 보드(#rtWatch) = 상대 판. 상대도 끝나거나 시간이 다 되면 결과 창이 떠요
   const leftMs = () => RUN_MS - (Date.now() - S.goLocal);
   const isLost = (o) => !o.e && (!tms(o.t) || now() - tms(o.t) > LOST_MS) && Date.now() - S.goLocal > LOST_MS;
   window.addEventListener('game2048:rtover', () => {
@@ -256,14 +256,11 @@
     void f.offsetWidth; f.classList.add('show');
     clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('show'), 1400);
   }
-  function face(av) { const box = $('rtAv'); box.hidden = false; box.textContent = ''; if (av) box.appendChild(av); }   // 상대 사진 (이어서 할 때는 친구 목록을 읽은 뒤에 app.js 가 넣어요)
   function drawPanel() {
     if (!S || S.phase !== 'play') return;
     const p = $('rtPanel'); if (!p) return;
     if (p.hidden) {
       p.hidden = false;
-      face(S.view && S.view.av);
-      $('rtName').textContent = (S.view && S.view.name) || '상대';
       drawBoard(''); cellsOf().forEach((el) => { el._v = ''; });
     }
     const o = S.opp || {}, g = window.Game2048, mine = g && g.snap ? g.snap().s : 0, theirs = Number(o.s) || 0;
@@ -290,10 +287,11 @@
     $('rtTime').parentNode.classList.toggle('low', left <= 10);
     // 상대 상태: 끝남 / 연결 끊김 / 하는 중
     const lost = isLost(o), wt = $('screen-game').dataset.rt === 'watch';
-    if (wt) { $('rtName').textContent = '내 판'; $('rtLive').textContent = '끝!'; $('rtLive').className = 'rtp__live rtp__live--end'; $('rtAv').hidden = true; }
-    const lv = $(wt ? 'rtwLive' : 'rtLive');
-    lv.textContent = o.e ? '끝!' : lost ? '끊김' : 'LIVE';
-    lv.className = 'rtp__live' + (o.e ? ' rtp__live--end' : lost ? ' rtp__live--lost' : '');
+    $('rtMyTag').hidden = !wt;
+    [$('rtLive'), $('rtwLive')].forEach((lv) => {
+      lv.textContent = o.e ? '끝!' : lost ? '끊김' : 'LIVE';
+      lv.className = 'rtp__live' + (o.e ? ' rtp__live--end' : lost ? ' rtp__live--lost' : '');
+    });
     $('rtLost').hidden = !lost || wt; $('rtwLost').hidden = !lost || !wt;
   }
 
@@ -315,7 +313,7 @@
 
   window.AppDuelLive = {
     LOBBY_MS, LEAD_MS, RUN_MS,
-    enter, lobby, ready, poke, say, leave, play, face, stop, watch, waiting,
+    enter, lobby, ready, poke, say, leave, play, stop, watch, waiting,
     get active() { return S ? { id: S.d.id, phase: S.phase } : null },
     serverNow: now
   };

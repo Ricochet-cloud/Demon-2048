@@ -308,6 +308,7 @@
     $('best').parentNode.classList.toggle('hud__box--rec', mode === 'normal' && nr);   // 신기록 중: 최고 점수 칸이 금색으로 빛나며 점수를 따라 올라가요
     if (classic()) updateClassic();
     updateJokers();
+    if (duelCtx && !duelCtx.rt && !duelCtx.tn) emit('game2048:duelhud');   // 보통 듀얼: 위쪽 상대 카드의 내 점수·줄다리기 (app.js oppTick)
   }
 
   // 처음의 2048 화면에만 있는 칸: 상대 최고(친구들 중 이번 시즌 최고 점수)와 되돌리기 (1)
@@ -568,7 +569,7 @@
     if (sg) sg.dataset.play = duelCtx ? (duelCtx.tn ? 'tn' : 'duel') : ch ? 'ch' : '';
     if (sg) sg.dataset.rt = duelCtx && duelCtx.rt ? '1' : '';   // 실시간 듀얼: 위쪽에 상대 미니 보드·점수 줄다리기 (duel-live.css)
     if (title) title.textContent = duelCtx ? (duelCtx.tn ? '토너먼트' : '듀얼') : ch ? '오늘의 도전' : mode === 'timeattack' ? '타임어택' : mode === 'limit' ? '수 제한' : classic() ? '처음의 2048' : '2048';
-    if (hint) hint.textContent = duelCtx ? `${duelCtx.label} · ${mode === 'timeattack' ? `${RUN_SECONDS / 60}분, 첫 수부터 시간이 가요` : mode === 'limit' ? `딱 ${RUN_MOVES}수` : '더 못 움직일 때까지'} · 단 한 번이에요!` : ch ? '오늘 하루 한 판만! 모두 같은 시작 배치로 겨뤄요.' : mode === 'timeattack' ? `${RUN_SECONDS / 60}분 안에 최고 점수! 첫 수를 움직이면 시간이 시작돼요.` : mode === 'limit' ? `딱 ${RUN_MOVES}수! 수가 다 떨어지기 전에 최고 점수를 만들어요.` : '밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!';
+    if (hint) hint.textContent = duelCtx ? `${duelCtx.tn ? duelCtx.label + ' · ' : ''}${mode === 'timeattack' ? `${RUN_SECONDS / 60}분, 첫 수부터 시간이 가요` : mode === 'limit' ? `딱 ${RUN_MOVES}수` : '더 못 움직일 때까지'} · 단 한 번이에요!` : ch ? '오늘 하루 한 판만! 모두 같은 시작 배치로 겨뤄요.' : mode === 'timeattack' ? `${RUN_SECONDS / 60}분 안에 최고 점수! 첫 수를 움직이면 시간이 시작돼요.` : mode === 'limit' ? `딱 ${RUN_MOVES}수! 수가 다 떨어지기 전에 최고 점수를 만들어요.` : '밀어서 같은 숫자를 합쳐요. 2048 을 만들어 보세요!';
     $('restartBtn').style.display = ch || duelCtx ? 'none' : '';
     $('jokers').style.display = ch || run || duelCtx ? 'none' : ''; $('jkNote').style.display = ch || run || duelCtx ? 'none' : '';
     $('againBtn').textContent = duelCtx ? '듀얼 화면으로' : ch ? '홈으로' : run ? '다시 하기' : '새 판';
