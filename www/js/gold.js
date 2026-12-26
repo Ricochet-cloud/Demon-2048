@@ -694,6 +694,23 @@
       });
       return amount;
     },
+    // 새해 룰렛 (roulette.js): 아직 안 돌린 가장 앞 날에 표시 'nyr:<날 번호>:<보상 id>' 를 남기고 보상을 줘요. total 번을 다 채우면 칭호도 줘요
+    // p = { id, gold, tk: 뽑기권 종류, n: 장수 }, days = 지금 돌릴 수 있는 날 번호들. 돌려주는 값: { day, title: 이번에 칭호를 받았는지 }
+    async spinRoulette(p, days, total, titleId) {
+      if (!/^[a-z0-9]{1,10}$/.test(String(p.id)) || !Number.isInteger(p.gold) || p.gold < 0 || p.gold > 5000 || (p.tk ? !EGG_TK[p.tk] || !(p.n >= 1 && p.n <= 10) : !p.gold)) throw userError('받을 수 없는 보상이에요.');
+      let out = null;
+      await update((cur) => {
+        const has = (n) => cur.owned.some((x) => String(x).startsWith(`nyr:${n}:`)), day = days.find((n) => !has(n));
+        if (!day) throw userError('이미 돌렸어요. 다음 날 또 돌릴 수 있어요.');
+        let owned = [...cur.owned, `nyr:${day}:${p.id}`];
+        if (p.tk) owned = withEggTk(owned, p.tk, p.n);
+        const key = 'title:' + titleId, full = owned.filter((x) => String(x).startsWith('nyr:')).length >= total && !owned.includes(key);
+        if (full) owned.push(key);
+        out = { day, title: full };
+        return Object.assign(cur, { gold: Math.min(1000000, (cur.gold || 0) + p.gold), owned });
+      });
+      return out;
+    },
     // 이벤트 결과 기록 (골드는 없어요): 산 물건 목록에 'ew:이벤트'(이김) 또는 'el:이벤트'(짐) 표시를 남겨요. 전적과 칭호에 써요
     async recordEvent(eventId, win) {
       const id = String(eventId || '');

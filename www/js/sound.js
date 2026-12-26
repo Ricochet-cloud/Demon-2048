@@ -398,6 +398,11 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.05); g.gain.setValueAtTime(0.32, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.05);
     },
+    wheel(k) {                                         // 새해 룰렛: 칸을 넘을 때 바늘이 '톡' (k = 0 처음 ~ 1 멈추기 직전, 느려질수록 또렷하고 높아져요)
+      const t = ctx.currentTime, f = 520 + 260 * k;
+      osc('triangle', f, f * 0.7, t, 0.05, 0.1 + 0.1 * k, sfxBus, 0.001);
+      noise(t, 0.02, 0.06 + 0.06 * k, 2600, 1.4);
+    },
     record() {                                         // 신기록 '띠링': 맑은 종 두 음이 올라가고, 뒤에서 작은 폭죽이 '톡톡' 터져요
       const t = ctx.currentTime;
       [[1568, 0, 0.2], [2093, 0.11, 0.18]].forEach(([f, d, pk]) => {       // 솔(G6) → 도(C7)
