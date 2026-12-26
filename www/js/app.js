@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'roulette', 'coop', 'coopplay', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'roulette', 'nybell', 'coop', 'coopplay', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -3677,6 +3677,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'plaza') refreshPlaza();
     if (name === 'dispatch') window.AppDispatch.open();
     if (name === 'roulette') window.AppRoulette.open({ go, toast: toastMsg, title: () => C.title, saveTitle: (id) => C.saveTitle(id) });
+    if (name === 'nybell') window.AppBell.open({ go, toast: toastMsg, title: () => C.title, saveTitle: (id) => C.saveTitle(id) });
     if (name === 'trade') window.AppTrade.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
     if (name === 'coop' || name === 'coopplay') window.AppCoop.open(name, { go, avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
     if (name === 'arena') { $('arAdm').hidden = ARENA_PUBLIC || !(window.AppAdmin && window.AppAdmin.isAdmin()); window.AppArena.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) }); }

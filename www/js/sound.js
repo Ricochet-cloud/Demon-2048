@@ -398,6 +398,20 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.05); g.gain.setValueAtTime(0.32, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.05);
     },
+    temple() {                                         // 새해 종 '뎅—': 나무가 부딪는 소리 + 낮은 울림. 조금 어긋난 두 음이 겹쳐 '우웅 우웅' 맥놀이가 생겨요
+      const t = ctx.currentTime;
+      osc('sine', 150, 70, t, 0.18, 0.4, sfxBus, 0.002); noise(t, 0.09, 0.22, 700, 0.8, 'lowpass');
+      [[98, 0.2, 7], [98.8, 0.18, 7], [196, 0.2, 6], [197.1, 0.17, 6], [294, 0.1, 4], [415, 0.09, 3], [523, 0.06, 2.2], [784, 0.04, 1.2], [1245, 0.025, 0.6]].forEach(([f, pk, d]) => osc('sine', f, f, t, d, pk, sfxBus, 0.005));
+    },
+    nypop(k) {                                         // 새해 폭죽: 멀리서 '펑' + 타닥타닥 (k 0~1 높낮이)
+      const t = ctx.currentTime;
+      osc('sine', 120 + 50 * k, 45, t, 0.3, 0.16, sfxBus, 0.003); noise(t, 0.2, 0.09, 900 + 500 * k, 0.6, 'lowpass');
+      for (let i = 0; i < 6; i++) noise(t + 0.16 + i * 0.06 + Math.random() * 0.04, 0.03, 0.035, 3500 + Math.random() * 2500, 1.3);
+    },
+    nytick(n) {                                        // 새해 카운트다운 10초: '똑', 마지막 셋은 조금 높고 크게
+      const t = ctx.currentTime, f = n <= 3 ? 880 : 587;
+      osc('triangle', f, f, t, 0.16, n <= 3 ? 0.26 : 0.18, sfxBus, 0.002); osc('sine', f * 2, f * 2, t, 0.08, 0.06, sfxBus, 0.002);
+    },
     wheel(k) {                                         // 새해 룰렛: 칸을 넘을 때 바늘이 '톡' (k = 0 처음 ~ 1 멈추기 직전, 느려질수록 또렷하고 높아져요)
       const t = ctx.currentTime, f = 520 + 260 * k;
       osc('triangle', f, f * 0.7, t, 0.05, 0.1 + 0.1 * k, sfxBus, 0.001);

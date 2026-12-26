@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="./css/trade.css">
   <link rel="stylesheet" href="./css/dispatch.css">
   <link rel="stylesheet" href="./css/roulette.css">
+  <link rel="stylesheet" href="./css/newyear-bell.css">
   <link rel="stylesheet" href="./css/monster-xp.css">
   <link rel="stylesheet" href="./css/arena.css">
   <link rel="stylesheet" href="./css/arena-trait.css">
@@ -109,6 +110,7 @@
       </header>
       <div class="card homeraid" id="homeRaid" hidden></div>
       <div id="homeInstallNag" hidden></div>
+      <button class="card nyhome nyhome--bell" id="homeBell" data-go="nybell" type="button" hidden></button>
       <button class="card nyhome" id="homeRoulette" data-go="roulette" type="button" hidden></button>
       <div id="homeGifts" hidden></div>
       <div id="homeAlerts" hidden></div>
@@ -1000,6 +1002,17 @@
     <div class="wrap" id="nyBox"></div>
   </section>
 
+  <!-- 새해 종 만들기 (js/newyear-bell.js · css/newyear-bell.css) — 12월 31일 점수 모으기, 1월 1일 0시 종 치기, 1월 3일까지 새해 선물 -->
+  <section class="screen screen--nybell" data-screen="nybell">
+    <div id="nbScene"></div>
+    <div class="topbar">
+      <button class="topbar__back" data-back>뒤로</button>
+      <div class="topbar__title">새해 종 만들기</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap" id="nbBox"></div>
+  </section>
+
   <!-- 몬스터 파견 (js/dispatch.js · css/dispatch.css) — 파티에 없는 몬스터를 여행 보내고 보상 받기 -->
   <section class="screen screen--dispatch" data-screen="dispatch">
     <div class="topbar">
@@ -1765,6 +1778,7 @@
   <script src="./js/trade.js"></script>
   <script src="./js/dispatch.js"></script>
   <script src="./js/roulette.js"></script>
+  <script src="./js/newyear-bell.js"></script>
   <script src="./js/monster-xp.js"></script>
   <script src="./js/arena-atk.js"></script>
   <script src="./js/arena-trait.js"></script>

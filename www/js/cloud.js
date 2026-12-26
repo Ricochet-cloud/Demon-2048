@@ -131,6 +131,10 @@
       const ref = store().collection('game2048_cafe').doc(A.user.uid);
       if (on) await ref.set({ at: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); else await ref.delete();   // merge: 보낸 인사(hi)는 그대로 둬요
     },
+    // 새해 종 카운트다운 화면에서 함께 기다리는 표시 (newyear-bell.js). 커피바 자리 문서를 같이 써요. t: 0 이라 커피바에서는 인사로 안 보여요
+    async bellHere() {
+      await store().collection('game2048_cafe').doc(A.user.uid).set({ at: firebase.firestore.FieldValue.serverTimestamp(), hi: { to: 'nybell', t: 0, k: 0 } }, { merge: true });
+    },
     watchCafe(cb, err) {
       return store().collection('game2048_cafe').onSnapshot((qs) => cb(qs.docs.map((d) => {
         const at = d.get('at', { serverTimestamps: 'estimate' });

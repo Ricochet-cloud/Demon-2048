@@ -711,6 +711,29 @@
       });
       return out;
     },
+    // 새해 종 만들기 (newyear-bell.js): 내가 보탠 점수를 'nyb:<점수>' 한 칸에 더해요 (되돌리기면 음수)
+    async addBell(d) {
+      d = Math.round(d); if (!d) return;
+      await update((cur) => {
+        const re = /^nyb:(\d{1,8})$/, was = cur.owned.reduce((m, x) => { const r = re.exec(String(x)); return r ? Math.max(m, +r[1]) : m; }, 0);
+        return Object.assign(cur, { owned: [...cur.owned.filter((x) => !re.test(String(x))), `nyb:${Math.max(0, Math.min(99999999, was + d))}`] });
+      });
+    },
+    // 새해 선물 받기: gifts = [{ id, gold } 또는 { id, tk, n }], titleId 가 있으면 칭호도. 받은 것은 'nyc:<id>' 로 남겨서 두 번 못 받아요. 돌려주는 값: { ids: 이번에 받은 것, title }
+    async claimBell(gifts, titleId) {
+      if (!gifts.every((g) => /^[a-z0-9]{1,10}$/.test(g.id) && (g.tk ? EGG_TK[g.tk] && g.n >= 1 && g.n <= 10 : g.gold > 0 && g.gold <= 5000))) throw userError('받을 수 없는 선물이에요.');
+      let out = null;
+      await update((cur) => {
+        const todo = gifts.filter((g) => !cur.owned.includes('nyc:' + g.id)), key = 'title:' + titleId, title = !!titleId && !cur.owned.includes(key);
+        if (!todo.length && !title) throw userError('이미 받은 선물이에요.');
+        let owned = [...cur.owned, ...todo.map((g) => 'nyc:' + g.id)], gold = cur.gold || 0;
+        todo.forEach((g) => { if (g.tk) owned = withEggTk(owned, g.tk, g.n); else gold += g.gold; });
+        if (title) owned.push(key);
+        out = { ids: todo.map((g) => g.id), title };
+        return Object.assign(cur, { gold: Math.min(1000000, gold), owned });
+      });
+      return out;
+    },
     // 이벤트 결과 기록 (골드는 없어요): 산 물건 목록에 'ew:이벤트'(이김) 또는 'el:이벤트'(짐) 표시를 남겨요. 전적과 칭호에 써요
     async recordEvent(eventId, win) {
       const id = String(eventId || '');

@@ -1,0 +1,84 @@
+/* 새해 종 만들기 (js/newyear-bell.js). --u = 도트 1칸 크기: 종각 그림(188칸)을 화면 폭에 맞춰 키워요 */
+.screen--nybell { --u: calc(min(100vw, 460px) / 188); --bg: #221c30; background: #221c30; }
+.screen--nybell::before { background: #221c30; }
+.screen--nybell .topbar { position: relative; z-index: 1; background: rgba(36, 26, 46, .94); }
+.screen--nybell .wrap { position: relative; z-index: 2; padding-top: calc(217 * var(--u) - 52px); pointer-events: none; }
+.screen--nybell .wrap > * { pointer-events: auto; }
+.nb { position: absolute; left: 50%; top: 0; z-index: 0; width: calc(188 * var(--u)); height: calc(380 * var(--u)); margin-left: calc(-94 * var(--u)); overflow: hidden; background: center / 100% 100% no-repeat; image-rendering: pixelated; }
+.nb[data-sky='day'] { background-image: url("../images/newyear/sky-day.webp"); }
+.nb[data-sky='late'] { background-image: url("../images/newyear/sky-late.webp"); }
+.nb[data-sky='boom'] { background-image: url("../images/newyear/sky-boom.webp"); }
+.nb img { image-rendering: pixelated; }
+.nb__fx { position: absolute; left: 0; top: 0; width: 100%; height: calc(285 * var(--u)); image-rendering: pixelated; clip-path: inset(calc(77 * var(--u)) 0 0 0); }
+.nb__hang { position: absolute; left: calc(48 * var(--u)); top: calc(86 * var(--u)); width: calc(92 * var(--u)); height: calc(128 * var(--u)); transform-origin: 50% 0; }
+.nb__hang img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nb.is-full .nb__hang { filter: drop-shadow(0 0 14px rgba(255, 205, 90, .7)); }
+.nb__line { position: absolute; left: 6%; right: 6%; height: var(--u); background: linear-gradient(90deg, transparent, #fff6be 18%, #fff6be 82%, transparent); box-shadow: 0 0 10px 2px rgba(255, 220, 120, .8); animation: nb-line 2.2s ease-in-out infinite; }
+.nb__line[hidden] { display: none; }
+@keyframes nb-line { 50% { opacity: .45; } }
+.nb__log { position: absolute; left: calc(140 * var(--u)); top: calc(76 * var(--u)); width: calc(40 * var(--u)); height: calc(140 * var(--u)); }
+.nb__log.go { animation: nb-log 1.5s ease-in-out; }
+@keyframes nb-log { 0% { transform: none; } 20% { transform: translateX(calc(9 * var(--u))); } 28% { transform: translateX(calc(-5 * var(--u))); } 52% { transform: translateX(calc(5 * var(--u))); } 76% { transform: translateX(calc(-1 * var(--u))); } 100% { transform: none; } }
+.nb__hang.hit { animation: nb-sway 3.4s ease-out; }
+@keyframes nb-sway { 0% { transform: none; } 10% { transform: rotate(4.5deg); } 28% { transform: rotate(-3.4deg); } 46% { transform: rotate(2.2deg); } 64% { transform: rotate(-1.2deg); } 82% { transform: rotate(.5deg); } 100% { transform: none; } }
+.nb__waves i { position: absolute; left: 50%; top: calc(162 * var(--u)); width: calc(100 * var(--u)); height: calc(100 * var(--u)); margin: calc(-50 * var(--u)); border: 3px solid #ffe9a8; border-radius: 50%; opacity: 0; animation: nb-wave 2.2s ease-out; }
+@keyframes nb-wave { 0% { transform: scale(.7); opacity: .85; } 100% { transform: scale(2); opacity: 0; } }
+.nb__tap { position: absolute; left: calc(44 * var(--u)); top: calc(84 * var(--u)); width: calc(140 * var(--u)); height: calc(132 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; }
+.nb:not([data-sky='boom']) .nb__tap { display: none; }
+
+/* 아래 글·칸 */
+.nbpn { padding: 10px 12px; background: rgba(34, 20, 30, .92); border: 2px solid #d9a441; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35); font-size: 12px; line-height: 1.6; color: #fff3df; word-break: keep-all; }
+.nbpn p { margin: 0; }
+.nbpn b { color: #ffe3a3; }
+.nbpn--c { text-align: center; }
+.nbpn__h { display: flex; justify-content: space-between; align-items: baseline; }
+.nbpn__h b { font-size: 16px; }
+.nbbar { position: relative; height: 16px; margin-top: 6px; background: #1b1226; border: 2px solid #7a5a40; }
+.nbbar > i { display: block; height: 100%; background: linear-gradient(#ffe08a, #d99a1c); transition: width .6s; }
+.nbbar::after { content: ''; position: absolute; inset: -2px 0; background: linear-gradient(#fff3df, #fff3df) 33.33% 0 / 2px 100% no-repeat, linear-gradient(#fff3df, #fff3df) 66.67% 0 / 2px 100% no-repeat; }
+.nbsteps { display: grid; grid-template-columns: repeat(3, 1fr); margin: 5px 0 8px; }
+.nbsteps span { text-align: right; font-size: 11px; line-height: 1.4; color: #cbb9a6; }
+.nbsteps b, .nbsteps em { display: block; font-style: normal; font-weight: inherit; color: inherit; }
+.nbsteps .ok { color: #8fe0a8; }
+.nbfr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 18px; padding-top: 6px; border-top: 1px solid rgba(255, 220, 170, .18); }
+.nbfr div { display: flex; justify-content: space-between; gap: 8px; }
+.nbfr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nbfr b { font-weight: inherit; color: #fff3df; }
+.nbfr .me, .nbfr .me b { color: #ffd257; }
+.btn.nbgo { margin-top: 12px; min-height: 52px; font-size: 16px; }
+.nbsay { margin: 8px 0 0; text-align: center; font-size: 12px; color: #fff3df; text-shadow: 0 1px 0 #1a1030, 0 0 6px #1a1030, 0 0 6px #1a1030; word-break: keep-all; }
+.nbsay.big { margin: 14px 0 10px; font-size: 21px; color: #ffe3a3; text-shadow: 0 2px 0 #3a1430, 0 0 8px #1a1030, 0 0 8px #1a1030; }
+.nbcd { height: 74px; margin: 2px 0 8px; font-size: 60px; line-height: 74px; text-align: center; letter-spacing: 2px; color: #fff3df; text-shadow: 0 4px 0 #7a221a, 0 0 22px #ff9a4a; }
+.nbcd.is-hot { font-size: 78px; color: #ffd257; }
+.nbcd.pop { animation: nb-pop .5s ease-out; }
+@keyframes nb-pop { from { transform: scale(1.7); opacity: .2; } }
+.nbhny { margin-top: 14px; }
+.nbhny b { display: block; font-size: 20px; }
+.nbtl { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+.nbtl i { width: 68px; height: 68px; display: grid; place-items: center; font-style: normal; font-size: 42px; font-weight: bold; color: #fffdf5; background: #d99a1c; border: 4px solid #fff3df; box-shadow: 0 0 0 3px #5a2a12, 0 0 24px rgba(255, 210, 90, .7); text-shadow: 2px 2px 0 #6b3f00; animation: nb-tile .45s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.nbtl i:nth-child(even) { background: #b83a2e; }
+@keyframes nb-tile { from { transform: scale(0); opacity: 0; } }
+
+/* 새해 선물 창 (바탕은 roulette.css 의 .nypop) */
+.nypop__c.nbgift { width: min(320px, calc(100vw - 28px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.nbr { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 7px 10px; text-align: left; font-size: 12px; line-height: 1.45; background: rgba(0, 0, 0, .28); border: 2px solid #8a4a30; color: #fff3df; }
+.nbr:first-of-type { margin-top: 12px; }
+.nbr b { display: block; font-size: 14px; color: #ffe3a3; }
+.nbr.no { opacity: .5; }
+.nbr__im { flex: none; width: 34px; height: 34px; background: center / contain no-repeat; image-rendering: pixelated; }
+.nbr__im--gold { width: 26px; height: 26px; margin: 4px; border-radius: 50%; background: #f0b95a; border: 3px solid #fff0b8; box-shadow: inset 0 0 0 3px #d08a20; }
+.nypop__c .nbgift__s { margin: 10px 0 0; font-size: 11px; color: #e8c9a8; }
+
+/* 홈 카드. 31일에 룰렛 카드도 있으면 위아래로 붙어 한 장처럼 보여요 */
+:root:root .card.nyhome.nyhome--bell, :root:root .nyhome--bell:not([hidden]) + .card.nyhome { background: linear-gradient(120deg, rgba(38, 30, 84, .96), rgba(104, 40, 70, .96)); }
+.nyhome--bell:not([hidden]) + .nyhome:not([hidden]) { margin-top: -14px; border-top-color: rgba(255, 210, 87, .35); }
+.nyhome--bell:not([hidden]):has(+ .nyhome:not([hidden])) { border-bottom-color: transparent; }
+.nbmini { flex: none; position: relative; width: 48px; height: 64px; margin: 0 8px; background: url("../images/newyear/bell-dark.webp") center / contain no-repeat; image-rendering: pixelated; }
+.nbmini i { position: absolute; inset: 0; background: url("../images/newyear/bell.webp") center / contain no-repeat; image-rendering: pixelated; }
+.nbmini__bar { display: block; height: 8px; margin-top: 3px; background: #1b1226; border: 1px solid #7a5a40; }
+.nbmini__bar i { display: block; height: 100%; background: #f0b93a; }
+
+/* 동작 줄이기: 종은 흔들리지 않고 소리와 은은한 울림 한 겹만 */
+html[data-rm='1'] .nb__hang.hit, html[data-rm='1'] .nb__log.go, html[data-rm='1'] .nb__line, html[data-rm='1'] .nbcd.pop, html[data-rm='1'] .nbtl i { animation: none; }
+html[data-rm='1'] .nb__waves i { animation-name: nb-wave-calm; }
+@keyframes nb-wave-calm { 0% { opacity: .7; } 100% { opacity: 0; } }
