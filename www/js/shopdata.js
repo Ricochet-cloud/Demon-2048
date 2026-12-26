@@ -246,7 +246,8 @@ window.SHOP = {
     { id: 'pyr-100', name: '하늘 계단의 왕', group: '피라미드 칭호', how: '무한의 피라미드 100층', pyr: 100 },
     { id: 'pyr-200', name: '별을 걷는 자', group: '피라미드 칭호', how: '무한의 피라미드 200층', pyr: 200 },
     { id: 'pyr-star', name: '완벽한 탐험가', group: '피라미드 칭호', how: '피라미드 1~50층 모두 ★3', pyr: 50 },
-    { id: 'coop-best', name: '환상의 짝꿍', group: '둘이서 한 판 칭호', how: '둘이서 한 판 월간 짝꿍 순위 1위' }
+    { id: 'coop-best', name: '환상의 짝꿍', group: '둘이서 한 판 칭호', how: '둘이서 한 판 월간 짝꿍 순위 1위' },
+    { id: 'ny-first', name: '새해 첫 손님', group: '새해 칭호', how: '2027 새해맞이 룰렛 5번 모두 돌리기' }
   ],
   bgs: [
     { id: 'check', name: '이치마쓰', price: 80 },
