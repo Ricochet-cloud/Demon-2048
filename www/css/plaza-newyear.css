@@ -1,0 +1,32 @@
+/* 새해 광장 (js/plaza-newyear.js): 12월 27일 ~ 1월 15일 몬스터 광장 장식. --z = 광장 확대 배율(monster.js), 층 순서는 몬스터(40~140)와 같은 자를 써요 */
+.pny { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pny--back { z-index: 32; }
+.pny--snow { z-index: 146; }
+.pny svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pny path { fill: none; stroke: #2a1838; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+/* 청사초롱 */
+.pny-lan { position: absolute; width: calc(13px * var(--z, 1)); height: calc(24px * var(--z, 1)); margin-left: calc(-6.5px * var(--z, 1)); background: url("../images/newyear/pz-lantern.webp") center / 100% 100% no-repeat; image-rendering: pixelated;
+  transform-origin: 50% 0; animation: pnySway 3.6s ease-in-out infinite; }
+.pny-lan::before { content: ''; position: absolute; inset: -35% -75%; background: radial-gradient(circle, rgba(255, 176, 96, .42), transparent 68%); }
+@keyframes pnySway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+/* 풍등 */
+.pny-sky { position: absolute; width: calc(var(--w) * 1px * var(--z, 1)); aspect-ratio: 26 / 34; background: url("../images/newyear/pz-skylantern.webp") center / 100% 100% no-repeat; image-rendering: pixelated; animation: pnyFloat 13s ease-in-out infinite; }
+.pny-sky::before { content: ''; position: absolute; inset: -90%; background: radial-gradient(circle, rgba(255, 180, 80, .5), transparent 65%); }
+@keyframes pnyFloat { 0%, 100% { transform: translate(0, 5px); } 50% { transform: translate(4px, -9px); } }
+/* 불꽃놀이 */
+.pny-boom { position: absolute; width: calc(1.9px * var(--z, 1)); height: calc(1.9px * var(--z, 1)); background: #fff; opacity: 0; filter: drop-shadow(0 0 2px #fff); transform: scale(var(--b)); animation: pnyBoom 5.6s ease-out infinite both; }
+@keyframes pnyBoom { 0% { opacity: 0; transform: scale(.05); } 3% { opacity: 1; } 20% { opacity: 1; transform: scale(var(--b)); } 36%, 100% { opacity: 0; transform: translateY(5px) scale(calc(var(--b) * 1.08)); } }
+/* 바닥에 놓인 것: 새해 숫자 타일 · 눈사람 */
+.pny-year { position: absolute; display: flex; gap: calc(1.5px * var(--z, 1)); transform: translateX(-50%); pointer-events: none; }
+.pny-year b { width: calc(20px * var(--z, 1)); height: calc(20px * var(--z, 1)); font: 700 calc(14px * var(--z, 1))/calc(20px * var(--z, 1)) 'Galmuri', sans-serif; text-align: center; color: #fffcf0; background: var(--c); border-radius: calc(3px * var(--z, 1));
+  box-shadow: 0 calc(3px * var(--z, 1)) 0 color-mix(in srgb, var(--c) 68%, #000), 0 0 0 1px #26162f, 0 calc(3px * var(--z, 1)) 0 1px #26162f, 0 calc(5px * var(--z, 1)) calc(5px * var(--z, 1)) rgba(0, 0, 0, .45); animation: pnyHop 4.8s ease-in-out infinite; }
+.pny-year b:nth-child(1) { --c: #ee7850; } .pny-year b:nth-child(2) { --c: #f0a040; animation-delay: .15s; } .pny-year b:nth-child(3) { --c: #d9b23e; animation-delay: .3s; } .pny-year b:nth-child(4) { --c: #e25060; animation-delay: .45s; }
+@keyframes pnyHop { 0%, 12%, 100% { transform: none; } 5% { transform: translateY(-5px); } }
+.pny-snowman { position: absolute; width: calc(33px * var(--k) * var(--z, 1)); aspect-ratio: 48 / 70; transform: translateX(-50%); background: url("../images/newyear/pz-snowman.webp") center / 100% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
+/* 눈 */
+.pny-f { position: absolute; width: calc(var(--f) * 1px * var(--z, 1)); height: calc(var(--f) * 1px * var(--z, 1)); background: #fff; opacity: 0; animation: pnyFall 10s linear infinite; }
+@keyframes pnyFall { 0% { opacity: 0; transform: translate(0, -70px); } 15%, 80% { opacity: .85; } 100% { opacity: 0; transform: translate(14px, 110px); } }
+/* 동작 줄이기: 장식은 그대로 있고 움직이지만 않아요 */
+html[data-rm='1'] .pny-lan, html[data-rm='1'] .pny-sky, html[data-rm='1'] .pny-year b { animation: none; }
+html[data-rm='1'] .pny-boom { animation: none; opacity: .55; }
+html[data-rm='1'] .pny-f { animation: none; opacity: .6; }

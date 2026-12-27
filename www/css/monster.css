@@ -264,8 +264,8 @@ html[data-rm='1'] .mevo--done .mevo__stage::before { animation: none; }
 .mbg--on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 210, 90, .35); }
 
 /* ============ 몬스터 광장 (#plaza, monster.js plaza) ============
-   그림 images/monsters/plaza.webp 가 있으면 .mplaza--img 로 그 그림, 없으면 아래 CSS 임시 배경 (우주 무지개 하늘 + 돌바닥 + 분수) */
-.mplaza { position: relative; width: 100%; aspect-ratio: 2 / 1; overflow: hidden; border: 2px solid #2a1d15; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3); image-rendering: pixelated;
+   장면은 4:3 (12/27): 위 2/3 = images/monsters/plaza.webp, 아래 = 이어 그린 앞쪽 돌바닥 plaza-front.webp (살짝 겹쳐요). 그림이 있으면 .mplaza--img 로 그 그림, 없으면 아래 CSS 임시 배경 (우주 무지개 하늘 + 돌바닥 + 분수) */
+.mplaza { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border: 2px solid #2a1d15; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3); image-rendering: pixelated;
   background:
     radial-gradient(1.5px 1.5px at 12% 14%, #fff 98%, transparent), radial-gradient(1.5px 1.5px at 33% 8%, #fff 98%, transparent),
     radial-gradient(2px 2px at 58% 18%, #ffe9a8 98%, transparent), radial-gradient(1.5px 1.5px at 81% 10%, #fff 98%, transparent),
@@ -275,7 +275,7 @@ html[data-rm='1'] .mevo--done .mevo__stage::before { animation: none; }
     repeating-linear-gradient(90deg, transparent 0 22px, rgba(0, 0, 0, .16) 22px 24px) 0 100% / 100% 38% no-repeat,
     repeating-linear-gradient(0deg, #8d7a8f 0 16px, #7a6880 16px 18px) 0 100% / 100% 38% no-repeat,
     linear-gradient(180deg, #120c2e 0%, #2b1856 28%, #6b3f9a 44%, #e58fb3 52%, #ffd59a 57%, #9fe3c9 61%, #5a4a77 62%); }
-.mplaza--img { background-position: center bottom; background-size: 100% 100%; background-repeat: no-repeat; }
+.mplaza--img { background-position: center bottom, center top; background-size: 100% 34.67%, 100% 66.67%; background-repeat: no-repeat; }
 /* 화면 폭 꽉 차게 (.wrap 의 양옆 16px 여백까지) */
 #plazaBox .mplaza-vp { position: relative; margin: -16px -16px 0; }
 #plazaBox .mplaza { border-width: 0 0 2px; }
@@ -284,7 +284,7 @@ html[data-rm='1'] .mevo--done .mevo__stage::before { animation: none; }
 .screen--plaza { --mpt: transparent; overflow-x: clip; }
 .screen--plaza[data-tm='dawn'] { --mpt: rgba(255, 185, 175, .12); }
 .screen--plaza[data-tm='dusk'] { --mpt: rgba(150, 60, 80, .2); }
-.screen--plaza[data-tm='night'] { --mpt: rgba(20, 24, 60, .3); }
+.screen--plaza[data-tm='night'] { --mpt: rgba(20, 24, 60, .2); }
 .screen--plaza::before { z-index: -3; background: #33254f; }
 .screen--plaza::after { content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none; image-rendering: pixelated;
   background:
@@ -296,7 +296,7 @@ html[data-rm='1'] .mevo--done .mevo__stage::before { animation: none; }
 .mplaza__side { display: none; }
 @media (min-width: 440px) {
   #plazaBox .mplaza-vp::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; background: #1d1440; }
-  #plazaBox .mplaza__side { display: block; position: absolute; top: 0; bottom: 0; width: 100%; background: url("../images/monsters/plaza.webp") center / 100% 100%; image-rendering: pixelated; filter: brightness(.62);
+  #plazaBox .mplaza__side { display: block; position: absolute; top: 0; bottom: 0; width: 100%; background: url("../images/monsters/plaza-front.webp") bottom / 100% 34.67% no-repeat, url("../images/monsters/plaza.webp") top / 100% 66.67% no-repeat; image-rendering: pixelated; filter: brightness(.62);
     transform: scaleX(-1); -webkit-mask: linear-gradient(90deg, #000 55%, transparent); mask: linear-gradient(90deg, #000 55%, transparent); }
   #plazaBox .mplaza__side--l { right: 100%; }
   #plazaBox .mplaza__side--r { left: 100%; -webkit-mask-image: linear-gradient(270deg, #000 55%, transparent); mask-image: linear-gradient(270deg, #000 55%, transparent); }
@@ -308,9 +308,9 @@ html.mplaza-open, html.mplaza-open body { overflow: hidden; }
 .mplaza-ov { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 40%, #2b1856, #0d0720 75%); }
 .mplaza-ov__bar { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--sat, 0px) + 10px) 14px 10px; color: var(--gold); font-size: 15px; }
 .mplaza-ov__x { padding: 6px 12px; font: 700 13px 'Galmuri', sans-serif; color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .4); cursor: pointer; }
-.mplaza-vp--big { flex: none; height: min(68dvh, 500px); margin: auto 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior: contain; }
+.mplaza-vp--big { flex: none; height: min(74dvh, 680px); margin: auto 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior: contain; }
 .mplaza-vp--big::-webkit-scrollbar { display: none; }
-.mplaza-vp--big .mplaza { width: auto; height: 100%; aspect-ratio: 2 / 1; border: 0; }
+.mplaza-vp--big .mplaza { width: auto; height: 100%; aspect-ratio: 4 / 3; border: 0; }
 .mplaza-ov__hint { margin: 0 0 calc(env(safe-area-inset-bottom, 0px) + 18px); font-size: 12px; text-align: center; color: #e6d6ff; }
 #plazaMsg:empty { display: none; }
 /* 시간대 조명 (한국 시간): 새벽 분홍 · 낮 살짝 밝게 · 노을 주황 · 밤 푸르게 */
@@ -318,9 +318,9 @@ html.mplaza-open, html.mplaza-open body { overflow: hidden; }
 .mplaza--dawn::after { background: linear-gradient(180deg, rgba(255, 170, 190, .22), rgba(255, 200, 160, .08)); }
 .mplaza--day::after { background: rgba(255, 250, 225, .06); }
 .mplaza--dusk::after { background: linear-gradient(180deg, rgba(255, 120, 60, .22), rgba(120, 40, 90, .14)); }
-.mplaza--night::after { background: rgba(20, 24, 60, .3); }
+.mplaza--night::after { background: rgba(20, 24, 60, .1); }
 /* 배경 움직임 */
-.mplaza__fx { position: absolute; inset: 0; pointer-events: none; }
+.mplaza__fx { position: absolute; left: 0; right: 0; top: 0; height: 66.67%; pointer-events: none; }   /* 자리(%)는 원래 2:1 그림 기준 = 위 2/3 */
 .mpfx-fount, .mpfx-lamp, .mpfx-star { z-index: 30; }
 .mpfx-fount { position: absolute; left: 41%; top: 41%; width: 18%; height: 27%;
   background: radial-gradient(2px 2px at 30% 20%, #fff, transparent), radial-gradient(2px 2px at 62% 12%, #dff6ff, transparent), radial-gradient(1.5px 1.5px at 48% 45%, #fff, transparent),
@@ -347,17 +347,18 @@ html[data-rm='1'] .mpfx-fly { animation: none; opacity: .6; }
 .mpz__body { position: relative; width: 112px; height: 112px; }
 .mpz__body .mspr { position: relative; z-index: 1; }
 .mpz.mroom__mon--left .mpz__body { transform: scaleX(-1); }   /* 그림·소품 같이 뒤집기 */
-.mpz__tag { position: absolute; left: 50%; bottom: -18px; z-index: 2; transform: translateX(-50%); max-width: 150px; padding: 0 7px; overflow: hidden;
-  font-size: 14px; line-height: 19px; white-space: nowrap; text-overflow: ellipsis; color: #fff; background: rgba(20, 14, 30, .72); border: 1px solid rgba(255, 255, 255, .25); border-radius: 10px; }
-.mpz--me .mpz__tag { color: #2a1d15; background: var(--gold); border-color: #2a1d15; }
-.mpz--npc .mpz__tag { color: #e9fff8; background: rgba(18, 92, 84, .82); border-color: #9ff3dc; }
+/* 이름표: 몬스터(.mpz)와 따로 장면에 바로 놓여요. 앞뒤 어디에 서도 같은 크기, 모든 몬스터보다 위 */
+.mpz__tag { position: absolute; z-index: 142; transform: translate(-50%, calc(100% + 1px)); max-width: calc(84px * var(--z, 1)); padding: 0 calc(5px * var(--z, 1)); overflow: hidden; box-sizing: border-box; pointer-events: none;
+  font-size: calc(10px * var(--z, 1)); line-height: calc(13px * var(--z, 1)); white-space: nowrap; text-overflow: ellipsis; color: #fff; background: rgba(20, 14, 30, .72); border: 1px solid rgba(255, 255, 255, .25); border-radius: calc(8px * var(--z, 1)); }
+.mpz__tag--me { color: #2a1d15; background: var(--gold); border-color: #2a1d15; }
+.mpz__tag--npc { color: #e9fff8; background: rgba(18, 92, 84, .82); border-color: #9ff3dc; }
 /* 말풍선: 감정(♥ ! ♪) · 대사 */
-.mpz__say { position: absolute; left: 50%; bottom: calc(var(--h, 46) * 1px + 8px); z-index: 4; transform: translateX(-50%); padding: 2px 9px; white-space: nowrap;
-  font: 700 22px/1.2 'Galmuri', sans-serif; color: #2a1d15; background: #fffaf0; border: 2px solid #2a1d15; border-radius: 14px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+.mpz__say { position: absolute; z-index: 144; transform: translateX(-50%); padding: calc(1px * var(--z, 1)) calc(6px * var(--z, 1)); white-space: nowrap;
+  font: 700 calc(14px * var(--z, 1))/1.2 'Galmuri', sans-serif; color: #2a1d15; background: #fffaf0; border: 2px solid #2a1d15; border-radius: calc(10px * var(--z, 1)); box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
   pointer-events: none; animation: mpzSay .25s ease-out; }
-.mpz__say::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -6px; border: 6px solid transparent; border-top-color: #2a1d15; border-bottom: 0; }
+.mpz__say::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #2a1d15; border-bottom: 0; }
 .mpz__say--emo { color: #e8436b; }
-.mpz__say--line { font-size: 19px; }
+.mpz__say--line { font-size: calc(12px * var(--z, 1)); }
 @keyframes mpzSay { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 html[data-rm='1'] .mpz__say { animation: none; }
 /* 주민 소품 (112 칸 기준 좌표, 몸과 같이 뒤집혀요) */
