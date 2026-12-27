@@ -605,7 +605,7 @@
     // 주간 1등 보상 (같은 주는 한 번만)
     // field 에 key 를 적어 두고 골드를 줘요 (같은 key 로는 한 번만) — 주간 1등(weekClaim), 오늘의 도전 완료(chDone)/전날 1등(chClaim)
     async claimOnce(field, key, reward) {
-      if (!['weekClaim', 'chDone', 'chClaim', 'evClaim'].includes(field)) throw userError('받을 수 없는 보상이에요.');
+      if (!['weekClaim', 'chDone', 'chClaim'].includes(field)) throw userError('받을 수 없는 보상이에요.');
       if (!Number.isInteger(reward) || reward < 0 || reward > 1000000) throw userError('받을 수 없는 보상이에요.');
       await update((cur) => {
         if (cur[field] === key) throw userError('이미 받았어요.');
@@ -760,7 +760,18 @@
         return Object.assign(cur, { gold: cur.gold - stake, evNew: { id: eventId, side: sideId, s: 0, g: stake } });
       });
     },
-    claimEvent(eventId, reward) { return this.claimOnce('evClaim', eventId, reward); },   // 배팅 이벤트 승리 보상
+    // 배팅 이벤트 보상·정산: 받은 이벤트마다 산 물건 목록에 'ec:이벤트' 표시를 남겨서 한 번만 줘요
+    // (evClaim 은 마지막에 받은 이벤트 하나만 기억해서, 끝난 이벤트가 둘이면 번갈아 가며 계속 받아졌어요. 12/28)
+    async claimEvent(eventId, reward) {
+      const id = String(eventId || '');
+      if (!/^[a-z0-9_-]{1,20}$/.test(id) || !Number.isInteger(reward) || reward < 0 || reward > 1000000) throw userError('받을 수 없는 보상이에요.');
+      await update((cur) => {
+        if (cur.evClaim === id || cur.owned.includes('ec:' + id)) throw Object.assign(userError('이미 받았어요.'), { claimed: true });
+        const marks = [cur.evClaim, id].filter(Boolean).map((k) => 'ec:' + k);   // 표시가 없던 때 받은 마지막 이벤트도 같이 옮겨 적어요
+        return Object.assign(cur, { gold: (cur.gold || 0) + reward, evClaim: id, owned: union(cur.owned, marks) });
+      });
+      return reward;
+    },
     // 커피바 음료처럼 골드만 내고 남는 건 없는 주문 (두 기기에서 동시에 눌러도 골드가 모자라면 막혀요)
     async pay(price) {
       if (!Number.isInteger(price) || price < 1 || price > 1000) throw userError('주문할 수 없어요.');

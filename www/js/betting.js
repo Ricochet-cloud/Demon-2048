@@ -12,7 +12,7 @@
 //   (키르아 vs 사스케: 키르아 혼자인 대장이 다음 이벤트에 참가하자 키르아 편이 0명이 되어 사스케가 이긴 걸로 기록됨)
 // - 결과 고정 win: events.json 에 win: 'a' | 'b' | 'draw' 가 있으면 계산 대신 그 결과를 써요 (관리 프로그램에서 정해요)
 //   결과를 고정한 이벤트는 이미 남은 승/패 기록이 다르면 앱을 열 때 고쳐요 (골드는 건드리지 않아요)
-// - 이긴 편(겨루는 점수가 높은 편)을 고른 사람이 이벤트가 끝난 뒤 골드를 한 번 받아요 (evClaim 에 받은 이벤트 id 를 적어 둬요)
+// - 이긴 편(겨루는 점수가 높은 편)을 고른 사람이 이벤트가 끝난 뒤 골드를 한 번 받아요 (owned 에 'ec:이벤트' 표시를 남겨요. evClaim 은 마지막에 받은 이벤트 하나뿐이에요)
 // - '골드 걸기' 이벤트(events.json 에 stake: {min, max} 가 있는 것): 편을 고를 때 골드를 걸어요 (ev.g = 건 골드)
 //   · 끝나면 이긴 편(점수 합이 높은 편)은 건 골드를 돌려받고, 진 편이 잃은 골드의 절반을 이긴 편이 건 금액 비율대로 나눠 가져요
 //   · 진 편은 건 골드의 절반을 돌려받아요. 골드가 새로 생기지 않아요
@@ -149,6 +149,12 @@
     const t = tally(ev, list), me = t.a.side.id === sideId ? t.a : t.b, other = me === t.a ? t.b : t.a;
     return me.members.length - other.members.length >= MAX_GAP ? `${me.side.name} 편은 사람이 많아서 지금은 들어갈 수 없어요. ${other.side.name} 편을 골라 주세요.` : '';
   }
+  // 이미 받았는지: 'ec:' 표시나 마지막에 받은 이벤트(evClaim). 표시가 없던 때(12/28 전)에 받은 건 전적으로 알아봐요
+  // (전적은 보상을 받은 뒤에 남겨요. 골드 걸기는 진 편도 절반을 받으니 진 기록도 받은 것으로 봐요)
+  function claimedOf(u, ev) {
+    const has = (k) => Array.isArray(u.owned) && u.owned.includes(k + ev.id);
+    return u.evClaim === ev.id || has('ec:') || has('ew:') || (!!ev.stake && has('el:'));
+  }
   // 내 상태: { side: 내 편 id 또는 '', score, win: 이겼는지, claimed: 이미 받았는지 }
   function mine(ev, list, uid) {
     const u = (list || []).find((x) => x.uid === uid) || {};
@@ -156,7 +162,7 @@
     const side = e && t.a.side.id === e.side ? t.a.side.id : e && t.b.side.id === e.side ? t.b.side.id : '';
     const win = !!side && phase(ev) === 'ended' && t.winners.includes(side);
     const final = phase(ev) === 'ended' && Date.now() > endsAt(ev).getTime() + GRACE_MS;   // 늦게 올라가는 점수까지 끝난 뒤에야 결과가 확정돼요
-    const claimed = u.evClaim === ev.id;
+    const claimed = claimedOf(u, ev);
     if (!ev.stake) return { side, score: side ? (e.s || 0) : 0, win, final, claimed, claimable: final && win && ev.reward > 0 && !claimed, stake: 0, payout: 0, refunded: false };
     // 골드 걸기: 정산 결과 (끝난 뒤에만 의미가 있어요)
     const g = side ? Math.max(0, Math.min(ev.stake.max, Number.isInteger(e.g) ? e.g : 0)) : 0, ended = phase(ev) === 'ended';
@@ -255,7 +261,7 @@
         if (!m.final) continue;   // 아직 점수가 더 올라올 수 있어서 확정 뒤에 받고 기록해요 (사람마다 승패가 달라지지 않게)
         if (m.claimable) {
           const amount = e.stake ? m.payout : e.reward;
-          try { await window.AppGold.claimEvent(e.id, amount); got.push(Object.assign({}, e, { reward: amount })); } catch (err) { if (!err.user) { console.warn('이벤트 보상 받기 실패', err); continue; } }
+          try { await window.AppGold.claimEvent(e.id, amount); got.push(Object.assign({}, e, { reward: amount })); } catch (err) { if (!err.claimed) { console.warn('이벤트 보상 받기 실패', err); continue; } }   // 못 받았으면 전적도 남기지 않아요 (전적이 있으면 받은 것으로 보니까요)
         }
         // 이긴 이벤트·진 이벤트 모두 전적에 남겨요 (이미 남겼으면 건너뛰어요)
         const has = (k) => window.AppGold.owns(k) || (Array.isArray(meDoc.owned) && meDoc.owned.includes(k));   // 이 기기 골드 정보가 아직 안 왔어도 문서 기록으로 확인해요
