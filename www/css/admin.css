@@ -265,6 +265,9 @@ html.has-mtbar.lock-scroll .screen--game .app {
 .admtable th { font-weight: 400; color: var(--muted); text-align: right; padding: 5px 4px; border-bottom: 1px solid rgba(240, 185, 90, .35); }
 .admtable td { text-align: right; padding: 5px 4px; border-bottom: 1px dashed rgba(240, 185, 90, .2); font-variant-numeric: tabular-nums; }
 .admtable th:first-child, .admtable td:first-child { text-align: left; }
+.admgold__h { margin: 16px 0 6px; font-size: 14px; color: var(--lantern); }
+#admStGold .admtable td:first-child { overflow-wrap: anywhere; }
+.admgold__loop { display: block; width: max-content; margin-top: 3px; padding: 1px 6px; font-size: 11px; color: #ffd9c9; background: #8a2e18; }
 #admStTableBtn { margin-top: 10px; }
 
 /* ---------- 알림 보내기 ---------- */

@@ -2,6 +2,7 @@
 // - 오늘(아침 6시부터 지금까지): 한 판 이상 한 친구 수, 판 수, 골드가 생기고 쓰인 양, 많이 한 친구·골드가 크게 바뀐 친구
 // - 최근 7일: 하루 판 수 · 한 판 이상 한 친구 수 · 골드 증감 막대 (막대를 누르면 그날 숫자가 아래에 나와요, 표로도 볼 수 있어요)
 // - 하루 기록은 서버 함수 g2048DailyStats 가 매일 아침 5시 55분에 game2048_stats/{날짜} 에 적어요 { day, at, n, act, plays, gold, u: { uid: [판 수, 골드] } }
+// - '골드 증감'을 고르면 막대 아래에 친구별 골드 명단(그날 처음 → 끝, 달라진 양)이 나와요. 막대를 누르면 그날 명단으로 바뀌어요
 //   오늘 숫자 = 지금 친구 기록 − 어제 기록. 기록이 하나도 없으면(함수 배포 전) 처음 연 지금을 기준으로 한 장 적어 두고 그때부터 세요
 (() => {
   'use strict';
@@ -38,7 +39,7 @@
       const [p1, g1] = cur.u[uid], [p0, g0] = (prev && prev.u && prev.u[uid]) || [p1, g1];   // 어제 기록에 없던 사람은 오늘부터 세요
       const dp = Math.max(0, p1 - p0), dg = g1 - g0;
       plays += dp; if (dg > 0) gain += dg; else spend -= dg;
-      per.push({ uid, dp, dg });
+      per.push({ uid, dp, dg, g0, g1 });
     });
     return { plays, gain, spend, net: gain - spend, per };
   }
@@ -114,6 +115,30 @@
     drawChart();
   }
 
+  // ───────── 친구별 골드 명단 ('골드 증감'을 골랐을 때) ─────────
+  // 12/28 배팅 이벤트 보상이 번갈아 계속 받아지던 날: 앞 이벤트를 이기고 그다음 이벤트에 골드를 건 친구가 해당돼요
+  const LOOP = { day: '2026-12-28', won: 'evavstiti', staked: 'idol1' };
+  function looped(uid) {
+    const u = users.find((x) => x.uid === uid) || {}, bet = [u.ev, u.evp].find((e) => e && e.id === LOOP.staked);
+    return !!bet && bet.g > 0 && Array.isArray(u.owned) && u.owned.includes('ew:' + LOOP.won);
+  }
+  function drawGold(d, s) {
+    const box = $('admStGold'); box.hidden = view !== 'gold'; box.textContent = '';
+    if (box.hidden) return;
+    const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; box.appendChild(e); return e; };
+    add('h3', 'admgold__h', `${d === dayKey() ? '오늘' : long(d)} 친구별 골드`);
+    if (!s) { add('p', 'admhint', '이날은 기록이 없어서 비교할 수 없어요.'); return; }
+    const tb = add('table', 'admtable', '');
+    const tr = (cells, th) => { const r = document.createElement('tr'); cells.forEach((c) => { const e = document.createElement(th ? 'th' : 'td'); e.textContent = c; r.appendChild(e); }); tb.appendChild(r); return r; };
+    tr(['친구', '처음', d === dayKey() ? '지금' : '끝', '달라짐'], true);
+    let any = false;
+    s.per.slice().sort((a, b) => b.dg - a.dg).forEach((x) => {
+      const r = tr([nameOf(x.uid), nf(x.g0), nf(x.g1), sgn(x.dg)]);
+      if (d === LOOP.day && looped(x.uid)) { any = true; const m = document.createElement('small'); m.className = 'admgold__loop'; m.textContent = '반복 대상'; r.firstChild.appendChild(m); }
+    });
+    add('p', 'admhint', '정상으로 벌거나 쓴 골드도 섞여 있어요.' + (any ? " '반복 대상'은 배팅 이벤트 보상이 계속 받아질 수 있던 친구예요." : ''));
+  }
+
   // ───────── 최근 7일 막대 ─────────
   const VIEWS = {
     plays: { label: '판 수', val: (s) => s.plays, fmt: (v) => `${nf(v)}판` },
@@ -140,13 +165,14 @@
       const plot = document.createElement('span'); plot.className = 'admchart__plot'; plot.appendChild(bar);
       col.appendChild(plot); col.appendChild(lab);
       col.setAttribute('aria-label', `${long(r.d)} ${V.label} ${r.s ? V.fmt(v) : '기록 없음'}`);
-      const show = () => { pickDay = r.d; $('admStPick').textContent = `${long(r.d)} · ${V.label} ${r.s ? V.fmt(v) : '기록 없음'}`; box.querySelectorAll('.admchart__col').forEach((c) => c.classList.toggle('on', c === col)); };
+      const show = () => { pickDay = r.d; $('admStPick').textContent = `${long(r.d)} · ${V.label} ${r.s ? V.fmt(v) : '기록 없음'}`; box.querySelectorAll('.admchart__col').forEach((c) => c.classList.toggle('on', c === col)); drawGold(r.d, r.s); };
       col.addEventListener('click', show); col.addEventListener('mouseenter', show); col.addEventListener('focus', show);
       box.appendChild(col);
     });
     const last = rows[rows.length - 1];
     if (!pickDay || !days.includes(pickDay)) $('admStPick').textContent = `오늘 · ${V.label} ${last.s ? V.fmt(V.val(last.s)) : '기록 없음'} (막대를 누르면 그날 숫자)`;
     else { const r = rows.find((x) => x.d === pickDay); $('admStPick').textContent = `${long(r.d)} · ${V.label} ${r.s ? V.fmt(V.val(r.s)) : '기록 없음'}`; }
+    const pick = rows.find((x) => x.d === pickDay) || last; drawGold(pick.d, pick.s);
     // 표로 보기
     const tb = $('admStTable'); tb.hidden = !table; $('admStTableBtn').textContent = table ? '표 닫기' : '표로 보기';
     if (table) {
