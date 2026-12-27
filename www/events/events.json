@@ -51,6 +51,30 @@
         "max": 1000
       },
       "image": "idol1-mxvug17n.webp"
+    },
+    {
+      "id": "saldola",
+      "title": "살선생 vs 도라에몽",
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "reward": 1000,
+      "sides": [
+        {
+          "id": "a",
+          "name": "살선생",
+          "color": "#ffea00",
+          "image": "saldola-a-my559f6j.webp"
+        },
+        {
+          "id": "b",
+          "name": "도라에몽",
+          "color": "#4da3f5",
+          "image": "saldola-b-my559f9t.webp"
+        }
+      ],
+      "top": 3,
+      "desc": "완벽한 방어와 절대적 스피드, 그리고 무한한 도구. 한계를 넘는 이 싸움의 끝은?",
+      "image": "saldola-my559elp.webp"
     }
   ]
 }
