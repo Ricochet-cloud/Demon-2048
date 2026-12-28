@@ -376,6 +376,15 @@
       noise(t, n * 0.12, 0.1, 600, 1.2);
     },
     wevil() { const t = ctx.currentTime; for (let i = 0; i < 5; i++) { const f = 128 - i * 9; osc('sawtooth', f * 1.2, f * 0.8, t + i * 0.13, 0.11, 0.17, sfxBus, 0.008); osc('triangle', f * 2.5, f * 1.6, t + i * 0.13, 0.11, 0.2, sfxBus, 0.008); } },   // 흐하하하
+    wgun() { const t = ctx.currentTime; noise(t, 0.05, 0.7, 2600, 0.5); noise(t, 0.16, 0.5, 700, 0.6, 'lowpass'); osc('square', 320, 60, t, 0.09, 0.22, sfxBus, 0.001); },   // 탕
+    wpour(d) { const t = ctx.currentTime, n = d || 0.8; noise(t, n, 0.16, 700, 0.8); for (let i = 0; i * 0.07 < n; i++) osc('sine', 170 + (i * 53 % 90), 290 + (i * 37 % 120), t + i * 0.07, 0.08, 0.2, sfxBus, 0.012); },   // 주르륵 (d 초)
+    wcrunch(k) { const t = ctx.currentTime; for (let i = 0; i < 4; i++) noise(t + i * 0.028, 0.03, 0.5 - i * 0.08, 1500 + ((i * 7 + (k || 0) * 3) % 5) * 520, 1); osc('triangle', 260, 100, t, 0.08, 0.26, sfxBus, 0.002); },   // 와작
+    wpunch() {                                         // 원펀치: 찢어지는 바람 + 아주 낮은 쿵
+      const t = ctx.currentTime; osc('sine', 120, 26, t, 0.9, 0.7, sfxBus, 0.002); noise(t, 0.09, 0.6, 1400, 0.5); noise(t, 0.8, 0.6, 300, 0.5, 'lowpass'); noise(t + 0.03, 0.55, 0.2, 2600, 0.5);
+    },
+    wslash(k) { const t = ctx.currentTime, h = 1 + (k || 0) * 0.08; osc('sine', 3400 * h, 900 * h, t, 0.16, 0.12, sfxBus, 0.002); osc('triangle', 1700 * h, 300 * h, t, 0.22, 0.16, sfxBus, 0.002); noise(t, 0.12, 0.4, 5200, 0.8, 'highpass'); osc('sine', 90, 48, t + 0.03, 0.3, 0.3, sfxBus, 0.01); },   // 서걱
+    wrub(k) { const t = ctx.currentTime; for (let i = 0; i < 3; i++) noise(t + i * 0.065, 0.06, 0.34, 1100 + (i % 2) * 500 + (k || 0) * 60, 1.4); },   // 벅벅
+    wcrumple() { const t = ctx.currentTime; for (let i = 0; i < 12; i++) noise(t + i * 0.026, 0.022, 0.16 + ((i * 7) % 5) * 0.07, 2400 + ((i * 11) % 7) * 420, 1.1); },   // 종이 구기기
     whop() { osc('sine', 260, 620, ctx.currentTime, 0.16, 0.34, sfxBus, 0.01); },   // 폴짝
     wsquash() {                                        // 찌부: 쿵 + 물컹 눌리는 소리
       const t = ctx.currentTime;

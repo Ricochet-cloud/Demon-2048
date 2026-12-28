@@ -285,6 +285,43 @@ im,d=new(40,26)
 for y in (3,14): d.rectangle((1,y,28,y+6),fill=ZG[1]); d.rectangle((1,y,28,y+1),fill=ZG[0]); d.rectangle((1,y+5,28,y+6),fill=ZG[2]); d.ellipse((25,y-2,37,y+8),fill=ZG[1]); d.rectangle((33,y+1,38,y+2),fill=ZG[0]); d.rectangle((33,y+5,37,y+6),fill=ZG[2])
 save(outline(im),'zarm')
 
+# ───── 5묶음: 빨간 복면·초콜릿·원펀치·지우개 (공간 절단은 소품 없이 움직임만) ─────
+MR=[hx(x) for x in ('ff6a5a','d42a2e','8a1420')]; MB=[hx(x) for x in ('4a4654','26222c','14101a')]
+def merc(up):   # 빨간 복면 용병. up 이면 한 손을 들어 인사
+    im,d=new(50,62)
+    for a,b in (((8,6),(20,30)),((41,6),(29,30))): d.line((a,b),fill=MB[1],width=4); d.line((a,(a[0]+(b[0]-a[0])//4,a[1]+6)),fill=hx('d8b04a'),width=4)
+    d.rectangle((17,49,23,60),fill=MR[1]); d.rectangle((26,49,32,60),fill=MR[2]); d.rectangle((16,56,23,61),fill=MB[1]); d.rectangle((26,56,33,61),fill=MB[2])
+    d.rectangle((15,31,34,49),fill=MR[1]); d.rectangle((15,31,18,49),fill=MR[0]); d.polygon([(20,31),(29,31),(27,49),(22,49)],fill=MB[1]); d.rectangle((15,45,34,48),fill=hx('8a6a42')); d.rectangle((22,44,27,49),fill=MB[2]); d.rectangle((23,45,26,48),fill=MR[1])
+    d.rectangle((9,32,14,46),fill=MR[1]); d.rectangle((9,42,14,47),fill=MB[1])
+    if up: d.rectangle((35,31,41,36),fill=MR[1]); d.rectangle((38,17,43,34),fill=MR[1]); d.rectangle((37,12,44,20),fill=MB[1]); d.rectangle((38,8,39,13),fill=MB[1]); d.rectangle((42,8,43,13),fill=MB[1])
+    else: d.rectangle((35,32,40,46),fill=MR[2]); d.rectangle((35,42,40,47),fill=MB[1])
+    t=Image.new('RGBA',im.size); blob(t,24.5,17,13,14,MR); im.alpha_composite(t); d=ImageDraw.Draw(im); d.ellipse((13,10,23,24),fill=MB[1]); d.ellipse((26,10,36,24),fill=MB[1]); d.polygon([(16,15),(22,17),(21,20),(17,19)],fill=(255,255,255,255)); d.polygon([(33,15),(27,17),(28,20),(32,19)],fill=(255,255,255,255)); d.line((24,4,24,9),fill=MR[2]); return outline(im)
+save(merc(0),'merc0'); save(merc(1),'merc1')
+im,d=new(20,76); d.polygon([(9,0),(13,6),(13,54),(7,54),(7,6)],fill=hx('dfe8f2')); d.rectangle((7,6,8,54),fill=(255,255,255,255)); d.rectangle((12,6,13,54),fill=hx('8fa0b8')); d.rectangle((3,54,16,57),fill=hx('d8b04a')); d.rectangle((7,58,12,75),fill=MB[1])
+for y in (60,65,70): d.line((7,y,12,y+3),fill=MR[1])
+save(outline(im),'katana')
+im,d=new(34,24); d.rectangle((2,4,32,11),fill=MB[0]); d.rectangle((2,4,32,5),fill=hx('8a8698')); d.rectangle((2,10,32,11),fill=MB[2]); d.polygon([(5,11),(14,11),(12,23),(3,23)],fill=MB[1]); d.arc((13,9,21,17),0,180,fill=MB[1],width=2); d.rectangle((29,1,31,4),fill=MB[1]); save(outline(im),'gun')
+im,d=new(18,16); d.polygon([(8,15),(0,7),(0,3),(3,0),(6,0),(8,3),(9,3),(11,0),(14,0),(17,3),(17,7),(9,15)],fill=hx('ff5a7a')); d.rectangle((3,3,5,5),fill=hx('ffd0da')); save(outline(im),'heart')
+# 초콜릿 판 (사진 위에 겹쳐요) · 은박 껍질 · 녹은 초콜릿 줄기
+CH=[hx(x) for x in ('c98450','8a4a28','4a2210')]
+im,d=new(44,44); d.rectangle((0,0,43,43),fill=(*CH[1][:3],120))
+for y in range(3):
+    for x in range(3): X,Y=1+x*14,1+y*14; d.rectangle((X,Y,X+13,Y+13),outline=(*CH[2][:3],235)); d.line((X+1,Y+12,X+1,Y+1,X+12,Y+1),fill=(*CH[0][:3],235))
+save(im,'chgrid')
+im,d=new(56,26); FO=[hx(x) for x in ('ffffff','cfd6e2','8d97aa')]; d.polygon([(2,24),(0,12),(6,8),(12,13),(18,6),(25,12),(32,5),(39,12),(46,7),(54,13),(53,24)],fill=FO[1])
+for a in ((6,8),(18,6),(32,5),(46,7)): d.polygon([a,(a[0]-5,a[1]+8),(a[0]+1,a[1]+14)],fill=FO[0]); d.polygon([a,(a[0]+6,a[1]+7),(a[0]+2,a[1]+15)],fill=FO[2])
+d.rectangle((2,19,53,25),fill=hx('c8322a')); d.rectangle((2,19,53,20),fill=hx('ff7a5a')); d.rectangle((14,21,41,23),fill=hx('ffd23a')); d.rectangle((9,14,16,18),fill=CH[1]); d.rectangle((36,15,41,18),fill=CH[1]); save(outline(im),'foil')
+# 빨간 장갑 주먹 (오른쪽을 쳐요)
+GL=[hx(x) for x in ('ff7a5a','e0342c','961a1e')]
+im,d=new(64,40); d.rectangle((0,11,24,29),fill=hx('ffe08a')); d.rectangle((0,11,24,14),fill=hx('fff4c4')); d.rectangle((0,26,24,29),fill=hx('d0a03a')); d.rectangle((20,8,30,32),fill=GL[1]); d.rectangle((20,8,23,32),fill=GL[0]); d.rounded_rectangle((28,4,62,36),7,fill=GL[1]); d.rounded_rectangle((29,4,60,11),4,fill=GL[0]); d.rounded_rectangle((29,29,60,36),4,fill=GL[2])
+for y in (12,20,28): d.line((46,y,62,y),fill=GL[2])
+d.rounded_rectangle((32,16,48,27),4,fill=GL[0]); d.rounded_rectangle((33,18,48,28),4,fill=GL[1]); d.line((33,28,47,28),fill=GL[2]); save(outline(im),'fist')
+# 지우개 · 구겨진 종이
+im,d=new(54,34); d.polygon([(2,12),(12,2),(52,2),(42,12)],fill=(255,255,255,255)); d.polygon([(42,12),(52,2),(52,22),(42,32)],fill=hx('b8c0d0')); d.rectangle((2,12,42,32),fill=hx('eef1f6')); d.polygon([(16,12),(26,2),(52,2),(42,12)],fill=hx('5a9af0')); d.polygon([(42,12),(52,2),(52,22),(42,32)],fill=hx('1f4a94')); d.rectangle((16,12,42,32),fill=hx('2f6ad0')); d.rectangle((16,18,42,20),fill=(255,255,255,255)); d.rectangle((16,24,42,26),fill=hx('1f2a3a')); d.rectangle((2,28,15,32),fill=hx('a8a4b0')); d.rectangle((2,12,4,27),fill=(255,255,255,255)); save(outline(im),'eraser')
+im,d=new(40,38); t=Image.new('RGBA',im.size); blob(t,20,19,18,17,[hx(x) for x in ('ffffff','ece6da','bdb4a4')]); im.alpha_composite(t); d=ImageDraw.Draw(im)
+for a in ((8,10,18,16),(18,16,14,26),(18,16,30,9),(30,9,33,20),(18,16,27,24),(27,24,22,34),(27,24,35,26),(14,26,6,24)): d.line(a,fill=hx('9a917f')); d.line((a[0],a[1]-1,a[2],a[3]-1),fill=(255,255,255,255))
+save(outline(im),'wad')
+
 # 고르는 칸 아이콘 (96px). 망치 아이콘(ic-hammer)은 app.js 의 HAMMER 그림이라 여기서 안 만들어요
 def icon(n,im):
     c=Image.new('RGBA',(96,96),(0,0,0,0)); s=min(92/im.width,92/im.height); im=im.resize((round(im.width*s),round(im.height*s)),0 if s>=1 else Image.LANCZOS); c.alpha_composite(im,((96-im.width)//2,(96-im.height)//2)); save(c,'ic-'+n)
@@ -315,3 +352,10 @@ t=Image.new('RGBA',(66,66)); d=ImageDraw.Draw(t); [d.line((x,y,x+12,y+12),fill=h
 t=Image.new('RGBA',(66,66)); d=ImageDraw.Draw(t); [d.polygon([(33+30*np.cos(a),33+30*np.sin(a)),(33+20*np.cos(a+.16),33+20*np.sin(a+.16)),(33+20*np.cos(a-.16),33+20*np.sin(a-.16))],fill=hx('ffe27a')) for a in np.arange(0,6.28,.785)]; t.alpha_composite(face(c='7a3a34',b='c9a98a',q=38),(14,14)); t.alpha_composite(face(q=16),(25,31)); icon('shrink',t)
 t=Image.new('RGBA',(88,74)); t.alpha_composite(SP['pit-back'],(0,36)); t.alpha_composite(face(q=30),(29,24)); t.alpha_composite(SP['hhand'].crop((0,0,34,56)),(4,12)); t.alpha_composite(SP['hhand'].crop((0,0,34,56)).transpose(Image.FLIP_LEFT_RIGHT),(50,12)); t.alpha_composite(SP['pit-front'],(0,36)); icon('hell',t)
 icon('zombie',SP['zom0'])
+t=Image.new('RGBA',(50,62)); t.alpha_composite(SP['merc1']); icon('merc',t)
+t=Image.new('RGBA',(50,50)); t.alpha_composite(face(c='7a4224',e='4e2614',b='a8663c',q=44),(3,3)); t.alpha_composite(SP['chgrid'],(3,3)); a=np.array(t); yy,xx=np.mgrid[0:50,0:50]
+for x,y in ((48,4),(42,-1),(50,13)): a[np.hypot(xx-x,yy-y)<9]=0
+icon('choco',outline(Image.fromarray(a)))
+t=Image.new('RGBA',(66,66)); d=ImageDraw.Draw(t); [d.polygon([(33+33*np.cos(a),33+33*np.sin(a)),(33+20*np.cos(a+.1),33+20*np.sin(a+.1)),(33+20*np.cos(a-.1),33+20*np.sin(a-.1))],fill=hx('ffe27a')) for a in np.arange(0,6.28,.449)]; t.alpha_composite(SP['fist'],(1,13)); icon('punch',t)
+t=Image.new('RGBA',(66,66)); f=face(q=44); a=np.array(f); yy,xx=np.mgrid[0:44,0:44]; m=xx*.8+yy>40; A,B=a.copy(),a.copy(); A[m]=0; B[~m]=0; ImageDraw.Draw(t).polygon([(2,60),(62,8),(64,12),(8,64)],fill=hx('7a3aff')); t.alpha_composite(Image.fromarray(A),(7,5)); t.alpha_composite(Image.fromarray(B),(15,17)); ImageDraw.Draw(t).line((1,62,65,8),fill=(255,255,255,255),width=2); icon('cutspace',t)
+t=Image.new('RGBA',(66,66)); f=np.array(face(q=44)); yy,xx=np.mgrid[0:44,0:44]; f[(yy<20+3*np.sin(xx*.9))]=(f[(yy<20+3*np.sin(xx*.9))]*np.array([1,1,1,.22])).astype(np.uint8); t.alpha_composite(Image.fromarray(f),(4,18)); t.alpha_composite(SP['eraser'],(11,8)); icon('eraser',t)
