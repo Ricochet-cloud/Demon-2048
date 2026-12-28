@@ -484,15 +484,16 @@
     if (view === 'pick' && !d) view = 'list';
     if (view === 'pick') drawPick(box, st); else if (view === 'trip') drawTrip(box, st); else if (view === 'done') drawDone(box); else drawList(box, st);
     const g = box.querySelector('.dpgrid'); if (g) g.scrollTop = top;
+    const hb = document.querySelector('.mwhost--dispatch'); if (hb) hb.hidden = view !== 'list';   // 주인장은 파견지 목록에서만
   }
   function open() { view = 'list'; d = null; sel = []; res = null; leaving = false; arm = ''; draw(); if (window.AppTrade) window.AppTrade.peek(); }
-  // 광장 버튼 아래 줄
+  // 광장 섬 지도의 여행 항구
   const back = () => { try { return Object.values(M().parse(G().ownedList()).trips).filter(isBack).length; } catch (e) { return 0; } };
   function badge(b) {
     if (!b) return;
     const n = back(), go2 = Object.keys(M().parse(G().ownedList()).trips).length;
-    b.querySelector('small').textContent = n ? '몬스터가 돌아왔어요! 보상 받기' : go2 ? `${go2}팀이 여행 중이에요` : '쉬는 몬스터를 보내고 경험치·조각·골드 받기';
-    b.classList.toggle('mplaza__trip--hot', !!n);
+    b.querySelector('small').textContent = go2 && !n ? `${go2}팀 여행 중` : '몬스터 파견';
+    window.AppWorld.badge(b, n ? '도착!' : '');
   }
   // 안쪽 화면에서 '뒤로'는 파견지 목록으로 (app.js 의 뒤로보다 먼저 받아요)
   const bk = $('tripBack'); if (bk) bk.addEventListener('click', (e) => { if (view === 'list') return; e.stopPropagation(); if (busy) return; if (view === 'done') { const ok = $('tripBox').querySelector('.btn--wide'); if (ok) { ok.click(); return; } } go('list'); });

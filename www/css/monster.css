@@ -356,7 +356,7 @@ html[data-rm='1'] .mpfx-fly { animation: none; opacity: .6; }
 .mpz__say { position: absolute; z-index: 144; transform: translateX(-50%); padding: calc(1px * var(--z, 1)) calc(6px * var(--z, 1)); white-space: nowrap;
   font: 700 calc(14px * var(--z, 1))/1.2 'Galmuri', sans-serif; color: #2a1d15; background: #fffaf0; border: 2px solid #2a1d15; border-radius: calc(10px * var(--z, 1)); box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
   pointer-events: none; animation: mpzSay .25s ease-out; }
-.mpz__say::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #2a1d15; border-bottom: 0; }
+.mpz__say::after { content: ''; position: absolute; left: calc(50% + var(--ax, 0px)); bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #2a1d15; border-bottom: 0; }
 .mpz__say--emo { color: #e8436b; }
 .mpz__say--line { font-size: calc(12px * var(--z, 1)); }
 @keyframes mpzSay { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
@@ -467,8 +467,6 @@ html[data-rm='1'] .menu__btn.menu__btn--plaza::after { animation: none; opacity:
 .mplaza__nav { display: flex; gap: 8px; margin: 10px 0 12px; }
 .mplaza__nav > * { flex: 1 1 0; min-width: 0; margin: 0; }
 .mplaza__nav > [hidden] { display: none; }
-.mplaza__go { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; }
-.mplaza__go small, .mplaza__arena small { display: block; margin-top: 3px; font-size: 10px; font-weight: 400; opacity: .9; }
 .mplaza .mroom__empty { top: 6%; bottom: auto; z-index: 160; }
 /* 광장 소식 한 줄 (지난 방문과 비교) */
 .mpnews { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0 0; padding: 7px 10px; background: linear-gradient(180deg, #fff6dc, #f1dfb2); border: 2px solid #2a1810; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); color: #3b2a1a; }
@@ -743,13 +741,9 @@ html[data-rm='1'] .mj__st--now i { animation: none; box-shadow: 0 0 0 4px rgba(2
 .menu__btn.menu__btn--plaza.menu__btn--hot .menu__sub { color: #ffe08a; animation: mjHot 1.4s ease-in-out infinite; }
 @keyframes mjHot { 50% { color: #fff; text-shadow: 0 0 8px #ffcf80; } }
 html[data-rm='1'] .menu__btn.menu__btn--plaza.menu__btn--hot .menu__sub { animation: none; }
-.mplaza__go.mplaza__go--hot small { color: #ffe08a; font-weight: 700; opacity: 1; animation: mjHot 1.4s ease-in-out infinite; }
-html[data-rm='1'] .mplaza__go.mplaza__go--hot small { animation: none; }
 /* 광장 '❔ 몬스터 한눈에 보기' */
 .mplaza__nav { flex-wrap: wrap; }
-.mplaza__nav > .mplaza__go, .mplaza__nav > .mplaza__arena { flex-basis: 40%; }
 .mplaza__nav > .mplaza__help { flex: 1 1 40%; padding: 6px; border-radius: 999px; background: rgba(38, 22, 70, .85); border: 1px solid rgba(255, 207, 128, .4); color: var(--paper); font: inherit; font-size: 12px; cursor: pointer; }
-.mplaza__nav > .mplaza__help--dex { color: #3d2a1c; font-weight: 700; background: #f1e0b8; border-color: #a88657; }
 .mj__li--more { justify-content: center; color: var(--gold); }
 .mj__li--h { padding-bottom: 2px; font-size: 10.5px; color: var(--lantern); border-top: 0; }
 

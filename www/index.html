@@ -53,6 +53,7 @@
   <link rel="stylesheet" href="./css/roulette.css">
   <link rel="stylesheet" href="./css/newyear-bell.css">
   <link rel="stylesheet" href="./css/plaza-newyear.css">
+  <link rel="stylesheet" href="./css/monster-world.css">
   <link rel="stylesheet" href="./css/monster-xp.css">
   <link rel="stylesheet" href="./css/arena.css">
   <link rel="stylesheet" href="./css/arena-trait.css">
@@ -966,12 +967,19 @@
       <p class="foot" id="plazaMsg"></p>
       <div id="plazaBox"></div>
       <!-- 광장 그림 바로 아래로 옮겨져요 (app.js refreshPlaza) -->
+      <!-- 섬 지도 (12/28, js/monster-world.js map · css/monster-world.css). --x·--y·--w·--h = 390×420 그림 속 자리 -->
       <div class="mplaza__nav" id="plazaNav">
-        <button class="btn mplaza__go" data-go="mon"><span>🥚 알뽑기 · 키우기</span><small>방 배경도 여기서</small></button>
-        <button class="mplaza__arena" data-go="arena" id="plazaArenaBtn" hidden><span>⚔️ 몬스터 결투장<small>친구 결투 · 💗 폭주 몬스터</small></span></button>
-        <button class="mplaza__trip" type="button" data-go="dispatch" id="plazaTripBtn"><img src="./images/monsters/trip/p-bag.webp" alt="" width="40" height="40" loading="lazy"><span>몬스터 파견<small>쉬는 몬스터를 보내고 경험치·조각·골드 받기</small></span></button>
-        <button class="mplaza__trade" type="button" data-go="trade" id="plazaTradeBtn"><span>몬스터 교환소</span><small>친구와 몬스터 바꾸기</small></button>
-        <button class="mplaza__help mplaza__help--dex" type="button" data-go="mondex">📖 몬스터 도감</button>
+        <div class="mwbar" id="plazaTowns"></div>
+        <div class="mwmap">
+          <button class="mwi" type="button" data-isle="egg" data-go="mon" id="plazaMonBtn" style="--x:70;--y:36;--w:110;--h:99;--dl:-0.0s"><i class="mwi__img" style="background-image:url(./images/monsters/world/isle-egg.webp)"></i><span class="mwi__t">알 둥지<small>알뽑기 · 키우기</small></span></button>
+          <button class="mwi" type="button" data-isle="arena" data-go="arena" id="plazaArenaBtn" hidden style="--x:316;--y:34;--w:118;--h:103;--dl:-0.7s"><i class="mwi__img" style="background-image:url(./images/monsters/world/isle-arena.webp)"></i><span class="mwi__t">결투장<small>친구 결투 · 폭주</small></span></button>
+          <button class="mwi" type="button" data-isle="market" data-go="trade" id="plazaTradeBtn" style="--x:68;--y:169;--w:116;--h:103;--dl:-1.4s"><i class="mwi__img" style="background-image:url(./images/monsters/world/isle-market.webp)"></i><span class="mwi__t">시장 골목<small>몬스터 교환소</small></span></button>
+          <button class="mwi" type="button" data-isle="plaza" data-town="plaza" style="--x:195;--y:149;--w:142;--h:117;--dl:-2.1s"><i class="mwi__img" style="background-image:url(./images/monsters/world/isle-plaza.webp)"></i><span class="mwi__t">몬스터 광장<small>모두 모이는 곳</small></span></button>
+          <button class="mwi" type="button" data-isle="camp" data-town="camp" style="--x:324;--y:169;--w:116;--h:103;--dl:-2.8s"><i class="mwi__img" style="background-image:url(./images/monsters/world/isle-camp.webp)"></i><span class="mwi__t">모닥불 언덕<small>쉬어 가는 곳</small></span></button>
+          <button class="mwi" type="button" data-isle="port" data-go="dispatch" id="plazaTripBtn" style="--x:72;--y:299;--w:116;--h:103;--dl:-3.5s"><i class="mwi__img" style="background-image:url(./images/monsters/world/isle-port.webp)"></i><span class="mwi__t">여행 항구<small>몬스터 파견</small></span></button>
+          <button class="mwi" type="button" data-isle="home" id="plazaHomeBtn" style="--x:195;--y:294;--w:122;--h:105;--dl:-4.2s"><i class="mwi__img" style="background-image:url(./images/monsters/world/isle-home.webp)"></i><span class="mwi__t">우리 집<small>내 방</small></span></button>
+          <button class="mwi" type="button" data-isle="lib" data-go="mondex" style="--x:320;--y:300;--w:114;--h:101;--dl:-4.9s"><i class="mwi__img" style="background-image:url(./images/monsters/world/isle-lib.webp)"></i><span class="mwi__t">도서관<small>몬스터 도감</small></span></button>
+        </div>
         <button class="mplaza__help" type="button" id="plazaGuideBtn">❔ 몬스터 한눈에 보기</button>
       </div>
     </div>
@@ -1021,6 +1029,7 @@
       <div class="topbar__title">몬스터 파견</div>
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
+    <div class="mwhost mwhost--out mwhost--dispatch" data-host="dispatch"><b class="mwhost__n">여행 항구</b></div>
     <div class="wrap" id="tripBox"></div>
   </section>
 
@@ -1056,7 +1065,7 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <div class="wrap">
-      <div class="argate"><span>몬스터 결투장</span></div>
+      <div class="argate"><span>몬스터 결투장</span><div class="mwhost mwhost--arena" data-host="arena"></div></div>
       <button type="button" class="artut-btn" id="arTutBtn"><img loading="lazy" src="./images/themes/pokechamp/1024.webp" alt=""><span>단델에게 설명 듣기</span><small>퍼즐 · 상성 · 기술 · 보상</small></button>
       <button type="button" class="artut-btn cbbtn" id="arBookBtn"><i class="cbbtn__cv" aria-hidden="true"></i><span>📖 챔피언 안내서</span><small id="arBookN">세계관 · 챔피언 · 숨은 이야기</small></button>
       <div class="card armine" id="arMine"></div>
@@ -1086,6 +1095,7 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <div class="wrap">
+      <div class="mwhost mwhost--mondex" data-host="mondex"><b class="mwhost__n">몬스터 도서관</b></div>
       <!-- 종이 도감 (12/23, css/mondex.css · 글 js/mondex-text.js) -->
       <div class="mbk">
         <div class="mbk__tabs" id="monDexTabs"></div>
@@ -1110,6 +1120,7 @@
       <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
     </div>
     <div class="wrap">
+      <div class="mwhost mwhost--mon" data-host="mon"><b class="mwhost__n">알 둥지</b></div>
       <div class="card mprize" id="monPrize" hidden></div>
       <div class="card mprize mticket" id="monTicket" hidden></div>
       <div class="card mprize meggtk" id="monEggTk" hidden></div>
@@ -1776,6 +1787,7 @@
   <script src="./js/pyramid.js"></script>
   <script src="./js/mondex-text.js"></script>
   <script src="./js/plaza-newyear.js"></script>
+  <script src="./js/monster-world.js"></script>
   <script src="./js/monster.js"></script>
   <script src="./js/mon-bond.js"></script>
   <script src="./js/trade.js"></script>

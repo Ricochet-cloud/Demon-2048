@@ -1,0 +1,88 @@
+/* 몬스터 세상 (12/28, js/monster-world.js): 날씨 · 동네 · 섬 지도 · 주인장. 층 순서는 광장과 같은 자(몬스터 40~140, 이름표 142, 말풍선 144) */
+/* ---- 날씨 ---- */
+.mwx { position: absolute; inset: 0; pointer-events: none; image-rendering: pixelated; }
+.mwx--sky { z-index: 31; }
+.mwx--cloudy { background: linear-gradient(rgba(70, 72, 104, .42), rgba(80, 84, 118, .16) 65%, transparent); }
+.mwx--rain { background: linear-gradient(rgba(48, 58, 90, .62), rgba(56, 70, 104, .38) 60%, rgba(66, 88, 130, .24)); }
+.mwx--storm { background: linear-gradient(rgba(30, 34, 66, .74), rgba(44, 52, 88, .5) 60%, rgba(56, 74, 118, .3)); }
+.mwx--snow { background: linear-gradient(rgba(118, 130, 176, .4), rgba(150, 162, 204, .2) 60%, transparent); }
+.mwx--fog { background: linear-gradient(rgba(178, 182, 206, .5), rgba(188, 190, 212, .4) 60%, rgba(180, 184, 208, .16)); }
+.mwx--ground { z-index: 33; background: 0 0 / 100% 100% no-repeat; }
+.mwx--fall { z-index: 141; overflow: hidden; }
+.mwx__f { --t: calc(192px * var(--z, 1)); position: absolute; left: 0; right: calc(var(--t) * -1); top: calc(var(--t) * -1); bottom: 0; background-size: var(--t) var(--t); image-rendering: pixelated; will-change: transform; }
+.mwx__f--rain { animation: mwxRain .75s linear infinite; }
+.mwx__f--snow { animation: mwxSnow 9s linear infinite; }
+.mwx__f--rain.mwx--far { opacity: .55; animation-duration: 1.05s; }
+.mwx__f--snow.mwx--far { opacity: .6; animation-duration: 14s; }
+@keyframes mwxRain { to { transform: translate3d(calc(var(--t) * -1), var(--t), 0); } }
+@keyframes mwxSnow { to { transform: translate3d(calc(var(--t) * -1), var(--t), 0); } }
+.mwx--ring { inset: auto; z-index: 34; width: calc(14px * var(--z, 1)); height: calc(5px * var(--z, 1)); border: 1px solid rgba(226, 240, 255, .85); border-radius: 50%; animation: mwxRing 1.6s ease-out infinite; }
+@keyframes mwxRing { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: .9; } 80%, 100% { opacity: 0; transform: scale(1.2); } }
+.mwx--mist { z-index: 139; background: radial-gradient(ellipse 45% 16% at 25% 58%, rgba(226, 228, 242, .5), transparent 70%), radial-gradient(ellipse 50% 14% at 80% 74%, rgba(226, 228, 242, .42), transparent 70%); animation: mwxMist 16s ease-in-out infinite alternate; }
+.mwx--mist2 { z-index: 90; animation-duration: 23s; animation-direction: alternate-reverse; }
+@keyframes mwxMist { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+.mwx--flash { z-index: 32; background: linear-gradient(rgba(214, 222, 255, .55), transparent 70%); opacity: 0; animation: mwxFlash 11s ease-out infinite; }   /* 천둥: 11초에 한 번 부드럽게 */
+@keyframes mwxFlash { 0%, 90% { opacity: 0; } 92% { opacity: .8; } 100% { opacity: 0; } }
+html[data-rm='1'] .mwx__f, html[data-rm='1'] .mwx--mist, html[data-rm='1'] .mwx--ring { animation: none; }
+html[data-rm='1'] .mwx__f { opacity: .55; } html[data-rm='1'] .mwx--flash { display: none; }
+.mplaza--rain .mpfx-fly, .mplaza--snow .mpfx-fly, .mplaza--rain .mpfx-star, .mplaza--snow .mpfx-star, .mplaza--grey .mpfx-star { display: none; }
+.mplaza__wx { position: absolute; left: 8px; top: 8px; z-index: 170; padding: 4px 9px; font: 700 11px 'Galmuri', sans-serif; color: #fff; background: rgba(20, 10, 40, .7); border: 1px solid rgba(255, 255, 255, .45); border-radius: 12px; cursor: pointer; }
+.mpinfo a { color: var(--lantern); }
+.mpinfo__more { margin: 0; font-size: 13px; line-height: 1.6; color: var(--paper); word-break: keep-all; }
+
+/* ---- 동네 ---- */
+.mplaza--town, .mplaza--town.mplaza--img { background-position: center bottom; background-size: cover; background-repeat: no-repeat; }
+.mwbar { flex: 1 1 100%; display: flex; gap: 8px; }
+.mwbar > * { flex: 1 1 0; min-width: 0; }
+.mwbar__b { min-height: 48px; padding: 6px 8px; font: inherit; text-align: center; color: #2a1d15; background: #f7d58a; border: 2px solid #2a1d15; box-shadow: 0 2px 0 #2a1d15; cursor: pointer; }
+.mwbar__b b { display: block; font-size: 13px; } .mwbar__b small { display: block; margin-top: 2px; font-size: 11px; color: #5a3f1c; }
+.mwbar__b:active { transform: translateY(2px); box-shadow: none; }
+.mplaza-vp--big .mplaza__wx { display: none; }
+.mpz--trio .mspr { position: absolute; left: 0; top: 0; }
+.mpz--trio .mspr:nth-of-type(2) { left: -44px; top: -9px; z-index: 0; }
+.mpz--trio .mspr:nth-of-type(3) { left: 40px; top: -11px; z-index: 0; }
+.mwp { position: absolute; transform: translateX(-50%); pointer-events: none; image-rendering: pixelated; background: center bottom / 100% 100% no-repeat; }
+.mwp--stall { width: calc(96px * var(--z, 1)); aspect-ratio: 128 / 116; background-image: url("../images/monsters/world/stall.webp"); }
+.mwp--log { width: calc(56px * var(--z, 1)); aspect-ratio: 64 / 24; background-image: url("../images/monsters/world/log.webp"); }
+.mwp--mat { width: calc(120px * var(--z, 1)); aspect-ratio: 120 / 48; background-image: url("../images/monsters/world/mat.webp"); }
+.mwp--fire { width: calc(76px * var(--z, 1)); aspect-ratio: 88 / 96; background: url("../images/monsters/world/fire.webp") 0 0 / 400% 100% no-repeat; animation: mwpFire .72s steps(4, jump-none) infinite; }
+@keyframes mwpFire { to { background-position-x: 100%; } }
+.mwp-glow { position: absolute; left: 14%; right: 12%; bottom: -8%; height: 76%; z-index: 35; pointer-events: none; background: radial-gradient(ellipse, rgba(255, 168, 72, .5), transparent 68%); animation: mwpGlow 2.6s ease-in-out infinite; }
+@keyframes mwpGlow { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
+html[data-rm='1'] .mwp--fire { animation-duration: 2.4s; } html[data-rm='1'] .mwp-glow { animation: none; }
+
+/* ---- 섬 지도: 390×420 그림 위 % 자리 (art.py 의 IS 와 같은 숫자) ---- */
+.mwmap { position: relative; width: 100%; aspect-ratio: 390 / 420; flex: 1 1 100%; margin: 4px 2px; overflow: hidden; border: 2px solid #d8a860; box-shadow: 0 0 0 2px #2a1d15; background: url("../images/monsters/world/map.webp") center / 100% 100%; image-rendering: pixelated; container-type: inline-size; }
+.mwi { position: absolute; left: calc(var(--x) / 390 * 100%); top: calc(var(--y) / 420 * 100%); width: calc(var(--w) / 390 * 100%); aspect-ratio: var(--w) / calc(var(--h) + 14); transform: translateX(-50%); padding: 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mwi[hidden] { display: none; }
+.mwi__img { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: var(--w) / var(--h); background: center / 100% 100% no-repeat; image-rendering: pixelated; }
+.mwi__img, .mwi__mon { animation: mwiBob 5s ease-in-out var(--dl, 0s) infinite; }
+@keyframes mwiBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+html[data-rm='1'] .mwi__img, html[data-rm='1'] .mwi__mon { animation: none; }
+.mwi__mon { position: absolute; left: calc(50% + 24cqw * var(--mx, .22) - 56px); bottom: calc(100% - 100% * .7); width: 112px; height: 112px; transform: scale(.5); transform-origin: 50% 100%; pointer-events: none; }
+.mwi__t { position: absolute; left: 50%; bottom: 0; z-index: 2; transform: translateX(-50%); padding: 3px 9px 4px; white-space: nowrap; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.25; background: rgba(30, 18, 52, .93); border: 1px solid #f0cf90; border-radius: 10px; }
+.mwi__t small { display: block; font-size: 10px; font-weight: 400; color: #ffe3ad; }
+.mwi--here .mwi__t { color: #2a1d15; background: #f7d58a; } .mwi--here .mwi__t small { color: #5a3f1c; }
+.mwi--here .mwi__img { filter: drop-shadow(0 0 5px rgba(255, 220, 130, .9)); }
+.mwi:active .mwi__img { filter: brightness(1.2); }
+.mwi:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mwi__hot { position: absolute; right: -2px; top: -6px; z-index: 3; padding: 2px 7px; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: #d0382c; border: 2px solid #fff; border-radius: 99px; animation: mwiHot 1.4s ease-in-out infinite; }
+@keyframes mwiHot { 50% { transform: scale(1.08); } }
+html[data-rm='1'] .mwi__hot { animation: none; }
+.mplaza__nav .mplaza__help { flex-basis: 100%; }
+
+/* ---- 화면마다 주인장 ---- */
+.mwhost { position: relative; height: 116px; margin-bottom: 12px; overflow: hidden; border: 2px solid #d8a860; box-shadow: 0 0 0 2px #2a1d15; background: center 88% / cover no-repeat; image-rendering: pixelated; }
+.mwhost[hidden] { display: none; }
+.mwhost--out { max-width: 388px; margin: 16px auto 0; width: calc(100% - 32px); box-sizing: border-box; }
+.mwhost--dispatch { background-image: url("../images/monsters/trip/treasure.webp"); }
+.mwhost--mondex { background-image: url("../images/monsters/rooms/library.webp"); }
+.mwhost--mon { background-image: url("../images/monsters/hatch-bg.webp"); background-position: center 68%; }
+.mwhost--arena { position: absolute; inset: 0; height: auto; margin: 0; border: 0; box-shadow: none; }
+.mwhost__n { position: absolute; left: 10px; top: 8px; font-size: 15px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 2px 0 #000, 0 0 6px #000; }
+.mwhost__mon { position: absolute; right: 4px; bottom: -2px; z-index: 2; width: 112px; height: 112px; padding: 0; border: 0; background: none; cursor: pointer; }
+.mwhost__q { position: absolute; right: 112px; top: 36px; z-index: 3; max-width: calc(100% - 126px); margin: 0; padding: 6px 9px; box-sizing: border-box; font-size: 12px; line-height: 1.45; color: #2a1d15; background: #fffaf0; border: 2px solid #2a1d15; border-radius: 10px; word-break: keep-all; }
+.mwhost__q::after { content: ''; position: absolute; right: -8px; top: 50%; margin-top: -6px; border: solid transparent; border-width: 6px 0 6px 8px; border-left-color: #2a1d15; }
+.mwhost__q b { display: block; font-size: 11px; color: #a04a1c; }
+.mwhost--arena .mwhost__q { top: 8px; right: 102px; max-width: 150px; }
+.mwhost--arena .mwhost__mon { right: -4px; bottom: -4px; }

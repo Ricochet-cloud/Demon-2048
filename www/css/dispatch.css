@@ -1,11 +1,6 @@
 /* 몬스터 파견 (js/dispatch.js, index.html #dispatch) */
 .screen--dispatch { --bg-img: url("../images/monsters/plaza.webp"); --veil: .74; }
 .screen--dispatch .wrap { overflow-x: clip; }
-.mplaza__nav > .mplaza__trip { flex: 1 1 100%; display: flex; align-items: center; min-height: 58px; padding: 0 14px; text-align: left; font: 700 14px 'Galmuri', sans-serif; color: #fff; cursor: pointer;
-  text-shadow: 0 2px 0 #000, 0 0 6px #000; background: linear-gradient(90deg, rgba(20, 30, 14, .72), rgba(20, 30, 14, .1)), url("../images/monsters/trip/skyisle.webp") 50% 30% / cover; border: 2px solid #8fb35a; box-shadow: 2px 2px 0 rgba(0, 0, 0, .4); }
-.mplaza__trip img { flex: none; width: 40px; height: 40px; margin-right: 10px; object-fit: contain; }
-.mplaza__trip small { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; }
-.mplaza__trip--hot small { font-weight: 700; color: #ffe08a; }
 .dph { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 16px 0 7px; font-size: 14px; color: var(--gold); }
 .dph small { font-size: 11px; font-weight: 400; color: var(--muted); }
 /* 파견지 그림 */

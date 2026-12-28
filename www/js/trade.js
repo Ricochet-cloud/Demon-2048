@@ -82,7 +82,7 @@
   function badge() {
     if (doneMine().length) return { text: '🎉 교환이 됐어요! 눌러서 만나기', hot: true };
     const n = list.filter((p) => p.k === 'd' && p.to === (C() && C().uid) && alive(p)).length;
-    return n ? { text: `💌 받은 교환 신청 ${n}개`, hot: true } : { text: '친구와 몬스터 바꾸기', hot: false };
+    return n ? { text: `💌 받은 교환 신청 ${n}개`, hot: true, n } : { text: '친구와 몬스터 바꾸기', hot: false };
   }
 
   // ============ 그림 조각 ============

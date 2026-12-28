@@ -127,8 +127,5 @@
 .trsw__end p { margin: 0 0 6px; font-size: 12px; color: #e9dcff; text-shadow: 1px 1px 0 #000; }
 .trsw__end .trsw__fr { margin-bottom: 14px; font-size: 14px; color: #ffe0a0; }
 /* 광장의 교환소 버튼 */
-.mplaza__nav > .mplaza__trade { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 14px 10px 6px; font: 700 14px 'Galmuri', sans-serif; color: #3d2a1c; background: repeating-linear-gradient(90deg, #b8402f 0 16px, #fff0d4 16px 32px) 0 0 / 32px 9px repeat-x, #f5e6c4; border: 2px solid #7a4a26; box-shadow: 2px 2px 0 rgba(0, 0, 0, .4); cursor: pointer; }
-.mplaza__trade small { font-size: 11px; font-weight: 400; color: #6e5637; }
-.mplaza__trade--hot small { font-weight: 700; color: #a02c1c; }
 /* 도감: 친구에게 보낸 몬스터 */
 .mbk__tag--met { background: #7a5a9a; color: #fff; }

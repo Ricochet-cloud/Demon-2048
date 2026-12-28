@@ -170,7 +170,7 @@
   function refreshHome() {
     $('homePlazaBtn').hidden = !MON_OPEN();   // 몬스터 광장 (공개 전엔 관리자만)
     // 몬스터 상태에 따라 아래 줄이 바뀌어요 (monster.js homeLine: 첫 알 무료 / 미션 보상 / 진화까지 %)
-    // 버튼은 늘 광장으로 가요. 할 일(hot)이 있으면 광장의 '알뽑기 · 키우기' 버튼이 대신 반짝여요 (refreshPlaza)
+    // 버튼은 늘 광장으로 가요. 할 일(hot)이 있으면 광장 섬 지도의 알 둥지에 표시해요 (refreshPlaza)
     const hl = MON_OPEN() && window.AppMonster && window.AppMonster.homeLine ? window.AppMonster.homeLine() : null;
     $('homePlazaSub').textContent = hl ? hl.text : ARENA_OPEN() ? '알뽑기 · 결투장 · 💗 폭주 몬스터' : '친구들 몬스터 구경하기';
     $('homePlazaBtn').dataset.go = 'plaza';
@@ -3071,19 +3071,18 @@ function drawEvent(ev, list, ideaList) {
   // 몬스터 광장 (js/monster.js plaza): 친구들의 함께하는 몬스터가 한곳에. 홈 메뉴 게임 시작 바로 아래 버튼
   let plazaSeq = 0;
   // 광장의 교환소 버튼 아래 줄 (받은 신청·교환 완료). 홈 버튼 줄은 monster.js homeLine
-  function tradeBadge() { const b = window.AppTrade.badge(), t = $('plazaTradeBtn'); t.querySelector('small').textContent = b.text; t.classList.toggle('mplaza__trade--hot', b.hot); }
+  function tradeBadge() { const b = window.AppTrade.badge(), t = $('plazaTradeBtn'); window.AppWorld.badge(t, b.hot ? (b.n ? `신청 ${b.n}` : '교환 완료!') : ''); }   // 섬 지도의 시장 골목
   window.addEventListener('trade:change', () => { tradeBadge(); if (effective() === 'home') refreshHome(); });
+  $('plazaHomeBtn').addEventListener('click', () => openRoom(C.uid));
   async function refreshPlaza() {
     const seq = ++plazaSeq, msg = $('plazaMsg'), box = $('plazaBox'), nav = $('plazaNav');
     box.after(nav);   // 다시 그리기 전에 버튼 줄을 밖으로 빼 둬요 (그림 아래로 다시 넣어요)
     box.textContent = '';
     $('plazaArenaBtn').hidden = !ARENA_OPEN();   // 몬스터 결투장 (공개 전엔 관리자만)
     if (!MON_OPEN()) return;
-    // 첫 알 무료·미션 보상처럼 몬스터 화면에서 할 일이 있으면 '알뽑기 · 키우기' 버튼에 그 줄을 띄우고 반짝여요
+    // 첫 알 무료·미션 보상처럼 몬스터 화면에서 할 일이 있으면 섬 지도의 알 둥지에 표시해요 (무엇인지는 들어가면 맨 위에 있어요)
     const hl = window.AppMonster && window.AppMonster.homeLine ? window.AppMonster.homeLine(true) : null, hot = !!(hl && hl.hot);
-    const goBtn = nav.querySelector('.mplaza__go'), goSub = goBtn && goBtn.querySelector('small');
-    if (goBtn) goBtn.classList.toggle('mplaza__go--hot', hot);
-    if (goSub) goSub.textContent = hot ? hl.text : '방 배경도 여기서';
+    window.AppWorld.badge($('plazaMonBtn'), hot ? '받을 것!' : '');
     tradeBadge(); window.AppTrade.peek();
     window.AppDispatch.badge($('plazaTripBtn'));
     if (ARENA_OPEN()) window.AppArena.loadRank();   // 게시판 '⚔️ 결투왕' 탭용 (불러오면 탭이 다시 그려져요)
@@ -3091,10 +3090,13 @@ function drawEvent(ev, list, ideaList) {
     if (!C.loaded) { msg.textContent = '불러오는 중이에요...'; return; }
     msg.textContent = '';
     try {
-      const list = await C.loadAll();
+      const wx = window.AppWorld.weather.load();   // 서울 날씨: 1.2초까지만 기다리고, 늦게 오면 광장을 한 번 다시 그려요
+      const [list] = await Promise.all([C.loadAll(), Promise.race([wx, new Promise((r) => setTimeout(r, 1200))])]);
       if (seq !== plazaSeq || effective() !== 'plaza') return;
       box.appendChild(window.AppMonster.plaza(list, C.uid, openRoom, (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo)));
-      const vp = box.querySelector('.mplaza-vp'); if (vp) vp.after(nav);   // 알뽑기 · 결투장 버튼은 광장 그림 바로 아래
+      const vp = box.querySelector('.mplaza-vp'); if (vp) vp.after(nav);   // 섬 지도는 광장 그림 바로 아래
+      const k = (window.AppWorld.weather.now() || {}).k;
+      wx.then(() => { if (seq === plazaSeq && effective() === 'plaza' && (window.AppWorld.weather.now() || {}).k !== k) window.AppMonster.plazaTown(); });
       if (!MON_PUBLIC) box.appendChild(el('p', 'mroom__adm', '관리자 미리보기 · 친구들에게는 아직 안 보여요'));
     } catch (e) { if (seq === plazaSeq) msg.textContent = '광장을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'; }
   }
