@@ -52,6 +52,11 @@
   // 그 속성 몬스터는 양쪽 모두 일반 공격·기술 공격력 ×WX.atk (폭주 기술 고정 피해·화상 같은 지속 피해는 그대로). 깎이는 건 없음. 보이는 건 arena-weather.js
   // 30초인 까닭: 폭주가 20초라 20초로는 폭주가 끝나는 순간 날씨도 끝나서, 이어서 나온 같은 속성 동료가 못 받아요
   const WX = { ms: 30000, atk: 1.1 };
+  // 속성 각성 (12/28 사용자 아이디어, 테라스탈처럼): 한 판에 한 번, 싸우는 몬스터가 미리 정해 둔 속성으로 바뀌어요. 쓰러지거나 판이 끝날 때까지. 폭주와는 한 판에 둘 중 하나만 (B.dmaxUsed 를 같이 써요)
+  // 바뀌는 것: 맞을 때 상성 · 기본 공격 속성 · 받는 날씨. 그대로인 것: 기술 속성(f.base = 원래 속성) · 특성 · 궁합. 공격 ×atk, 각성하는 순간 최대 체력의 heal 만큼 회복. 날씨는 안 불러요
+  // 숫자 까닭: 모의 전투에서 공격 +10%만으로는 폭주보다 많이 약했어요. 보이는 것·고르는 창은 arena-awaken.js
+  // 상대: 친구 방어 파티는 주인이 고른 작전(방어 기록 w), 챔피언은 CHAMPS 의 aw: true 인 사람만 폭주 대신 각성. 상대는 몬스터가 마주 선 지 watch 가 지나야 써요 (교체하자마자 당하지 않게)
+  const AW = { ms: 2000, rmMs: 900, atk: 1.2, heal: 0.3, watch: 3000, half: 0.5 };
 
   // ============ 타입 ============
   const TYPES = {
@@ -62,6 +67,8 @@
   const SIX = ['water', 'fire', 'grass', 'elec', 'light', 'dark'];
   const BEATS = { water: 'fire', fire: 'grass', grass: 'elec', elec: 'water', light: 'dark', dark: 'light' };
   const mult = (a, b) => (b === 'cosmic' || a === 'cosmic' ? 1 : BEATS[a] === b ? 1.5 : BEATS[b] === a ? 0.75 : 1);
+  const beatenBy = (t) => SIX.find((k) => BEATS[k] === t);
+  const baseT = (f) => f.base || f.type;   // 각성해도 안 바뀌는 원래 속성 (기술은 이걸로)
   const strongVs = (b) => (b === 'cosmic' ? SIX[Math.floor(Math.random() * 6)] : Object.keys(BEATS).find((k) => BEATS[k] === b));
   // 몬스터 타입 (id 는 monster.js MONS). 12/17 부터 새 몬스터는 MONS 의 t 에 적어요
   const MON_TYPE = {
@@ -217,8 +224,36 @@
   // 3단 두 번째 기술 (뒤의 2개 중 하나)
   function skillIdx2(uid, monId) { let h = 11; for (const ch of monId + '#3#' + String(uid)) h = (h * 37 + ch.charCodeAt(0)) >>> 0; return 2 + (h % 2); }
 
+  // ============ 속성 각성 고르기 (12/28) ============
+  // owned 'mna:<몬스터>:<속성>' = 이 몬스터의 각성 속성, 'mnz:<a|r|w>:<몬스터|0>' = 방어 작전 (a 알아서 · r 폭주 · w 정한 몬스터를 각성)
+  const MNA_RE = /^mna:([a-z0-9]{1,12}):(water|fire|grass|elec|light|dark)$/, MNZ_RE = /^mnz:([arw]):([a-z0-9]{1,12})$/;
+  const AWC = { water: 'w', fire: 'f', grass: 'g', elec: 'e', light: 'l', dark: 'd' }, AWT = Object.keys(AWC).reduce((o, k) => { o[AWC[k]] = k; return o; }, {});
+  const AWR_RE = /^([arw])([0-3])([wfgeld]{1,4})$/;   // 방어 기록 w: 작전 + 각성할 몬스터 자리 + 파티 각성 속성
+  const awRec = (t) => (t === 'light' || t === 'dark' || t === 'cosmic' ? '' : beatenBy(beatenBy(t)));   // 추천 = 내 약점을 이기는 속성 (빛·어둠·코스믹은 딱 맞는 게 없어요)
+  const awDef = (id) => awRec(typeOf(id)) || SIX[hashOf('awaken#' + id) % 4];   // 안 골랐을 때
+  function awOf(id, list) {
+    for (const x of list || (G() && G().ownedList()) || []) { const r = MNA_RE.exec(String(x)); if (r && r[1] === id && r[2] !== typeOf(id)) return r[2]; }
+    return awDef(id);
+  }
+  function planOf(list) {
+    for (const x of list || (G() && G().ownedList()) || []) { const r = MNZ_RE.exec(String(x)); if (r) return { m: r[1], id: r[2] }; }
+    return { m: 'a', id: '0' };
+  }
+  // 방어 기록에 적는 한 줄 (파티 순서대로)
+  function awLine(team) {
+    const p = planOf(), i = team.findIndex((f) => f.m.id === p.id), ok = p.m !== 'w' || i >= 0;
+    return (ok ? p.m : 'a') + Math.max(0, i) + team.slice(0, 4).map((f) => AWC[awOf(f.m.id)]).join('');
+  }
+  async function saveAw(fn) {   // fn(지금 owned) → 새 owned. 바뀌면 방어 기록도 맞춰요
+    await G().monTx((c) => { c.owned = fn(c.owned); return c; });
+    synced = false; loadFriends().then(() => syncDef()).catch(() => null);
+  }
+  const setAw = (id, t) => saveAw((o) => o.filter((x) => { const r = MNA_RE.exec(String(x)); return !(r && r[1] === id); }).concat(`mna:${id}:${t}`));
+  const setPlan = (m, id) => saveAw((o) => o.filter((x) => !MNZ_RE.test(String(x))).concat(`mnz:${m}:${id || '0'}`));
+
   // ============ 챔피언 로드 (봇) ============
   // say = 대사 (hi 등장 · low 체력 35% 아래 · win 봇이 이겼을 때 · lose 봇이 졌을 때). 대사는 이 게임에서 새로 쓴 것
+  // aw = 폭주 대신 파트너가 속성 각성을 하는 챔피언 (12/28, 머리 쓰는 쪽. DMAX.botFrom 번째 자리부터)
   // ace = 파트너가 나올 때 등장 연출 대사 (12/18 사용자 확인, aceAct = 대사 아래 작은 지문)
   // tile = 포켓몬챔피언 타일 그림(images/themes/pokechamp/<tile>.webp), mon = 파트너(팀 마지막에 나오는 에이스, 12/18 사용자: 챔피언마다 고정)
   // st·pw·iv·first·week (몬스터 단계·결투 전투력·공격 간격 ms·첫 격파·주간 골드)는 '자리' 값이에요 — 매주 순서를 섞어도 자리를 따라가요 (SLOTS)
@@ -229,13 +264,13 @@
     { tile: '4', name: '목호', mon: 'skydragon', st: 1, pw: 60, iv: 9500, first: 40, week: 10,
       ace: '폭포를 거슬러 오른 날개다. 쉽게 꺾일 거라 생각하지 마라.',
       say: { hi: '용의 기세를 견딜 수 있겠나?', low: '용의 비늘이 흔들리다니…', win: '아직 날개가 덜 자랐군.', lose: '훌륭하다. 용과 겨룰 자격이 있다.' } },
-    { tile: '8', name: '성호', mon: 'gemturtle', st: 2, pw: 70, iv: 9000, first: 50, week: 15,
+    { tile: '8', name: '성호', aw: true, mon: 'gemturtle', st: 2, pw: 70, iv: 9000, first: 50, week: 15,
       ace: '내 가장 귀한 원석을 보여 줄게. 눈부셔도 눈 감으면 안 돼!',
       say: { hi: '반짝이는 돌처럼 단단한 승부를 보여 줄게.', low: '이 정도 압력이라니…!', win: '원석을 조금 더 갈고닦아 봐.', lose: '정말 좋은 원석을 찾은 것 같아.' } },
-    { tile: '16', name: '윤진', mon: 'manta', st: 2, pw: 80, iv: 8500, first: 60, week: 15,
+    { tile: '16', name: '윤진', aw: true, mon: 'manta', st: 2, pw: 80, iv: 8500, first: 60, week: 15,
       ace: '이제부터가 진짜 공연이야. 무지개 물결 속으로 초대할게.',
       say: { hi: '승부도 아름다워야지. 우아하게 가 볼까?', low: '물결이 거칠어지는군…', win: '아직 아름다움이 부족해.', lose: '아름다운 승리였어. 인정할게.' } },
-    { tile: '32', name: '난천', mon: 'inkdragon', st: 2, pw: 90, iv: 8000, first: 80, week: 20,
+    { tile: '32', name: '난천', aw: true, mon: 'inkdragon', st: 2, pw: 90, iv: 8000, first: 80, week: 20,
       ace: '기록장의 마지막 쪽을 펼칠 때가 왔어. 먹물이여, 깨어나라.',
       say: { hi: '숫자 하나에도 이야기가 깃들어 있어. 보여 줄래?', low: '…흥미로워. 조금 더 진지해져야겠네.', win: '조금만 더 깊이 생각해 봐.', lose: '멋진 승부였어. 너의 이야기는 이제 시작이야.' } },
     { tile: '64', name: '노간주', mon: 'panda', st: 2, pw: 100, iv: 7500, first: 100, week: 20,
@@ -244,7 +279,7 @@
     { tile: '128', name: '아이리스', mon: 'dragon', st: 2, pw: 110, iv: 7200, first: 120, week: 25,
       ace: '우리 둘은 같은 날 태어났어. 그러니까 둘이면 절대 안 져!',
       say: { hi: '와! 너 강해 보인다! 빨리 하자!', low: '으앗, 잠깐잠깐!', win: '헤헤, 내가 이겼다!', lose: '우와… 진짜 세다! 다음엔 꼭 이길 거야!' } },
-    { tile: '256', name: '카르네', mon: 'peacock', st: 2, pw: 120, iv: 7000, first: 150, week: 25,
+    { tile: '256', name: '카르네', aw: true, mon: 'peacock', st: 2, pw: 120, iv: 7000, first: 150, week: 25,
       ace: '조명, 음악, 준비! 오늘 밤의 진짜 주인공이 등장할 시간이야.',
       say: { hi: '무대 위에선 누구나 주인공이야. 준비됐어?', low: '관객들이 숨을 죽였네…', win: '막이 내렸어. 다음 공연을 기대할게.', lose: '브라보! 오늘의 주인공은 너야.' } },
     { tile: '512', name: '영태', mon: 'tiger', st: 3, pw: 130, iv: 6800, first: 180, week: 30,
@@ -253,13 +288,13 @@
     { tile: '1024', name: '단델', mon: 'pegasus', st: 3, pw: 140, iv: 6500, first: 220, week: 30,
       ace: '자, 하이라이트다! 하늘길은 우리가 연다! 최고의 시간을 만들자!',
       say: { hi: '자, 최고의 시간을 만들어 보자!', low: '이거… 진짜 챔피언 승부인걸!', win: '좋은 승부였어. 언제든 다시 도전해!', lose: '축하해! 넌 오늘 진짜 챔피언이야!' } },
-    { tile: '2048', name: '테사', mon: 'golem', st: 3, pw: 150, iv: 6200, first: 260, week: 35,
+    { tile: '2048', name: '테사', aw: true, mon: 'golem', st: 3, pw: 150, iv: 6200, first: 260, week: 35,
       ace: '계산은 끝났어. 마지막 한 수는 처음부터 이 아이였어.',
       say: { hi: '2048까지 왔구나. 여기서부턴 계산이 달라.', low: '계산이 어긋났어…', win: '한 수가 모자랐네.', lose: '완벽한 풀이였어. 인정할 수밖에.' } },
-    { tile: '4096', name: '카지', mon: 'fox', st: 3, pw: 160, iv: 6000, first: 300, week: 40,
+    { tile: '4096', name: '카지', aw: true, mon: 'fox', st: 3, pw: 160, iv: 6000, first: 300, week: 40,
       ace: '…그림자에서 나와라. 끝을 내자.',
       say: { hi: '…말은 필요 없지. 시작하자.', low: '…좋은 움직임이다.', win: '…아직이다.', lose: '…훌륭하다.' } },
-    { tile: '8192', name: 'N', mon: 'whitedragon', st: 3, pw: 170, iv: 5800, first: 350, week: 45,
+    { tile: '8192', name: 'N', aw: true, mon: 'whitedragon', st: 3, pw: 170, iv: 5800, first: 350, week: 45,
       ace: '들려? 이 아이가 너와 싸우고 싶다고 말하고 있어.',
       say: { hi: '네 몬스터의 목소리를 듣고 싶어.', low: '이 마음… 진심이구나.', win: '몬스터와 더 이야기해 봐.', lose: '너와 몬스터는 서로를 믿고 있어. 보였어.' } },
     { tile: 'big', name: '레드', mon: 'starwhale', st: 3, pw: 180, iv: 5500, first: 500, week: 50, boss: true, rev: '…… (다시 일어선다)',
@@ -357,6 +392,12 @@
       else if (tab === 'raid' && RS.d) { vs = [typeOf(raidMon(RS.d.i).id)]; vsName = '폭주 몬스터'; }
     } catch (e) { vs = []; }
     A.openParty({ vs, vsName, onClose: () => { renderLobby(); if (tab === 'fr') renderFriends(); if (tab === 'raid') drawRaidCard(); } });
+  }
+  // 속성 각성·방어 작전 고르는 창 (12/28, arena-awaken.js)
+  const PLAN_NM = { a: '알아서', r: '폭주', w: '속성 각성' };
+  function openAw() {
+    if (!window.AppAwaken) return;
+    window.AppAwaken.open({ el, M, TYPES, SIX, BEATS, typeImg, beatenBy, team: myTeam, awOf: (id) => awOf(id), rec: awRec, typeOf, plan: () => planOf(), planNm: PLAN_NM, setAw, setPlan, toast, sfx, onClose: () => { renderLobby(); if (tab === 'fr') renderFriends(); } });
   }
   // 챔피언 팀: 정해진 몬스터들(챔피언마다 늘 같음, 타입이 겹치지 않게) + 마지막에 대표 몬스터
   function botTeam(i) {
@@ -605,8 +646,12 @@
     B = {
       idx: i, meTeam: mt, foeTeam: ft, meI: 0, foeI: 0, me: mt[0], foe: ft[0], t0: Date.now(), end: 0, over: false, revived: false,
       combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
-      ghost: gh || null, npc: isNpc ? npc : -1, dmaxUsed: { me: false, foe: false }, rec: gh || isNpc ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
+      ghost: gh || null, npc: isNpc ? npc : -1, dmaxUsed: { me: false, foe: false }, awUsed: { me: false, foe: false }, plan: { m: 'r', f: null }, rec: gh || isNpc ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
     };
+    // 속성 각성: 내 몬스터는 고른 속성, 친구는 방어 기록, 챔피언은 파트너만
+    mt.forEach((f) => { f.aw = awOf(f.m.id); });
+    if (gh) B.plan = { m: gh.def.plan, f: ft.find((f) => f.awT) || null };
+    else if (!isNpc && B.foe.bot.aw && i >= DMAX.botFrom) { const f = ft[ft.length - 1]; f.aw = awDef(f.m.id); B.plan = { m: 'w', f }; }
     // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
     const intro = reduce() ? 1500 : 3000;
     // 파트너 한 마리뿐인 챔피언(앞 자리)은 배틀 시작 전에 파트너 등장 연출부터 (끝나면 3·2·1)
@@ -736,9 +781,10 @@
   function attack(a, b, k, o) {
     o = o || {};
     const now = Date.now(), who = a === B.me ? 'me' : 'foe', tgt = a === B.me ? 'foe' : 'me';
-    let t = a.type;
+    const own = o.basic ? a.type : baseT(a);   // 각성해도 기술은 원래 속성
+    let t = own;
     const mv = o.basic ? a : null;   // 기본 공격이면 몬스터마다 다른 연출 (arena-atk.js), 기술은 기술 이펙트가 따로 있어요
-    if (a.type === 'cosmic') { t = a.fx.star ? strongVs(b.type) : SIX[Math.floor(Math.random() * 6)]; a.fx.star = a.fx.star > 1 ? a.fx.star - 1 : 0; }   // star = 남은 횟수 (예전 true 는 1번)
+    if (own === 'cosmic' || (a.awOn && a.base === 'cosmic' && a.fx.star)) { t = a.fx.star ? strongVs(b.type) : SIX[Math.floor(Math.random() * 6)]; a.fx.star = a.fx.star > 1 ? a.fx.star - 1 : 0; }   // star = 남은 횟수 (예전 true 는 1번)
     if ((a.fx.stormUntil || 0) > now) t = strongVs(b.type);   // 폭풍 변신
     if (o.type) t = o.type;   // 정해진 타입으로 (양면 기사 어둠 면)
     const mu = o.holy ? 1 : mult(t, b.type);
@@ -780,6 +826,7 @@
     if ((a.fx.eclipseUntil || 0) > now) dmg *= 1.3;
     if ((a.fx.stormUntil || 0) > now) dmg *= 1.2;   // 폭풍 변신
     if (dmaxOn(a)) dmg *= DMAX.atk;
+    if (a.awOn) dmg *= AW.atk;   // 속성 각성
     if (wxFor(a, now)) dmg *= WX.atk;   // 폭주 날씨
     if ((a.fx.curseUntil || 0) > now) dmg *= 0.6;
     if ((a.fx.heatUntil || 0) > now) dmg *= 1.3;
@@ -847,6 +894,48 @@
     });
   }
   const dmaxOn = (f) => !!(f && f.fx && f.fx.dmaxUntil);
+  // ============ 속성 각성 (12/28) ============
+  function awaken(side) {
+    if (!B || B.over || B.raid || B.dmaxUsed[side]) return;
+    const f = B[side]; if (!f || f.hp <= 0 || !f.aw || f.awOn || f.aw === f.type) return;
+    const rm = reduce(), ms = rm ? AW.rmMs : AW.ms, my = B, box = $(side === 'me' ? 'arbMe' : 'arbFoe');
+    B.dmaxUsed[side] = B.awUsed[side] = true;
+    f.base = f.type; f.type = f.aw; f.awOn = true;
+    hold(ms);
+    drawDmax();
+    bsfx('skill', side, f.type, 0.5);
+    if (side === 'foe') say('속성이 바뀌면 승부도 바뀌지!');
+    if (box && window.AppAwaken) window.AppAwaken.on(box, f.type, { rm, ms });
+    setTimeout(() => {   // 수정이 깨지는 순간
+      if (B !== my || my.over) return;
+      B.faceAt = Date.now();
+      if (B[side] !== f || f.hp <= 0) return;
+      bsfx('shatter', side, null, 0.4);
+      drawTypeIc(side);
+      heal(f, Math.round(f.max * AW.heal));
+      drawTeam(); drawBars(); drawDmax();
+    }, Math.round(ms * (window.AppAwaken ? window.AppAwaken.BREAK : 0.68)));
+  }
+  function drawTypeIc(side) {   // 체력 카드의 속성 아이콘 (각성하면 옆에 원래 속성을 작고 흐리게)
+    const f = B[side], ti = $('arbTy-' + side); if (!ti) return;
+    ti.src = typeImg(f.type); ti.alt = TYPES[f.type].name; ti.classList.toggle('arbar__type--aw', !!f.awOn); ti.style.setProperty('--tc', TYPES[f.type].c);
+    const old = ti.parentNode.querySelector('.arbar__was'); if (old) old.remove();
+    if (f.awOn) { const w = el('img', 'arbar__was'); w.src = typeImg(f.base); w.alt = '원래 ' + TYPES[f.base].name; ti.after(w); }
+  }
+  // 상대가 각성하면 지금 내 몬스터에게 유리해지는지 (이미 유리하면 안 써요)
+  function awFlip(f, o) {
+    if (!f.aw || f.awOn || f.aw === f.type) return false;
+    const v = (t) => mult(t, o.type) / mult(o.type, t);
+    return mult(f.aw, o.type) > 1 && v(f.aw) > v(f.type);
+  }
+  // 상대가 각성을 아껴 두는 중이면 폭주는 안 해요
+  const awWaits = () => { const p = B.plan; if (p.m === 'w') return !!(p.f && p.f.hp > 0 && !B.dmaxUsed.foe); return p.m === 'a' && awFlip(B.foe, B.me); };
+  function botAw(now) {   // loop 에서
+    const p = B.plan, f = B.foe, o = B.me; if (p.m === 'r' || B.dmaxUsed.foe || B.dmaxPend || f.hp <= 0 || o.hp <= 0) return;
+    const k = o.m.id + o.type + f.m.id; if (B.faceK !== k) { B.faceK = k; B.faceAt = now; }   // 마주 선 몬스터가 바뀌면 다시 지켜봐요
+    if (now - B.faceAt < AW.watch || now < (B.hidBusy || 0)) return;
+    if (p.m === 'w' ? f === p.f && (awFlip(f, o) || f.hp / f.max < AW.half) : awFlip(f, o)) awaken('foe');
+  }
   // 폭주 변신 연출 (12/18 사용자 "거다이맥스처럼 웅장하게"): 하늘 어두워짐·번개구름 → 빛 기둥 → 쿵·쿵·쿵 세 번 커짐 → 포효(충격파·번쩍·'폭주!')
   // 변신하는 동안(DMX_MS) 배틀은 멈춰요(hold) — 폭주 20초는 변신이 끝난 뒤부터. 동작 줄이기면 흔들림·알갱이 없이 짧게
   const DMX_MS = 2700, DMX_RM_MS = 1300, DMX_STEP = [600, 1000, 1400], DMX_ROAR = 1900;
@@ -1002,7 +1091,13 @@
     drawRage();
     const b = $('arbDmax'); if (!b || !B) return;
     const on = dmaxOn(B.me), used = B.dmaxUsed && B.dmaxUsed.me;
-    b.hidden = !!B.raid;
+    const aw = $('arbAw'), awu = B.awUsed.me, f = B.me;   // 폭주·각성 버튼: 하나를 쓰면 다른 하나는 사라져요
+    if (aw) {
+      aw.hidden = used && !awu; aw.disabled = used || B.over; aw.classList.toggle('on', awu && !!f.awOn); aw.classList.toggle('off', awu && !f.awOn);
+      const t = f.awOn ? f.type : f.aw, k = t + awu + !!f.awOn;
+      if (aw.dataset.k !== k) { aw.dataset.k = k; aw.style.setProperty('--tc', TYPES[t].c); aw.textContent = ''; const i = el('img'); i.src = typeImg(t); i.alt = TYPES[t].name; aw.appendChild(i); aw.appendChild(document.createTextNode(f.awOn ? '각성 중' : awu ? '각성 씀' : '각성')); }
+    }
+    b.hidden = !!B.raid || awu;
     b.disabled = used || B.over;
     b.classList.toggle('on', on);
     b.textContent = on && Date.now() < B.goAt ? '🔥 변신 중…' : on ? `🔥 폭주 중 ${Math.max(0, Math.ceil((B.me.fx.dmaxUntil - Date.now()) / 1000))}초` : used ? '폭주 끝' : '🔥 폭주';
@@ -1012,7 +1107,7 @@
   function botDmax() {
     if (!B || B.over || B.raid || B.dmaxUsed.foe || (!B.ghost && B.idx < DMAX.botFrom)) return;
     const t = B.foeTeam; if (!t || B.foeI !== t.length - 1 || B.foe.hp <= 0) return;
-    if (!(B.foe.bot.boss || B.foe.hp / B.foe.max < DMAX.botAt) || B.dmaxPend) return;
+    if (!(B.foe.bot.boss || B.foe.hp / B.foe.max < DMAX.botAt) || B.dmaxPend || awWaits()) return;
     // 파트너 비기 예고·발동 중이면 그게 끝난 뒤에 폭주 (두 연출이 겹치지 않게)
     const my = B; B.dmaxPend = true;
     setTimeout(() => {
@@ -1117,7 +1212,7 @@
     if (f === B.me && B.rec && B.rec.s.length < 20) B.rec.s.push(Math.round((now - B.t0) / 100));   // 12/21: 3단 기술도 기록 (고스트가 번갈아 써요)
     cutIn(f, sk);
     if (sk.id !== 'nmimic') skillFx(f, sk);
-    bsfx('skill', side, f.type, 0.45);
+    bsfx('skill', side, baseT(f), 0.45);
     skEffect(f, sk);
     if (sk.far) f.fx.gdebt = FAR_DEBT;   // 남의 타입 기술: 게이지가 늦게 차요
     if (sk.id !== 'nmimic') { B.lastSk = B.lastSk || {}; B.lastSk[side] = sk; }
@@ -1406,6 +1501,7 @@
     if (now < B.goAt) return;
     // 챔피언 파트너 비기: 쓸 때가 됐는지, 판 방해가 끝났는지
     if (!B.raid && !B.ghost) hidTick(now);
+    if (!B.raid) botAw(now);
     histTick(now);
     if (B.hx && now >= B.hx.until) hxEnd();
     if (B.foe.fx.decoy === false) { const fb = $('arbFoe'); if (fb && fb.classList.contains('arb__mon--clone')) fb.classList.remove('arb__mon--clone'); }
@@ -1526,7 +1622,8 @@
       box.classList.remove('down', 'pant', 'warn'); box.classList.add('enter');
       setTimeout(() => box.classList.remove('enter'), 60);
     }
-    const ti = $('arbTy-' + side); if (ti) { ti.src = typeImg(f.type); ti.alt = TYPES[f.type].name; }
+    drawTypeIc(side);
+    if (box && window.AppAwaken) { if (f.awOn) window.AppAwaken.on(box, f.type, { rm: reduce(), ms: 0 }); else window.AppAwaken.off(box); }
     const gr = $('arbGr-' + side); if (gr) drawGrade(gr, f);
     if (side === 'me') {
       const nm = $('arbNm-me'); if (nm) nm.textContent = f.name;
@@ -1541,7 +1638,7 @@
     const ace = side === 'foe' && isAce(f);
     if (!ace && !B.raid) { const my = B; setTimeout(() => { if (B === my && !my.over && B[side] === f) monSay(side, f); }, 650); }
     if (!ace) { const my = B; setTimeout(() => { if (B === my && !my.over) bsfx('swap', side); }, 260); }
-    drawTeam(); drawBars();
+    drawTeam(); drawBars(); if (side === 'me' && !B.raid) drawDmax();
     if (ace) { const ms = aceMs(f); hold(ms); aceShow(f, ms, () => botDmax()); }
     else if (side === 'foe') botDmax();
   }
@@ -1680,7 +1777,9 @@
     if (!B.raid) {
       const dm = el('button', 'arb__dmax', '🔥 폭주'); dm.type = 'button'; dm.id = 'arbDmax';
       dm.addEventListener('click', () => { if (!B || B.over || Date.now() < B.goAt) return; if (B.me.hp <= 0) return; dynamax('me'); });
-      stage.appendChild(dm);
+      const aw = el('button', 'arb__aw'); aw.type = 'button'; aw.id = 'arbAw';
+      aw.addEventListener('click', () => { if (!B || B.over || Date.now() < B.goAt) return; if (B.me.hp <= 0) return; awaken('me'); });
+      const bs = el('div', 'arb__btns'); bs.appendChild(dm); bs.appendChild(aw); stage.appendChild(bs);
     }
     box.appendChild(stage);
     if (B.raid) {
@@ -1766,6 +1865,7 @@
       if ((f.fx.mistUntil || 0) > nw) fx.push('💧안개'); if ((f.fx.heatUntil || 0) > nw) fx.push('🔥폭염'); if ((f.fx.thornUntil || 0) > nw) fx.push('🌵가시'); if ((f.fx.veilUntil || 0) > nw) fx.push('✨장막');
       if (wxFor(f, nw) && window.AppWeather) fx.push(window.AppWeather.LIST[f.type].icon + '+' + Math.round((WX.atk - 1) * 100) + '%');
       if (dmaxOn(f)) fx.push('🔥폭주');
+      if (f.awOn) fx.push('💎각성');
       if (f.fx.rage) fx.push('🔥분노'); if (f.fx.decoy) fx.push('🌑분신'); if (f.fx.bubble > 0) fx.push('🫧거품'); if (f.fx.relay) fx.push('⚡×1.5'); if (f.fx.moon > 0 && (f.fx.moonUntil || 0) > nw) fx.push('🌙×' + f.fx.moon); if ((f.fx.pearlUntil || 0) > nw) fx.push('🐉게이지×2');
       [['stepUntil', '⚡회피'], ['flameUntil', '🔥방패'], ['rootUntil', '🌱뿌리'], ['songUntil', '🐋노래'], ['heavenUntil', '✨천국'], ['eclipseUntil', '🌑일식'], ['stormUntil', '🌪️폭풍'], ['throneUntil', '👑왕좌'],
         ['sealUntil', '🔒봉인'], ['whirlUntil', '🌀'], ['sporeUntil', '🍄포자'], ['fliesUntil', '🪰'], ['moonrUntil', '🌕붉은 달'], ['blazeUntil', '🔥불꽃'], ['poisonUntil', '☠️독']].forEach(([k, t]) => { if ((f.fx[k] || 0) > nw) fx.push(t); });
@@ -1776,7 +1876,7 @@
       sk.disabled = !s || B.me.gauge < 100 || B.over;
       const nm = s && s.id === 'duality' ? s.name + (B.me.face ? ' 🌑' : ' ☀️') : s && s.name;   // 양면 기사: 다음에 나올 면
       sk.textContent = s ? (B.me.gauge >= 100 ? `${nm}!` : `${nm} ${B.me.gauge}%`) : '기술은 2단부터';
-      sk.style.setProperty('--tc', TYPES[B.me.type].c);
+      sk.style.setProperty('--tc', TYPES[baseT(B.me)].c);
       sk.classList.toggle('on', !!s && B.me.gauge >= 100);
     });
     drawRage();
@@ -1957,7 +2057,7 @@
     nfocus: [['aura', 's']], nendure: [['dome', 's']], npass: [['drain', 's'], ['bind', 'o', 320]], nmimic: [['aura', 's']], nhelp: [['orb', 'o']], ncoin: [['drop', 'o', 60], ['boom', 'o', 300]]
   };
   const NEU_C = '#dfe4ee';
-  const skCol = (f, sk) => (sk.sig ? '#ffd54a' : sk.neu ? NEU_C : (TYPES[sk.far || f.type] || TYPES.cosmic).c);
+  const skCol = (f, sk) => (sk.sig ? '#ffd54a' : sk.neu ? NEU_C : (TYPES[sk.far || baseT(f)] || TYPES.cosmic).c);
   const FX_IMG = {}, FX_TINT = {};
   function fxLoad() {
     Object.keys(FX_A).forEach((n) => { if (FX_IMG[n]) return; const im = new Image(); im.src = 'images/arena/fx/' + n + '.webp?v=1'; FX_IMG[n] = im; });
@@ -2039,7 +2139,7 @@
     if (sk.sig && !reduce()) { const fx = $('arbFx'); if (fx) { const d = el('div', 'arfx-dim'); fx.appendChild(d); setTimeout(() => d.remove(), 900); } }
     if (sk.sig) { sigLoad([f]); if (sigFx(f, sk, side)) return; }   // 전설: 전용 그림이 있으면 그것만
     list.forEach(([n, who, at]) => {
-      const go = () => { if (B === my && !my.over) fxPlay(n, who === 's' ? side : other, side, sk.sig && n !== 'heal' && n !== 'dome' ? (TYPES[f.type] || TYPES.cosmic).c : hex, !!sk.sig); };
+      const go = () => { if (B === my && !my.over) fxPlay(n, who === 's' ? side : other, side, sk.sig && n !== 'heal' && n !== 'dome' ? (TYPES[baseT(f)] || TYPES.cosmic).c : hex, !!sk.sig); };
       if (at) setTimeout(go, at); else go();
     });
   }
@@ -2100,7 +2200,7 @@
     const side = f === B.me ? 'me' : 'foe', top = $('arbNm-' + side), bar = top && top.closest('.arbar'); if (!bar) return;
     const old = bar.querySelector('.arcut'); if (old) old.remove();
     const c = el('div', 'arcut arcut--' + side + (sk.sig ? ' arcut--sig' : '') + (sk.rage ? ' arcut--rage' : '')); c.style.setProperty('--tc', skCol(f, sk)); c.style.setProperty('--cd', CUT_MS + 'ms');
-    const ic = el('img'); ic.src = typeImg(sk.far || f.type); ic.alt = ''; c.appendChild(ic);
+    const ic = el('img'); ic.src = typeImg(sk.far || baseT(f)); ic.alt = ''; c.appendChild(ic);
     c.appendChild(el('b', '', sk.name + '!'));
     if (sk.sig || sk.rage) c.appendChild(el('small', '', sk.sig ? '전설' : '폭주'));
     bar.appendChild(c); setTimeout(() => c.remove(), CUT_MS);
@@ -2302,6 +2402,7 @@
     if (B.lockUntil > now) B.lockUntil += d;
     if (B.vined && B.vined > now) B.vined += d;
     if (B.wx && B.wx.until > now) B.wx.until += d;
+    if (B.faceAt) B.faceAt += d;
     ['meTeam', 'foeTeam'].forEach((k) => (B[k] || []).forEach((f) => { for (const x in f.fx) if (/Until$/.test(x) && f.fx[x] > now) f.fx[x] += d; }));
   }
   // 지금부터 ms 동안 배틀 멈추기
@@ -2656,7 +2757,9 @@
     const last = Math.max(a[a.length - 1], s.length ? s[s.length - 1] : 0);
     const q = (Array.isArray(d.q) ? d.q : []).slice(0, 4).map((x) => (/^[a-z0-9]{1,12}$/.test(String(x)) ? String(x) : ''));   // 12/21: 3단 기술 [대표, 파티1~3]
     const p = (Array.isArray(d.p) ? d.p : []).slice(0, 3).map((x, i) => [PARTY_RE.exec(String(x)), i]).filter(([r]) => r && M().monOf(r[1])).map(([r, i]) => ({ m: r[1], st: +r[2], pw: Math.max(1, +r[3]), sk: +r[4], q: q[i + 1] || '' }));
-    return { m: d.m, st: Math.max(1, Math.min(3, +d.st || 1)), pw: Math.max(1, +d.pw || 1), sk: +d.sk, a, k, s, d: Math.max(+d.d || 0, last + 15), r: +d.r || 0, p, q, praw: (Array.isArray(d.p) ? d.p : []).slice(0, 3).map(String) };
+    const aw = AWR_RE.exec(String(d.w || '')), ids = [d.m].concat((Array.isArray(d.p) ? d.p : []).slice(0, 3).map((x) => String(x).split(':')[0]));   // 12/28: 방어 작전·각성 속성 (예전 기록은 '알아서'와 기본 속성)
+    const aws = {}; ids.forEach((id, i) => { const t = aw && AWT[aw[3][i]]; aws[id] = t && t !== typeOf(id) ? t : awDef(id); });
+    return { w: aw ? aw[0] : '', plan: aw ? aw[1] : 'a', awId: aw && aw[1] === 'w' ? ids[+aw[2]] || '' : '', aws, m: d.m, st: Math.max(1, Math.min(3, +d.st || 1)), pw: Math.max(1, +d.pw || 1), sk: +d.sk, a, k, s, d: Math.max(+d.d || 0, last + 15), r: +d.r || 0, p, q, praw: (Array.isArray(d.p) ? d.p : []).slice(0, 3).map(String) };
   }
   // 고스트 팀: 대표(def) + 방어 기록에 같이 남긴 파티(def.p 'id:단:전투력:기술')
   function ghostTeam(gh) {
@@ -2666,15 +2769,16 @@
       const ty = typeOf(x.m);
       t.push({ bot: gh.f.bot, idx: -1, m, stage: x.st, name: A.nameOf(m, x.st), type: ty, pow: x.pw, skill: x.st >= 2 && S2.includes(x.sk) ? SKILLS[ty][x.sk] : null, skill2: x.st >= 2 && S2.includes(x.sk) ? ghostSkill2(gh.uid, x.m, ty, x.st, x.q) : null });
     });
-    return t;
+    return t.map((f) => Object.assign({}, f, { aw: (gh.def.aws || {})[f.m.id] || awDef(f.m.id), awT: f.m.id === gh.def.awId }));
   }
   const PARTY_RE = /^([a-z0-9]{1,12}):([1-3]):(\d{1,4}):(-1|[0-7])$/;
-  const partyRec = (team) => team.slice(1, 4).map((f) => `${f.m.id}:${f.stage}:${Math.round(f.pow)}:${f.skill ? SKILLS[f.type].indexOf(f.skill) : -1}`);
+  const partyRec = (team) => team.slice(1, 4).map((f) => `${f.m.id}:${f.stage}:${Math.round(f.pow)}:${f.skill ? SKILLS[baseT(f)].indexOf(f.skill) : -1}`);
   const sk2Rec = (team) => team.slice(0, 4).map((f) => (f.skill2 ? f.skill2.id : ''));
-  // 방어 기록 저장: q(3단 기술)는 새 규칙이 필요해서, 아직 규칙을 안 올렸으면 q 없이 한 번 더
+  // 방어 기록 저장: w(각성·방어 작전)와 q(3단 기술)는 새 규칙이 필요해서, 아직 규칙을 안 올렸으면 q 없이 한 번 더
   async function putDef(uid, doc) {
-    try { await fsx().collection(DEF_COL).doc(uid).set(doc); }
-    catch (e) { if (!doc.q) throw e; const d2 = Object.assign({}, doc); delete d2.q; await fsx().collection(DEF_COL).doc(uid).set(d2); }
+    const put = (d) => fsx().collection(DEF_COL).doc(uid).set(d), cut = (d, k) => { const c = Object.assign({}, d); delete c[k]; return c; };
+    try { await put(doc); }
+    catch (e) { if (!doc.w) throw e; const d2 = cut(doc, 'w'); try { await put(d2); } catch (e2) { if (!doc.q) throw e2; await put(cut(d2, 'q')); } }
   }
   function ghostFighter(uid, u, def) {
     const A = M(), m = A.monOf(def.m), t = typeOf(def.m);
@@ -2887,12 +2991,12 @@
     const uid = myUid();
     let cur = FD.key ? FD.defs[uid] : undefined;
     if (cur === undefined) { const x = await fsx().collection(DEF_COL).doc(uid).get(); cur = x.exists ? normDef(x.data()) : null; }
-    const L = b.meTeam[0], p = partyRec(b.meTeam), q = sk2Rec(b.meTeam);
-    if (cur && cur.m === L.m.id && cur.r >= rate && cur.praw.join() === p.join() && cur.q.join() === q.join()) return '';
+    const L = b.meTeam[0], p = partyRec(b.meTeam), q = sk2Rec(b.meTeam), w = awLine(b.meTeam);
+    if (cur && cur.m === L.m.id && cur.r >= rate && cur.praw.join() === p.join() && cur.q.join() === q.join() && cur.w === w) return '';
     const keep = cur && cur.m === L.m.id && cur.r >= rate;   // 파티만 바뀌었으면 기록은 그대로 두고 파티만 바꿔요
-    const doc = keep ? { m: cur.m, st: L.stage, pw: Math.round(L.pow), sk: L.skill ? SKILLS[L.type].indexOf(L.skill) : -1, a: cur.a, k: cur.k, s: cur.s, d: Math.min(cur.d, 1200), r: cur.r, p, q, at: firebase.firestore.FieldValue.serverTimestamp() }
-      : { m: L.m.id, st: L.stage, pw: Math.round(L.pow), sk: L.skill ? SKILLS[L.type].indexOf(L.skill) : -1,
-        a: r.a.slice(0, REC_MAX), k: r.k.slice(0, REC_MAX), s: r.s.slice(0, 20), d: Math.min(dur, 1200), r: rate, p, q, at: firebase.firestore.FieldValue.serverTimestamp() };
+    const doc = keep ? { m: cur.m, st: L.stage, pw: Math.round(L.pow), sk: L.skill ? SKILLS[baseT(L)].indexOf(L.skill) : -1, a: cur.a, k: cur.k, s: cur.s, d: Math.min(cur.d, 1200), r: cur.r, p, q, w, at: firebase.firestore.FieldValue.serverTimestamp() }
+      : { m: L.m.id, st: L.stage, pw: Math.round(L.pow), sk: L.skill ? SKILLS[baseT(L)].indexOf(L.skill) : -1,
+        a: r.a.slice(0, REC_MAX), k: r.k.slice(0, REC_MAX), s: r.s.slice(0, 20), d: Math.min(dur, 1200), r: rate, p, q, w, at: firebase.firestore.FieldValue.serverTimestamp() };
     await putDef(uid, doc);
     FD.defs[uid] = normDef(doc);
     return keep ? 'party' : cur ? 'better' : 'new';
@@ -2903,11 +3007,11 @@
     const uid = myUid(), d = FD.defs[uid], me = myFighter();
     if (synced || !d || !me || d.m !== me.m.id) return;
     synced = true;
-    const sk = me.skill ? SKILLS[me.type].indexOf(me.skill) : -1, pw = Math.round(me.pow), tm = myTeam(), p = partyRec(tm), q = sk2Rec(tm);
-    if (d.pw === pw && d.st === me.stage && d.sk === sk && d.praw.join() === p.join() && d.q.join() === q.join()) return;
+    const sk = me.skill ? SKILLS[me.type].indexOf(me.skill) : -1, pw = Math.round(me.pow), tm = myTeam(), p = partyRec(tm), q = sk2Rec(tm), w = awLine(tm);
+    if (d.pw === pw && d.st === me.stage && d.sk === sk && d.praw.join() === p.join() && d.q.join() === q.join() && d.w === w) return;
     try {
-      await putDef(uid, { m: d.m, st: me.stage, pw, sk, a: d.a, k: d.k, s: d.s, d: Math.min(d.d, 1200), r: d.r, p, q, at: firebase.firestore.FieldValue.serverTimestamp() });
-      Object.assign(d, normDef({ m: d.m, st: me.stage, pw, sk, a: d.a, k: d.k, s: d.s, d: d.d, r: d.r, p, q }));
+      await putDef(uid, { m: d.m, st: me.stage, pw, sk, a: d.a, k: d.k, s: d.s, d: Math.min(d.d, 1200), r: d.r, p, q, w, at: firebase.firestore.FieldValue.serverTimestamp() });
+      Object.assign(d, normDef({ m: d.m, st: me.stage, pw, sk, a: d.a, k: d.k, s: d.s, d: d.d, r: d.r, p, q, w }));
     } catch (e) { console.warn('방어 기록 전투력 맞추기 실패', e); }
   }
 
@@ -2985,6 +3089,7 @@
       t.appendChild(el('small', '', `${M().nameOf(M().monOf(md.m), md.st)} · ⚔️ ${nf(md.pw)} · 공격 ${md.a.length}번 / ${Math.round(md.d / 10)}초 · 세기 ${(md.r / 100).toFixed(2)}`));
       t.appendChild(el('small', '', '챔피언 로드에서 더 잘하면 자동으로 바뀌어요'));
       if (mg.length > 1) t.appendChild(partyPics(mg, { cls: 'arfr__pics', sc: 0.3, crown: true, who: '내 방어 파티' }));
+      const pb = el('button', 'btn btn--sub arfr__plan', '🛡 방어 작전: ' + PLAN_NM[planOf().m]); pb.type = 'button'; pb.addEventListener('click', openAw); t.appendChild(pb);
       def.appendChild(t);
     } else def.appendChild(el('p', '', '🛡 아직 방어 기록이 없어요. 챔피언 로드를 한 판(20초 넘게) 하면 내 움직임이 저절로 저장돼요.'));
     box.appendChild(def);
@@ -3723,6 +3828,7 @@
       row.appendChild(partyPics(team, { crown: true, who: '내 파티' }));
       const bc = window.AppBond && window.AppBond.chips(team.map((f) => f.m.id)); if (bc) row.appendChild(bc);
       const g = el('button', 'btn btn--sub armine__go', team.length < 4 ? '✏️ 파티 꾸리기' : '✏️ 파티 바꾸기'); g.type = 'button'; g.addEventListener('click', () => openPartyEd()); row.appendChild(g);
+      const ab = el('button', 'btn btn--sub armine__go', '💎 속성 각성·방어 작전'); ab.type = 'button'; ab.addEventListener('click', openAw); row.appendChild(ab);
       mine.appendChild(row);
     }
     const p = progress(G() ? G().ownedList() : []);
@@ -3843,7 +3949,7 @@
   const TUT_KEY = 'game2048.arenaTut';
   const TUT = [
     { t: '어서 와! 여기는 몬스터 결투장이야. 나는 안내를 맡은 챔피언 단델. 파티 몬스터들과 같이 챔피언들에게 도전하는 곳이지!', v: 'gate' },
-    { t: '파티는 최대 4마리! 앞 몬스터가 쓰러지면 다음 몬스터가 나와. 체력바 아래 작은 얼굴을 누르면 바로 교체할 수 있는데, 1.5초 동안 판이 묶이니까 상성을 보고 바꿔! 그리고 한 판에 한 번, 🔥폭주를 누르면 20초 동안 몬스터가 거대해져서 체력 1.5배·공격 1.3배야! 폭주 기술을 쓰면 하늘이 그 몬스터 속성의 날씨로 바뀌어서, 30초 동안 같은 속성 공격이 10% 세져!', v: 'team' },
+    { t: '파티는 최대 4마리! 앞 몬스터가 쓰러지면 다음 몬스터가 나와. 체력바 아래 작은 얼굴을 누르면 바로 교체할 수 있는데, 1.5초 동안 판이 묶이니까 상성을 보고 바꿔! 그리고 한 판에 한 번, 🔥폭주나 💎각성 중 하나를 쓸 수 있어. 🔥폭주를 누르면 20초 동안 몬스터가 거대해져서 체력 1.5배·공격 1.3배야! 폭주 기술을 쓰면 하늘이 그 몬스터 속성의 날씨로 바뀌어서, 30초 동안 같은 속성 공격이 10% 세져!', v: 'team' },
     { t: '배틀이 시작되면 아래에 숫자 판이 나와. 새 타일은 안 나오니까, 있는 타일만 밀어서 목표 숫자를 만들면 네 몬스터가 공격해!', v: 'board' },
     { t: '남은 수를 다 쓰면 판이 처음으로 돌아가고 3초 동안 못 움직여. 길을 잘못 들었으면 ↻ 다시를 눌러도 돼.', v: 'limit' },
     { t: '5초 안에 풀면 1.5배! 막히지 않고 이어서 풀면 콤보가 쌓여서 한 번에 10%씩, 최대 50%까지 세져.', v: 'bonus' },
@@ -3958,6 +4064,6 @@
     // 지난 시즌 결투왕 보상 (12/19): prize() → 아직 안 받은 내 보상(prizeOf) 또는 null, loadPrize(새로) → 불러오면 'arena:prize' 이벤트, prizeBoard() → 바로 지난 시즌 { k, auto, join, fix, top }
     prize: myPrize, loadPrize, prizeBoard: () => PVS[0] || null, PRIZE, prizeText, seasonName, minOf, prevAuto, prevTop,
     rank: () => (FD.t && !FD.err && FD.key === seasonKey() ? FD.rank : null), loadRank: () => loadFriends(),
-    _debug: { BOSS, setWx, WX, seasonKey, prevSeason, prevKeys, seasonEnd, PVS: () => PVS, tfx, TR, TR3, drawTr, tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
+    _debug: { AW, awaken, awOf, awDef, awLine, planOf, awFlip, openAw, putDef, BOSS, setWx, WX, seasonKey, prevSeason, prevKeys, seasonEnd, PVS: () => PVS, tfx, TR, TR3, drawTr, tunedBot, myAvgPow, botWhich, skEffect, bookSkill, NEU, normDef, ghostFighter, ghostTeam, useRage, rageHit, RAGE, RAGE_SK, xpBoard, xpSnap, redRevive, hidden: () => B && hidden(B.foe), npcTeam, claimNpc, renderNpc, dynamax, endDmax, dmaxShow, checkEnd, swapIn, botTeam, traitOf, attack: (a, b, k, o) => attack(a, b, k, o), useSkill, makePuzzle, nextPuzzle, minMoves, slideVals, hintDir, swapPuzzle, progress, claimWin, start, finish: (w) => B && finish(w), state: () => B, myFighter, botFighter, startRaid, raidHit, raidMon, squad, squadPick, RS: () => RS, loadFriends, rankOf, canFight, challenge, FD: () => FD }
   };
 })();

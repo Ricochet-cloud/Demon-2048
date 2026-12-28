@@ -1,0 +1,76 @@
+/* ============ 결투장 속성 각성 (12/28, js/arena-awaken.js) ============
+   .awk = 보석이 된 몬스터 자리. ::after 가 도트 모양대로 자른 보석 층 (서 있는 그림 --li 24칸 / 걷기·공격 그림 --wi). .awk--pop = 수정이 깨진 직후 번쩍 */
+.awk .mspr__img::after { content: ''; position: absolute; left: 0; top: 0; width: 112px; height: 112px; image-rendering: pixelated; mix-blend-mode: hard-light; pointer-events: none;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .95) 47%, rgba(255, 255, 255, .25) 50%, rgba(255, 255, 255, .8) 53%, transparent 57%) 130% 0 / 300% 100% no-repeat, var(--facet) 0 0 / 64px 64px, linear-gradient(var(--acm), var(--acm));
+  -webkit-mask: var(--wi) 0 calc(-112px * var(--row)) / 896px 448px no-repeat; mask: var(--wi) 0 calc(-112px * var(--row)) / 896px 448px no-repeat;
+  animation: awkMaskW var(--dur) steps(var(--n)) infinite, awkGloss 2.6s linear infinite; }
+.awk .mspr__img--live::after { left: -8px; top: -18px; width: 128px; height: 128px; -webkit-mask: var(--li) 0 0 / 3072px 128px no-repeat; mask: var(--li) 0 0 / 3072px 128px no-repeat;
+  animation: awkMask 1.92s steps(24) infinite, awkGloss 2.6s linear infinite; }
+@keyframes awkMask { to { -webkit-mask-position: -3072px 0; mask-position: -3072px 0; } }
+@keyframes awkMaskW { to { -webkit-mask-position: calc(-112px * var(--n)) calc(-112px * var(--row)); mask-position: calc(-112px * var(--n)) calc(-112px * var(--row)); } }
+@keyframes awkGloss { 0% { background-position: 130% 0, 0 0, 0 0; } 55%, 100% { background-position: -60% 0, 0 0, 0 0; } }
+.awk .mspr__img:not(.mspr__img--live), .awk .mspr__img--live::before { filter: saturate(1.1) brightness(1.06) drop-shadow(1px 0 0 var(--ac1)) drop-shadow(-1px 0 0 var(--ac1)) drop-shadow(0 -1px 0 var(--ac1)) drop-shadow(0 0 5px var(--ac)); }
+/* 감싸는 수정: 솟기(0~36%) → 바르르(48~68%, 점점 밝게) → 68% 에서 깨짐. 전체 시간 --ams */
+.awkgem { position: absolute; left: 50%; bottom: -6px; z-index: 5; width: 132px; height: 150px; margin-left: -66px; pointer-events: none; }
+.awkgem__c { position: absolute; inset: 0; background: center / 100% 100% no-repeat; image-rendering: pixelated; transform-origin: 50% 100%; filter: drop-shadow(0 0 10px var(--ac)); animation: awkGem var(--ams) linear both; }
+@keyframes awkGem {
+  0% { opacity: 0; transform: scale(.55, 0); } 4% { opacity: .84; animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 36%, 47% { opacity: .84; transform: none; filter: drop-shadow(0 0 10px var(--ac)); }
+  50% { transform: translateX(-2px); } 53% { transform: translateX(2px); } 56% { opacity: .84; transform: translateX(-2px); filter: drop-shadow(0 0 10px var(--ac)) brightness(1.1); } 59% { transform: translateX(3px); } 62% { transform: translateX(-3px); } 65% { transform: translateX(3px); }
+  67.9% { opacity: 1; transform: none; filter: drop-shadow(0 0 14px var(--ac)) brightness(1.9); } 68%, 100% { opacity: 0; } }
+.awkgem__s { position: absolute; left: 50%; top: 52%; width: var(--w); height: calc(var(--w) * 1.5); opacity: 0; clip-path: polygon(50% 0, 100% 35%, 65% 100%, 0 60%); background: linear-gradient(110deg, #fff 0 30%, var(--ac1) 31% 60%, var(--ac) 61%); animation: awkShard .75s cubic-bezier(.1, .7, .5, 1) calc(var(--ams) * .68) both; }
+@keyframes awkShard { 0% { opacity: 0; transform: translate(-50%, -50%); } 1% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 34px)) rotate(var(--r)); } }
+.awk--pop .mspr__img { animation: mspr var(--dur) steps(var(--n)) infinite, awkFlash .45s ease-out both; }
+@keyframes awkFlash { 0% { filter: brightness(2.6) drop-shadow(0 0 8px var(--ac)); } 100% { filter: brightness(1); } }
+.awk__sp { position: absolute; z-index: 3; width: 11px; height: 11px; margin: -5px 0 0 -5px; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); pointer-events: none; animation: awkSp 1.8s var(--d) linear infinite; }
+@keyframes awkSp { 0%, 60%, 100% { opacity: 0; transform: scale(.2); } 15%, 30% { opacity: 1; transform: scale(1.2); } 45% { opacity: .6; transform: scale(.7); } }
+/* 동작 줄이기: 훑는 빛 없이, 수정은 흔들림·조각 없이 나타났다 사라지기만, 반짝이는 천천히 옅게 */
+html[data-rm='1'] .awk .mspr__img::after { animation: awkMaskW calc(var(--dur) * 2) steps(var(--n)) infinite; }
+html[data-rm='1'] .awk .mspr__img--live::after { animation: awkMask 3.84s steps(24) infinite; }
+html[data-rm='1'] .awkgem__c { animation-name: awkGemRm; }
+@keyframes awkGemRm { 0%, 100% { opacity: 0; } 30%, 68% { opacity: 1; } }
+html[data-rm='1'] .awk--pop .mspr__img { animation: mspr calc(var(--dur) * 2) steps(var(--n)) infinite; }
+html[data-rm='1'] .awk__sp { animation: awkSpRm 5.4s calc(var(--d) * 3) linear infinite; }
+@keyframes awkSpRm { 0%, 70%, 100% { opacity: 0; } 25%, 45% { opacity: .8; } }
+
+/* 폭주·각성 버튼 */
+.arb__btns { position: absolute; left: 50%; top: 3%; z-index: 4; display: flex; gap: 5px; transform: translateX(-50%); }
+.arb__btns .arb__dmax { position: static; transform: none; }
+.arb__aw { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px 2px 5px; font: 400 12px 'Galmuri', sans-serif; color: #fff; white-space: nowrap; cursor: pointer; border: 2px solid #dff6ff; text-shadow: 1px 1px 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
+  background: linear-gradient(120deg, transparent 34%, rgba(0, 0, 0, .35) 34% 62%, transparent 62%), var(--tc); box-shadow: 0 2px 0 #1a2438, 0 0 10px var(--tc); }
+.arb__aw img { width: 18px; height: 18px; }
+.arb__aw:disabled { cursor: default; }
+.arb__aw.off { color: #9aa2b4; text-shadow: none; background: #2b2f3a; border-color: #5a6070; box-shadow: none; }
+.arb__aw.off img { filter: grayscale(1) opacity(.6); }
+.arb__btns > [hidden] { display: none; }
+/* 체력 카드: 바뀐 속성 + 작게 원래 속성 */
+.arbar__type--aw { border-radius: 50%; outline: 2px solid #fff; outline-offset: 1px; filter: drop-shadow(0 0 4px var(--tc)); }
+.arbar__was { flex: none; width: 13px; height: 13px; opacity: .55; filter: grayscale(.6); }
+
+/* 고르는 창 */
+.awp { max-height: 92vh; }
+.awp__row { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding: 6px; background: rgba(0, 0, 0, .3); border: 2px solid #5a4330; }
+.awp__row .armine__pm { flex: none; width: 58px; }
+.awp__r { flex: 1; min-width: 0; }
+.awp__n { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--paper); }
+.awp__n b { flex: 1; min-width: 0; overflow: hidden; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.awp__n img { width: 18px; height: 18px; }
+.awp__n i { font-style: normal; color: var(--gold); }
+.awp__t { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 5px; }
+.awp__t button { position: relative; height: 38px; padding: 0; cursor: pointer; background: rgba(0, 0, 0, .35); border: 2px solid #5a4330; }
+.awp__t img { display: block; width: 24px; height: 24px; margin: auto; }
+.awp__t button.on { background: linear-gradient(120deg, var(--ac) 0 34%, var(--ac2) 34% 62%, var(--ac) 62%); border-color: #fff; box-shadow: 0 0 8px var(--ac); }
+.awp__t button:disabled { opacity: .28; cursor: default; }
+.awp__t em { position: absolute; left: -2px; top: -7px; padding: 0 3px; font: 400 9px/12px 'Galmuri', sans-serif; color: #0d2a12; background: #6dff8a; }
+.awp__d { display: block; margin-top: 4px; font-size: 10px; color: var(--lantern); }
+.awp__h { display: flex; align-items: baseline; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, .2); }
+.awp__h b { font-size: 14px; color: var(--gold); }
+.awp__h small { font-size: 10px; color: var(--muted); }
+.awp__p { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+.awp__p button { min-height: 44px; padding: 4px; font: 400 12px/1.4 'Galmuri', sans-serif; color: var(--paper); cursor: pointer; background: rgba(0, 0, 0, .35); border: 2px solid #5a4330; }
+.awp__p button.on { color: #1d140e; background: var(--gold); border-color: #fff; }
+.awp__w { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+.awp__w .armine__pm { width: 100%; }
+.awp__w .armine__pm.pick { outline: 3px solid #fff; box-shadow: 0 0 10px #fff; }
+.awp__w .armine__pmty { width: 20px; height: 20px; }
+.awp__x { margin: 7px 0 0; padding: 7px 9px; font-size: 11px; line-height: 1.6; color: #f3e6cf; background: rgba(0, 0, 0, .3); border-left: 3px solid var(--gold); word-break: keep-all; }
+.arfr__plan { width: auto; margin: 6px 0 0; padding: 5px 9px; font-size: 11px; }
