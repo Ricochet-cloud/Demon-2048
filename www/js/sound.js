@@ -323,6 +323,27 @@
       osc('sine', k ? 130 : 260, k ? 720 : 820, t, d, 0.24, sfxBus, d * 0.6);
       for (let i = 0; i < (k ? 12 : 3); i++) noise(t + i * 0.07, 0.12, 0.1 + i * 0.008, 600 + i * 260, 1.1);
     },
+    wburn(d) {                                         // 화르륵: 낮은 바람 소리 + 타닥타닥 (d 초)
+      const t = ctx.currentTime, n = d || 1; noise(t, n, 0.34, 520, 0.6, 'lowpass'); noise(t, Math.min(0.35, n), 0.2, 1500, 0.7);
+      for (let i = 0; i < n * 11; i++) noise(t + 0.08 + i * 0.085 + Math.random() * 0.04, 0.018, 0.1 + Math.random() * 0.12, 2600 + Math.random() * 2200, 1.4);
+    },
+    wice(k) {                                          // 얼어붙는 소리: 유리알 음이 올라가고 '끼이익' (k 면 짧게)
+      const t = ctx.currentTime, g = k ? 0.05 : 0.09; for (let i = 0; i < 7; i++) osc('sine', 1300 + i * 190, 1360 + i * 200, t + i * g, 0.16, 0.09, sfxBus, 0.004);
+      noise(t, k ? 0.35 : 0.6, 0.08, 5200, 1.2);
+    },
+    wshat(k) {                                         // 쩍 / 와장창 (k 면 크게)
+      const t = ctx.currentTime, n = k ? 9 : 3; noise(t, k ? 0.16 : 0.06, k ? 0.5 : 0.32, 3400, 0.7, 'highpass'); osc('sine', 170, 60, t, 0.14, k ? 0.5 : 0.3, sfxBus, 0.002);
+      for (let i = 0; i < n; i++) osc('triangle', 2100 + ((i * 7) % 5) * 420, 1900 + ((i * 7) % 5) * 400, t + 0.03 + i * 0.045, 0.12, 0.13 - i * 0.01, sfxBus, 0.001);
+    },
+    wzap(k) {                                          // 찌릿 (k 면 1초 동안)
+      const t = ctx.currentTime, n = k ? 13 : 4; if (!k) { noise(t, 0.2, 0.42, 1100, 0.6, 'lowpass'); osc('sine', 120, 40, t, 0.3, 0.45, sfxBus, 0.002); }
+      for (let i = 0; i < n; i++) { osc('sawtooth', 90 + (i % 3) * 34, 120 + (i % 2) * 60, t + i * 0.075, 0.07, 0.15, sfxBus, 0.002); noise(t + i * 0.075, 0.03, 0.18, 4200 + (i % 4) * 600, 1.1); }
+    },
+    wkick() { const t = ctx.currentTime; osc('sine', 210, 58, t, 0.16, 0.7, sfxBus, 0.002); noise(t, 0.035, 0.36, 1700, 0.8); osc('triangle', 540, 240, t, 0.05, 0.18, sfxBus, 0.001); },   // 공 차기
+    wgoal() {                                          // 골! 호루라기 + 환호
+      const t = ctx.currentTime; [0, 0.16].forEach((d) => { osc('square', 2050, 2110, t + d, d ? 0.34 : 0.1, 0.045, sfxBus, 0.004); osc('sine', 2090, 2050, t + d, d ? 0.34 : 0.1, 0.09, sfxBus, 0.004); });
+      for (let i = 0; i < 5; i++) noise(t + 0.08 + i * 0.12, 0.34, 0.12 - i * 0.015, 1300 + i * 120, 0.6);
+    },
     whop() { osc('sine', 260, 620, ctx.currentTime, 0.16, 0.34, sfxBus, 0.01); },   // 폴짝
     wsquash() {                                        // 찌부: 쿵 + 물컹 눌리는 소리
       const t = ctx.currentTime;

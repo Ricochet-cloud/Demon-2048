@@ -6,19 +6,24 @@
 // - 새 모션: LIST 한 줄 + FX.<id> + QUIET.<id> + images/winfx/ 그림 + ic-<id>.webp (소품 도트는 tools/winfx/spr.py)
 (() => {
   'use strict';
-  const SIZE = { 'gl-frame': [78, 112], 'gl-blade': [54, 34], 'sn-hand0': [56, 78], 'sn-hand1': [56, 78], 'bl-base': [66, 34], 'bl-jar': [76, 66], 'bl-lid': [62, 13], 'bl-blade0': [40, 12], 'bl-blade1': [40, 12], 'bl-straw': [46, 56], 'bl-glass': [40, 46], puff0: [28, 22], puff1: [28, 22], puff2: [28, 22], star: [13, 13], sweat: [9, 13], bh: [768, 96] };
+  const SIZE = { 'gl-frame': [78, 112], 'gl-blade': [54, 34], 'sn-hand0': [56, 78], 'sn-hand1': [56, 78], 'bl-base': [66, 34], 'bl-jar': [76, 66], 'bl-lid': [62, 13], 'bl-blade0': [40, 12], 'bl-blade1': [40, 12], 'bl-straw': [46, 56], 'bl-glass': [40, 46], puff0: [28, 22], puff1: [28, 22], puff2: [28, 22], star: [13, 13], fire: [448, 64], log: [60, 22], ash: [52, 22], ice: [54, 56], icicle: [18, 46], icebit: [12, 12], cloud: [64, 34], skel: [44, 44], crack: [26, 72], ball: [46, 46], goal: [92, 50], sweat: [9, 13], bh: [768, 96] };
   const LIST = [
     { id: 'guillotine', name: '단두대', price: 300, desc: '댕강! 잘린 윗부분이 데굴데굴 굴러가요' },
     { id: 'snap', name: '손가락 튕기기', price: 300, desc: '여섯 보석이 켜지고, 딱! 하면 먼지로 사라져요' },
     { id: 'blender', name: '믹서기', price: 300, desc: '위이잉 갈려서 주스 한 잔이 돼요' },
     { id: 'blackhole', name: '블랙홀', price: 300, desc: '국수처럼 늘어나며 빨려 들어가요' },
-    { id: 'stomp', name: '점프 찌부', price: 300, desc: '내 프로필이 날아가 밟아 납작하게 만들어요' }
+    { id: 'stomp', name: '점프 찌부', price: 300, desc: '내 프로필이 날아가 밟아 납작하게 만들어요' },
+    { id: 'burn', name: '화형', price: 300, desc: '장작불에 활활 타서 재로 우수수 떨어져요' },
+    { id: 'freeze', name: '얼음 깨기', price: 300, desc: '꽁꽁 얼린 뒤 고드름으로 와장창 깨요' },
+    { id: 'shock', name: '감전', price: 300, desc: '번개에 찌릿찌릿, 해골이 비치고 까맣게 타요' },
+    { id: 'bump', name: '어깨빵', price: 300, desc: '내 프로필이 달려가 툭! 화면 밖으로 날려요' },
+    { id: 'soccer', name: '축구공 슛', price: 300, desc: '상대를 축구공으로 만들어 골대에 뻥 차 넣어요' }
   ];
   const byId = (id) => LIST.find((e) => e.id === id);
   const owns = (owned, id) => (owned || []).includes('wf:' + id);
   function of(owned) { for (const x of owned || []) { const m = /^wq:([a-z0-9]{1,16})$/.exec(String(x)); if (m && byId(m[1]) && owns(owned, m[1])) return m[1]; } return ''; }
   const src = (n) => `./images/winfx/${n}.webp`;
-  const USE = { guillotine: /^(gl-|puff|sweat)/, snap: /^sn-/, blender: /^bl-/, blackhole: /^bh$/, stomp: /^(puff|star)/ }, held = {};
+  const USE = { guillotine: /^(gl-|puff|sweat)/, snap: /^sn-/, blender: /^bl-/, blackhole: /^bh$/, stomp: /^(puff|star)/, burn: /^(fire|log|ash)$/, freeze: /^ic(e|icle|ebit)$/, shock: /^(cloud|skel|puff)/, bump: /^(crack|puff|star)/, soccer: /^(ball|goal|puff)/ }, held = {};
   function preload(id) { if (USE[id]) Object.keys(SIZE).filter((n) => USE[id].test(n) && !held[n]).forEach((n) => { held[n] = new Image(); held[n].src = src(n); }); }   // 연출이 시작될 때 그림이 늦게 뜨지 않게 미리 받아요
   const snd = (n, a) => { if (window.AppSound) window.AppSound.play(n, a); };
   const buzz = (p) => { if (window.AppSound && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) window.AppSound.buzz(p); };
@@ -66,6 +71,7 @@
         S.ticks = S.ticks.filter((f) => !f(t));
         g.clearRect(0, 0, W, H);
         S.parts = S.parts.filter((p) => { p.t += dt * 1000; if (p.t < 0) return true; if (p.t > p.life) return false; if (p.to) { const dx = p.to[0] - p.x, dy = p.to[1] - p.y, d = Math.hypot(dx, dy) || 1; p.vx += (dx / d * 900 - dy / d * 500) * dt; p.vy += (dy / d * 900 + dx / d * 500) * dt; if (d < 16) return false; } p.vy += p.g * dt; const q = Math.exp(-p.drag * dt); p.vx *= q; p.vy *= q; p.x += p.vx * dt; p.y += p.vy * dt; if (p.fl && p.y > p.fl) { p.y = p.fl; p.vy *= -.35; p.vx *= .6; } g.globalAlpha = Math.min(1, (1 - p.t / p.life) * 2.2); g.fillStyle = p.c; g.fillRect(Math.round((X + p.x) / 2) * 2, Math.round((Y + p.y) / 2) * 2, p.s, p.s); return true; });
+        if (S.draw) { g.globalAlpha = 1; S.draw(g, t); }
         if (t >= dur) end(); else requestAnimationFrame(loop);
       };
       loop(); setTimeout(end, dur + 400);
@@ -307,13 +313,188 @@
       T(sh, 0, 46, { sx: t < U ? 1.1 : K(t, [[U, .5], [B, 2, E.in]]), sy: t < U ? 1 : K(t, [[U, .7], [B, 1.6, E.in]]), o: t > J ? 1 - seg(t, B + 300, B + 600) : 0 });
     });
   };
+  /* ───── 화형 ───── */
+  const NC = 22;
+  function flames(S, p) { const f = el('div', 'wf__fire'); (p || S.front).appendChild(f); f.at = (t, x, y, sx, sy, o, off = 0) => { f.style.backgroundPositionX = -(Math.floor(t / 70 + off) % 8) * 112 + 'px'; T(f, x, y, { sx, sy, o }); }; return f; }
+  FX.burn = (S) => {   // 아래에서부터 타올라 재가 돼요: 그을린 사진 위에 원래 사진, 둘 다 아래쪽이 계단 모양으로 사라져요
+    const lg = S.spr('log', S.back), bk = flames(S, S.back), ch = S.pup(), pp = S.pup(), f1 = flames(S), f2 = flames(S), ash = S.spr('ash', S.back); ch.a.style.filter = 'grayscale(1) brightness(.28)';
+    const jit = [...Array(NC)].map(() => rnd(0, .16)), ed = new Array(NC).fill(0);
+    const cut = (e, k, j) => { const pts = ['0% 0%', '100% 0%']; for (let c = NC - 1; c >= 0; c--) { const y = 100 - Math.round(cl(k * 1.18 - jit[c] * j) * NC) / NC * 100; pts.push(`${(c + 1) / NC * 100}% ${y}%`, `${c / NC * 100}% ${y}%`); } e.a.style.clipPath = `polygon(${pts.join(',')})`; };
+    const eat = (k, blow) => { for (let c = 0; c < NC; c++) { const e = Math.round(cl(k * 1.18 - jit[c]) * NC); for (let q = ed[c]; q < e; q++) { const x = c * 4 - 42, y = 42 - q * 4; if (Math.random() < .5) S.p({ x, y, vx: rnd(-16, 16) + blow, vy: rnd(-10, 20), g: 210, fl: rnd(48, 56), s: pick([3, 4]), c: pick(['#6d686c', '#48434a', '#a9a3a5', '#2a262c']), life: rnd(900, 1500) }); if (Math.random() < .35) S.p({ x, y, vx: rnd(-30, 30), vy: rnd(-150, -50), g: -20, s: 3, c: pick(['#ffb52e', '#ff7a1e', '#ffe66a']), life: rnd(400, 800) }); } ed[c] = e; } };
+    const spark = (n) => S.burst(n, () => ({ x: rnd(-46, 46), y: rnd(0, 46), vx: rnd(-40, 40), vy: rnd(-190, -70), g: -20, s: pick([2, 3, 4]), c: pick(['#ffb52e', '#ff7a1e', '#ffe66a']), life: rnd(400, 800) }));
+    if (!S.crush) {
+      const A = 420, L = 1450, Z = A + 500 + L;
+      S.at(200, () => { snd('pound', 0); S.puffs(56, 50); }); S.at(A, () => { snd('wburn', 1.8); S.pop('화르륵!', 0, -84, { big: 1, nb: 1, c: '#ffb52e' }); }); S.at(Z - 250, () => { snd('wdust'); S.pop('우수수…', 0, -30, { fs: 20, c: '#cfc8ca' }); });
+      S.done = () => { T(ash, 0, 44); ash.style.opacity = 1; S.leave(ash); };
+      return S.run(3050, (t) => {
+        const k = seg(t, A + 420, A + 420 + L), up = seg(t, A, A + 320, E.back), dn = 1 - seg(t, Z - 250, Z + 150), top = 44 - 88 * k;
+        T(lg, 0, K(t, [[0, 200], [200, 56, E.out]]), { o: 1 - seg(t, Z + 150, Z + 400) });
+        const h = up * dn; bk.at(t, 0, 50, 1.05, h * 1.15, h > .02 ? 1 : 0, 3); f1.at(t, -20, 54, .62, h * (.55 + .12 * Math.sin(t / 90)), h > .02 ? .95 : 0, 0); f2.at(t, 22, 54, .6, h * (.5 + .12 * Math.cos(t / 80)), h > .02 ? .95 : 0, 5);
+        const w = t > A && k < 1 ? Math.sin(t / 17) * 1.4 : 0; T(pp, w, 0); T(ch, w, 0); cut(pp, cl(k + .16 * seg(t, A + 200, A + 420)), .5); cut(ch, k, 1); eat(k, 0); if (k >= 1) ch.style.display = pp.style.display = 'none';
+        T(ash, 0, 44 + 14 * (1 - seg(k, .3, 1)), { sx: seg(k, .2, .9), sy: seg(k, .25, 1), o: seg(k, .2, .35) }); if (h > .3 && Math.random() < .7) spark(1);
+      });
+    }
+    const HIT = (i) => 420 + i * 270, B = HIT(4) + 520; lg.style.opacity = 0;
+    for (let i = 0; i < 5; i++) S.at(HIT(i), () => { snd('wburn', .35 + i * .05); i ? S.pop('활활!', POPS[i][0] * 1.5, POPS[i][1] - 6, { rot: POPS[i][2], c: ['', '#ffe66a', '#ffb52e', '#ff7a1e', '#ff4a2a'][i], fs: 22 + i * 2 }) : S.pop('화르륵!', 0, -92, { big: 1, c: '#ffb52e' }); S.shake(); spark(10 + i * 4); });
+    const end = boom(S, B, { noShard: 1 });
+    S.at(B, () => { [pp, ch, bk, f1, f2, lg].forEach((e) => e.remove()); S.burst(150, () => { const a = rnd(0, 6.28), v = rnd(60, 420); return { x: rnd(-40, 40), y: rnd(-40, 40), vx: Math.cos(a) * v + S.dir * 60, vy: Math.sin(a) * v - 80, g: 130, drag: .9, s: pick([3, 4, 5, 6]), c: Math.random() < .75 ? pick(['#6d686c', '#48434a', '#a9a3a5', '#2a262c']) : pick(['#ffb52e', '#ff7a1e']), life: rnd(900, 1700) }; }); });
+    ash.style.opacity = 0;
+    return S.run(end + 100, (t) => {
+      if (t >= B) return; let lv = 0, kick = 0; for (let i = 0; i < 5; i++) { lv += seg(t, HIT(i), HIT(i) + 90, E.back); if (t > HIT(i)) kick = 1 - seg(t, HIT(i), HIT(i) + 220, E.out); }
+      T(lg, 0, K(t, [[0, 200], [220, 56, E.out]]), { o: 1 }); const h = lv * .3 + kick * .35 + seg(t, B - 200, B, E.in) * .5, wd = .9 + lv * .1;
+      bk.at(t, 0, 54, wd * 1.1, h * 1.25, lv ? 1 : 0, 3); f1.at(t, -26, 58, wd * .62, h * .7, lv ? .95 : 0, 0); f2.at(t, 27, 58, wd * .6, h * .66, lv ? .95 : 0, 5);
+      const k = seg(t, HIT(1), B) * .62, w = lv ? Math.sin(t / 13) * (1 + lv * .5) : 0; T(pp, w, 0); T(ch, w, 0); cut(pp, cl(k * 1.35), .6); cut(ch, k, 1); eat(k, 0); if (lv > 1) spark(1);
+    });
+  };
+
+  /* ───── 얼음 깨기 ───── */
+  FX.freeze = (S) => {
+    const pp = S.pup(), blue = S.pup(), ice = S.spr('ice', S.mid), ck = el('div', 'wf__ck'), d = S.dir; blue.a.style.filter = 'saturate(.35) brightness(1.15) hue-rotate(150deg) sepia(.1)';
+    ck.innerHTML = '<svg viewBox="0 0 88 88" shape-rendering="crispEdges"><path d="M44 0 L38 22 L50 36 L36 54 L46 70 L40 88" fill="none" stroke="#fff" stroke-width="3"/><path d="M50 36 L74 30 L88 40 M36 54 L14 60 L0 50 M38 22 L16 14" fill="none" stroke="#fff" stroke-width="2"/><path d="M74 30 L80 8 M14 60 L10 82 M46 70 L70 78 L84 70 M16 14 L4 28" fill="none" stroke="#e2f7ff" stroke-width="2"/></svg>'; const cks = ck.querySelectorAll('path'); S.mid.appendChild(ck); T(ck, 0, 0);
+    const mist = (n) => S.burst(n, () => { const x = pick([-1, 1]) * rnd(50, 90), y = rnd(-40, 56); return { x, y, vx: -x * rnd(.6, 1.4), vy: rnd(-24, 10), s: pick([2, 3, 4]), c: pick(['#fff', '#cdf1ff', '#8fd8ff']), life: rnd(400, 800) }; });
+    const bits = (n, x, y, v) => S.burst(n, () => { const a = rnd(0, 6.28), q = rnd(.3, 1) * v; return { x: x + rnd(-14, 14), y: y + rnd(-10, 10), vx: Math.cos(a) * q, vy: Math.sin(a) * q - v * .4, g: 620, s: pick([3, 4, 6]), c: pick(['#fff', '#cdf1ff', '#8fd8ff', '#4fa9e8']), life: rnd(450, 900), fl: 60 }; });
+    const frz = (t, a, b) => { const k = seg(t, a, b), y = Math.round((1 - k) * 22) / 22 * 100; blue.a.style.clipPath = `inset(${y}% 0 0 0)`; ice.style.clipPath = `inset(${y}% 0 0 0)`; return k; };
+    const cr = (n) => cks.forEach((c, i) => { c.style.opacity = i < n ? 1 : 0; });
+    if (!S.crush) {
+      const C = 1500, ic = S.spr('icicle'), ps = []; cr(0);
+      S.at(250, () => { snd('wice', 0); S.pop('꽁꽁', 0, -74, { fs: 24, c: '#cdf1ff' }); }); S.at(930, () => { snd('wgem', 5); S.burst(10, (i) => ({ x: rnd(-46, 46), y: rnd(-46, 46), s: 4, c: '#fff', life: 340, t: -i * 30 })); });
+      S.at(C, () => { snd('wshat', 1); S.shake(); S.pop('와장창!', 0, -88, { big: 1, c: '#dff6ff' }); bits(46, 0, -10, 330); [pp, blue, ice, ck].forEach((e) => { e.style.display = 'none'; });
+        SH.forEach(([clip, dx, dy, rot], i) => { const h = el('div', 'wf__l'), b = S.pup(null, h), g = S.spr('ice', h); b.a.style.filter = blue.a.style.filter; b.a.style.clipPath = g.style.clipPath = clip; S.front.appendChild(h); ps.push([h, dx * 1.25, dy * 1.9 - 130, rot * 2, rnd(.8, 1.1)]); }); });
+      return S.run(2750, (t) => {
+        const k = frz(t, 300, 900); if (t > 120 && t < 900) mist(2); const sh = t > 200 && t < 900 ? Math.sin(t / 12) * 1.6 : 0; T(pp, sh, 0); T(blue, sh, 0); T(ice, sh, 0, { o: .4 + k * .6 });
+        T(ic, 0, K(t, [[1000, -330], [1180, -168, E.out], [C - 130, -178], [C, -74, E.in]]) + (t < C ? 0 : 0), { o: t > 1000 && t < C ? 1 : 0, sx: 1.2, sy: 1.2 });
+        const q = (t - C) / 1000; ps.forEach(([h, vx, vy, rt, m]) => { const y0 = vy * q + 640 * q * q * m; T(h, vx * q, y0, { r: rt * q, o: 1 - seg(q, .6, 1.05) }); });
+      });
+    }
+    const HIT = (i) => 640 + i * 240, B = HIT(4) + 420, ics = [0, 1, 2, 3, 4].map((i) => ({ e: S.spr('icicle'), x: [4, -26, 28, -12, 16][i], r: [0, 12, -12, 6, -6][i] })); cr(0);
+    S.at(120, () => { snd('wice', 1); S.pop('꽁꽁', 0, -74, { fs: 24, c: '#cdf1ff' }); });
+    for (let i = 0; i < 5; i++) S.at(HIT(i), () => { snd('wshat', 0); i ? S.pop('쩍!', POPS[i][0] * 1.5, POPS[i][1], { rot: POPS[i][2], c: '#dff6ff' }) : S.pop('콱!', 0, -96, { big: 1, c: '#dff6ff' }); S.shake(); cr(i < 1 ? 1 : i < 3 ? 2 : 3); bits(12, ics[i].x, -44, 230); });
+    const end = boom(S, B); S.at(B, () => { snd('wshat', 1); [pp, blue, ice, ck].forEach((e) => e.remove()); ics.forEach((o) => o.e.remove()); bits(110, 0, 0, 520); });
+    return S.run(end, (t) => {
+      if (t >= B) return; const k = frz(t, 150, 520); if (t < 520) mist(3); let kick = 0; for (let i = 0; i < 5; i++) if (t > HIT(i)) kick = 1 - seg(t, HIT(i), HIT(i) + 130, E.out);
+      const sw = seg(t, B - 240, B, E.in), x = Math.sin(t / 9) * 3 * sw, sc = 1 + .14 * sw; [pp, blue, ck].forEach((e) => T(e, x, kick * 5, { sx: sc * (1 + kick * .05), sy: sc * (1 - kick * .08) })); T(ice, x, kick * 5, { sx: sc * (1 + kick * .05), sy: sc * (1 - kick * .08), o: .4 + k * .6 });
+      ics.forEach((o, i) => { const h = HIT(i), a = seg(t, h - 190, h, E.in); T(o.e, o.x + (1 - a) * o.r * -4, -340 + a * 268 + kick * 5, { r: o.r, o: t > h - 190 ? 1 : 0 }); });
+    });
+  };
+
+  /* ───── 감전 ───── */
+  function bolt(g, x0, y0, x1, y1, seed, w) {   // 들쭉날쭉한 번개 한 줄 (seed 가 같으면 같은 모양)
+    const n = 7, p = [[x0, y0]]; for (let i = 1; i < n; i++) { const q = Math.sin(seed * 91.7 + i * 37.3) * 43758.5, f = (q - Math.floor(q) - .5) * 2; p.push([Math.round((mix(x0, x1, i / n) + f * 15) / 2) * 2, Math.round((mix(y0, y1, i / n) + f * 4) / 2) * 2]); } p.push([x1, y1]);
+    [[w + 8, 'rgba(90,150,255,.35)'], [w + 3, '#ffe34a'], [w, '#fff']].forEach(([lw, c]) => { g.lineWidth = lw; g.strokeStyle = c; g.lineJoin = 'miter'; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); });
+  }
+  FX.shock = (S) => {
+    const pp = S.pup(), sk = S.spr('skel', S.mid), cd = S.spr('cloud'), X = S.X, Y = S.Y, d = S.dir; sk.style.opacity = 0; pp.style.opacity = 1;
+    const spk = (n) => S.burst(n, () => { const a = rnd(0, 6.28); return { x: Math.cos(a) * 44, y: Math.sin(a) * 44, vx: Math.cos(a) * rnd(80, 240), vy: Math.sin(a) * rnd(80, 240), drag: 3, s: pick([3, 4]), c: pick(['#ffe34a', '#fff', '#9ad0ff']), life: rnd(200, 420) }; });
+    const smoke = () => S.p({ x: rnd(-26, 26), y: -40, vx: rnd(-8, 8), vy: rnd(-50, -28), s: pick([4, 6]), c: pick(['#6d686c', '#48434a', '#8a8488']), life: rnd(700, 1100) });
+    const burnt = (k) => { pp.a.style.filter = `grayscale(${k.toFixed(2)}) brightness(${(1 - k * .74).toFixed(2)})`; };
+    const zap = (g, t, x, w) => { const s = Math.floor(t / 70); bolt(g, X + x, Y - 88, X + x * .4, Y - 40, s, w); if (s % 2) bolt(g, X - 40, Y - 20, X + 40, Y + 24, s + 9, 2); else bolt(g, X + 40, Y - 26, X - 38, Y + 30, s + 5, 2); };
+    if (!S.crush) {
+      const A = 720, Z = 1720; S.at(60, () => snd('whum')); S.at(A, () => { snd('wzap', 1); S.shake(); S.pop('찌릿찌릿!', 0, 72, { big: 1, nb: 1, c: '#ffe34a' }); }); S.at(Z, () => { snd('wplop'); S.pop('푸쉬…', 0, -70, { fs: 22, c: '#cfc8ca' }); });
+      const eyes = el('div', 'wf__eyes'); S.front.appendChild(eyes); eyes.style.opacity = 0;
+      S.draw = (g, t) => { if (t > A && t < Z) zap(g, t, 6 * Math.sin(t / 60), 3); };
+      S.done = () => { sk.remove(); T(pp, 0, 0); T(eyes, 0, -6); eyes.style.opacity = 1; S.leave([pp, eyes]); };
+      return S.run(2850, (t) => {
+        const on = t > A && t < Z; T(cd, Math.sin(t / 260) * 3 + (on ? rnd(-2, 2) : 0), K(t, [[0, -210], [380, -104, E.out]]), { o: seg(t, 0, 220) * (1 - seg(t, 1950, 2250)), sx: 1 + seg(t, 420, A) * .08 });
+        const b = on && Math.floor((t - A) / 120) % 2 === 0; sk.style.opacity = b ? 1 : 0; const x = on ? rnd(-3, 3) : 0, y = on ? rnd(-3, 3) : 0; T(sk, x, y); T(pp, x + (t > 420 && t < A ? Math.sin(t / 13) * 1.4 : 0), y, { sx: on ? 1.04 : 1, sy: on ? 1.04 : 1 });
+        burnt(seg(t, A + 200, Z)); if (on) spk(2); if (t > Z && t < Z + 700 && Math.random() < .5) smoke();
+        T(eyes, 0, -6, { sy: t > Z + 480 && t < Z + 560 ? .15 : 1, o: t > Z + 220 ? 1 : 0 });
+      });
+    }
+    const HIT = (i) => 520 + i * 260, B = HIT(4) + 460, bx = [0, -34, 30, -16, 22];
+    S.at(40, () => snd('whum')); for (let i = 0; i < 5; i++) S.at(HIT(i), () => { snd('wzap', 0); i ? S.pop('번쩍!', POPS[i][0] * 1.6, POPS[i][1], { rot: POPS[i][2], c: '#ffe34a' }) : S.pop('콰쾅!', 0, 76, { big: 1, c: '#ffe34a' }); S.shake(); spk(16); });
+    S.draw = (g, t) => { for (let i = 0; i < 5; i++) if (t > HIT(i) && t < HIT(i) + 150) { const s = i * 3 + Math.floor((t - HIT(i)) / 75); bolt(g, X + bx[i] * 2.2, Y - 400, X + bx[i], Y - 36, s, 5 + i); } if (t > HIT(1) && t < B) zap(g, t, 0, 2); };
+    const end = boom(S, B); S.at(B, () => { pp.remove(); sk.remove(); spk(60); });
+    return S.run(end, (t) => {
+      let lv = 0, hit = 0; for (let i = 0; i < 5; i++) { lv += t > HIT(i) ? 1 : 0; if (t > HIT(i) && t < HIT(i) + 130) hit = 1; } T(cd, lv ? rnd(-lv, lv) * .6 : 0, K(t, [[0, -210], [300, -104, E.out]]), { sx: 1 + lv * .07, sy: 1 + lv * .05, o: seg(t, 0, 200) * (1 - seg(t, B, B + 250)) });
+      if (t >= B) return; const sw = seg(t, B - 220, B, E.in), a = lv ? 1 + lv * .5 : 0, x = rnd(-a, a), y = rnd(-a, a), sc = 1 + lv * .025 + sw * .15; sk.style.opacity = hit ? 1 : 0; T(sk, x, y, { sx: sc, sy: sc }); T(pp, x, y, { sx: sc, sy: sc }); burnt(cl(lv / 5)); if (lv) spk(1);
+    });
+  };
+
+  /* ───── 어깨빵 ───── */
+  FX.bump = (S) => {
+    const d = S.dir, lo = S.pup(), me = S.pup(S.wv, S.front), X0 = S.WX, Y0 = S.WY + 6; S.wv.style.visibility = 'hidden'; me.a.style.boxShadow = '0 0 0 3px var(--lantern), 0 0 18px rgba(240,185,90,.8)';
+    const back = () => { S.wv.style.visibility = ''; me.style.display = 'none'; }, EDGE = d < 0 ? innerWidth - S.X : S.X;   // EDGE: 바깥쪽 화면 끝까지의 거리
+    const line = (x, y) => S.p({ x: x + d * rnd(40, 70), y: y + rnd(-36, 36), vx: d * rnd(40, 120), s: 3, c: pick(['#fff3c8', '#fff', '#f0b95a']), life: 220 });
+    const hitFx = (x, n) => S.burst(n, () => ({ x, y: rnd(-30, 30), vx: -d * rnd(-60, 260), vy: rnd(-240, 60), g: 520, s: pick([4, 5]), c: pick(['#ffe27a', '#fff', '#ffb84a']), life: 460 }));
+    if (!S.crush) {
+      const C = 640, st = S.spr('star'), G = 1600, HM = 2050; st.style.opacity = 0;
+      S.at(330, () => snd('whop')); S.at(C, () => { snd('wsquash'); S.shake(); S.pop('툭!', d * 40, -84, { big: 1 }); hitFx(d * 40, 18); }); S.at(C + 330, () => S.pop('으아아~', -d * 14, -88, { fs: 22, rot: 10 })); S.at(C + 620, () => { snd('wgem', 5); });
+      [1200, 1360].forEach((q) => S.at(q, () => { snd('click'); S.pop('탁', d * 44, 4 + (q - 1200) / 8, { fs: 18 }); S.burst(5, () => ({ x: d * 30, y: rnd(-6, 20), vx: rnd(-50, 50), vy: rnd(-60, 0), g: 160, s: 3, c: '#c9b8a0', life: 420 })); })); S.at(HM, back); S.done = back;
+      return S.run(2300, (t) => {
+        let x = X0, y = Y0, r = 0, sx = 1.14, sy = 1.14;
+        if (t < 330) { const k = seg(t, 0, 330, E.out); x = X0 + d * 22 * k; r = d * 9 * k; sx -= .1 * k; } else if (t < C) { const k = seg(t, 330, C, E.in); x = mix(X0 + d * 22, d * 84, k); y = mix(Y0, 0, k); r = -d * 15 * seg(t, 330, 430); sx = 1.2; line(x, y); }
+        else if (t < G) { const q = t - C; x = d * 84 * Math.exp(-q / 170) + d * 10 * (1 - Math.exp(-q / 170)); y = 0; r = -d * 15 * Math.exp(-q / 140); sx = sy = 1.1; if (t > 1200 && t < 1500) r = Math.sin((t - 1200) / 160 * Math.PI) * 5; }
+        else { const k = seg(t, G, HM, E.io); x = mix(d * 10, X0, k); y = mix(0, Y0, k) - Math.abs(Math.sin(k * Math.PI * 3)) * 12; sx = sy = 1.12; }
+        T(me, x, y, { r, sx, sy });
+        const q = (t - C) / 1000; if (q < 0) T(lo, t > 330 ? Math.sin(t / 14) * 1.5 : 0, 0); else T(lo, -d * (60 * Math.min(1, q * 3) + 130 * q), -330 * q + 90 * q * q, { r: -d * 900 * q, sx: Math.max(.08, 1 - q * 1.25), sy: Math.max(.08, 1 - q * 1.25), o: q > .74 ? 0 : 1 });   // 빙글빙글 날아가 작은 별이 돼요
+        const w = seg(t, C + 700, C + 830, E.back) * (1 - seg(t, C + 900, C + 1100)); T(st, -d * Math.min(158, EDGE - 18), -160, { sx: w * 1.5, sy: w * 1.5, r: t / 4, o: w > 0 ? 1 : 0 });
+      });
+    }
+    // 압살: 화면 끝 벽에 몰아넣고 쾅쾅
+    const HIT = (i) => 560 + i * 260, U = HIT(4) + 90, B = U + 620, SQ = [.84, .68, .54, .42, .32], wx = -d * EDGE, ck = S.spr('crack'); T(ck, 0, 0, { o: 0 });
+    S.at(230, () => snd('whop')); for (let i = 0; i < 5; i++) S.at(HIT(i), () => { snd(i ? 'pound' : 'wsquash', i); i ? S.pop('쾅!', POPS[i][0] * 1.4, POPS[i][1] - 8, { rot: POPS[i][2] }) : S.pop('툭!', 0, -96, { big: 1 }); S.shake(); hitFx(wx + d * 20, 10); S.burst(5 + i * 2, () => ({ x: wx + d * 6, y: rnd(-60, 60), vx: d * rnd(30, 170), vy: rnd(-120, 40), g: 560, s: pick([4, 6]), c: pick(['#8a6a52', '#5c463a', '#c9a98a']), life: 620 })); });
+    const bx = wx + d * 40, end = boom(S, B, { x: bx }); S.at(U + 380, () => snd('whop')); S.at(B, () => lo.remove()); const R1 = B + 950; S.at(R1, back); S.done = back;
+    return S.run(end, (t) => {
+      let n = -1; for (let i = 0; i < 5; i++) if (t >= HIT(i)) n = i; const f = n < 0 ? 1 : mix(n ? SQ[n - 1] : 1, SQ[n], seg(t, HIT(n), HIT(n) + 50)), lx = n < 0 ? 0 : mix(n ? wx + d * 44 * SQ[n - 1] : 0, wx + d * 44 * f, seg(t, HIT(n), HIT(n) + 60)), tch = lx + d * (44 * f + 48);
+      let x = X0, r = 0, sx = 1.14; if (t < 230) { x = X0 + d * 22 * seg(t, 0, 230, E.out); r = d * 9; } else if (n < 0) { x = mix(X0 + d * 22, d * 92, seg(t, 230, HIT(0), E.in)); r = -d * 14; line(x, 0); }
+      else if (t < U) { const h = HIT(n), k = n < 4 ? seg(t, h + 50, h + 260) : 0; x = tch + d * 62 * Math.sin(k * Math.PI); r = -d * 14 * (1 - Math.sin(k * Math.PI) * 1.4); sx = 1.1 - .14 * (1 - seg(t, h, h + 90)); }
+      else if (t < B) { const k = seg(t, U, U + 300, E.out), q = seg(t, B - 200, B, E.in); x = mix(mix(tch, X0 + d * 30, k), wx + d * 70, q); r = q ? -d * 20 : d * 12 * k + Math.sin(t / 15) * 2 * k; sx = q ? 1.35 : 1.14; if (q) { line(x, 0); line(x, 0); } }
+      else { const k = seg(t, B + 420, R1, E.io); x = mix(wx + d * 92, X0, k); }
+      T(me, x, mix(Y0, 0, cl((X0 - x) / X0 * 2)), { r, sx, sy: 1.14 });
+      if (t < B) { T(lo, lx + (n >= 0 ? Math.sin(t / 10) * 1.2 : 0), 0, { sx: f, sy: 1 + (1 - f) * .22 }); lo.style.filter = n >= 0 ? `drop-shadow(0 0 ${(n + 1) * 3}px rgba(255,50,30,.95))` : ''; }
+      T(ck, wx + d * (6 + n * 4), 0, { sx: (d < 0 ? 1 : -1) * (.7 + n * .14), sy: .7 + n * .16, o: n < 0 ? 0 : 1 - seg(t, B + 700, B + 1100) });
+    });
+  };
+
+  /* ───── 축구공 슛 ───── */
+  FX.soccer = (S) => {
+    const d = S.dir, goal = S.spr('goal', S.back), net = S.spr('goal', S.back), bh = el('div', 'wf__l'); S.mid.appendChild(bh); const lo = S.pup(null, bh), skin = S.spr('ball', bh), me = S.pup(S.wv, S.front), X0 = S.WX, Y0 = S.WY + 6, GX = d * 74, GY = -128;
+    S.wv.style.visibility = 'hidden'; me.a.style.boxShadow = '0 0 0 3px var(--lantern), 0 0 18px rgba(240,185,90,.8)'; const back = () => { S.wv.style.visibility = ''; me.style.display = 'none'; }; net.style.display = 'none';
+    const ball = (k, x, y, rt, s = 1) => { lo.a.style.clipPath = k >= 1 ? 'circle(31%)' : `inset(${(k * 14).toFixed(1)}% round ${(k * 50).toFixed(1)}%)`; T(skin, 0, 0, { sx: k, sy: k, o: k > .05 ? 1 : 0 }); T(bh, x, y, { r: rt, sx: s, sy: s }); };
+    const grass = (x) => S.burst(9, () => ({ x: x + rnd(-10, 10), y: 40, vx: rnd(-130, 130), vy: rnd(-190, -40), g: 560, s: 4, c: pick(['#5fbf4a', '#8adf6a', '#3a8a34']), life: 460 }));
+    const conf = (n) => S.burst(n, () => ({ x: GX + rnd(-80, 80), y: GY - 40, vx: rnd(-110, 110), vy: rnd(-180, -20), g: 260, drag: .8, s: pick([4, 5]), c: pick(['#ff5a5a', '#ffe34a', '#5fbf4a', '#4aa8ff', '#ff9ad8', '#fff']), life: rnd(800, 1300) }));
+    if (!S.crush) {
+      const M = 330, J = 640, C = 960, N = C + 330, HM = 1650, F = N + 620;
+      S.at(M, () => { snd('wplop', 1); S.pop('뿅', 0, -62, { fs: 24, c: '#fff36b' }); S.puffs(30, 34); }); S.at(260, () => snd('pound', 0)); S.at(C, () => { snd('wkick'); S.shake(); S.pop('슛!', d * 48, -52, { fs: 38, c: '#fff36b' }); grass(d * 40); }); S.at(N, () => { snd('wgoal'); S.pop('골~인!', GX, GY + 66, { big: 1, nb: 1 }); conf(46); }); S.at(HM, back); S.at(F + 330, () => snd('pound', 0));
+      S.done = () => { back(); ball(1, 0, 6, -d * 14); S.leave(bh); };
+      return S.run(2950, (t) => {
+        const bu = seg(t, N, N + 90, E.out) * (1 - seg(t, N + 90, N + 420)); T(goal, GX, K(t, [[0, GY - 260], [260, GY, E.in], [310, GY - 6], [360, GY]]), { o: 1 - seg(t, 2450, 2750), sx: 1 + bu * .05, sy: 1 + bu * .07 });
+        const k = seg(t, M, M + 160, E.back), b = t > M && t < C ? -Math.abs(Math.sin((t - M) / 200 * Math.PI / 1.05)) * 16 * (1 - seg(t, M, C)) : 0;
+        if (t < C) ball(k, 0, b + 4 * k, t > M ? (t - M) * -d * .1 : 0); else if (t < N) { const q = seg(t, C, N), x = mix(0, GX, q) - d * 60 * Math.sin(q * Math.PI), y = mix(4, GY + 6, E.out(q)); ball(1, x, y, -d * -1080 * q, 1 - .38 * q); }
+        else if (t < F) { const q = seg(t, N, N + 300, E.io); ball(1, GX, GY + 6 + 18 * q + Math.sin((t - N) / 60) * 3 * (1 - q), d * (1080 + 120 * q), .62); } else { const q = seg(t, F, F + 330, E.in), z = t - F - 330; ball(1, mix(GX, 0, seg(t, F, F + 330)), z < 0 ? mix(GY + 24, 6, q) : 6 - Math.abs(Math.sin(z / 95)) * 22 * Math.exp(-z / 150), d * (1200 - 1214 * E.out(cl((t - F) / 700))), mix(.62, 1, q)); }
+        let x = X0, y = Y0, r = 0; if (t < J) { const w = seg(t, 380, J, E.out); x = X0 + d * 18 * w; r = d * 8 * w; } else if (t < C) { const q = seg(t, J, C, E.in); x = mix(X0 + d * 18, d * 78, q); y = mix(Y0, 0, q) - Math.abs(Math.sin(q * Math.PI * 2)) * 10; r = -d * mix(-8, 26, q); } else { const q = seg(t, C + 120, HM - 150, E.io); x = mix(d * 78, X0, q); y = mix(0, Y0, q) - (t > N ? Math.abs(Math.sin((t - N) / 180 * Math.PI)) * 14 * (1 - seg(t, HM - 150, HM)) : 0); r = -d * 26 * (1 - seg(t, C, C + 260, E.out)); }
+        T(me, x, y, { r, sx: 1.14, sy: 1.14 });
+      });
+    }
+    // 압살: 차면 벽에 맞고 돌아오고, 또 차고 → 마지막은 불꽃 슛
+    const M = 200, HIT = (i) => 640 + i * 270, L = HIT(4), U = L + 270, Q = U + 460, B = Q + 230, EX = (d < 0 ? innerWidth - S.X : S.X) - 34, W4 = [[-d * EX, -40], [-d * EX * .5, 66], [-d * EX, 30], [-d * EX * .7, -96]], FT = [d * 8, 8], fl = flames(S, bh); T(fl, 0, 0, { o: 0 });
+    S.at(M, () => { snd('wplop', 1); S.puffs(30, 34); }); for (let i = 0; i < 4; i++) { S.at(HIT(i), () => { snd('wkick'); i ? S.pop('뻥!', POPS[i][0] * 1.5, POPS[i][1] * .8, { rot: POPS[i][2] }) : S.pop('슛!', d * 40, -80, { big: 1 }); S.shake(); grass(d * 34); }); S.at(HIT(i) + 135, () => { snd('pound', i); S.burst(8, () => ({ x: W4[i][0], y: W4[i][1], vx: d * rnd(20, 220), vy: rnd(-140, 100), g: 420, s: 4, c: pick(['#fff', '#ffe27a']), life: 360 })); }); }
+    S.at(L, () => { snd('wburn', .7); S.pop('불꽃 슛!', d * 20, -92, { big: 1, nb: 1, c: '#ff8a2a' }); }); S.at(Q, () => { snd('wkick'); S.shake(); grass(d * 34); });
+    const end = boom(S, B, { x: GX, y: GY + 20 }); S.at(B, () => { bh.remove(); conf(60); }); const R1 = Q + 700; S.at(R1, back); S.done = back;
+    return S.run(end, (t) => {
+      const a = seg(t, B, B + 420); T(goal, GX, K(t, [[0, GY - 260], [190, GY, E.in], [230, GY - 6], [270, GY]]) - a * 60, { r: a * d * 24, sx: 1 + a * .2, sy: 1 + a * .2, o: 1 - a });
+      if (t < B) { let i = -1; for (let j = 0; j < 4; j++) if (t >= HIT(j)) i = j; const red = cl((i + 1) / 4); skin.style.filter = red ? `drop-shadow(0 0 ${(red * 9).toFixed(0)}px rgba(255,60,30,.95))` : '';
+        if (i < 0) ball(seg(t, M, M + 140, E.back), FT[0] * seg(t, M, M + 140), 8 - (t > M ? Math.abs(Math.sin((t - M) / 150)) * 12 * (1 - seg(t, M, HIT(0))) : 0), 0); else if (t < L) { const h = HIT(i), q = t - h < 135 ? seg(t, h, h + 135) : 1 - seg(t, h + 135, h + 270); ball(1, mix(FT[0], W4[i][0], q), mix(FT[1], W4[i][1], q), -d * t * 2.2, .92); }
+        else if (t < Q) { const p = seg(t, L, U); ball(1, FT[0] + Math.sin(t / 11) * 2 * p, FT[1], 0, .92 + p * .1); } else { const q = seg(t, Q, B, E.out), x = mix(FT[0], GX, q); ball(1, x - d * 40 * Math.sin(q * Math.PI), mix(FT[1], GY + 20, q), 0, 1 - .3 * q); if (t > Q) S.burst(4, () => ({ x: x + rnd(-24, 24), y: mix(FT[1], GY + 20, q) + 20 + rnd(-10, 20), vy: rnd(20, 90), vx: rnd(-30, 30), s: pick([4, 6]), c: pick(['#ffb52e', '#ff7a1e', '#ffe66a']), life: 360 })); }
+        const on = seg(t, L, L + 160, E.back); fl.at(t, 0, 46, .98, on * 1.05, on > .02 ? .8 : 0); }
+      let x = X0, r = 0, y = Y0; const KX = d * 92; if (t < HIT(0)) { const q = seg(t, 330, HIT(0), E.in); x = mix(X0, KX, q); r = -d * 20 * q; } else if (t < L) { let i = 0; for (let j = 0; j < 4; j++) if (t >= HIT(j)) i = j; const q = seg(t, HIT(i), HIT(i) + 270), w = Math.sin(q * Math.PI); x = KX + d * 16 * w; r = -d * (20 - 34 * w); y = 0; }
+      else if (t < Q) { const w = seg(t, L, U, E.out), q = seg(t, Q - 170, Q, E.in); x = mix(mix(KX, X0 + d * 20, w), KX, q); r = -d * (20 - 32 * w) - d * 34 * q; y = Math.sin(t / 14) * 2 * w; } else { const q = seg(t, Q + 150, R1, E.io); x = mix(KX, X0, q); r = -d * 24 * (1 - seg(t, Q, Q + 200)); y = -Math.abs(Math.sin(q * Math.PI * 2)) * 14; }
+      T(me, x, y, { r, sx: 1.14, sy: 1.14 });
+    });
+  };
+
   /* ───── 동작 줄이기: 날아가거나 흔들리지 않고 소품이 스르륵 나타났다가 사진과 함께 사라져요 ───── */
   const QUIET = {
     guillotine: { text: '댕강!', snd: 'wslice', put: (S) => { const a = S.spr('gl-frame', S.back), b = S.spr('gl-blade', S.back); T(a, 0, -42); T(b, 0, -92); return [a, b]; } },
     snap: { text: '딱!', snd: 'wsnap', put: (S) => { const h = S.spr('sn-hand0'); T(h, S.dir * 96, 18, { sx: S.dir < 0 ? 1 : -1 }); S.at(620, () => h.set('sn-hand1')); return [h]; } },
     blender: { text: '위잉!', snd: 'wwhir', arg: { d: .6, l: 0 }, put: (S) => { const a = S.spr('bl-base', S.back), b = S.spr('bl-jar'), c = S.spr('bl-lid'); T(a, 0, 60); T(b, 11, -34); T(c, 0, -100); return [a, b, c]; }, left: (S) => { const c = juiceCup(S); c.jl.lv(.82, 0, 0); return c.cup; } },
     blackhole: { text: '슈우욱!', snd: 'wsuck', arg: 1, put: (S) => { const h = el('div', 'wf__bh'); S.back.appendChild(h); T(h, S.dir * 66, -62, { sx: .76, sy: .76 }); return [h]; } },
-    stomp: { text: '찌부!', snd: 'wsquash', put: (S) => [-46, 0, 46].map((x) => { const s = S.spr('star'); T(s, x, x ? 14 : 2); return s; }), left: (S) => { const p = S.pup(); p.style.transformOrigin = '50% 100%'; T(p, 0, 0, { sx: 1.34, sy: .16 }); return p; } }
+    stomp: { text: '찌부!', snd: 'wsquash', put: (S) => [-46, 0, 46].map((x) => { const s = S.spr('star'); T(s, x, x ? 14 : 2); return s; }), left: (S) => { const p = S.pup(); p.style.transformOrigin = '50% 100%'; T(p, 0, 0, { sx: 1.34, sy: .16 }); return p; } },
+    burn: { text: '화르륵!', snd: 'wburn', arg: .6, put: (S) => { const l = S.spr('log', S.back), f = flames(S); T(l, 0, 56); f.at(0, 0, 54, 1, .9, 0); return [l, f]; }, left: (S) => { const a = S.spr('ash'); T(a, 0, 44); return a; } },
+    freeze: { text: '꽁꽁!', snd: 'wice', arg: 0, put: (S) => [S.spr('ice', S.front)] },
+    shock: { text: '찌릿!', snd: 'wzap', arg: 0, put: (S) => { const c = S.spr('cloud'), k = S.spr('skel'); T(c, 0, -104); return [c, k]; } },
+    bump: { text: '툭!', snd: 'wsquash', put: (S) => { const s = S.spr('star'); T(s, S.dir * 48, 0, { sx: 2, sy: 2 }); return [s]; } },
+    soccer: { text: '슛!', snd: 'wkick', put: (S) => { const g = S.spr('goal', S.back), b = S.spr('ball'); T(g, S.dir * 74, -128); return [g, b]; } }
   };
   function quiet(S, id) {
     const q = QUIET[id], pp = S.pup(), props = q.put(S), L = !S.crush && q.left ? q.left(S) : null, HITS = S.crush ? 3 : 1, B = 620 + HITS * 420;
