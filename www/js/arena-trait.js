@@ -61,7 +61,7 @@
   // 몬스터 그림 복사본 (잔상·그림자·분신). 상대 쪽이면 같이 뒤집어요
   function ghost(o, el, cls, kf, ms, delay, under) {
     const s = el.querySelector('.mspr'), im = s && s.querySelector('.mspr__img'); if (!im || o.rm) return null;
-    const p = at(o, el, 0), sc = parseFloat(getComputedStyle(s).getPropertyValue('--s')) || 1, w = document.createElement('div'), c = im.cloneNode(false);
+    const p = at(o, el, 0), gv = (k) => parseFloat(getComputedStyle(s).getPropertyValue(k)) || 1, sc = gv('--s') * gv('--e'), w = document.createElement('div'), c = im.cloneNode(false);
     w.className = 'artr-g ' + (cls || ''); c.style.transform = 'none'; w.appendChild(c);
     w.style.left = (p.x - 56) + 'px'; w.style.top = (p.b - 112) + 'px'; w.style.scale = `${el.classList.contains('arb__mon--foe') ? -sc : sc} ${sc}`;
     if (under) w.style.zIndex = 1;

@@ -93,7 +93,7 @@
   }
   const plate = (m) => M().gradeBar(m, 'trgp');
   // 등급 틀: 맨 위에 등급 띠(색·글자·별), 그림, 이름, 아랫줄
-  const SC = { s: [0.95, 0.65, 0.5], m: [1.1, 0.82, 0.7], l: [1.5, 1.1, 1] };
+  const SC = { s: [0.9, 0.7, 0.62], m: [1.1, 0.88, 0.8], l: [1.4, 1.15, 1.08] };   // 단계별 배율
   function frame(m, s, sub, size, cls) {
     const f = el('div', `trgf trgf--${size} mg-${m.g}` + (cls ? ' ' + cls : ''));
     f.appendChild(plate(m));

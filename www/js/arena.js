@@ -1763,7 +1763,7 @@
     box.appendChild(head);
     const stage = el('div', 'arb__stage' + (bossBg ? ' arb__stage--summit' : '')); stage.id = 'arbStage';
     const me = el('div', 'arb__mon arb__mon--me enter'); me.id = 'arbMe'; me.appendChild(headBar('me')); me.appendChild(M().sprite(B.me.m, B.me.stage, B.raid ? RAID.party[0] : 1.05, 'idle'));
-    const foe = el('div', 'arb__mon arb__mon--foe enter'); foe.id = 'arbFoe'; foe.appendChild(headBar('foe')); foe.appendChild(el('b', 'arb__warn', '❗')); foe.appendChild(M().sprite(B.foe.m, B.foe.stage, B.boss ? BOSS.N.scale : B.raid ? RAID.scale : 1.05, 'idle'));
+    const foe = el('div', 'arb__mon arb__mon--foe enter'); foe.id = 'arbFoe'; foe.appendChild(headBar('foe')); foe.appendChild(el('b', 'arb__warn', '❗')); { const sp = M().sprite(B.foe.m, B.foe.stage, B.boss ? BOSS.N.scale : B.raid ? RAID.scale : 1.05, 'idle'); if (B.boss) M().sizeTo(sp, B.foe.m, B.foe.stage, 'raw'); foe.appendChild(sp); }   // 대장은 이미 화면 가득이라 더 안 키워요
     const face = faceEl(B.foe.bot, 'arb__face');
     const bub = el('div', 'arb__say'); bub.id = 'arbSay';
     if (B.raid) {   // 레이드: 폭주 몬스터는 위 가운데, 아래에 지금 같이 있는 친구 몬스터들이 줄지어 서요 (나는 가운데)
@@ -2676,7 +2676,7 @@
     const g = xpSeg(m, x);
     return g.s < 3 ? `${g.s + 1}단 진화까지 ${xman(g.hi - x)} 남음` : `⚔️ 전투력 ${nf(g.pow)} · 다음 +1까지 ${xman(g.hi - x)}`;
   }
-  const faceSc = (s, mini) => [0.85, 0.6, 0.46][s - 1] * (mini ? 0.8 : 1);   // 단계마다 그림 키가 달라서 (1단 40·2단 70·3단 95) 얼굴 칸에 비슷하게 차도록
+  const faceSc = (s, mini) => [0.72, 0.52, 0.5][s - 1] * (mini ? 0.8 : 1);   // 얼굴 칸(44px)에 차게, 그래도 3단이 가장 크게
   function xpBoard(rows, rm, title, mini) {
     const A = M(), box = el('div', 'arxp' + (mini ? ' arxp--mini' : '') + (rm ? '' : ' arxp--run'));
     if (title) box.appendChild(el('div', 'arxp__h', title));

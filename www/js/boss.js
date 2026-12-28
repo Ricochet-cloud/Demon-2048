@@ -297,7 +297,7 @@ window.AppBoss = (X) => {
       b.type = 'button'; b.disabled = busy; b.addEventListener('click', claim); box.appendChild(b);
     }
     const sc = el('div', 'arraid__scene bossscene'); sc.dataset.boss = dead ? 'dead' : z.k; if (!dead) sc.appendChild(FX.cracks());
-    const mon = el('div', 'arraid__mon'); mon.appendChild(M().sprite(m, 3, 1.75, dead ? 'sleep' : 'idle')); sc.appendChild(mon);
+    const mon = el('div', 'arraid__mon'); mon.appendChild(M().sizeTo(M().sprite(m, 3, 1.75, dead ? 'sleep' : 'idle'), m, 3, 'raw')); sc.appendChild(mon);
     sc.appendChild(el('b', 'arraid__no', '👑 오늘의 대장'));
     const g = el('div', 'arraid__g'); g.appendChild(el('i', 'arbar__gr mg-' + m.g, M().gradeOf(m.g).name)); g.appendChild(X.typeTag(t, true)); sc.appendChild(g);
     box.appendChild(sc);

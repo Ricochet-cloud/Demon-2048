@@ -348,6 +348,12 @@
   // 서 있는 동작만 따로 구운 그림 (12/23, 부위마다 따로 숨 쉬고 흔들려요): images/monsters/live/<그림>-<단계>.webp, 칸 128 × 24장.
   //   이 단계의 그림만 있어요. 화면에 보일 때 받아 오고, 받기 전이나 못 받으면 예전 그림 그대로
   const LIVE = [1, 2, 3], LIVE_V = 3;   // 그림을 고치면 LIVE_V 올리기
+  // 3단이 2단보다 커 보이게 (12/28 사용자 "3단 갈 때 크기가 작아지는 게 별로"): 몬스터마다 3단을 키우는 배율 ×100. 손으로 고치지 말고 node tools/monster-size.js
+  const GROW_T = 'acorn:122 analogpc:140 appledragon:124 assassin:130 asura:107 bamboo:128 banana:101 batmask:140 bear:122 bee:124 beetle:130 blackcat:122 blackkoi:115 bloodfiend:113 boba:119 bonedog:120 bonefish:110 bonerider:100 brickman:106 bunny:100 burger:132 butterfly:100 cactus:109 cake:109 camel:102 casinobunny:110 chandelier:103 cheonma:105 chimera:109 chonkcat:126 citygolem:117 clawking:110 cloudmonkey:128 coconut:134 coingent:112 creator:118 crtghost:116 cupcat:100 curry:122 cursedsword:110 cybercrow:139 darkness:126 dokkaebi:117 dragon:100 dragonqueen:120 dreammoth:140 drillmole:120 droplet:115 dullahan:113 dumpling:102 eaglepilot:111 earth:123 emberdeer:128 emotion:117 fallknight:109 filmghost:117 firemonkey:100 flamingo:118 flylord:120 fox:114 frostarm:126 gangster:102 gateangel:118 gemturtle:118 genie:118 ghostdoll:100 glider:119 golem:115 gorilla:107 grandpa:115 gravgoat:120 gravqueen:102 guitarape:110 gumiho:126 hauntroom:122 hellmage:120 hopebringer:108 hotrodrat:126 icebear:122 icegolem:124 imp:102 inkdragon:115 invisible:105 ironbrella:103 ironlord:118 jailgorilla:128 jellydragon:113 jewelqueen:109 ladybug:134 lavadino:124 lazysword:128 leviathan:115 lotus:128 maid:132 mannequin:128 manta:140 mantis:137 maskghost:105 matcha:110 maze:128 mermaid:107 mimic:113 mochi:117 mossknight:126 muaythai:117 mud:100 mudang:110 mummy:102 mushroom:100 neonhound:117 obsidcrab:104 octomech:122 opalflame:130 orochi:126 ostrich:128 paladin:124 panda:118 paperbird:128 peachdevil:113 peacock:130 pearlshell:118 pegasus:126 penguin:117 perfume:130 phoenix:128 pianogator:120 pierrot:106 pigeon:132 pinkgoblin:109 pirate:117 princess:105 puff:103 rabbitcop:118 raccoon:117 ramen:118 ranger:109 remotedog:108 robot:117 ronin:101 roo:100 rooster:118 sage:103 sandmuscle:110 sawshark:114 scarecrow:128 scorpion:110 scrapgenius:113 scrubtowel:110 seagod:100 seraph:109 seraphant:102 skewer:118 skull:107 skydragon:126 slime64:100 sneaker:137 snowking:118 soccerlizard:140 sonicdragon:128 spaceclimber:124 sparrows:140 speakermoth:140 stagsamurai:102 starfish:106 starwhale:132 steamdino:140 stickman:105 stonefoot:109 succubus:106 sukiyaki:120 sunlion:123 sunyoyo:120 swallow:127 talmask:113 tarslime:108 tengu:136 thiefant:117 tiger:122 timecat:117 tiresnail:124 tissue:111 toad:115 virus:136 waffle:124 whitedragon:130 wildboy:100 windrhino:119 wishbell:140 wolf:120 wolfhunter:136 yamsanta:140 yarnling:132 yokaigran:126 zebra:128 zombieshark:128';
+  const GROW = Object.fromEntries(GROW_T.split(' ').map((x) => { const [id, k] = x.split(':'); return [id, k / 100]; }));
+  // 크기 맞추는 법 how: 'big' 3단을 키워요(넓은 화면) · 'fit' 3단은 그대로 두고 2단을 줄여요(좁은 칸, 3단이 잘리지 않게) · 'raw' 그림 그대로
+  const growOf = (m, stage, how) => { const k = GROW[m.art] || 1.15; return how === 'big' && stage === 3 ? k : how === 'fit' && stage === 2 ? 1 / k : 1; };
+  const sizeTo = (spr, m, stage, how) => { spr.style.setProperty('--e', growOf(m, stage, how).toFixed(3)); return spr; };
 
   // ============ 도우미 ============
   const $ = (id) => document.getElementById(id);
@@ -673,7 +679,7 @@
   // lazy = true (몬스터가 많이 나오는 목록): 화면에 들어올 때 그림을 받고, 화면 밖에서는 움직임을 멈춰요 (179마리를 한꺼번에 받고 움직이면 폰이 버벅여요)
   function sprite(m, stage, sc, act, lazy) {
     const box = el('div', 'mspr');
-    box.style.setProperty('--s', sc || 1);
+    box.style.setProperty('--s', sc || 1); sizeTo(box, m, stage, sc > 1 ? 'big' : 'fit');   // 크게 그리면 3단을 키우고, 1배 이하(목록·작은 칸)면 2단을 줄여요
     if (!m.art) { box.classList.add('mspr--none'); const e = el('span', 'mspr__egg'); e.style.backgroundImage = `url(${eggSrc(m.g)})`; box.appendChild(e); box.appendChild(el('small', '', '그림 준비 중')); return box; }
     const a = ROWS[act || 'idle'];
     const i = el('div', 'mspr__img');
@@ -1763,7 +1769,7 @@
   }
   // 파티 무대 (12/18, 단체 사진 → 무대. 12/26: 대표가 파티 밖이면 대표 + 파티 4마리 = 5마리까지): 대표는 앞 가운데 크게 + 받침대·조명, 2·3번은 양옆 뒤로 조금 작게·높게(V자), 4번은 맨 뒤 대표 어깨 너머
   //   b = 발 높이(바닥 깊이 --fd 에 대한 비율), sc = 크기 배율, dim = 뒤일수록 조금 어둡게(깊이)
-  const LINE_SC = [1.75, 1.02, 0.76];   // 단계마다 크기를 맞춰 비슷한 키로(1단 키 40·2단 70·3단 95 → 약 70px)
+  const LINE_SC = [1.3, 0.85, 0.82];   // 단계별 크기 (1단은 그림이 작아서 키워요). 3단은 여기에 몬스터마다 배율(GROW)이 더 붙어서 2단보다 커요
   const STAGE_POS = {
     1: [{ x: 50, b: 0.2, sc: 1.75 }],
     2: [{ x: 40, b: 0.18, sc: 1.65 }, { x: 76, b: 0.62, sc: 1.12, dim: 1 }],
@@ -1782,7 +1788,7 @@
       ped.style.cssText = `left:${P.x}%;bottom:${bot};z-index:${z - 1};--ps:${(P.sc * k).toFixed(2)}`; room.appendChild(ped);
       const mon = el('button', 'mroom__mon mroom__mon--p mroom__mon--p' + i + (P.dim ? ' mroom__mon--back' + P.dim : '')); mon.type = 'button'; mon.setAttribute('aria-label', nameOf(m, s));
       mon.style.cssText = `left:${P.x}%;bottom:calc(${bot} - ${Math.round(4 * P.sc * k)}px);width:${112 * sc}px;height:${112 * sc}px;margin-left:${-56 * sc}px;z-index:${z}`;
-      const spr = sprite(m, s, sc, sleepy ? 'sleep' : 'idle'); mon.appendChild(spr);
+      const spr = sizeTo(sprite(m, s, sc, sleepy ? 'sleep' : 'idle'), m, s, 'big'); mon.appendChild(spr);
       const img = spr.querySelector('.mspr__img'); if (img) img.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
       if (sleepy) mon.classList.add('mroom__mon--zz');
       if (n > 1 && P.x > 55) mon.classList.add('mroom__mon--left');   // 오른쪽은 가운데를 보게
@@ -2056,7 +2062,7 @@
       const r = W.RES[p.id], base = monOf(r.m), m = { id: p.id, g: 'n', art: base.art, names: [r.name] };
       const a = plazaActor(scene, alive, rm, m, r.st, 'mpz mpz--npc mpz--' + p.id + (r.n ? ' mpz--trio' : ''), r.name, { x: p.x, d: p.d }, p.roam, room, { awake: r.awake, tagD: p.tagD });
       const body = a.node.querySelector('.mpz__body');
-      if (r.n) { a.w *= 2; a.spr._mates = []; for (let i = 1; i < r.n; i++) { const s = sprite(m, r.st, 1, 'idle'); body.appendChild(s); a.spr._mates.push(s); } }
+      if (r.n) { a.w *= 2; a.spr._mates = []; for (let i = 1; i < r.n; i++) { const s = sizeTo(sprite(m, r.st, 1, 'idle'), m, r.st, 'big'); body.appendChild(s); a.spr._mates.push(s); } }
       if (r.prop) body.appendChild(el('i', 'mpz__prop mpz__prop--' + r.prop));
       if (p.left) a.face(true);
       a.node.setAttribute('aria-label', '주민 ' + r.name);
@@ -2126,10 +2132,10 @@ const pos = i || !f.me || town === 'camp' ? room.spot(null, f.stage, null, tagW(
       // near 가 있으면 그 둘레에서, 없으면 광장 전체에서. 넉넉한 자리가 나오면 바로 쓰고, 없으면 그중 가장 빈 자리
       spot: (me, stage, near, lw) => {
         const w = me ? me.w : PZ_W[stage - 1] || PZ_W[0];
-        let best = null;
+        let best = null; const ed = Math.max(0.08, w * 0.37);   // 큰 몬스터는 화면 끝에서 조금 더 안쪽에
         for (let i = 0; i < 40; i++) {
           const wide = !near || i >= 20;   // 둘레에 빈 자리가 없으면 멀리까지
-          const x = Math.min(0.92, Math.max(0.08, wide ? 0.08 + Math.random() * 0.84 : near.x + (Math.random() - 0.5) * near.dx));
+          const x = Math.min(1 - ed, Math.max(ed, wide ? ed + Math.random() * (1 - ed * 2) : near.x + (Math.random() - 0.5) * near.dx));
           const d = Math.min(dmax, Math.max(0, wide ? Math.random() * dmax : near.d + (Math.random() - 0.5) * near.dd));
           const g = gap(x, d, w, me ? me.lw : lw, [me]);
           if (!best || g > best.g) best = { x, d, g };
@@ -2146,13 +2152,13 @@ const pos = i || !f.me || town === 'camp' ? room.spot(null, f.stage, null, tagW(
     const node = el('button', cls); node.type = 'button';
     const body = el('div', 'mpz__body');
     body.appendChild(el('i', 'mroom__shadow'));
-    const spr = sprite(m, stage, 1, 'idle'); body.appendChild(spr);
+    const spr = sizeTo(sprite(m, stage, 1, 'idle'), m, stage, 'big'); body.appendChild(spr);
     node.appendChild(body);
     // 이름표는 몬스터 밖에 따로 (모든 몬스터보다 위라 앞사람에게 가려지지 않아요). 몬스터와 같은 자리로 같이 움직여요
     const label = el('span', 'mpz__tag' + (/mpz--me/.test(cls) ? ' mpz__tag--me' : '') + (/mpz--npc/.test(cls) ? ' mpz__tag--npc' : ''), tag);
-    const tall = [46, 76, 100][stage - 1] || 46;   // 말풍선 높이 (단계별 키)
+    const tall = ([46, 76, 84][stage - 1] || 46) * growOf(m, stage, 'big');   // 말풍선 높이 (단계별 키)
     scene.appendChild(node); scene.appendChild(label);
-    const a = { node, spr, pos, m, w: PZ_W[stage - 1] || PZ_W[0], lw: tagW(tag), hold: false, timer: 0, walking: false };
+    const a = { node, spr, pos, m, w: (PZ_W[stage - 1] || PZ_W[0]) * growOf(m, stage, 'big'), lw: tagW(tag), hold: false, timer: 0, walking: false };
     const place = (ms) => {
       node.style.transition = ms ? `left ${ms}ms linear, bottom ${ms}ms linear, transform ${ms}ms linear` : 'none';   // 크기(앞뒤 원근 --k)도 걸으면서 천천히 (안 그러면 걷기 시작할 때 크기가 툭 바뀌어요)
       node.style.left = label.style.left = (pos.x * 100) + '%';
@@ -2284,7 +2290,7 @@ const pos = i || !f.me || town === 'camp' ? room.spot(null, f.stage, null, tagW(
     }, 1500);
   }
   // 광장 자랑 게시판: 명예의 전당 띠 → 탭(도감·최고 등급·경험치) → 1·2·3위 시상대 → 친구 전체 순위표(양피지)
-  const MINI_K = [0.62, 0.46, 0.36];   // 작은 몬스터 그림 배율 (단계별로 비슷한 크기가 되게)
+  const MINI_K = [0.62, 0.52, 0.48];   // 작은 몬스터 그림 배율 (1단은 그림이 작아서 키워요)
   function miniMon(m, stage, act) {
     const box = el('span', 'mpb__mon');
     const s = sprite(m, stage, 1, act || 'idle'); s.style.setProperty('--mk', MINI_K[stage - 1] || 0.5);
@@ -2590,7 +2596,7 @@ const pos = i || !f.me || town === 'camp' ? room.spot(null, f.stage, null, tagW(
   }
 
   window.AppMonster = {
-    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, monScene, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
+    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, sizeTo, monScene, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
     plazaTown(id) { if (reTown) reTown(id); },   // 동네 바꾸기 ('market' 등, 비우면 지금 동네를 다시 그려요)
     plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드

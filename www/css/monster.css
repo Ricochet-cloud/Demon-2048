@@ -15,9 +15,9 @@
 .mgb { align-self: stretch; flex: none; margin: 0 -2px 2px; padding: 1px 0 2px; font-size: 11px; font-weight: 700; line-height: 13px; text-align: center; color: #1d140e; background: var(--mg); border-bottom: 1px solid var(--mg-d); white-space: nowrap; }
 .mgb i { display: block; font-size: 8px; font-style: normal; line-height: 8px; }
 
-/* 움직이는 몬스터 */
-.mspr { --s: 1; position: relative; width: calc(112px * var(--s)); height: calc(112px * var(--s)); flex: none; }
-.mspr__img { width: 112px; height: 112px; transform: scale(var(--s)); transform-origin: 0 0; image-rendering: pixelated;
+/* 움직이는 몬스터. --s 칸 배율, --e 단계별 크기 맞춤(monster.js sizeTo): 칸 크기는 그대로 두고 그림만 발바닥 가운데(56, 110)를 기준으로 커지거나 작아져요 */
+.mspr { --s: 1; --e: 1; position: relative; width: calc(112px * var(--s)); height: calc(112px * var(--s)); flex: none; }
+.mspr__img { width: 112px; height: 112px; transform: translate(calc(56px * var(--s) * (1 - var(--e))), calc(110px * var(--s) * (1 - var(--e)))) scale(calc(var(--s) * var(--e))); transform-origin: 0 0; image-rendering: pixelated;
   background-repeat: no-repeat; background-position: 0 calc(-112px * var(--row)); background-size: 896px 448px;
   animation: mspr var(--dur) steps(var(--n)) infinite; }
 .mspr__img--off { animation-play-state: paused; }   /* 목록에서 화면 밖에 있는 몬스터 */
@@ -644,7 +644,7 @@ html[data-rm='1'] .mfrag--ok { animation: none; }
 /* 파티 칸·내 몬스터 고르기 (12/17). 도감은 css/mondex.css */
 .mdexgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .mdex small { font-size: 8px; }
-.mdex .mspr__img { transform: scale(.5); margin-left: calc(50% - 28px); }
+.mdex .mspr__img { transform: translate(calc(28px * (1 - var(--e))), calc(55px * (1 - var(--e)))) scale(calc(.5 * var(--e))); margin-left: calc(50% - 28px); }
 .mdex__none { grid-column: 1 / -1; text-align: center; font-size: 11px; color: var(--muted); }
 /* 관리 창 (내 몬스터를 누르면 아래에서 올라와요) */
 #monDetail:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-width: 560px; max-height: 84vh; overflow-y: auto; overscroll-behavior: contain; margin: 0 auto; padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
