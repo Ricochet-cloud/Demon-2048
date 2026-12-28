@@ -608,7 +608,12 @@
   }
 
   // 시작 전 대치 화면: 나 vs 상대, 3·2·1 뒤에 게임이 열려요
+  // 대기실·3·2·1 동안 뒤로 밀기 등으로 화면이 바뀌면 홈이 보였다가 시간이 되면 판이 열려서, '홈으로 나갔다가 돌아와서 시작'처럼 보였어요.
+  // starting: 3·2·1 이 시작돼서 이제 판이 꼭 열려요. 그동안은 다른 화면으로 못 가고(popstate), 덮은 화면은 판이 그려진 뒤에 걷어요
+  let starting = false;
+  const liftCover = (box) => { let done = false; const f = () => { if (!done) { done = true; box.hidden = true; } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 300); };
   function playVs(d, other) {
+    starting = true;
     return new Promise((resolve) => {
       const fill = (box, uid) => {
         const u = duUser(uid); box.textContent = '';
@@ -621,7 +626,7 @@
       $('duelVs').hidden = false;
       const say = (t) => { cnt.textContent = ''; cnt.appendChild(el('span', '', t)); };
       [['3', 1300], ['2', 2150], ['1', 3000], ['시작!', 3850]].forEach(([t, ms]) => setTimeout(() => say(t), ms));
-      setTimeout(() => { $('duelVs').hidden = true; resolve(); }, 4500);
+      setTimeout(() => { starting = false; liftCover($('duelVs')); resolve(); }, 4500);
     });
   }
 
@@ -740,8 +745,8 @@
     if (Math.abs((v.hitA || 0) - (v.hitB || 0)) > 1000 || now - (v.clashAt || 0) < 500) return;
     v.clashAt = now; const vs = $('rlVs'); vs.classList.remove('is-clash'); void vs.offsetWidth; vs.classList.add('is-clash');
   }
-  function closeLobby(stay) {
-    $('rtLobby').hidden = true;
+  function closeLobby(stay, lift) {   // lift: 판이 그려진 뒤에 걷어요 (rtGo)
+    if (lift) liftCover($('rtLobby')); else $('rtLobby').hidden = true;
     if (!stay && rtOpen && RT) RT.leave();
     rtOpen = null; rtView = null;
   }
@@ -804,6 +809,7 @@
   // 3·2·1 을 시작 시각에 맞춰 대기실 화면 그대로 보여주고, 그 시각에 판을 열어요
   function rtGo(d, other, goLocal) {
     const box = $('rtLobby'), v = rtView, cnt = $('rlCount');
+    starting = true;
     if (v) { v.me.set('ok', '준비 완료!'); v.opp.set('ok', '준비 완료!'); }
     box.dataset.me = box.dataset.opp = 'ok'; box.dataset.go = '1'; rtTug(0, 0);
     const at = (ms, fn) => setTimeout(fn, Math.max(0, goLocal + ms - Date.now()));
@@ -813,7 +819,8 @@
     at(-1200, () => { began = D.begin(d.id).then(() => true, (e) => { showMsg(DUEL_ERR(e)); return false; }); });   // 시작 표시(0점)는 조금 먼저 올려 둬요
     at(150, async () => {
       const ok = await (began || D.begin(d.id).then(() => true, (e) => { showMsg(DUEL_ERR(e)); return false; }));
-      closeLobby(true);
+      starting = false;
+      closeLobby(true, ok);
       if (!ok) { RT.stop(); return; }
       duelSure = '';
       window.Game2048.setMode('timeattack', { duel: { id: d.id, seed: d.seed, label: `vs ${duName(other)}`, rt: true, go: goLocal, a: d.a, b: d.b, name: duName(other) } });
@@ -3670,7 +3677,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'modes') { if (A.enabled && A.user && C.loaded) TN.listen(); refreshModes(); if (A.enabled && A.user) D.load().then(() => { if (effective() === 'modes') refreshModes(); }); }
     if (name !== 'game') { const lv = window.Game2048.leaveDuel(); if (lv) (isTn(lv.id) ? TN : D).finish(lv.id, lv.score).then((ok) => showMsg(ok ? '지금까지의 점수로 마쳤어요.' : '점수를 아직 못 올렸어요. 듀얼 화면에서 다시 올려요.')); }   // 듀얼 도중에 나가면 그 점수로 끝나요
     if (name === 'duel') refreshDuel();
-    if (name !== 'duel') { if (rtOpen) closeLobby(); if (RT) RT.watch([]); }   // 실시간 듀얼 대기실은 듀얼 화면에서만
+    if (name !== 'duel') { if (rtOpen && (!starting || name === 'login')) closeLobby(); if (RT) RT.watch([]); }   // 실시간 듀얼 대기실은 듀얼 화면에서만
     if (name === 'tourney') refreshTourney();
     if (name === 'tips') showTip(0); else if (tipStop) { tipStop(); tipStop = null; }
     if (name === 'profile' || name === 'board') refreshProfile();
@@ -3722,6 +3729,13 @@ function drawEvent(ev, list, ideaList) {
   let leaveOk = false;
   window.addEventListener('popstate', () => {
     if (leaveOk) { leaveOk = false; render(); return; }
+    // 대기실이나 3·2·1 중이면 그 자리에 그대로 (대기실에서 나가려면 '나가기' 버튼)
+    const here = starting || rtOpen ? (document.querySelector('.screen.active') || {}).dataset : null;
+    if (here && here.screen && here.screen !== current()) {
+      history.pushState({ app: 1 }, '', '#' + here.screen);
+      if (!starting) toastMsg('대기실에서 나가려면 나가기 버튼을 눌러 주세요');
+      return;
+    }
     // 듀얼은 내 판이 끝난 뒤에도(결과 창·상대 판 구경) 막아요. 마지막까지 밀던 손짓에 홈으로 나가지던 문제
     const g = window.Game2048, watching = !!g.duel && $('screen-game').classList.contains('active');
     if ((g.leaveGuard || watching) && current() !== 'game') {
