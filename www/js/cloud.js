@@ -12,7 +12,7 @@
   const BIO_MAX = 20;
   const PHOTO_MAX = 60000;   // 직접 올린 사진(작게 줄인 data URL) 글자 수 상한 — 규칙과 같아야 해요
   const PHOTO_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
-  const idOk = (id) => id === '' || /^[a-z0-9_-]{1,20}$/.test(String(id));
+  const idOk = (id) => id === '' || /^[A-Za-z0-9_-]{1,20}$/.test(String(id));   // 대문자가 든 물건 id 도 있어요 (칭호 x-oneMore)
   let db = null, me = {}, loaded = false, failed = false, timer = null;
   const readyListeners = [];
 
