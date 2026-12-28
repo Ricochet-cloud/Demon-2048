@@ -69,7 +69,7 @@
   const mult = (a, b) => (b === 'cosmic' || a === 'cosmic' ? 1 : BEATS[a] === b ? 1.5 : BEATS[b] === a ? 0.75 : 1);
   const beatenBy = (t) => SIX.find((k) => BEATS[k] === t);
   const baseT = (f) => f.base || f.type;   // 각성해도 안 바뀌는 원래 속성 (기술은 이걸로)
-  const strongVs = (b) => (b === 'cosmic' ? SIX[Math.floor(Math.random() * 6)] : Object.keys(BEATS).find((k) => BEATS[k] === b));
+  const strongVs = (b, r) => (b === 'cosmic' ? SIX[Math.floor((r || Math.random)() * 6)] : Object.keys(BEATS).find((k) => BEATS[k] === b));
   // 몬스터 타입 (id 는 monster.js MONS). 12/17 부터 새 몬스터는 MONS 의 t 에 적어요
   const MON_TYPE = {
     firemonkey: 'fire', phoenix: 'fire', dragon: 'fire', cupcat: 'fire',
@@ -632,42 +632,44 @@
     return Object.assign({}, f, { tr, hp, max: hp, atk: f.pow * BAL.atk * am, gauge: 0, fx: {} });
   }
 
-  // i = 챔피언 번호(0부터), gh = 친구 고스트 { uid, u, def, f } (그땐 i 는 -1), npc = 오늘의 도전자 번호(0~2, 그땐 i 는 -1)
-  function start(i, gh, npc) {
+  // i = 챔피언 번호(0부터), gh = 친구 고스트 { uid, u, def, f } (그땐 i 는 -1), npc = 오늘의 도전자 번호(0~2, 그땐 i 는 -1), lv = 실시간 배틀 (liveStart, 그땐 i 는 -1)
+  function start(i, gh, npc, lv) {
     weekBots();
-    const meT = myTeam(); if (!meT.length) return;
+    const meT = lv ? lv.meT : myTeam(); if (!meT.length) return;
     const isNpc = npc != null && npc >= 0;
-    const foeT = gh ? ghostTeam(gh) : isNpc ? npcTeam(npc) : botTeam(i);
+    const foeT = lv ? lv.foeT : gh ? ghostTeam(gh) : isNpc ? npcTeam(npc) : botTeam(i);
     if (!foeT.length) return;
     stop();
     // 파티 궁합은 나와 친구 고스트만 (챔피언·도전자는 세기를 이미 내 파티에 맞춰서 빼요)
-    const mb = bondOf(meT), fb = gh ? bondOf(foeT) : null;
+    const mb = bondOf(meT), fb = gh || lv ? bondOf(foeT) : null;
     const mt = meT.map((f) => fighterState(f, mb)), ft = foeT.map((f) => fighterState(f, fb));
     B = {
       idx: i, meTeam: mt, foeTeam: ft, meI: 0, foeI: 0, me: mt[0], foe: ft[0], t0: Date.now(), end: 0, over: false, revived: false,
       combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
-      ghost: gh || null, npc: isNpc ? npc : -1, dmaxUsed: { me: false, foe: false }, awUsed: { me: false, foe: false }, plan: { m: 'r', f: null }, rec: gh || isNpc ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
+      ghost: gh || null, npc: isNpc ? npc : -1, dmaxUsed: { me: false, foe: false }, awUsed: { me: false, foe: false }, plan: { m: 'r', f: null }, live: lv || null, rec: gh || isNpc || lv ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
     };
     // 속성 각성: 내 몬스터는 고른 속성, 친구는 방어 기록, 챔피언은 파트너만
-    mt.forEach((f) => { f.aw = awOf(f.m.id); });
+    if (!lv) mt.forEach((f) => { f.aw = awOf(f.m.id); });   // 실시간 배틀은 양쪽 다 파티 글에 적혀 있어요
     if (gh) B.plan = { m: gh.def.plan, f: ft.find((f) => f.awT) || null };
     else if (!isNpc && B.foe.bot.aw && i >= DMAX.botFrom) { const f = ft[ft.length - 1]; f.aw = awDef(f.m.id); B.plan = { m: 'w', f }; }
     // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
     const intro = reduce() ? 1500 : 3000;
     // 파트너 한 마리뿐인 챔피언(앞 자리)은 배틀 시작 전에 파트너 등장 연출부터 (끝나면 3·2·1)
-    const ace = !gh && !isNpc && ft.length === 1 ? aceMs(ft[0]) : 0;
-    B.goAt = B.t0 + ace + intro; B.t0 = B.goAt;
+    const ace = !gh && !isNpc && !lv && ft.length === 1 ? aceMs(ft[0]) : 0;
+    B.goAt = lv ? lv.goAt : B.t0 + ace + intro; B.t0 = B.goAt;
     B.end = B.t0 + BAL.time + TEAM_SEC * (Math.max(mt.length, ft.length) - 1);
-    if (gh) { B.g = { i: 0, rep: 0, si: 0, srep: 0, base: B.t0, sPrev: B.t0 }; ghostNext(); markPend(gh); }
+    if (lv) { B.end = B.t0 + LIVE.ms; B.foe.nextAt = Infinity; }
+    else if (gh) { B.g = { i: 0, rep: 0, si: 0, srep: 0, base: B.t0, sPrev: B.t0 }; ghostNext(); markPend(gh); }
     else B.foe.nextAt = B.t0 + 1500 + B.foe.bot.iv * 0.4;
     B.aceFirst = !!ace;
     buildBattle();
     nextPuzzle();
-    if (ace) aceShow(B.foe, ace, () => countdown()); else countdown();
+    if (ace) aceShow(B.foe, ace, () => countdown()); else if (lv) { const my = B; setTimeout(() => { if (B === my) countdown(); }, Math.max(0, lv.goAt - intro - Date.now())); } else countdown();
     B.tick = setInterval(loop, 100);
     document.documentElement.classList.add('arena-lock');
   }
   function stop() {
+    if (B && B.live && !B.over) { B.over = true; B.live.link.quit(); }   // 실시간 배틀 도중에 화면을 나가면 포기한 걸로
     if (B && B.tick) clearInterval(B.tick);
     if (B) B.over = true;
     if (B && B.rvBgm) { B.rvBgm = false; bgmRate(1); }   // 레드 부활로 빨라진 배경음악 되돌리기
@@ -773,7 +775,7 @@
     if (B.rec && B.rec.a.length < REC_MAX) { B.rec.a.push(Math.round((Date.now() - B.t0) / 100)); B.rec.k.push(Math.round(k * 100)); }
     drawCombo();
     const my = B;
-    flyTile().then(() => { if (B === my && !my.over) attack(my.me, my.foe, k, { fast, combo: my.combo, basic: true }); });
+    flyTile().then(() => { if (B === my && !my.over) { liveEmit('a', Math.round(k * 1000), my.combo, fast ? 1 : 0, my.solved); attack(my.me, my.foe, k, { fast, combo: my.combo, basic: true }); } });
     setTimeout(() => { if (B === my && !my.over) nextPuzzle(); }, 280);
   }
 
@@ -782,10 +784,11 @@
     o = o || {};
     const now = Date.now(), who = a === B.me ? 'me' : 'foe', tgt = a === B.me ? 'foe' : 'me';
     const own = o.basic ? a.type : baseT(a);   // 각성해도 기술은 원래 속성
+    const rnd = rndOf(who);
     let t = own;
     const mv = o.basic ? a : null;   // 기본 공격이면 몬스터마다 다른 연출 (arena-atk.js), 기술은 기술 이펙트가 따로 있어요
-    if (own === 'cosmic' || (a.awOn && a.base === 'cosmic' && a.fx.star)) { t = a.fx.star ? strongVs(b.type) : SIX[Math.floor(Math.random() * 6)]; a.fx.star = a.fx.star > 1 ? a.fx.star - 1 : 0; }   // star = 남은 횟수 (예전 true 는 1번)
-    if ((a.fx.stormUntil || 0) > now) t = strongVs(b.type);   // 폭풍 변신
+    if (own === 'cosmic' || (a.awOn && a.base === 'cosmic' && a.fx.star)) { t = a.fx.star ? strongVs(b.type, rnd) : SIX[Math.floor(rnd() * 6)]; a.fx.star = a.fx.star > 1 ? a.fx.star - 1 : 0; }   // star = 남은 횟수 (예전 true 는 1번)
+    if ((a.fx.stormUntil || 0) > now) t = strongVs(b.type, rnd);   // 폭풍 변신
     if (o.type) t = o.type;   // 정해진 타입으로 (양면 기사 어둠 면)
     const mu = o.holy ? 1 : mult(t, b.type);
     let dmg = a.atk * k * mu;
@@ -798,8 +801,8 @@
     if (a.tr === 'first' && !a.fx.firstDone) { const bf = a.bd ? a.bd.first : 0; dmg *= (av + bf) / (1 + bf); tags.push('선공!');   // 궁합의 첫 공격 보너스와는 곱하지 않고 더해요
       tv.push(['first', who]); }
     a.fx.firstDone = true;
-    if (a.tr === 'crit' && Math.random() < av[0]) { dmg *= av[1]; tags.push('급소!'); tv.push(['crit', who]); }
-    if (a.tr === 'gamble') { const g = av + Math.random() * (2 - av); dmg *= g; tv.push(['gamble', who, 0, { g }]); tags.push(g >= 1.5 ? '대박!' : g < 0.8 ? '꽝…' : '도박'); }
+    if (a.tr === 'crit' && rnd() < av[0]) { dmg *= av[1]; tags.push('급소!'); tv.push(['crit', who]); }
+    if (a.tr === 'gamble') { const g = av + rnd() * (2 - av); dmg *= g; tv.push(['gamble', who, 0, { g }]); tags.push(g >= 1.5 ? '대박!' : g < 0.8 ? '꽝…' : '도박'); }
     if (a.tr === 'passion') dmg *= 1 + av[1] * passionN(a, now);
     if (a.tr === 'mighty') tv.push(['mighty', who, 1]);
     if (a.tr === 'comeback' && a.hp / a.max < av[0]) { dmg *= av[1]; tags.push('역전!'); }
@@ -809,8 +812,8 @@
       if (b.tr === 'awe') { dmg *= bv; tv.push(['awe', tgt]); }
       if (b.tr === 'tough') { dmg *= bv; tv.push(['tough', tgt, 1]); }
       { const g = bench(b, 'guard'); if (g) { dmg *= 1 - g; tv.push(['guard', tgt]); } }
-      if (b.tr === 'agile' && Math.random() < bv) { const h = anim(who, tgt, t, 0, '피했다!', false, mv); tfx('agile', tgt, Math.max(0, h - 160)); return; }
-      if ((b.fx.stepUntil || 0) > now && Math.random() < 0.5) { anim(who, tgt, t, 0, '번개처럼 피했다!', false, mv); return; }
+      if (b.tr === 'agile' && rnd() < bv) { const h = anim(who, tgt, t, 0, '피했다!', false, mv); tfx('agile', tgt, Math.max(0, h - 160)); return; }
+      if ((b.fx.stepUntil || 0) > now && rnd() < 0.5) { anim(who, tgt, t, 0, '번개처럼 피했다!', false, mv); return; }
       if (b.fx.decoy) { b.fx.decoy = false; anim(who, tgt, t, 0, '분신이었다!', false, mv); return; }
       if ((b.fx.heavenUntil || 0) > now) { b.fx.heavenSum = (b.fx.heavenSum || 0) + dmg; anim(who, tgt, t, 0, '천국의 문!', false, mv); return; }
       if (b.fx.bubble > 0) { dmg *= 0.6; b.fx.bubble--; }
@@ -847,8 +850,8 @@
     if (b.hp <= 0 && b.tr === 'guts' && !b.fx.gutsUsed) { b.fx.gutsUsed = true; b.hp = 1; b.fx.gutsPow = bv > 1 ? bv : 0; tv.push(['guts', tgt, 1]); setTimeout(() => floatTxt(tgt, '근성으로 버텼다!', '#ffcf4a'), 300); }
     if (a.tr === 'drain' && a.hp > 0) { heal(a, Math.max(1, Math.round(dmg * av))); tv.push(['drain', who, 1]); }
     if (b.tr === 'spiky' && b.hp > 0) { const r = Math.max(1, Math.round(dmg * bv)); tv.push(['spiky', tgt, 1]); a.hp = Math.max(0, a.hp - r); setTimeout(() => floatTxt(who, '-' + r + ' 가시', '#9be08b'), 420); }
-    if (a.tr === 'poison' && b.hp > 0 && Math.random() < av[0]) { tv.push(['poison', who, 1]); b.fx.poisonUntil = now + av[1]; b.fx.poisonBy = a; setTimeout(() => floatTxt(tgt, '독!', '#b07fe0'), 300); }
-    if (a.tr === 'slow' && b.hp > 0 && Math.random() < av[0]) { slowSide(tgt, av[1], '둔화'); tv.push(['slow', who, 1, { ms: av[1] }]); }
+    if (a.tr === 'poison' && b.hp > 0 && rnd() < av[0]) { tv.push(['poison', who, 1]); b.fx.poisonUntil = now + av[1]; b.fx.poisonBy = a; setTimeout(() => floatTxt(tgt, '독!', '#b07fe0'), 300); }
+    if (a.tr === 'slow' && b.hp > 0 && rnd() < av[0]) { slowSide(tgt, av[1], '둔화'); tv.push(['slow', who, 1, { ms: av[1] }]); }
     if (a.fx.vamp) { heal(a, Math.round(dmg * (a.fx.vamp === true ? 0.5 : a.fx.vamp))); a.fx.vamp = false; }   // vamp = 회복 비율 (예전 true 는 절반)
     if ((b.fx.flameUntil || 0) > now && a.hp > 0) { a.fx.burnUntil = Math.max(a.fx.burnUntil || 0, now + 5000); a.fx.burnBy = b; }
     if ((b.fx.thornUntil || 0) > now && b.hp > 0) { const r = Math.max(1, Math.round(dmg * 0.6)); a.hp = Math.max(0, a.hp - r); setTimeout(() => floatTxt(who, '-' + r + ' 🌵', '#9be08b'), 380); }
@@ -899,12 +902,13 @@
     if (!B || B.over || B.raid || B.dmaxUsed[side]) return;
     const f = B[side]; if (!f || f.hp <= 0 || !f.aw || f.awOn || f.aw === f.type) return;
     const rm = reduce(), ms = rm ? AW.rmMs : AW.ms, my = B, box = $(side === 'me' ? 'arbMe' : 'arbFoe');
+    if (side === 'me') liveEmit('w');
     B.dmaxUsed[side] = B.awUsed[side] = true;
     f.base = f.type; f.type = f.aw; f.awOn = true;
-    hold(ms);
+    hold(B.live ? AW.ms : ms);   // 실시간 배틀은 멈추는 길이가 두 화면에서 같아야 시계가 안 어긋나요 (한쪽만 동작 줄이기여도)
     drawDmax();
     bsfx('skill', side, f.type, 0.5);
-    if (side === 'foe') say('속성이 바뀌면 승부도 바뀌지!');
+    if (side === 'foe') { if (B.live) liveBan(`${B.foe.bot.name}님이 ${TYPES[f.type].name} 속성으로 각성!`); else say('속성이 바뀌면 승부도 바뀌지!'); }
     if (box && window.AppAwaken) window.AppAwaken.on(box, f.type, { rm, ms });
     setTimeout(() => {   // 수정이 깨지는 순간
       if (B !== my || my.over) return;
@@ -942,7 +946,8 @@
   function dynamax(side) {
     if (!B || B.over || B.raid || !B.dmaxUsed || B.dmaxUsed[side]) return;
     const f = B[side]; if (!f || f.hp <= 0) return;
-    const rm = reduce(), ms = rm ? DMX_RM_MS : DMX_MS, my = B;
+    const rm = reduce(), ms = rm && !B.live ? DMX_RM_MS : DMX_MS, my = B;
+    if (side === 'me') liveEmit('d');
     B.dmaxUsed[side] = true;
     f.fx.dmaxUntil = Date.now() + DMAX.ms;
     f.fx.gaugePre = f.gauge; f.gauge = 100; f.fx.rageN = 0;   // 폭주 기술 게이지 (폭주 전 게이지는 끝나면 돌려줘요)
@@ -950,13 +955,14 @@
     f.max = Math.round(f.max * DMAX.hp); f.hp = Math.round(f.hp * DMAX.hp);
     hold(ms); B.goAt = Math.max(B.goAt, Date.now() + ms);   // 배틀 중이면 goAt 이 지나 있어서 hold 만으론 판·봇이 안 멈춰요
     drawDmax(); drawBars();
-    if (side === 'foe' && f.bot && f.bot.say) say(f.bot.boss ? '……!!' : '이게 진짜 힘이다!');
+    if (side === 'foe' && B.live) liveBan(`${f.bot.name}님이 폭주!`);
+    else if (side === 'foe' && f.bot && f.bot.say) say(f.bot.boss ? '……!!' : '이게 진짜 힘이다!');
     dmaxShow(side, f, rm, () => {
       if (B !== my || my.over) return;
       const st = $('arbStage'); if (st) st.classList.add('arb__stage--dmax');
       floatTxt(side, '폭주! 체력 ×' + DMAX.hp, '#ff7ad8', true);
       drawDmax(); drawBars();
-      if (side === 'foe') {   // 챔피언·고스트: 변신 뒤 조금 있다가 폭주 기술, 레드는 한 번 더
+      if (side === 'foe' && !B.live) {   // 챔피언·고스트: 변신 뒤 조금 있다가 폭주 기술, 레드는 한 번 더
         const go = () => { if (B === my && !my.over && B.foe === f && dmaxOn(f)) { f.gauge = 100; useRage(f); } };
         setTimeout(go, RAGE.botAt);
         if (f.bot && f.bot.boss) setTimeout(go, RAGE.boss2);
@@ -1056,6 +1062,7 @@
   }
   function endDmax(f) {
     if (!dmaxOn(f)) return;
+    if (B.live && B.meTeam.includes(f)) liveEmit('z');
     f.fx.dmaxUntil = 0;
     { const o = f === B.me ? B.foe : B.me, g = $('arBattle') && $('arBattle').querySelector('.arrage-glow'); if (!(o && dmaxOn(o))) { if (g) g.remove(); const bd = $('arbBoard'); if (bd) bd.classList.remove('arpz--rage'); } }   // 둘 다 끝났으면 보랏빛 맥박 끄기
     f.max = Math.round(f.max / DMAX.hp); f.hp = f.hp > 0 ? Math.max(1, Math.round(f.hp / DMAX.hp)) : 0;
@@ -1172,13 +1179,13 @@
     const side = f === B.me ? 'me' : 'foe'; if (B[side] !== f || dmaxOn(f)) return false;
     const n = nextAlive(side); if (n < 0) return false;
     const lock = B.lockUntil; swapIn(side, n, '교대!');
-    if (side === 'me') B.lockUntil = lock; else if (!B.ghost) B.foe.nextAt = Date.now() + 800;
+    if (side === 'me') B.lockUntil = lock; else if (!B.ghost && !B.live) B.foe.nextAt = Date.now() + 800;
     return true;
   }
   // side 쪽의 다음 공격을 늦춰요 (상대면 공격 시각을 미루고, 나면 판을 잠깐 묶어요)
   function slowSide(side, ms, why) {
     if (side === 'foe') { if (!B.raid || B.boss) delayFoe(ms); }
-    else { B.lockUntil = Math.max(B.lockUntil, Date.now() + ms); B.lockWhy = why; }
+    else { if (B.live) ms = Math.min(ms, LIVE.lockMax); B.lockUntil = Math.max(B.lockUntil, Date.now() + ms); B.lockWhy = why; }
     floatTxt(side, why + '!', '#9ad7ff');
   }
   function heal(f, n) {
@@ -1208,6 +1215,7 @@
     if (Date.now() < B.goAt) { if (f !== B.me) { const my = B; setTimeout(() => { if (B === my) useSkill(f, which); }, B.goAt - Date.now() + 400); } return; }   // 멈춘 동안(시작 신호·파트너 등장)엔 나중에
     const now = Date.now(), o = f === B.me ? B.foe : B.me, side = f === B.me ? 'me' : 'foe';
     if ((f.fx.sealUntil || 0) > now) { if (f === B.me) floatTxt('me', '봉인됐어요!', '#c9a6ff'); return; }
+    if (f === B.me) liveEmit('k', which === 2 ? 2 : 1);
     f.gauge = 0;
     if (f === B.me && B.rec && B.rec.s.length < 20) B.rec.s.push(Math.round((now - B.t0) / 100));   // 12/21: 3단 기술도 기록 (고스트가 번갈아 써요)
     cutIn(f, sk);
@@ -1259,10 +1267,10 @@
       case 'charge': f.fx.double = true; if (f === B.me && B.pz) { B.pz.limit += 3; drawGoal(); floatTxt('me', '남은 수 +3 · 다음 2배', '#ffe14a'); } break;
       case 'purify': cleanse(f); heal(f, Math.round(f.max * 0.2)); break;
       case 'veil': f.fx.veilUntil = now + 8000; heal(f, Math.round(f.max * 0.1)); break;
-      case 'shadow': attack(f, o, 1.8, { holy: true }); if (o === B.foe) delayFoe(2000); break;
+      case 'shadow': attack(f, o, 1.8, { holy: true }); if (o === B.foe) delayFoe(2000); else if (B.live) slowSide('me', 2000, '그림자'); break;
       case 'fear': o.gauge = 0; floatTxt(side === 'me' ? 'foe' : 'me', '기술 게이지 0!', '#c9a6ff'); break;
       case 'meteor': [0, 220, 440, 660].forEach((d) => setTimeout(() => { if (B === my && !my.over) attack(f, o, 0.5); }, d)); break;
-      case 'warp': if (f === B.me && isFinite(B.end)) B.end += 10000; if (f === B.me) B.easy = Math.max(B.easy || 0, 2); if (o === B.foe) delayFoe(5000); floatTxt(side, '⏳ +10초', '#c08aff'); break;
+      case 'warp': if ((f === B.me || B.live) && isFinite(B.end)) B.end += 10000; if (f === B.me) B.easy = Math.max(B.easy || 0, 2); if (o === B.foe) delayFoe(5000); else if (B.live) slowSide('me', 3000, '시간 왜곡'); floatTxt(side, '⏳ +10초', '#c08aff'); break;
       // 12/18 새 기술
       case 'cannon': dispel(o, false); attack(f, o, 1.3); break;
       case 'bubble': f.fx.bubble = 3; heal(f, Math.round(f.max * 0.1)); break;
@@ -1305,7 +1313,7 @@
       case 'storm': f.fx.stormUntil = now + 15000; attack(f, o, 1); break;
       case 'pearl': heal(f, Math.round(f.max * 0.3)); cleanse(f); f.fx.pearlUntil = now + 10000; floatTxt(side, '🐉 게이지 ×2', '#9fe0ff'); break;
       case 'wish': {   // 소원 5개 중 3개 (종이 한 번 울릴 때마다 하나씩)
-        const pool = WISHES.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+        const pool = WISHES.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rndOf(side)() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
         const got = pool.slice(0, 3);
         got.forEach(([lab, fn], i) => setTimeout(() => { if (B !== my || my.over || B[side] !== f || f.hp <= 0) return; bsfx('gauge', side); floatTxt(side, `🔔 ${i + 1}. ${lab}`, '#fff2a8', true); fn(f, side === 'me' ? B.foe : B.me); }, 120 + i * 520));
         break;
@@ -1375,7 +1383,7 @@
         if (f === B.me) { B.easy = Math.max(B.easy || 0, 1); B.hintNow = true; drawHint(); floatTxt('me', '힌트 화살표!', '#9fd8ff'); }
         else gain(f, 20);
         break;
-      case 'ncoin': { const head = Math.random() < 0.5; floatTxt(side, head ? '앞면!' : '뒷면…', head ? '#ffe14a' : '#b9b9c9', head); attack(f, o, head ? 2.5 : 0.5); break; }
+      case 'ncoin': { const head = rndOf(side)() < 0.5; floatTxt(side, head ? '앞면!' : '뒷면…', head ? '#ffe14a' : '#b9b9c9', head); attack(f, o, head ? 2.5 : 0.5); break; }
     }
   }
 
@@ -1408,17 +1416,18 @@
     if (!B || B.over || B.raid || !dmaxOn(f) || rageLeft(f) <= 0 || f.gauge < 100 || f.hp <= 0) return;
     if (Date.now() < B.goAt) { if (f !== B.me) { const my = B; setTimeout(() => { if (B === my) useRage(f); }, B.goAt - Date.now() + 400); } return; }
     const sk = rageOf(f), side = f === B.me ? 'me' : 'foe', my = B;
+    if (side === 'me') liveEmit('r');
     f.gauge = 0; f.fx.rageN = (f.fx.rageN || 0) + 1;
     cutIn(f, sk);
     const hitAt = rageFx(f, sk);
-    hold(hitAt + 300);   // 연출 동안 배틀 잠깐 멈춤 (판·봇·시계, 폭주 남은 시간도 같이 밀려요)
+    hold((B.live ? RG_HIT : hitAt) + 300);   // 연출 동안 배틀 잠깐 멈춤 (판·봇·시계, 폭주 남은 시간도 같이 밀려요)
     const n = sk.n || 1;
     for (let i = 0; i < n; i++) {
       setTimeout(() => {
         if (B !== my || my.over || B[side] !== f || f.hp <= 0) return;
         const o = side === 'me' ? B.foe : B.me;
         if (i === 0) setWx(f.type, side);   // 맞는 순간 하늘이 그 몬스터 속성의 날씨로
-        const dmg = rageHit(f, o, sk.dmg + (sk.rnd ? Math.round(Math.random() * sk.rnd) : 0), sk, n > 1 ? `${i + 1}/${n}` : '');
+        const dmg = rageHit(f, o, sk.dmg + (sk.rnd ? Math.round(rndOf(side)() * sk.rnd) : 0), sk, n > 1 ? `${i + 1}/${n}` : '');
         if (B.over || !dmg) return;
         if (sk.id === 'rgWater') { o.gauge = 0; floatTxt(side === 'me' ? 'foe' : 'me', '기술 게이지 0!', '#9ad7ff'); }
         if (sk.id === 'rgFire' && o.hp > 0) { o.fx.burnUntil = Math.max(o.fx.burnUntil || 0, Date.now() + 6000); o.fx.burnBy = { atk: RAGE.burn / 0.3 }; }
@@ -1500,7 +1509,7 @@
     const now = Date.now();
     if (now < B.goAt) return;
     // 챔피언 파트너 비기: 쓸 때가 됐는지, 판 방해가 끝났는지
-    if (!B.raid && !B.ghost) hidTick(now);
+    if (!B.raid && !B.ghost && !B.live) hidTick(now);
     if (!B.raid) botAw(now);
     histTick(now);
     if (B.hx && now >= B.hx.until) hxEnd();
@@ -1536,7 +1545,7 @@
     });
     if (B.over) return;
     // 폭주 시간
-    ['me', 'foe'].forEach((s) => { const f = B[s]; if (dmaxOn(f) && now >= f.fx.dmaxUntil) endDmax(f); });
+    ['me', 'foe'].forEach((s) => { const f = B[s]; if (dmaxOn(f) && now >= f.fx.dmaxUntil + (B.live && s === 'foe' ? 5000 : 0)) endDmax(f); });   // 실시간 상대의 폭주 끝은 상대가 알려 줘요 (소식이 늦으면 5초 뒤에)
     if (dmaxOn(B.me)) drawDmax();
     // 특성: 재생(5초마다) · 독(1초마다)
     ['me', 'foe'].forEach((s) => {
@@ -1573,19 +1582,21 @@
     drawWx(now);
     drawSt(now);
     drawTr(now);
-    if (now >= B.end) { finish(teamR(B, 'me') > teamR(B, 'foe')); return; }
+    if (now >= B.end) { if (B.live) { liveWait('시간 끝! 결과를 맞춰 보는 중…'); B.live.link.timeUp(); return; } finish(teamR(B, 'me') > teamR(B, 'foe')); return; }
     drawTime();
   }
   function checkEnd() {
     if (!B || B.over || (B.raid && !B.boss)) return;
     if (B.boss && B.me.hp > 0) return;   // 대장 체력은 공유 문서가 정해요 (boss.js)
     if (B.rvUntil) { if (B.foe.hp <= 0) B.foe.hp = 0; return; }   // 레드 부활 연출 중엔 승부를 미뤄요 (끝나면 다시 봐요)
+    if (B.live && B.foe.hp <= 0) B.foe.hp = 1;   // 실시간: 상대가 쓰러졌는지는 상대 화면이 정해요 (소식이 올 때까지 1)
     ['me', 'foe'].forEach((s) => { const f = B[s]; if (f.hp <= 0 && (f.fx.endureUntil || 0) > Date.now()) { f.hp = 1; if (!f.fx.endSaid || Date.now() - f.fx.endSaid > 1500) { f.fx.endSaid = Date.now(); floatTxt(s, '버텼다!', '#e8ecf5', true); } drawBars(); } });   // 비급서 버티기
     ['me', 'foe'].forEach((s) => { if (B[s].hp <= 0 && dmaxOn(B[s])) endDmax(B[s]); });
     // 특성 부활: 한 판에 한 번
     for (const s of ['me', 'foe']) {
       const f = B[s];
       if (f.hp <= 0 && f.tr === 'rebirth' && !f.fx.reborn) {
+        if (s === 'me') liveEmit('n');
         f.fx.reborn = true; f.hp = Math.round(f.max * trv(f)); tfx('rebirth', s, 300); f.fx.burnUntil = 0; f.fx.poisonUntil = 0;
         floatTxt(s, '불꽃 속에서 부활!', '#ffb347', true); sfx('hype'); drawBars(); return;
       }
@@ -1593,7 +1604,7 @@
     const fn = nextAlive('foe');
     if (B.foe.hp <= 0 && !B.boss && fn < 0 && B.foe.bot.boss && !B.revived) { redRevive(B.foe); return; }
     if (B.foe.hp <= 0 && !B.boss) { if (fn >= 0) { bsfx('ko', 'foe', null, 0.4); swapIn('foe', fn, '쓰러졌다!'); } else finish(true); }
-    else if (B.me.hp <= 0) { const mn = nextAlive('me'); if (mn >= 0) { bsfx('ko', 'me', null, 0.4); swapIn('me', mn, '다음 몬스터!'); } else if (B.boss) BOSS.end('ko'); else finish(false); }
+    else if (B.me.hp <= 0) { const mn = nextAlive('me'); if (mn >= 0) { bsfx('ko', 'me', null, 0.4); swapIn('me', mn, '다음 몬스터!'); } else if (B.boss) BOSS.end('ko'); else if (B.live) { liveWait(''); B.live.link.ko(); } else finish(false); }
   }
   // 팀 체력 비율 (시간이 다 되면 이걸로 승부)
   function teamR(b, side) {
@@ -1609,6 +1620,7 @@
   function swapIn(side, idx, why) {
     const t = B[side + 'Team'], f = t && t[idx]; if (!f || f.hp <= 0) return;
     if (dmaxOn(B[side])) endDmax(B[side]);
+    if (side === 'me') liveEmit('s', idx, B.me.hp <= 0 ? 1 : 0);
     B[side + 'I'] = idx; B[side] = f;
     f.fx.firstDone = false; f.fx.regenAt = 0; f.fx.bdAt = 0;
     const tc = $('arbTrt-' + side); if (tc) { tc.textContent = traitOf(f.m).name; tc.classList.toggle('arbar__tr--up', trUp(f)); }
@@ -1632,7 +1644,7 @@
       if (B.raid) presBeat();   // 친구 화면의 내 몬스터도 바뀌게
     } else {
       B.saidLow = false;
-      if (B.ghost) delayFoe(SWAP_MS); else B.foe.nextAt = Date.now() + SWAP_MS + f.bot.iv * 0.4;
+      if (B.live) f.nextAt = Infinity; else if (B.ghost) delayFoe(SWAP_MS); else B.foe.nextAt = Date.now() + SWAP_MS + f.bot.iv * 0.4;
     }
     floatTxt(side, why + ' ' + f.name, '#ffe14a');
     const ace = side === 'foe' && isAce(f);
@@ -1693,6 +1705,96 @@
     if (B !== b) return;   // 그사이 나갔으면 결과는 안 띄워요
     bsfx(win ? 'win' : 'over', '', null, 0.7);
     showResult(b, win, got);
+  }
+
+  // ============ 실시간 배틀 (12/28, 친구와 동시에 — 연결·대기실·결과는 arena-live.js) ============
+  // 내 화면에서 상대는 '상대가 보낸 소식'(livePlay)으로만 움직여요. 내 몬스터 체력은 내 화면이 정하고, 상대 체력은 상대가 보낸 값(liveApply)에 맞춰요
+  // 급소·회피 같은 무작위는 소식 번호로 만든 씨앗을 써서 두 화면이 같은 값이 나와요 (rndOf)
+  // eqPow = '맞추고 싸우기' 전투력(모두 3단), lockMax = 상대 기술로 내 판이 묶이는 최대 시간
+  const LIVE = { ms: 180000, eqPow: 150, lockMax: 3000 };
+  const LIVE_RE = /^([a-z0-9]{1,12}):([1-3]):(\d{1,5}):([0-7]):([a-z0-9]{0,12}):([wfgeld])$/;
+  function seeded(str) { let a = hashOf(str); return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function rndOf(side) { return (B && B.live && B.live.r[side]) || Math.random; }
+  // 내 파티를 글로: 몬스터:단계:전투력:2단 기술 번호:3단 기술 id:각성 속성 (맞추고 싸울 땐 1·2단도 3단 기술까지 써서 늘 다 적어요)
+  function liveRec() {
+    return myTeam().slice(0, 4).map((f) => { const k = skillsOf(myUid(), f.m.id, 3); return `${f.m.id}:${f.stage}:${Math.round(f.pow)}:${Math.max(0, SKILLS[f.type].indexOf(k.skill))}:${k.skill2 ? k.skill2.id : ''}:${AWC[awOf(f.m.id)]}`; });
+  }
+  // 글 → 몬스터들. 두 화면 모두 양쪽 파티를 이걸로 만들어서 숫자가 똑같아요
+  function liveRead(tm, uid, eq, bot) {
+    const A = M();
+    return (Array.isArray(tm) ? tm : []).slice(0, 4).map((x) => LIVE_RE.exec(String(x))).filter((r) => r && A.monOf(r[1])).map((r) => {
+      const m = A.monOf(r[1]), t = typeOf(m.id), st = eq ? 3 : +r[2];
+      return { bot, idx: -1, m, stage: st, name: A.nameOf(m, st), type: t, pow: eq ? LIVE.eqPow : Math.max(1, +r[3]), aw: AWT[r[6]] === t ? awDef(m.id) : AWT[r[6]],
+        skill: st >= 2 ? SKILLS[t][S2.includes(+r[4]) ? +r[4] : 0] : null, skill2: ghostSkill2(uid, m.id, t, st, r[5]) };
+    });
+  }
+  // o = { id 판 번호, goAt 시작 시각(이 기기 시계), eq, me: { uid, tm }, foe: { uid, tm, u }, link: { emit, ko, timeUp, quit, build, result } }
+  function liveStart(o) {
+    const bot = { ghost: true, live: true, uid: o.foe.uid, u: o.foe.u, name: nick(o.foe.u), say: {} };
+    let meT = liveRead(o.me.tm, o.me.uid, o.eq), foeT = liveRead(o.foe.tm, o.foe.uid, o.eq, bot);
+    if (o.eq) { const n = Math.min(meT.length, foeT.length); meT = meT.slice(0, n); foeT = foeT.slice(0, n); }   // 마릿수도 적은 쪽에 맞춰요
+    if (!meT.length || !foeT.length) return false;
+    closeTutQuiet();
+    start(-1, null, null, { id: o.id, goAt: o.goAt, link: o.link, meU: o.me.uid, foeU: o.foe.uid, meT, foeT, n: 0, r: {}, combo: 0, solved: 0 });
+    return true;
+  }
+  // 내가 한 일 보내기: [번호, 종류, 값…] — a 공격(배수×1000, 콤보, 빠르게, 푼 퍼즐) k 기술(1·2) s 교체(자리, 쓰러져서?) d 폭주 z 폭주 끝 r 폭주 기술 w 각성 n 특성 부활
+  function liveEmit(t, ...v) {
+    if (!B || !B.live || B.over) return;
+    const L = B.live, n = ++L.n;
+    if (t === 'a' || t === 'k' || t === 'r') L.r.me = seeded(L.id + L.meU + n);
+    L.link.emit([n, t, ...v].join('|'));
+  }
+  // 상대가 한 일 그대로 하기
+  function livePlay(ev) {
+    if (!B || !B.live || B.over) return;
+    const [n, t, x, y, z, w] = String(ev).split('|'), L = B.live, f = B.foe;
+    if (t === 'a' || t === 'k' || t === 'r') { L.r.foe = seeded(L.id + L.foeU + n); if (f.hp <= 0) f.hp = 1; }
+    if (t === 'a') { L.combo = +y || 0; L.solved = +w || 0; attack(f, B.me, Math.max(0.1, Math.min(6, +x / 1000 || 1)), { fast: z === '1', combo: L.combo, basic: true }); hitMe(); }
+    else if (t === 'k') { if (dmaxOn(f)) endDmax(f); f.gauge = 100; f.fx.sealUntil = 0; useSkill(f, +x); }
+    else if (t === 'd') dynamax('foe');
+    else if (t === 'z') endDmax(f);
+    else if (t === 'r') { if (dmaxOn(f)) { f.gauge = 100; f.fx.rageN = 0; useRage(f); } }
+    else if (t === 'w') awaken('foe');
+    else if (t === 'n') { tfx('rebirth', 'foe', 300); floatTxt('foe', '불꽃 속에서 부활!', '#ffb347', true); }
+    else if (t === 's') {
+      const i = +x, g = B.foeTeam[i]; if (!g) return;
+      if (y === '1') { f.hp = 0; bsfx('ko', 'foe', null, 0.4); }
+      if (i !== B.foeI) { if (g.hp <= 0) g.hp = 1; swapIn('foe', i, y === '1' ? '쓰러졌다!' : '교체!'); }
+      drawTeam();
+    }
+  }
+  // 지금 내 상태: 나온 자리:게이지:푼 퍼즐:콤보:체력 천분율들
+  const liveSnap = () => (B && B.live ? [B.meI, B.me.gauge, B.solved, B.combo, B.meTeam.map((f) => (f.hp <= 0 ? 0 : Math.max(1, Math.round(f.hp / f.max * 1000)))).join(',')].join(':') : '');
+  function liveApply(s) {
+    if (!B || !B.live || B.over) return;
+    const [i, g, sv, c, h] = String(s).split(':'), hs = (h || '').split(',').map(Number), T = B.foeTeam;
+    if (hs.length !== T.length) return;
+    let re = false;
+    T.forEach((f, k) => { const v = hs[k] > 0 ? Math.max(1, Math.round(f.max * Math.min(1000, hs[k]) / 1000)) : k === B.foeI ? 1 : 0; if ((v > 0) !== (f.hp > 0)) re = true; f.hp = v; });
+    if (+i !== B.foeI && T[+i] && T[+i].hp > 0) swapIn('foe', +i, '교체!'); else if (re) drawTeam();
+    B.foe.gauge = Math.max(0, Math.min(100, +g || 0)); B.live.solved = +sv || 0; B.live.combo = +c || 0;
+    drawBars();
+  }
+  // 상대가 폭주·각성하면 무대 가운데 띠로 알려요
+  function liveBan(t) { const st = $('arbStage'); if (!st) return; const old = st.querySelector('.arlv-ban'); if (old) old.remove(); const d = el('div', 'arlv-ban', t); st.appendChild(d); setTimeout(() => d.remove(), 2600); }
+  // 내 판은 끝났고 상대 소식을 기다리는 중
+  function liveWait(t) { B.goAt = Infinity; B.foe.nextAt = Infinity; drawBars(); if (t) liveBan(t); }
+  // 끝: res = w 이김 · l 짐 · d 비김 · x 무효
+  async function liveEnd(res, o) {
+    if (!B || !B.live || B.over) return;
+    const b = B, L = b.live; o = o || {};
+    b.over = true; b.endAt = Date.now(); stop();
+    if (res === 'w' && o.ko) b.foe.hp = 0;
+    drawBars(); drawTeam();
+    if (b.st) ['me', 'foe'].forEach((k) => Object.values(b.st[k]).forEach((e) => e.remove()));
+    if (window.AppTrait) ['arbMe', 'arbFoe'].forEach((id) => { if ($(id)) window.AppTrait.state($(id), { big: $(id).classList.contains('artr-big') }); });
+    const quiet = o.quit || res === 'x';
+    if (!quiet) koFx(b, res !== 'l', !!o.ko && res !== 'd');
+    await new Promise((r) => setTimeout(r, quiet ? 0 : reduce() ? 700 : 1500));
+    if (B !== b) return;
+    bsfx(res === 'w' ? 'win' : 'over', '', null, 0.7);
+    L.link.result($('arBattle'), b, res, o);
   }
 
   // ============ 배틀 화면 ============
@@ -1797,7 +1899,7 @@
     const reset = el('button', 'btn btn--sub arb__reset', '↻ 다시'); reset.type = 'button'; reset.addEventListener('click', () => { if (B && !B.over && B.moves) resetPuzzle(false); });
     const skw = el('div', 'arb__skills'); skw.id = 'arbSkills';
     const quit = el('button', 'btn btn--sub arb__quit', B.raid ? '나가기' : '포기'); quit.type = 'button';
-    quit.addEventListener('click', () => { if (B && B.boss) BOSS.end('quit'); else if (B && B.raid) close(); else if (B && !B.over) finish(false); });
+    quit.addEventListener('click', () => { if (B && B.live && !B.over && !quit.dataset.sure) { quit.dataset.sure = '1'; quit.textContent = '정말?'; setTimeout(() => { delete quit.dataset.sure; quit.textContent = '포기'; }, 2500); } else if (B && B.live && !B.over) { B.live.link.quit(); liveEnd('l', { quit: true }); } else if (B && B.boss) BOSS.end('quit'); else if (B && B.raid) close(); else if (B && !B.over) finish(false); });
     const swap = el('button', 'btn btn--sub arb__swap', '🔀 바꾸기'); swap.type = 'button'; swap.addEventListener('click', swapPuzzle);
     const pzb = el('div', 'arb__pzbtns'); pzb.appendChild(reset); pzb.appendChild(swap);
     foot.appendChild(pzb); foot.appendChild(skw); foot.appendChild(quit);
@@ -1805,6 +1907,7 @@
     buildSkills();
     bindSwipe(board);
     if (B.boss) BOSS.build(stage);
+    if (B.live) B.live.link.build(stage);
     drawTeam(); drawBars(); drawTime(); drawDmax();
     ['me', 'foe'].forEach((x) => { if (B[x].tr === 'giant' && !(B.raid && x === 'foe')) tfx('giant', x, 450); });
     drawTr(Date.now());
@@ -1897,7 +2000,7 @@
     g.classList.toggle('lo', sec <= 10 && Date.now() >= B.goAt);
     const st = $('arbStage'); if (st) st.classList.toggle('arb__stage--last', sec <= 10 && Date.now() >= B.goAt);
     const nx = $('arbNext');
-    if (nx) { const t = Math.max(0, B.foe.nextAt - Date.now()); nx.textContent = `다음 공격 ${(t / 1000).toFixed(1)}초`; }
+    if (nx) { const t = Math.max(0, B.foe.nextAt - Date.now()); if (B.live) { const c = $('arlvCombo'), n = B.live.combo; if (c && c.dataset.n !== String(n)) { c.dataset.n = n; c.hidden = n < 2; c.textContent = `${n}콤보!`; } } nx.textContent = B.live ? '남은 시간' : `다음 공격 ${(t / 1000).toFixed(1)}초`; }
   }
   function drawGoal() {
     const g = $('arbGoal'); if (!g || !B) return;
@@ -3128,8 +3231,17 @@
       row.appendChild(info);
       const go = el('button', 'btn arfr__go', c.ok ? `도전 ${c.per}/${FR.per}` : '오늘 끝'); go.type = 'button'; go.disabled = !c.ok || !me;
       go.addEventListener('click', () => challenge(u.uid));
-      row.appendChild(go);
+      const lb = window.AppArenaLive && window.AppArenaLive.button(u);
+      if (lb) { const ac = el('div', 'arfr__acts'); ac.appendChild(go); ac.appendChild(lb); row.appendChild(ac); } else row.appendChild(go);
       list.appendChild(row);
+    });
+    // 방어 기록이 없어도 몬스터가 있으면 실시간 배틀은 할 수 있어요
+    const only = window.AppArenaLive ? FD.users.filter((u) => u.uid !== uid && !FD.defs[u.uid] && M().compOf(u.owned || [])) : [];
+    if (only.length) list.appendChild(el('h3', 'arfr__h3', '⚡ 실시간만 할 수 있는 친구'));
+    only.forEach((u) => {
+      const row = el('div', 'arfr__row'), info = el('div', 'arfr__info'), top = el('div', 'arfr__top');
+      top.appendChild(el('b', '', nick(u))); info.appendChild(top); info.appendChild(el('small', 'arfr__mu', '아직 방어 기록이 없어요'));
+      row.appendChild(avEl(u)); row.appendChild(info); row.appendChild(window.AppArenaLive.button(u)); list.appendChild(row);
     });
     box.appendChild(list);
     // 지난 시즌 결투왕 (12/19)
@@ -3161,6 +3273,7 @@
       });
       box.appendChild(rb);
     }
+    if (window.AppArenaLive) box.appendChild(el('p', 'foot', '⚡ 실시간은 친구와 같은 시각에 3분 동안 직접 싸우는 친선전이에요. 결투 점수·골드·하루 5번과 상관없이 몇 번이든 할 수 있어요.'));
     box.appendChild(el('p', 'foot', `친구의 방어 기록(챔피언 로드에서 한 판의 공격 시간표)이 그대로 다시 재생되며 공격해 와요. 이기면 🪙${FR.win}, 지면 🪙${FR.lose}. 하루 ${FR.day}번, 같은 친구에게 하루 ${FR.per}번(오전 6시에 다시). 결투 점수는 매주 월요일 오전 6시에 ${nf(FR.start)}점부터 다시 시작해요.`));
   }
   // 이번 주 시즌 안내 + 보상표 (12/24). n = 이번 시즌에 내가 건 결투 수
@@ -4055,7 +4168,7 @@
     beaten() { return beatenMask(G() ? G().ownedList() : []); },   // 챔피언 안내서: 처음 이긴 챔피언 (CHAMPS 번호 비트)
     get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
     skillBox,   // 몬스터 상세(monster.js)의 기술 고르기 상자: skillBox(몬스터, 단계, 다시 그리기)
-    openTut,
+    openTut, live: { rec: liveRec, start: liveStart, play: livePlay, snap: liveSnap, apply: liveApply, end: liveEnd, ratio: () => (B ? teamR(B, 'me') : 0), foeRatio: () => (B ? teamR(B, 'foe') : 0), busy: () => !B || B.over || Date.now() < B.goAt, on: () => !!(B && B.live), close, setTab, inBattle: () => !!(B && !B.over), ban: liveBan, faceEl, team: myTeam, read: liveRead, typeImg },   // arena-live.js 가 써요
     openRaid() { if (B && B.raid && !B.over) return; setTab('raid'); const c = $('arBossCard') && !$('arBossCard').hidden && !(window.AppRaidCall && window.AppRaidCall.forRaid()) ? $('arBossCard') : $('arRaidCard'); if (c) setTimeout(() => c.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' }), 60); },   // 알림·홈 카드에서 바로 폭주 몬스터 탭으로
     raidInfo: () => (RS.d ? { i: RS.d.i, name: '폭주 ' + M().nameOf(raidMon(RS.d.i), 1) } : null),
     raidMonOf: raidMon, bossInfo: () => BOSS.info2(),

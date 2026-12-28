@@ -16,7 +16,7 @@ const admin = require('firebase-admin');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
-const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage, tripMessage, coopMessage, raidCallMessage } = require('./logic');
+const { weekGain, rivalPassMessage, rivalLinkMessage, duelMessages, duelLiveMessage, dailyMessage, tourneyMessages, statsSnapshot, dayKey, announceMessage, tradeApply, tradeMessage, tripMessage, coopMessage, arenaLiveMessage, raidCallMessage } = require('./logic');
 
 // 함수가 돌아가는 지역: Firestore 데이터베이스와 같은 지역이어야 해요 (콘솔 > Firestore > 데이터 화면 위쪽 '위치'). 서울이면 asia-northeast3
 const REGION = 'asia-northeast3';
@@ -297,4 +297,16 @@ exports.g2048RaidCallPush = onDocumentWritten('game2048_arena_call/{id}', async 
       try { await sendTo(d.id, 'rd', m, d); } catch (e) { logger.error('레이드 부르기 푸시 실패', { uid: d.id, e: String(e) }); }
     }
   } catch (e) { logger.error('레이드 부르기 푸시 실패', e); }
+});
+
+// 실시간 몬스터 배틀(12/28): 신청받은 사람에게 '기다려요' 알림 (듀얼 알림 스위치를 같이 써요). 끝났다는 쓰기는 아무것도 읽지 않고 끝나요
+exports.g2048ArenaLivePush = onDocumentWritten('game2048_arena_live/{id}', async (event) => {
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  const now = Date.now(), who = arenaLiveMessage(before, after, event.params.id, (u) => u, now);
+  if (!who) return;
+  try {
+    const name = await nickOf(who.from), m = arenaLiveMessage(before, after, event.params.id, () => name, now);
+    await sendTo(m.to, 'duel', m);
+  } catch (e) { logger.error('실시간 배틀 푸시 실패', e); }
 });

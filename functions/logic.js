@@ -326,4 +326,12 @@ function raidCallMessage(before, after, nameOf, busy, now) {
   return { skip, title: `${nameOf(after.u)}님이 불러요! 같이 때려요`, body: `${String(after.n || '폭주 몬스터').slice(0, 24)}, 같이 잠재우러 가요`, tag: 'raid-call', go: '#raid', ttl: 1200 };
 }
 
-module.exports = { raidCallMessage, tripMessage, coopMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+// 실시간 몬스터 배틀(game2048_arena_live): 신청이 오면 받은 사람에게만. 대기실이 5분이라 그 뒤의 늦은 알림은 버려요(ttl). 밤 11시~아침 8시(한국 시간)에는 보내지 않아요
+function arenaLiveMessage(before, after, id, nameOf, now) {
+  if (before || !after || after.st !== 'p' || typeof after.b !== 'string') return null;
+  const h = new Date(now + 9 * 3600e3).getUTCHours();
+  if (h >= 23 || h < 8) return null;
+  return { to: after.b, from: after.a, title: '⚡ 실시간 몬스터 배틀 신청!', body: `${nameOf(after.a)}님이 대기실에서 기다려요. 지금 들어와요!`, tag: 'arlive-' + id, go: '#arlive', ttl: 300 };
+}
+
+module.exports = { arenaLiveMessage, raidCallMessage, tripMessage, coopMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

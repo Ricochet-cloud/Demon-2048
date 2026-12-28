@@ -693,18 +693,19 @@
 
   // 선수 카드 한 장: 그 사람의 카드 배경·테두리·세트 효과·이름 효과·칭호 + 대표 몬스터 + 상태 띠
   // set('away'|'here'|'ok') 로 상태를 바꿔요. 진영 칸에 여러 장 넣어도 되게 따로 만들어요
-  function lobbyCard(uid, tag) {
-    const u = duUser(uid), card = el('div', 'rtl__card' + (bgOf(u.bg) ? ' bg-' + u.bg : ' rtl__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : ''));
+  // au = 결투장 실시간 배틀(arena-live.js)이 넘기는 사람: 레이팅 줄 없이, 몬스터는 mon() 으로 골라 넣어요
+  function lobbyCard(uid, tag, au) {
+    const u = au || duUser(uid), card = el('div', 'rtl__card' + (bgOf(u.bg) ? ' bg-' + u.bg : ' rtl__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : ''));
     card.appendChild(el('i', 'rtl__shade')); card.appendChild(el('span', 'rtl__tag', tag));
     const av = el('div', 'rtl__av'); av.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); card.appendChild(av);
     card.appendChild(nameLine(u, 'pname--big pname--duel', true));
     const t = titleOf(u.title); card.appendChild(el('div', 'rtl__title', t ? t.name : ''));
     const rk = el('div', 'duelpf__rk'); if (rankOf(SE.bestOf(u))) rk.appendChild(rankBadge(SE.bestOf(u))); card.appendChild(rk);
-    const ds = D.stat(uid); card.appendChild(el('div', 'rtl__rate', `레이팅 ${ds.r}` + (ds.played ? ` · ${ds.w}승 ${ds.l}패` : '')));
-    const stage = el('div', 'rtl__stage'), mon = el('div', 'rtl__mon'), p = MON_OPEN() ? window.AppMonster.compOf(u.owned || []) : null;
+    const ds = D.stat(uid); if (!au) card.appendChild(el('div', 'rtl__rate', `레이팅 ${ds.r}` + (ds.played ? ` · ${ds.w}승 ${ds.l}패` : '')));
+    const stage = el('div', 'rtl__stage'), mon = el('div', 'rtl__mon'); let p = au ? null : MON_OPEN() ? window.AppMonster.compOf(u.owned || []) : null;
     stage.appendChild(mon); if (!p) stage.classList.add('rtl__stage--none');
     card.appendChild(stage);
-    const act = (a) => { if (p) { mon.textContent = ''; mon.appendChild(window.AppMonster.sprite(p.m, p.stage, 1, a)); } };
+    const act = (a) => { if (!p) mon.textContent = ''; else { mon.textContent = ''; mon.appendChild(window.AppMonster.sprite(p.m, p.stage, 1, a)); } };
     const bar = el('small', 'rtl__st', ''); card.appendChild(bar);
     if (SETS) SETS.decoUser(card, u);
     const once = (cls, ms) => { card.classList.remove(cls); void card.offsetWidth; card.classList.add(cls); clearTimeout(card['_' + cls]); card['_' + cls] = setTimeout(() => card.classList.remove(cls), ms); };
@@ -724,9 +725,11 @@
       hit(n) { once('is-hit', 260); const e = pop('rtl__pop rtl__pop--hit', n % 10 === 0 ? `${n}연타!` : ['퍽!', '콕!', '톡!'][n % 3], 600); e.style.left = 22 + Math.random() * 56 + '%'; e.style.top = 18 + Math.random() * 45 + '%'; },
       lunge() { once('is-lunge', 260); },
       hop() { act('happy'); once('is-hop', 720); clearTimeout(hopT); hopT = setTimeout(rest, 1400); },
+      mon(m, st) { p = m ? { m, stage: st } : null; stage.classList.toggle('rtl__stage--none', !p); rest(); },
       say(text) { if (bub) bub.remove(); bub = pop('rtl__bub', text, 2600); }
     };
   }
+  window.AppLobbyCard = (u, tag) => lobbyCard(u.uid, tag, u);
   function rtSayBtns() {   // 한마디 버튼 (대기실을 처음 열 때 한 번 만들어요)
     const box = $('rlSays'); if (box.children.length) return;
     RT_SAYS.forEach((x) => {
@@ -3795,6 +3798,9 @@ function drawEvent(ev, list, ideaList) {
   let leaveOk = false;
   window.addEventListener('popstate', () => {
     if (leaveOk) { leaveOk = false; render(); return; }
+    // 실시간 몬스터 배틀 대기실·배틀 중에도 그 자리에 (arena-live.js)
+    const lv = window.AppArenaLive ? window.AppArenaLive.covered() : '';
+    if (lv && current() !== 'arena') { history.pushState({ app: 1 }, '', '#arena'); toastMsg(lv === 'lobby' ? '대기실에서 나가려면 나가기 버튼을 눌러 주세요' : '배틀 중에는 밀어서 나갈 수 없어요. 그만하려면 포기 버튼을 눌러 주세요'); return; }
     // 대기실이나 3·2·1 중이면 그 자리에 그대로 (대기실에서 나가려면 '나가기' 버튼)
     const here = starting || rtOpen ? (document.querySelector('.screen.active') || {}).dataset : null;
     if (here && here.screen && here.screen !== current()) {
@@ -3833,6 +3839,7 @@ function drawEvent(ev, list, ideaList) {
   // 앱을 켜 둔 채로 받은 알림은 화면 아래 안내로 보여줘요
   window.addEventListener('push:message', (e) => {
     const d = e.detail || {};
+    if (/^arlive-/.test(d.tag)) return;   // 실시간 배틀 신청도 위쪽 띠로 (arena-live.js)
     if (d.tag === 'raid-call') return;   // 앱 안에서는 위쪽 띠·홈 카드로 보여요 (raid-call.js)
     if (d.title || d.body) toastMsg([d.title, d.body].filter(Boolean).join(' · '));
     if (/^duel-/.test(d.tag) && A.enabled && A.user && C.loaded) D.load(true).catch(() => {});

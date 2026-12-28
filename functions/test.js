@@ -225,4 +225,14 @@ assert.deepStrictEqual(rivalPassMessage(g1, pk(1000), '대장', { d: 'd0', n: RI
   const night = Date.parse('2026-12-24T23:10:00+09:00');
   assert.strictEqual(raidCallMessage(null, Object.assign({}, c, { at: night }), nm, [], night), null);
 }
+// 실시간 몬스터 배틀 신청
+{
+  const { arenaLiveMessage } = require('./logic');
+  const day = Date.parse('2026-12-28T12:00:00+09:00'), r = { a: 'a', b: 'b', st: 'p', w: '' };
+  const m = arenaLiveMessage(null, r, 'x1-1', nm, day);
+  assert.strictEqual(m.to, 'b'); assert.ok(m.body.includes('켄시')); assert.strictEqual(m.go, '#arlive'); assert.strictEqual(m.ttl, 300);
+  assert.strictEqual(arenaLiveMessage(r, Object.assign({}, r, { st: 'e', w: 'a' }), 'x1-1', nm, day), null);   // 끝남
+  assert.strictEqual(arenaLiveMessage(r, null, 'x1-1', nm, day), null);
+  assert.strictEqual(arenaLiveMessage(null, r, 'x1-1', nm, Date.parse('2026-12-28T23:30:00+09:00')), null);   // 밤
+}
 console.log('모두 통과');

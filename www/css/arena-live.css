@@ -1,0 +1,57 @@
+/* 실시간 몬스터 배틀 (js/arena-live.js). 대기실은 실시간 듀얼 대기실(.rtlobby·.rtl__*, duel-live.css) 틀을 그대로 써요 */
+.arlv .rtl__av { height: 58px; }
+.arlv .rtl__av .avatar { width: 52px; height: 52px; font-size: 26px; }
+.arlv .rtl__card { padding-top: 20px; }
+.arlv .rtl__stage, .arlv .rtl__mon { height: 100px; }
+.arlv .rtlobby__msg { min-height: 0; }
+.arlv .rtl__team { cursor: default; }
+.arlv-mn { display: flex; gap: 4px; align-items: center; justify-content: center; max-width: 100%; font-size: 11px; line-height: 15px; color: #ffe9cc; }
+.arlv-mn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arlv-mn img { flex: none; width: 15px; height: 15px; }
+.arlv-pt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; margin: 2px 0 6px; }
+.arlv-pt span { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 42px; overflow: hidden; background: rgba(0, 0, 0, .45); border: 1px solid var(--tc); }
+.arlv-pt span:empty { border-style: dashed; opacity: .35; }
+.arlv-pt .hid { align-items: center; font-weight: 700; font-size: 20px; color: #9fd8ff; }
+.arlv-pt img { position: absolute; left: 1px; top: 1px; width: 15px; height: 15px; }
+.arlv-opt { width: 100%; max-width: 420px; box-sizing: border-box; padding: 8px; font-size: 12px; color: #fff0d4; background: rgba(16, 8, 6, .78); border: 2px solid #ffb45a; }
+.arlv-opt p { display: flex; justify-content: space-between; margin: 0 0 6px; }
+.arlv-opt p small { font-size: 11px; color: #ffd27a; }
+.arlv-opt div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.arlv-opt button { min-width: 0; padding: 7px 4px; font: inherit; line-height: 1.45; color: #e8d6bd; word-break: keep-all; background: #2a1c16; border: 2px solid #7a5a40; cursor: pointer; }
+.arlv-opt button:disabled { cursor: default; opacity: 1; }
+.arlv-opt button b { display: block; font-size: 13px; }
+.arlv-opt button small { font-size: 10px; }
+.arlv-opt button.on { color: #2a1a10; background: #ffd27a; border-color: #fff; }
+.rtlobby.arlv[data-opp='ok'] .arlv-ready:not(.btn--sub) { animation: rtlCall 1s ease-in-out infinite alternate; }
+
+/* 배틀 무대 위 */
+.arlv-emo { position: absolute; left: 6px; bottom: 6px; z-index: 6; display: flex; align-items: center; gap: 5px; }
+.arlv-emo button { width: 36px; height: 36px; padding: 0; font-size: 19px; line-height: 1; background: #fff3d8; border: 2px solid #2a1a10; box-shadow: 2px 2px 0 rgba(0, 0, 0, .5); cursor: pointer; touch-action: manipulation; }
+.arlv-emo__b { opacity: .85; }
+.arlv-emo__l { display: flex; gap: 5px; }
+.arlv-emo__l[hidden] { display: none; }
+.arlv-bub { position: absolute; z-index: 7; padding: 5px 8px; font-size: 24px; line-height: 1; background: #fff8e6; border: 2px solid #2a1810; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); pointer-events: none; animation: arlvBub 2.2s ease-out both; }
+.arlv-bub--foe { right: 52px; top: 6px; }
+.arlv-bub--me { left: 6px; bottom: 48px; }
+@keyframes arlvBub { 0% { transform: scale(.3); opacity: 0; } 9% { transform: scale(1.15); opacity: 1; } 15%, 85% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+.arlv-ban { position: absolute; left: 0; right: 0; top: 40px; z-index: 20; padding: 4px; font-weight: 700; font-size: 14px; text-align: center; color: #fff; text-shadow: 1px 1px 0 #000; background: linear-gradient(90deg, transparent, rgba(12, 60, 120, .95) 18% 82%, transparent); pointer-events: none; }
+.arlv-combo { position: absolute; right: 6px; top: 48px; z-index: 6; padding: 1px 5px; font-weight: 700; font-size: 12px; color: #2a1a10; background: #ffcf4a; border: 1px solid #2a1a10; pointer-events: none; }
+.arlv-combo[hidden] { display: none; }
+.arlv-lost { position: absolute; right: 50px; top: 14px; z-index: 8; padding: 3px 8px; font-size: 11px; color: #fff; background: #a32a1c; border: 1px solid #ffb0a0; }
+.arlv-lost[hidden] { display: none; }
+
+/* 결과·신청 띠·친구 목록 */
+.arlv-rec { flex-wrap: wrap; }
+.arres .arlv-rec small { width: 100%; }
+.arlv-again.on { box-shadow: 0 0 0 2px #ffe14a, 0 0 14px #ffe14a; }
+.rcbar--live { background: #14385c; border-color: #6ac8ff; }
+.rcbar--live .rc__t small { color: #cfeaff; }
+.arlv-ic { flex: none; font-style: normal; font-size: 24px; }
+.arfr__acts { flex: none; display: flex; flex-direction: column; gap: 5px; }
+.arfr .arfr__acts .btn, .arfr .arfr__live { width: auto; min-width: 0; margin: 0; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+.arfr .arfr__live { flex: none; color: #fff; background: #1f5a94; border-color: #6ac8ff; }
+.arfr .arfr__live.on { color: #2a1a10; background: #ffe14a; border-color: #fff; }
+
+@media (max-height: 760px) { .rtlobby.arlv { gap: 7px; } .arlv .rtl__stage, .arlv .rtl__mon { height: 78px; } .arlv .rtl__title, .arlv .duelpf__rk { display: none; } }
+@media (max-height: 640px) { .arlv .rtl__says, .arlv .rtl__stage { display: none; } }
+html[data-rm='1'] .arlv-bub, html[data-rm='1'] .arlv .arlv-ready { animation: none !important; }
