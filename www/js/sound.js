@@ -344,6 +344,24 @@
       const t = ctx.currentTime; [0, 0.16].forEach((d) => { osc('square', 2050, 2110, t + d, d ? 0.34 : 0.1, 0.045, sfxBus, 0.004); osc('sine', 2090, 2050, t + d, d ? 0.34 : 0.1, 0.09, sfxBus, 0.004); });
       for (let i = 0; i < 5; i++) noise(t + 0.08 + i * 0.12, 0.34, 0.12 - i * 0.015, 1300 + i * 120, 0.6);
     },
+    wpaw(k) { const t = ctx.currentTime, b = k > 4; osc('sine', b ? 240 : 330 + (k || 0) * 40, b ? 60 : 180, t, b ? 0.2 : 0.09, b ? 0.6 : 0.32, sfxBus, 0.002); noise(t, 0.04, b ? 0.3 : 0.12, 900, 0.7, 'lowpass'); },   // 앞발로 톡 (5면 퍽)
+    wmeow(k) {                                         // 냥! (k 면 짧고 높게)
+      const t = ctx.currentTime, d = k ? 0.09 : 0.16, m = k ? 1.25 : 1;
+      [['sawtooth', 1, 0.09], ['triangle', 1, 0.2], ['sine', 2, 0.12]].forEach(([w, h, v]) => { osc(w, 480 * h * m, 880 * h * m, t, d, v, sfxBus, 0.03); osc(w, 880 * h * m, 520 * h * m, t + d * 0.72, d * 1.7, v, sfxBus, 0.015); });
+    },
+    wfall() { const t = ctx.currentTime; osc('sine', 1500, 320, t, 0.72, 0.2, sfxBus, 0.03); osc('triangle', 1510, 325, t, 0.72, 0.06, sfxBus, 0.03); },   // 휘이잉 떨어지는 소리
+    wbeep() { osc('square', 880, 880, ctx.currentTime, 0.11, 0.1, sfxBus, 0.003); },   // 카운트다운
+    wlaunch(d) {                                       // 로켓: 우르르 + 쉬이익 (d 초)
+      const t = ctx.currentTime, n = d || 1; noise(t, n, 1.1, 340, 0.5, 'lowpass'); noise(t, n * 0.9, 0.3, 2400, 0.5); osc('sawtooth', 48, 130, t, n, 0.2, sfxBus, 0.05);
+      for (let i = 0; i * 0.09 < n * 0.7; i++) noise(t + i * 0.09, 0.09, 0.16, 420 + i * 60, 0.7);
+    },
+    wflush(d) {                                        // 쏴아아 (d 초), 길면 끝에 꼬르륵
+      const t = ctx.currentTime, n = d || 1; noise(t, n, 0.42, 1300, 0.4); noise(t, n * 0.8, 0.22, 3200, 0.5); noise(t, n, 0.22, 420, 0.7, 'lowpass');
+      if (n > 1) for (let i = 0; i < 6; i++) osc('sine', 210 - i * 14, 340 - i * 22, t + n * 0.62 + i * 0.085, 0.07, 0.24, sfxBus, 0.008);
+    },
+    wufo(d) {                                          // 우이이잉 (d 초)
+      const t = ctx.currentTime, n = d || 1; for (let i = 0; i * 0.14 < n - 0.05; i++) { const u = i % 2; osc('sine', u ? 620 : 420, u ? 420 : 620, t + i * 0.14, 0.17, 0.17, sfxBus, 0.03); osc('triangle', u ? 1240 : 840, u ? 840 : 1240, t + i * 0.14, 0.17, 0.04, sfxBus, 0.03); }
+    },
     whop() { osc('sine', 260, 620, ctx.currentTime, 0.16, 0.34, sfxBus, 0.01); },   // 폴짝
     wsquash() {                                        // 찌부: 쿵 + 물컹 눌리는 소리
       const t = ctx.currentTime;

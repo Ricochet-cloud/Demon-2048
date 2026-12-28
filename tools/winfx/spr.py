@@ -190,6 +190,55 @@ for y in range(8,44,6): d.line((6,y,86,y),fill=(230,236,245,120))
 d.rectangle((2,1,89,4),fill=(250,250,252,255)); d.rectangle((2,1,5,48),fill=(250,250,252,255)); d.rectangle((86,1,89,48),fill=(250,250,252,255)); d.line((2,4,89,4),fill=(176,184,200,255)); d.line((5,5,5,48),fill=(176,184,200,255)); d.line((89,2,89,48),fill=(176,184,200,255))
 save(im,'goal')
 
+# ───── 3묶음: 냥펀치·타일 운석·로켓 발사·변기 물 내리기·UFO 납치 ─────
+def blob(im,x,y,rx,ry,pal):   # 왼쪽 위에서 빛 받는 동그란 덩어리
+    w,h=im.size; yy,xx=np.mgrid[0:h,0:w]; u,v=(xx-x)/rx,(yy-y)/ry; m=u*u+v*v<=1; l=-(u*.6+v*.75); a=np.zeros((h,w,4),np.uint8); a[m]=np.array(pal,np.uint8)[np.select([l>.45,l>-.35],[0,1],2)[m]]; im.alpha_composite(Image.fromarray(a))
+CT=[hx(x) for x in ('ffd9a0','f5b060','d08038')]; WH=[hx(x) for x in ('ffffff','fdeedd','e6cdb8')]; PK=[hx(x) for x in ('ffc4cf','ff93aa','dc6684')]
+# 고양이 앞발 (위에서 내려와요, 아래쪽이 발끝)
+im,d=new(56,110); d.rectangle((13,0,42,84),fill=CT[1]); d.rectangle((13,0,18,84),fill=CT[0]); d.rectangle((37,0,42,84),fill=CT[2])
+for y in (10,28,46): d.polygon([(13,y),(26,y+4),(13,y+8)],fill=hx('b8642a')); d.polygon([(42,y+6),(30,y+10),(42,y+14)],fill=hx('9c5222'))
+blob(im,28,84,25,22,WH)
+for x,y in ((10,94),(22,101),(34,101),(46,94)): blob(im,x,y,8.5,8,WH)
+im=outline(im,hx('5a3420')); d=ImageDraw.Draw(im)
+for x in (16,28,40): d.line((x,97,x,103),fill=hx('5a3420'))
+save(im,'paw')
+# 앞발 바닥 자국
+im=Image.new('RGBA',(44,40)); blob(im,22,27,11,9,PK)
+for x,y in ((6,15),(16,6),(28,6),(38,15)): blob(im,x,y,4.6,5.6,PK)
+save(im,'pawpad')
+# 2048 타일 (금빛), 불꼬리
+im,d=new(52,52); d.rounded_rectangle((1,1,50,50),4,fill=hx('edc22e')); d.rounded_rectangle((1,1,50,5),3,fill=hx('ffe588')); d.rectangle((1,4,4,46),fill=hx('ffe07a')); d.rounded_rectangle((1,46,50,50),3,fill=hx('b98a12')); d.rectangle((47,5,50,47),fill=hx('cfa01c'))
+FT={'2':['111','001','111','100','111'],'0':['111','101','101','101','111'],'4':['101','101','111','001','001'],'8':['111','101','111','101','111']}
+for n,c in enumerate('2048'):
+    for r_,row in enumerate(FT[c]):
+        for q,b in enumerate(row):
+            if b=='1': X=6+n*10+q*3; Y=18+r_*3; d.rectangle((X+1,Y+1,X+3,Y+3),fill=hx('a87c0c')); d.rectangle((X,Y,X+2,Y+2),fill=(255,255,255,255))
+save(outline(im,hx('4a3006')),'tile')
+# 로켓 (가운데 창에 사진이 들어가요)
+R=[hx(x) for x in ('ffffff','eef2f8','c3cddc','8f9cb2')]; RD=[hx(x) for x in ('ff8a7a','e8433c','a82430')]
+im,d=new(66,108); d.polygon([(14,58),(1,84),(1,96),(16,88)],fill=RD[1]); d.polygon([(51,58),(64,84),(64,96),(49,88)],fill=RD[2]); d.polygon([(14,58),(1,84),(3,84),(14,64)],fill=RD[0])
+yy,xx=np.mgrid[0:108,0:66]; hw=np.where(yy<34,21*np.sqrt(np.clip((yy-1)/33,0,1)),21-np.clip(yy-74,0,99)*.28); u=(xx-32.5)/np.maximum(hw,.1); m=(np.abs(u)<=1)&(yy>1)&(yy<92); a=np.zeros((108,66,4),np.uint8); a[m]=np.array(R,np.uint8)[np.select([u<-.6,u<.25,u<.7],[0,1,2],3)[m]]; t=m&(yy<24); a[t]=np.array(RD,np.uint8)[np.select([u<-.4,u<.45],[0,1],2)[t]]; im.alpha_composite(Image.fromarray(a)); d=ImageDraw.Draw(im)
+d.rectangle((13,78,52,81),fill=RD[1]); d.rectangle((44,78,52,81),fill=RD[2]); d.rectangle((22,92,43,97),fill=S[4]); d.rectangle((22,92,26,97),fill=S[2]); d.rectangle((38,92,43,97),fill=S[5]); d.polygon([(31,74),(34,74),(36,100),(29,100)],fill=RD[1])
+d.ellipse((15,33,50,68),fill=S[4]); d.ellipse((16,34,49,67),fill=S[1]); a=np.array(im); a[np.hypot(xx-32.5,yy-50.5)<13.6]=0; save(outline(Image.fromarray(a)),'rocket')
+# 변기: 뒤(물통·앉는 곳 안쪽)와 앞(그릇) 두 겹
+P=[hx(x) for x in ('ffffff','eaf1f7','c4d2e0','93a5ba')]
+im,d=new(74,78); d.rounded_rectangle((14,8,59,44),3,fill=P[1]); d.rectangle((14,12,18,42),fill=P[0]); d.rectangle((54,12,59,42),fill=P[2]); d.rounded_rectangle((11,2,62,10),2,fill=P[0]); d.rectangle((11,8,62,10),fill=P[2]); d.rectangle((19,17,27,20),fill=S[3]); d.rectangle((19,17,27,17),fill=S[1])
+d.ellipse((2,36,71,62),fill=P[0]); d.ellipse((2,38,71,62),fill=P[2]); d.ellipse((3,36,70,60),fill=P[1]); d.ellipse((11,40,62,56),fill=hx('5f88a8')); d.ellipse((13,43,60,56),fill=hx('6fc8f0')); d.ellipse((18,45,46,51),fill=hx('a8e4fb')); save(outline(im),'wc-back')
+im,d=new(74,78); d.polygon([(3,50),(70,50),(64,62),(52,70),(50,76),(23,76),(21,70),(9,62)],fill=P[1]); d.polygon([(3,50),(12,54),(18,64),(26,70),(27,76),(23,76),(21,70),(9,62)],fill=P[0]); d.polygon([(70,50),(60,55),(52,66),(46,76),(50,76),(52,70),(64,62)],fill=P[3])
+a=np.array(im); yy,xx=np.mgrid[0:78,0:74]; a[((xx-36.5)/25.5)**2+((yy-48)/8.3)**2<1]=0; a[((xx-36.5)/34.5)**2+((yy-48)/12.5)**2>1]=np.where((yy[((xx-36.5)/34.5)**2+((yy-48)/12.5)**2>1]>56)[:,None],a[((xx-36.5)/34.5)**2+((yy-48)/12.5)**2>1],0)
+im=Image.fromarray(a); d=ImageDraw.Draw(im); d.arc((3,36,70,60),8,172,fill=P[0],width=2); d.arc((11,39,62,56),4,176,fill=P[3],width=1); save(outline(im),'wc-front')
+# UFO
+U=[hx(x) for x in ('e8f4ff','aebfd6','7488a8','46546e')]
+im,d=new(84,44); d.ellipse((24,2,59,34),fill=hx('4fc6d8')); d.ellipse((26,3,54,28),fill=hx('8ff0f4')); d.ellipse((28,6,34,13),fill=hx('e6ffff'))
+G2=[hx(x) for x in ('c8ff9a','7be04a','46a02a')]; t=Image.new('RGBA',(84,44)); blob(t,41.5,15,8,8,G2); d2=ImageDraw.Draw(t); d2.ellipse((35,12,40,18),fill=(16,20,24,255)); d2.ellipse((43,12,48,18),fill=(16,20,24,255)); d2.point((37,13),fill=(255,255,255,255)); d2.point((45,13),fill=(255,255,255,255)); im.alpha_composite(t); d=ImageDraw.Draw(im)
+d.ellipse((1,20,82,40),fill=U[2]); d.ellipse((1,18,82,36),fill=U[1]); d.ellipse((8,18,62,28),fill=U[0]); d.ellipse((14,19,69,29),fill=U[1]); d.ellipse((28,33,55,42),fill=U[3]); d.ellipse((31,35,52,41),fill=hx('d8ff8a'))
+for x,y,c in ((9,27,'ffe34a'),(23,31,'ff6a8a'),(40,32,'ffe34a'),(57,31,'6affb0'),(71,27,'ffe34a')): d.rectangle((x,y,x+3,y+2),fill=hx(c)); d.point((x,y),fill=(255,255,255,255))
+save(outline(im),'ufo')
+im,d=new(64,64); C=[hx(x) for x in ('f6f8ff','b9c4da')]
+d.ellipse((2,2,61,61),fill=hx('d8d4c4')); d.ellipse((4,4,54,54),fill=hx('f2eedc'))
+for x,y,q in ((20,18,6),(42,26,5),(26,42,7),(46,46,4),(12,34,3)): d.ellipse((x-q,y-q,x+q,y+q),fill=hx('b8b29c')); d.ellipse((x-q+1,y-q+2,x+q,y+q),fill=hx('cfc9b4'))
+save(outline(im,hx('5a5648')),'moon')
+
 # 고르는 칸 아이콘 (96px). 망치 아이콘(ic-hammer)은 app.js 의 HAMMER 그림이라 여기서 안 만들어요
 def icon(n,im):
     c=Image.new('RGBA',(96,96),(0,0,0,0)); s=min(92/im.width,92/im.height); im=im.resize((round(im.width*s),round(im.height*s)),0 if s>=1 else Image.LANCZOS); c.alpha_composite(im,((96-im.width)//2,(96-im.height)//2)); save(c,'ic-'+n)
@@ -207,3 +256,8 @@ for x,c in ((20,'ffd45a'),(42,'e85a3c')): d.rectangle((x-1,13,x+20,34),fill=OUT)
 for y,x in ((17,3),(23,0),(29,5)): d.rectangle((x,y,16,y+1),fill=hx('fff3c8'))
 t.alpha_composite(SP['star'],(35,2)); icon('bump',t)
 t=Image.new('RGBA',(46,46)); ImageDraw.Draw(t).ellipse((7,7,38,38),fill=hx('4a3c5a')); ImageDraw.Draw(t).rectangle((17,19,19,24),fill=hx('fff0dc')); ImageDraw.Draw(t).rectangle((26,19,28,24),fill=hx('fff0dc')); t.alpha_composite(SP['ball']); icon('soccer',t)
+t=Image.new('RGBA',(56,58)); t.alpha_composite(SP['paw'].crop((0,52,56,110)),(0,0)); icon('paw',t)
+t=Image.new('RGBA',(66,66)); t.alpha_composite(SP['fire'].crop((0,0,56,64)).rotate(-45,expand=False,resample=0),(10,-0)); t.alpha_composite(SP['tile'].resize((42,42),Image.LANCZOS),(2,22)); icon('meteor',t)
+t=Image.new('RGBA',(66,108)); d=ImageDraw.Draw(t); d.ellipse((17,35,48,66),fill=hx('4a3c5a')); d.rectangle((26,47,28,52),fill=hx('fff0dc')); d.rectangle((37,47,39,52),fill=hx('fff0dc')); t.alpha_composite(SP['rocket']); icon('rocket',t)
+t=Image.new('RGBA',(74,78)); t.alpha_composite(SP['wc-back']); t.alpha_composite(SP['wc-front']); icon('flush',t)
+t=Image.new('RGBA',(84,84)); ImageDraw.Draw(t).polygon([(31,40),(52,40),(68,83),(15,83)],fill=(216,255,138,150)); t.alpha_composite(SP['ufo'],(0,0)); d=ImageDraw.Draw(t); d.rectangle((32,56,51,75),fill=OUT); d.rectangle((33,57,50,74),fill=hx('4a3c5a')); d.rectangle((38,63,39,67),fill=hx('fff0dc')); d.rectangle((45,63,46,67),fill=hx('fff0dc')); icon('ufo',t)
