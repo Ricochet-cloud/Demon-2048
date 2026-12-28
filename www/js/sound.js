@@ -298,6 +298,36 @@
       osc('sine', 150 - n * 8, 50, t, 0.16, 0.5 + n * 0.04, sfxBus, 0.002);
       noise(t, 0.05, 0.32 + n * 0.03, 1300 - n * 120, 0.7, 'lowpass');
     },
+    // ----- 듀얼 승리 모션 (winfx.js) -----
+    wslice(i) {                                        // 단두대 "댕강": 쇠 스치는 소리 + 쿵 + 쇠 울림
+      const t = ctx.currentTime, n = Math.min(4, i || 0);
+      noise(t, 0.09, 0.32, 5200, 1.2, 'bandpass'); osc('sine', 150 - n * 8, 46, t + 0.02, 0.2, 0.6, sfxBus, 0.002);
+      osc('triangle', 1480 + n * 90, 1420 + n * 90, t + 0.02, 0.32, 0.12, sfxBus, 0.002); osc('sine', 2290 + n * 90, 2230 + n * 90, t + 0.02, 0.24, 0.07, sfxBus, 0.002);
+    },
+    wgem(i) { pluck(noteFreq([2, 4, 5, 7, 9, 12][i % 6]), ctx.currentTime, 0.13); },   // 보석이 하나씩 켜질 때
+    wsnap(k) {                                         // 손가락 "딱!" (k 가 클수록 울림이 커요)
+      const t = ctx.currentTime, p = k == null ? 1 : k;
+      noise(t, 0.03, 0.6, 2400, 1.4, 'bandpass'); osc('triangle', 1700, 760, t, 0.05, 0.4, sfxBus, 0.001);
+      osc('sine', 130, 48, t + 0.02, 0.3 + p * 0.3, 0.2 + p * 0.3, sfxBus, 0.004);
+    },
+    wdust() { const t = ctx.currentTime; for (let i = 0; i < 7; i++) noise(t + i * 0.13, 0.24, 0.09 - i * 0.008, 3000 + i * 420, 0.7, 'bandpass'); },   // 사르르
+    wplop(k) { const t = ctx.currentTime; osc('sine', k ? 420 : 300, k ? 1250 : 760, t, 0.09, 0.42, sfxBus, 0.004); noise(t, 0.02, 0.1, 1600, 0.9); },   // 쏙·뽁
+    wwhir(o) {                                         // 믹서기: d 초 동안 위잉 (l 단계가 높을수록 높고 거칠어요)
+      const t = ctx.currentTime, d = (o && o.d) || 0.6, l = (o && o.l) || 0, f = 150 + l * 42;
+      osc('sawtooth', f * 0.7, f * 1.25, t, d, 0.13, sfxBus, 0.06); osc('square', f * 2.02, f * 2.6, t, d, 0.035, sfxBus, 0.06);
+      for (let i = 0; i * 0.05 < d - 0.05; i++) noise(t + i * 0.05, 0.05, 0.09 + l * 0.02, 900 + (i % 3) * 500 + l * 200, 0.9);
+    },
+    whum() { const t = ctx.currentTime; osc('sine', 46, 92, t, 0.9, 0.5, sfxBus, 0.3); osc('triangle', 92, 184, t, 0.9, 0.12, sfxBus, 0.3); },   // 블랙홀이 열릴 때
+    wsuck(k) {                                         // 슉 / 슈우욱 (k 면 길게)
+      const t = ctx.currentTime, d = k ? 0.95 : 0.2;
+      osc('sine', k ? 130 : 260, k ? 720 : 820, t, d, 0.24, sfxBus, d * 0.6);
+      for (let i = 0; i < (k ? 12 : 3); i++) noise(t + i * 0.07, 0.12, 0.1 + i * 0.008, 600 + i * 260, 1.1);
+    },
+    whop() { osc('sine', 260, 620, ctx.currentTime, 0.16, 0.34, sfxBus, 0.01); },   // 폴짝
+    wsquash() {                                        // 찌부: 쿵 + 물컹 눌리는 소리
+      const t = ctx.currentTime;
+      osc('sine', 160, 42, t, 0.24, 0.7, sfxBus, 0.002); noise(t, 0.08, 0.36, 800, 0.7, 'lowpass'); osc('triangle', 520, 130, t + 0.03, 0.16, 0.2, sfxBus, 0.004);
+    },
     siren() {                                          // 대장 등장 경고: 낮게 두 번 울리는 사이렌 + 쿵
       const t = ctx.currentTime;
       [0, 0.55].forEach((d) => { osc('sawtooth', 180, 330, t + d, 0.42, 0.14, sfxBus, 0.05); osc('triangle', 90, 165, t + d, 0.42, 0.24, sfxBus, 0.05); });

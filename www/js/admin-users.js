@@ -25,6 +25,7 @@
     { k: 'bg', label: '카드 배경', key: 'bg:', field: 'bg', list: () => SHOP.bgs || [] },
     { k: 'name', label: '이름 효과', key: 'name:', field: 'nameFx', list: () => SHOP.nameFx || [] },
     { k: 'edge', label: '테두리', key: 'ed:', field: '', list: () => (window.AppEdges ? window.AppEdges.LIST : []) },
+    { k: 'winfx', label: '승리 모션', key: 'wf:', field: '', list: () => (window.WinFx ? window.WinFx.LIST : []) },
     { k: 'avatar', label: '사진', key: 'avatar:', field: 'avatar', list: () => SHOP.avatars || [] }
   ];
   const kindOf = (k) => KINDS.find((x) => x.k === k);
@@ -252,7 +253,7 @@
     const nm = itemName(kind, id);
     if (!window.confirm(`${sel.nickname || '이 친구'}에게서 ${kind.label} '${nm}'을(를) 회수할까요?\n쓰고 있었다면 벗겨져요.`)) return;
     change((d) => {
-      const owned = (Array.isArray(d.owned) ? d.owned : []).filter((x) => x !== kind.key + id && !(kind.k === 'edge' && x === 'eq:' + id));
+      const owned = (Array.isArray(d.owned) ? d.owned : []).filter((x) => x !== kind.key + id && !(kind.k === 'edge' && x === 'eq:' + id) && !(kind.k === 'winfx' && x === 'wq:' + id));
       const patch = { owned };
       if (kind.field && d[kind.field] === id) patch[kind.field] = '';   // 쓰고 있던 거면 벗겨요
       return patch;

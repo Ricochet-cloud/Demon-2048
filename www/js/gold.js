@@ -538,6 +538,24 @@
         return Object.assign(cur, { owned });
       });
     },
+    // 듀얼 승리 모션 (winfx.js): 골드로 사기 / 쓰기 (빈 값이면 기본 망치로)
+    async buyWinFx(id) {
+      const e = window.WinFx && window.WinFx.byId(id);
+      if (!e) throw userError('살 수 없는 승리 모션이에요.');
+      await update((cur) => {
+        if (cur.owned.includes('wf:' + id)) throw userError('이미 가지고 있어요.');
+        if ((cur.gold || 0) < e.price) throw userError('골드가 모자라요.');
+        return Object.assign(cur, { gold: cur.gold - e.price, owned: [...cur.owned.filter((x) => !/^wq:/.test(String(x))), 'wf:' + id, 'wq:' + id] });   // 사면 바로 써요
+      });
+    },
+    async setWinFx(id) {
+      await update((cur) => {
+        if (id && !cur.owned.includes('wf:' + id)) throw userError('가지고 있지 않아요.');
+        const owned = cur.owned.filter((x) => !/^wq:/.test(String(x)));
+        if (id) owned.push('wq:' + id);
+        return Object.assign(cur, { owned });
+      });
+    },
     get gold() { return S.gold || 0; },
     owns(id) { return S.owned.includes(id); },
     ownedList() { return [...S.owned]; },

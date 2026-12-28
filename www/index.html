@@ -65,6 +65,7 @@
   <link rel="stylesheet" href="./css/duel-live.css">
   <link rel="stylesheet" href="./css/coop.css">
   <link rel="stylesheet" href="./css/classic.css">
+  <link rel="stylesheet" href="./css/winfx.css">
 </head>
 <body>
 
@@ -796,6 +797,17 @@
         <div id="shopBody" hidden>
           <p class="dex__note" id="duelPtsNote"></p>
           <div class="edgegrid" id="edgeGrid"></div>
+        </div>
+      </div>
+      <div class="card" id="winShop">
+        <button type="button" class="shophead" id="winToggle" aria-expanded="false">
+          <h2>승리 모션</h2>
+          <span class="dpts" id="winNow">망치</span>
+          <span class="shophead__arrow" aria-hidden="true">▾</span>
+        </button>
+        <div id="winBody" hidden>
+          <p class="dex__note">듀얼에서 이기면 나오는 모션이에요. 진 친구 화면에도 똑같이 나와요. 눌러서 먼저 볼 수 있어요.</p>
+          <div class="edgecells edgecells--3" id="winGrid"></div>
         </div>
       </div>
       <div class="card">
@@ -1738,6 +1750,19 @@
     <div class="rtl__count" id="rlCount"></div>
   </div>
 </div>
+<div class="duelrv wftry" id="winTry" hidden>
+  <div class="duelrv__box">
+    <h2 class="wftry__head" id="wtHead">승리 모션</h2>
+    <p class="wftry__desc" id="wtDesc"></p>
+    <div class="duelrv__row wftry__stage">
+      <div class="duelrv__side duelrv__side--l" id="wtMe"></div>
+      <b class="duelrv__vs">VS</b>
+      <div class="duelrv__side duelrv__side--r" id="wtOpp"></div>
+    </div>
+    <div class="wftry__row"><button class="btn btn--sub" id="wtWin" type="button">보통 승리</button><button class="btn btn--sub" id="wtCrush" type="button">압살</button></div>
+    <div class="wftry__row"><button class="btn" id="wtGet" type="button">이걸로 쓰기</button><button class="btn btn--sub" id="wtClose" type="button">닫기</button></div>
+  </div>
+</div>
 <div class="duelrv" id="duelRv" hidden>
   <div class="duelrv__box">
     <p class="duelrv__head" id="rvHead">듀얼 결과</p>
@@ -1774,6 +1799,7 @@
   <script src="./js/gift.js"></script>
   <script src="./js/pvote.js"></script>
   <script src="./js/edges.js"></script>
+  <script src="./js/winfx.js"></script>
   <script src="./js/sets.js"></script>
   <script src="./js/push.js"></script>
   <script src="./js/duel.js"></script>

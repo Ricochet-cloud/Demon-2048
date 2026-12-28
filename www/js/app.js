@@ -978,6 +978,13 @@
     return BOOM + 1500;
   }
 
+  // 승리 모션(winfx.js): 고른 게 없거나 못 그리면 기본 망치
+  const winFxOf = (uid) => (window.WinFx ? window.WinFx.of(uid === C.uid ? G.ownedList() : duUser(uid).owned) : '');
+  function playWin(id, host, winHost, box, crush) {
+    if (id) { try { const d = window.WinFx.play(id, { host, win: winHost, box, crush, still: motionReduce() }); if (d) return d; } catch (e) { console.warn('승리 모션을 그리지 못했어요', e); } }
+    return (crush ? crushAvatar : smashAvatar)(host, box);
+  }
+
   function showReveal(x) {
     return new Promise((resolve) => {
       const me = C.uid, mineA = x.d.a === me;
@@ -985,6 +992,7 @@
       const opp = mineA ? x.d.b : x.d.a, draw = x.s.w == null, win = x.s.w === (mineA ? 'a' : 'b');
       const delta = mineA ? x.da : x.db, after = mineA ? x.ra : x.rb;
       const box = $('duelRv'); box.hidden = false;
+      const wfx = draw ? '' : winFxOf(win ? me : opp); if (wfx) window.WinFx.preload(wfx);   // 이긴 사람의 승리 모션 (진 쪽 화면에도 같은 게 나와요)
       $('rvHead').textContent = `${duKind(x.d)} 듀얼 결과`;
       const ok = $('rvOk'); ok.classList.remove('show'); let smashDur = 0;
       const sayP = $('rvSay'), form = $('rvSayForm'); sayP.hidden = true; sayP.textContent = ''; sayP.classList.remove('show'); form.hidden = true;
@@ -1014,7 +1022,7 @@
           const crush = !!(D.crushed && D.crushed(x));   // 점수 차가 아주 크면 압살
           W.tag.textContent = x.s.k === 'forfeit' ? '기권승' : crush ? '압살승!' : '승리!'; X.tag.textContent = x.s.k === 'forfeit' ? '기권' : '패배';
           if (crush) W.tag.classList.add('duelrv__tag--crush');
-          smashDur = (crush ? crushAvatar : smashAvatar)(X.host, box.querySelector('.duelrv__box'));   // 진 쪽 아바타를 망치로 깨요 (압살이면 두들겨 패다가 펑)
+          smashDur = playWin(wfx, X.host, W.host, box.querySelector('.duelrv__box'), crush);   // 이긴 사람이 고른 승리 모션 (안 골랐으면 망치로 깡!, 압살이면 연타하다가 펑)
           if (smashDur) setTimeout(() => ok.classList.add('show'), Math.max(0, smashDur - 300));
           setTimeout(() => {   // 승자의 한마디: 진 쪽이면 보여주고, 이긴 쪽이면 남길 수 있게 열어요
             if (!win && x.d.wm) { fillSay(sayP, opp, x.d.wm); sayP.hidden = false; sayP.classList.add('show'); }
@@ -1086,6 +1094,64 @@
     if (!x) return;
     rvBusy = true;
     showReveal(x).then(() => { markDuelSeen(x.d.id); if (x.d.wm) markSaySeen([x.d.id]); rvBusy = false; drawDuel(); renderHomeDuel(); maybeReveal(); });
+  }
+
+  // ---------- 승리 모션 고르기 ----------
+  // 듀얼 화면 카드: 망치(기본) + 모션 칸. 칸을 누르면 미리 보기 창이 열려 보통 승리·압살을 보고, 거기서 사거나 골라요
+  let wtId = '', wtSeq = 0;
+  const wtInfo = (id) => window.WinFx.byId(id) || { id: '', name: '망치', price: 0, desc: '기본 모션이에요. 깡! 하고 깨뜨려요' };
+  document.addEventListener('click', (ev) => {
+    const t = ev.target.closest && ev.target.closest('#winToggle'); if (!t) return;
+    const open = t.getAttribute('aria-expanded') !== 'true';
+    t.setAttribute('aria-expanded', String(open)); $('winBody').hidden = !open;
+  });
+  function drawWinShop() {
+    const box = $('winGrid'), WF = window.WinFx; if (!box || !WF) return;
+    const owned = G.ownedList(), eq = WF.of(owned);
+    $('winNow').textContent = wtInfo(eq).name; box.textContent = '';
+    [wtInfo('')].concat(WF.LIST).forEach((x) => {
+      const on = x.id === eq, has = !x.id || WF.owns(owned, x.id);
+      const c = el('button', 'edgecell wfcell' + (has ? ' edgecell--has' : '') + (on ? ' wfcell--on' : '')); c.type = 'button';
+      c.setAttribute('aria-label', `${x.name} 미리 보기${on ? ' (쓰는 중)' : ''}`);
+      const ic = el('span', 'wfcell__ic'), im = document.createElement('img'); im.src = WF.icon(x.id); im.alt = ''; im.loading = 'lazy'; ic.appendChild(im); c.appendChild(ic);
+      c.appendChild(el('b', 'edgecell__nm', x.name));
+      c.appendChild(el('small', 'edgecell__tag', on ? '쓰는 중' : has ? '보유' : `${nf(x.price)} 골드`));
+      c.addEventListener('click', () => openWinTry(x.id)); box.appendChild(c);
+    });
+  }
+  function openWinTry(id) {
+    wtId = id; const x = wtInfo(id); $('winTry').hidden = false;
+    $('wtHead').textContent = x.name; $('wtDesc').textContent = x.desc;
+    drawWinTry(); if (id) window.WinFx.preload(id); playWinTry(false);
+  }
+  function drawWinTry() {
+    const x = wtInfo(wtId), owned = G.ownedList(), has = !wtId || window.WinFx.owns(owned, wtId), on = window.WinFx.of(owned) === wtId, b = $('wtGet');
+    b.disabled = on || (!has && G.gold < x.price);
+    b.textContent = on ? '쓰는 중' : has ? '이걸로 쓰기' : G.gold < x.price ? `${nf(x.price)} 골드 (지금 ${nf(G.gold)})` : `${nf(x.price)} 골드로 사기`;
+  }
+  function playWinTry(crush) {   // 연습 상대에게 한 번 보여 줘요
+    const seq = ++wtSeq, L = $('wtMe'), R = $('wtOpp'), btns = [$('wtWin'), $('wtCrush')]; btns.forEach((b) => { b.disabled = true; });
+    const fill = (host, u, cls) => { host.className = 'duelrv__side ' + cls; host.textContent = ''; duelProfile(host, u); host.appendChild(el('div', 'duelrv__sc', cls === 'duelrv__side--l' ? (crush ? '9,120' : '7,240') : (crush ? '4,380' : '6,380'))); host.appendChild(el('div', 'duelrv__tag', '')); };
+    fill(L, Object.assign({}, duUser(C.uid), { uid: C.uid, nickname: C.nickname || '나', avatar: C.avatar, frame: C.frame, photo: C.photo, nameFx: C.nameFx }), 'duelrv__side--l');
+    fill(R, { uid: '', nickname: '연습 상대', avatar: 'murata' }, 'duelrv__side--r');
+    setTimeout(() => {
+      if (seq !== wtSeq || $('winTry').hidden) return;
+      L.classList.add('duelrv__side--win'); R.classList.add('duelrv__side--lose'); L.lastChild.textContent = crush ? '압살승!' : '승리!'; if (crush) L.lastChild.classList.add('duelrv__tag--crush'); R.lastChild.textContent = '패배';
+      const d = playWin(wtId, R, L, $('winTry').querySelector('.duelrv__box'), crush);
+      setTimeout(() => { if (seq === wtSeq) btns.forEach((b) => { b.disabled = false; }); }, d);
+    }, 750);
+  }
+  const closeWinTry = () => { wtSeq++; $('winTry').hidden = true; document.querySelectorAll('.wf, .wf__cv, .wf__flash, .smash__kang, .crush__pop, .crush__boom, .crush__stamp, .crush__redflash').forEach((e) => e.remove()); };
+  if ($('winTry')) {
+    $('wtWin').addEventListener('click', () => playWinTry(false)); $('wtCrush').addEventListener('click', () => playWinTry(true));
+    $('wtClose').addEventListener('click', closeWinTry); window.addEventListener('hashchange', () => { if (!$('winTry').hidden) closeWinTry(); });
+    $('wtGet').addEventListener('click', async () => {
+      const id = wtId, x = wtInfo(id), has = !id || window.WinFx.owns(G.ownedList(), id);
+      if (!has && !window.confirm(`승리 모션 '${x.name}'을(를) ${nf(x.price)} 골드로 살까요?`)) return;
+      $('wtGet').disabled = true;
+      try { if (has) await G.setWinFx(id); else await G.buyWinFx(id); toastMsg(`이제 이기면 '${x.name}' 모션이 나와요`); } catch (err) { $('wtDesc').textContent = (err && err.message) || '잠시 뒤에 다시 해 주세요.'; }   // 알림 창은 이 창 뒤에 가려져서 설명 자리에 적어요
+      drawWinTry(); drawWinShop();
+    });
   }
 
   // ---------- 듀얼 상점 (카드 테두리) ----------
@@ -1510,7 +1576,7 @@
   }
 
   function drawDuel() {
-    drawEdgeShop();
+    drawEdgeShop(); drawWinShop();
     const me = C.uid, M = D.mine(), st = D.stat(me);
     const fail = D.failed;
     $('duelMsg').textContent = fail ? '듀얼 데이터를 불러오지 못했어요. 보안 규칙(game2048_duels)이 들어갔는지 확인해 주세요.' : '';
@@ -1638,7 +1704,7 @@
       if (seq !== duelSeq) return;
       if (p && p.wait) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위는 남은 대결이 다 끝난 ${whenText(p.at)}에 확정돼요`;
       else if (p && p.uid) $('duelPrev').textContent = `지난 ${SE.monthNo(p.k)}월 시즌 1위: ${duName(p.uid)} (${p.r}점)`;
-      drawEdgeShop();
+      drawEdgeShop(); drawWinShop();
     });
   }
 

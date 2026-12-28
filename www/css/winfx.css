@@ -1,0 +1,28 @@
+/* 듀얼 승리 모션 (js/winfx.js). 움직임은 JS 가 정하고, 여기는 자리와 층만 */
+.wf { position: fixed; width: 0; height: 0; z-index: 90; pointer-events: none; }
+.wf > *, .wf__l > * { position: absolute; left: 0; top: 0; }
+.wf__l { width: 0; height: 0; }
+.wf img { display: block; max-width: none; image-rendering: pixelated; }
+.wf__pp { width: 88px; height: 88px; margin: -44px 0 0 -44px; }
+.wf__pp > .avatar { position: absolute; inset: 0; width: 88px; height: 88px; box-shadow: none; }
+.wf .avatar img { width: 100%; height: 100%; image-rendering: auto; }
+.wf__cv { position: fixed; left: 0; top: 0; z-index: 92; pointer-events: none; }
+.wf__flash { position: fixed; inset: 0; z-index: 93; pointer-events: none; }
+.wf__bh { width: 192px; height: 192px; margin: -96px 0 0 -96px; background: url(../images/winfx/bh.webp) 0 0 / 1536px 192px; image-rendering: pixelated; }
+.wf__glow { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; mix-blend-mode: screen; }
+.wf--hit { animation: rvHit .38s linear; }
+.wf__left { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.duelpf__av { position: relative; }
+:root[data-rm='1'] .wf--hit { animation: none; }
+
+/* 듀얼 화면의 '승리 모션' 카드: 작은 칸을 누르면 미리 보기 창이 열려요 */
+.wfcell .wfcell__ic { display: flex; align-items: center; justify-content: center; height: 76px; background: rgba(59, 42, 31, .6); border: 1px solid rgba(240, 185, 90, .25); }
+.wfcell__ic img { width: 60px; height: 60px; object-fit: contain; }
+.wfcell--on .wfcell__ic { outline: 2px solid var(--lantern); outline-offset: 2px; }
+.wftry { z-index: 80; }
+.wftry .duelrv__box { gap: 14px; }
+.wftry__head { margin: 0; font-size: 19px; color: var(--lantern); }
+.wftry__desc { margin: -8px 0 0; min-height: 20px; font-size: 13px; text-align: center; opacity: .9; }
+.wftry__stage { padding-top: 96px; width: 100%; }
+.wftry__row { display: flex; gap: 10px; width: 100%; max-width: 320px; }
+.wftry__row .btn { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; }
