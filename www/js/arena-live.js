@@ -7,16 +7,20 @@
 //     tm 파티 글(arena.js liveRec), y 대기실 한마디 '번호:글 자리', ev 내가 한 일 최근 40개, n 마지막 번호, k 상대 소식을 여기까지 했어요, s 내 상태(liveSnap), e 끝 표시, r 남은 체력 천분율 }
 // - 시작 = 둘의 rd 중 늦은 쪽 + 4.5초 (서버 시각). 전투력을 바꾸면 준비가 풀리고, 두 사람의 q 가 같을 때만 시작해요
 // - 맞추는 법: 맞은 사람이 자기 체력을 정해요. 상대 체력은 내 공격이 상대에게 닿은 뒤(k)에 온 s 로 고쳐요
+// - 구경 (12/28 2단계): 방에 g(배틀을 시작한 서버 시각)가 있으면 '배틀 중'. 구경꾼은 두 사람의 중계 문서를 같이 받아서 왼쪽 a · 오른쪽 b 로 똑같이 틀어요
+//   game2048_arena_watch/{판}_{uid} — 구경꾼마다 자기 문서: { d 판, u, t, w 있음(나가면 null), y 마지막 응원 '번호:이모지:편', ca·cb 각 편에 보낸 응원 수 }. 두 사람 화면에도 응원과 구경꾼 수가 떠요
 // - 끝 표시 e: k 다 쓰러짐 · t 시간 끝 · q 포기 · w 내가 이김(k 를 받고) · x 무효(25초 동안 소식 없음)
 (() => {
   'use strict';
-  const COL = 'game2048_arena_live', SIDE = 'game2048_arena_side';
+  const COL = 'game2048_arena_live', SIDE = 'game2048_arena_side', WATCH = 'game2048_arena_watch';
   const LOBBY_MS = 5 * 60e3, LEAD_MS = 4500, BUILD_MS = 3200, HERE_MS = 20e3;   // BUILD_MS = 시작 몇 ms 전에 배틀 화면을 여는지 (3·2·1 자리)
   const BEAT_LOBBY = 8e3, BEAT_PLAY = 2500, GAP = 300, ACK_GAP = 500, EV_MAX = 40;
   const LOST_MS = 8e3, VOID_MS = 25e3, KO_WAIT = 4e3, TIME_WAIT = 8e3, SAY_GAP = 700;
   const QUIET = ['game', 'coopplay', 'pyrplay', 'tourney', 'login', ''];   // 신청 띠를 안 띄우는 화면
   const SAYS = [['덤벼!', '덤벼!!'], ['떨려', '떨린다…'], ['살살~', '살살 해 줘…'], ['파이팅', '좋은 승부 하자!'], ['각성각', '오늘은 각성각이야']];
   const EMO = ['😆', '😱', '🔥', '👍'], EMO_GAP = 1500;
+  const CHEER = ['👏', '🔥', '💪', '😂'], CHEER_MS = 700, BEAT_WATCH = 15e3, SEE_MS = 40e3;   // CHEER_MS: 여러 번 누른 응원을 묶어 보내는 간격, SEE_MS: 이만큼 소식이 없으면 구경꾼에서 빼요
+  const GAME_MS = 6 * 60e3, SEEK_MS = 12 * 60e3, DEAD_MS = 30e3, CATCH_UP = 8;   // GAME_MS: 배틀 한 판이 가장 길어도 이 안에 끝나요, CATCH_UP: 소식이 이만큼 밀리면 건너뛰고 지금 상태로
 
   const C = window.AppCloud, A = window.AppArena;
   if (!C || !A || !A.live) return;
@@ -33,7 +37,7 @@
   const night = () => { const h = new Date(Date.now() + 9 * 3600e3).getUTCHours(); return h >= 23 || h < 8; };   // 서버 함수가 알림을 안 보내는 시간
 
   let users = null;
-  async function loadUsers() { try { users = new Map((await C.loadAll()).map((u) => [u.uid, u])); } catch (e) { users = users || new Map(); } }
+  async function loadUsers(force) { try { users = new Map((await C.loadAll(force)).map((u) => [u.uid, u])); } catch (e) { users = users || new Map(); } }
   const userOf = (uid) => (users && users.get(uid)) || { uid };
   const nameOf = (uid) => userOf(uid).nickname || '친구';
 
@@ -49,8 +53,8 @@
   }
 
   // ---------- 맞대결 기록 ----------
-  async function record(op) {
-    const me = C.uid, r = { w: 0, l: 0, d: 0 };
+  async function record(op, me = C.uid) {
+    const r = { w: 0, l: 0, d: 0 };
     const [x, y] = await Promise.all([col(COL).where('a', '==', me).where('b', '==', op).get(), col(COL).where('a', '==', op).where('b', '==', me).get()]);
     [[x, 'a'], [y, 'b']].forEach(([q, sd]) => q.docs.forEach((d) => { const v = d.data(); if (v.st !== 'e') return; if (v.w === 'd') r.d++; else if (v.w === sd) r.w++; else r.l++; }));
     return r;
@@ -76,6 +80,7 @@
   let opening = false;
   function canStart() {
     if (!on()) { toast('로그인하면 할 수 있어요'); return false; }
+    if (W) leaveW();   // 구경하다가 신청을 받거나 걸면 구경은 그만
     if (S || opening || K.inBattle()) return false;
     if (!K.team().length) { toast('파티에 몬스터가 있어야 해요'); return false; }
     return true;
@@ -221,6 +226,10 @@
     const okStart = K.start({ id: s.id, goAt: s.goL, eq: s.eq, me: { uid: C.uid, tm: s.me.tm }, foe: { uid: s.op, tm: s.opp.tm, u: userOf(s.op) },
       link: { emit, ko: () => ending('k', 0), timeUp: () => ending('t', Math.round(K.ratio() * 1000)), quit, build, result } });
     hideLobby();
+    if (okStart) {
+      if (s.sd === 'a') col(COL).doc(s.id).update({ g: TS() }).catch(() => null);   // 이제 친구들이 구경할 수 있어요
+      crowd(s.id, s.unsubs, (n) => { const e = $('arlvEye'); if (e && S === s) { e.hidden = !n; e.lastChild.textContent = n; } }, (sd, i, who) => { if (S === s && !s.over) floatCheer(sd === s.sd ? 'me' : 'foe', i, who); }, (who) => { if (S === s && !s.over) seen(who); });
+    }
     if (!okStart) { closeRun('x'); toast('파티를 읽지 못해서 시작하지 못했어요'); return; }
     s.beat = setInterval(() => { if (S === s && Date.now() - s.lastPut >= BEAT_PLAY - 200) send(0); }, BEAT_PLAY);
     s.tickT = setInterval(tick, 100);
@@ -255,7 +264,8 @@
     const show = (v) => { list.hidden = !v; b.setAttribute('aria-expanded', String(v)); };
     b.addEventListener('click', () => show(list.hidden));
     EMO.forEach((x, i) => { const y = el('button', '', x); y.type = 'button'; y.setAttribute('aria-label', x + ' 보내기'); y.addEventListener('click', () => { show(false); if (S !== s || s.over || Date.now() - last < EMO_GAP) return; last = Date.now(); s.y++; put({ y: `${s.y}:${i}` }); bubble('me', x); sfx('tok', 4); }); list.appendChild(y); });
-    w.appendChild(b); w.appendChild(list); stage.appendChild(w);
+    const eye = el('span', 'arlv-eye'); eye.id = 'arlvEye'; eye.hidden = true; eye.title = '구경하는 친구'; eye.appendChild(el('i', '', '👀')); eye.appendChild(el('b', '', '0'));
+    w.appendChild(b); w.appendChild(list); w.appendChild(eye); stage.appendChild(w);
     const cb = el('div', 'arlv-combo'); cb.id = 'arlvCombo'; cb.hidden = true; stage.appendChild(cb);   // 상대 콤보: 상대 얼굴 아래
     const lost = el('div', 'arlv-lost', '상대 연결이 끊겼어요…'); lost.id = 'arlvLost'; lost.hidden = true; stage.appendChild(lost);
     s.oppY = s.opp && s.opp.y ? +s.opp.y.split(':')[0] : 0;
@@ -350,25 +360,232 @@
     }, (e) => { console.warn('실시간 배틀 신청 불러오기 실패', e); iUnsub = null; iUid = ''; });
   }
   function drawBar() {
-    const s = screen(), r = invites.find((x) => fresh(x) && !hush[x.id]), old = document.querySelector('.rcbar--live');
-    const show = r && !S && !opening && !K.inBattle() && !QUIET.includes(s) && !document.querySelector(`.arlv-again[data-op="${r.a}"]`);
-    if (!show) { if (old) old.remove(); return; }
-    if (old && old.dataset.id === r.id) return;
+    const s = screen(), old = document.querySelector('.rcbar--live'), free = !S && !opening && !QUIET.includes(s);
+    const r = free && (!K.inBattle() || W) && invites.find((x) => fresh(x) && !hush[x.id] && !document.querySelector(`.arlv-again[data-op="${x.a}"]`));
+    const g = !r && free && !K.inBattle() && !W && !(s === 'arena' && $('arlvNow')) && playing().find((x) => !hush[x.id]);   // 신청이 먼저, 없으면 지금 하는 배틀
+    const key = r ? r.id : g ? 'w' + g.id : '';
+    if (!key) { if (old) old.remove(); return; }
+    if (old && old.dataset.id === key) { old.classList.toggle('rcbar--top', !!W); return; }
     if (old) old.remove();
-    const b = el('div', 'rcbar rcbar--live'); b.dataset.id = r.id; b.setAttribute('role', 'status');
-    b.appendChild(el('i', 'arlv-ic', '⚡'));
-    const t = el('div', 'rc__t'); t.appendChild(el('b', '', `${nameOf(r.a)}님의 도전!`)); t.appendChild(el('small', '', '실시간 몬스터 배틀')); b.appendChild(t);
-    const g = el('button', 'btn rc__go', '들어가기'), x = el('button', 'btn btn--sub rc__go', '거절'); g.type = x.type = 'button';
-    g.addEventListener('click', () => accept(r)); x.addEventListener('click', () => { hush[r.id] = 1; roomEnd(r, { st: 'x' }); drawBar(); });
-    b.appendChild(g); b.appendChild(x); document.body.appendChild(b);
-    if (!document.hidden) sfx('bell');
+    const b = el('div', 'rcbar rcbar--live' + (W ? ' rcbar--top' : '')); b.dataset.id = key; b.setAttribute('role', 'status');
+    b.appendChild(el('i', 'arlv-ic', r ? '⚡' : '👀'));
+    const t = el('div', 'rc__t'); t.appendChild(el('b', '', r ? `${nameOf(r.a)}님의 도전!` : `${nameOf(g.a)} vs ${nameOf(g.b)}`)); t.appendChild(el('small', '', r ? '실시간 몬스터 배틀' : '지금 실시간 배틀 중이에요!')); b.appendChild(t);
+    const go = el('button', 'btn rc__go', r ? '들어가기' : '구경하기'), x = el('button', r ? 'btn btn--sub rc__go' : 'rc__x', r ? '거절' : '✕'); go.type = x.type = 'button'; if (g) x.setAttribute('aria-label', '닫기');
+    go.addEventListener('click', () => accept(r || g, !!g)); x.addEventListener('click', () => { hush[(r || g).id] = 1; if (r) roomEnd(r, { st: 'x' }); drawBar(); });
+    b.appendChild(go); b.appendChild(x); document.body.appendChild(b);
+    if (!document.hidden && r) sfx('bell');
   }
   let pend = null;
-  function accept(r) { if (screen() === 'arena') { join(r); drawBar(); return; } pend = r; location.hash = '#arena'; }
+  const enter = (r, see) => { if (see) watch(r); else join(r); };
+  function accept(r, see) { if (screen() === 'arena') { enter(r, see); drawBar(); return; } pend = [r, see]; location.hash = '#arena'; }
   window.addEventListener('screenchange', (e) => {
     if (e.detail !== 'arena' && S && S.phase === 'lobby') closeLobby();
-    setTimeout(() => { if (pend && e.detail === 'arena') { const r = pend; pend = null; join(r); } if (e.detail === 'arena' && wantTab) { wantTab = false; K.setTab('fr'); } drawBar(); }, 0);
+    if (e.detail !== 'arena' && W) leaveW(true);
+    setTimeout(() => { if (pend && e.detail === 'arena') { const [r, see] = pend; pend = null; enter(r, see); } if (e.detail === 'arena' && wantTab) { wantTab = false; K.setTab('fr'); } drawBar(); }, 0);
   });
+
+  // ============ 구경 (12/28 2단계) ============
+  // ---------- 지금 하는 배틀 찾기 ----------
+  let games = [], gUnsub = null, gUid = '', dead = {};   // dead: 들어가 보니 둘 다 사라진 배틀
+  const playing = () => games.filter((r) => now() - r.gMs < GAME_MS && !dead[r.id] && r.a !== C.uid && r.b !== C.uid);
+  function seek() {
+    if (gUnsub && on() && gUid === C.uid) return;
+    if (gUnsub) gUnsub();
+    gUnsub = null; games = []; if (!on()) return;
+    gUid = C.uid;
+    gUnsub = col(COL).where('at', '>', firebase.firestore.Timestamp.fromMillis(now() - SEEK_MS)).onSnapshot(async (q) => {
+      games = q.docs.map((d) => Object.assign({ id: d.id }, d.data(), { gMs: tms(d.data().g) })).filter((r) => r.st === 'p' && r.gMs).sort((x, y) => y.gMs - x.gMs);
+      if (games.length && !users) await loadUsers();
+      drawBar(); paint(); paintNow();
+    }, (e) => { console.warn('실시간 배틀 목록 불러오기 실패', e); gUnsub = null; });
+  }
+  // 친구 결투 탭 맨 위 '지금 배틀 중' 카드 (띠를 닫아도 여기서 들어올 수 있어요)
+  function nowBox() { const b = el('div', 'arlv-now'); b.id = 'arlvNow'; fillNow(b); return b; }
+  function fillNow(b) {
+    const G = playing(); b.hidden = !G.length; b.textContent = ''; if (!G.length) return;
+    b.appendChild(el('h3', '', '👀 지금 실시간 배틀 중'));
+    G.forEach((r) => {
+      const w = el('div', 'arlv-now__r'), go = el('button', 'btn', '구경하기'); go.type = 'button'; go.addEventListener('click', () => watch(r));
+      w.appendChild(K.faceEl({ ghost: true, u: userOf(r.a) }, 'arlv-now__f')); w.appendChild(el('b', '', nameOf(r.a))); w.appendChild(el('i', '', 'VS')); w.appendChild(el('b', '', nameOf(r.b))); w.appendChild(K.faceEl({ ghost: true, u: userOf(r.b) }, 'arlv-now__f')); w.appendChild(go); b.appendChild(w);
+    });
+  }
+  function paintNow() { const b = $('arlvNow'); if (b) fillNow(b); }
+
+  // ---------- 구경꾼과 응원 (두 사람 화면에서도 같이 써요) ----------
+  // count(몇 명, 문서들), cheer(편, 이모지 번호, 누가), came(누가). 처음 받은 것은 지난 응원이라 띄우지 않아요
+  function crowd(id, unsubs, count, cheer, came) {
+    let base = null, docs = [], asked = false;
+    const draw = () => { const L = docs.filter((v) => tms(v.w) && now() - tms(v.w) < SEE_MS); count(L.length, docs, L); };
+    unsubs.push(col(WATCH).where('d', '==', id).onSnapshot(async (q) => {
+      docs = q.docs.map((d) => d.data({ serverTimestamps: 'estimate' }));
+      if (docs.some((v) => users && !users.has(v.u)) && !asked) { asked = true; await loadUsers(true); }   // 앱을 켠 뒤에 새로 온 친구 이름
+      const nx = {};
+      docs.forEach((v) => {
+        const p = base && base[v.u], [n, i, sd] = String(v.y || '').split(':'); nx[v.u] = { n: +n || 0, w: !!v.w };
+        if (!base || v.u === C.uid) return;
+        if (v.w && !(p && p.w)) came(userOf(v.u));
+        const k = Math.min(4, (+n || 0) - (p ? p.n : 0)); if (CHEER[+i]) for (let j = 0; j < k; j++) setTimeout(() => cheer(sd, +i, userOf(v.u)), j * 160);
+      });
+      base = nx; draw();
+    }, (e) => console.warn('구경꾼 불러오기 실패', e)));
+    const t = setInterval(draw, 5e3); unsubs.push(() => clearInterval(t));
+  }
+  function floatCheer(side, i, who) {
+    const st = $('arbStage'); if (!st || st.querySelectorAll('.arlv-chr').length > 11) return;
+    const d = el('div', `arlv-chr arlv-chr--${side}`, CHEER[i]); d.style.setProperty('--x', Math.round(Math.random() * 60 - 30) + 'px'); d.appendChild(el('small', '', who.nickname || '친구'));
+    st.appendChild(d); setTimeout(() => d.remove(), 1700);
+  }
+  function seen(who) { const st = $('arbStage'); if (!st) return; const o = st.querySelector('.arlv-came'); if (o) o.remove(); const d = el('div', 'arlv-came', `👀 ${who.nickname || '친구'}님이 구경 왔어요`); st.appendChild(d); setTimeout(() => d.remove(), 2600); }
+
+  // ---------- 구경 한 판 (한 번에 하나) ----------
+  let W = null;
+  const SD = { a: 'me', b: 'foe' };   // 왼쪽 = 신청한 사람
+  function leaveW(gone) {   // gone: 화면을 나가는 중 (배틀 화면은 arena.js 가 치워요)
+    if (!W) return;
+    const w = W; W = null;
+    w.unsubs.forEach((u) => { try { u(); } catch (e) { /* 무시 */ } });
+    clearInterval(w.beat); clearInterval(w.tickT); clearTimeout(w.chT);
+    if (w.made) col(WATCH).doc(w.id + '_' + C.uid).update({ t: TS(), w: null }).catch(() => null);
+    if (w.load) w.load.remove();
+    if (!gone) K.close();
+    drawBar();
+  }
+  function putW(f) { const w = W; if (!w || !w.made) return; sentAt = Date.now(); w.lastPut = sentAt; col(WATCH).doc(w.id + '_' + C.uid).update(Object.assign({ t: TS() }, f)).catch((e) => console.warn('구경 쓰기 실패', e)); }
+  async function watch(r) {
+    if (!on()) { toast('로그인하면 구경할 수 있어요'); return; }
+    if (S || opening || (K.inBattle() && !W)) return;
+    leaveW(); if (!users) await loadUsers();
+    if (S || W) return;
+    K.close(); K.setTab('fr');
+    const w = W = { id: r.id, a: r.a, b: r.b, unsubs: [], d: { a: null, b: null }, got: { a: 0, b: 0 }, done: { a: 0, b: 0 }, seen: { a: '', b: '' }, oy: { a: -1, b: -1 }, best: { a: 0, b: 0 }, q: [], at: Date.now(), my: { n: 0, a: 0, b: 0 }, sum: { a: 0, b: 0 }, feed: [], room: null };
+    w.load = el('div', 'arlv-load', `${nameOf(r.a)} vs ${nameOf(r.b)} 배틀을 불러오는 중이에요...`); w.load.setAttribute('role', 'status'); document.body.appendChild(w.load);
+    const er = (e) => console.warn('구경 구독 실패', e);
+    record(r.b, r.a).then((x) => { w.rec = x; }).catch(() => null);
+    ['a', 'b'].forEach((sd) => w.unsubs.push(col(SIDE).doc(r.id + '_' + sd).onSnapshot((x) => { if (W !== w) return; w.d[sd] = x.exists ? x.data() : null; take(sd); tickW(); }, er)));
+    w.unsubs.push(col(COL).doc(r.id).onSnapshot((x) => { if (W !== w || !x.exists) return; w.room = x.data(); if (w.room.st !== 'p' && !w.endAt) w.endAt = Date.now(); tickW(); }, er));
+    w.tickT = setInterval(tickW, 100);
+    const ref = col(WATCH).doc(r.id + '_' + C.uid);
+    try {
+      const old = await ref.get(); if (W !== w) return;
+      if (old.exists) { const v = old.data(); w.my = { n: +String(v.y || '').split(':')[0] || 0, a: v.ca || 0, b: v.cb || 0 }; sentAt = Date.now(); await ref.update({ t: TS(), w: TS() }); }
+      else { sentAt = Date.now(); await ref.set({ d: r.id, u: C.uid, t: TS(), w: TS(), y: '', ca: 0, cb: 0 }); }
+      if (W !== w) { ref.update({ t: TS(), w: null }).catch(() => null); return; }
+      w.made = true;
+      w.unsubs.push(ref.onSnapshot((x) => { if (W === w) { clockFrom(x); w.clock = w.clock || !x.metadata.hasPendingWrites; } }, er));
+      crowd(r.id, w.unsubs, (n, docs, L) => { if (W !== w) return; w.sum = { a: 0, b: 0 }; docs.forEach((v) => { if (v.u !== C.uid) { w.sum.a += v.ca || 0; w.sum.b += v.cb || 0; } }); w.who = L; drawCrowd(); }, (sd, i, who) => { if (W === w && !w.over) floatCheer(SD[sd], i, who); }, (who) => { if (W === w && !w.over) seen(who); });
+      w.beat = setInterval(() => putW({ w: TS() }), BEAT_WATCH);
+    } catch (e) { console.warn('구경 자리 만들기 실패', e); w.clock = true; }   // 응원만 못 할 뿐 보는 건 돼요
+  }
+  // 새 소식 받기. 중간이 비었으면(40개 넘게 밀림) 지금 상태로 건너뛰어요
+  function take(sd) {
+    const w = W, o = w.d[sd]; if (!w.on || !o) return;
+    (o.ev || []).forEach((e) => { const n = +String(e).split('|')[0]; if (n <= w.got[sd]) return; if (n > w.got[sd] + 1) w.skip = true; w.got[sd] = n; w.q.push([sd, n, e]); });
+  }
+  function openW(mid) {   // 배틀 화면 열기. mid = 도중부터 (지금 상태로 바로)
+    const w = W, A1 = w.d.a, B1 = w.d.b, go = Math.max(tms(A1.rd), tms(B1.rd)) + LEAD_MS - off, side = (sd) => ({ uid: w[sd], tm: w.d[sd].tm, u: userOf(w[sd]) });
+    w.q = []; w.skip = false; w.seen = { a: '', b: '' }; w.oy = { a: +String(A1.y).split(':')[0] || 0, b: +String(B1.y).split(':')[0] || 0 };
+    ['a', 'b'].forEach((sd) => { w.got[sd] = w.done[sd] = mid ? w.d[sd].n || 0 : 0; });
+    w.re = true;   // 다시 여는 거라 '나가기'가 아니에요
+    const ok = K.watch({ id: w.id, goAt: mid ? Date.now() + 200 : go, eq: A1.q === 'e', a: side('a'), b: side('b'), mid, snaps: mid && A1.s && B1.s ? { me: A1.s, foe: B1.s } : null, end: mid ? endOf('a') || endOf('b') || go + 180e3 : 0,
+      link: { quit: () => { if (W === w && !w.re) leaveW(true); }, build: buildW, result: resultW } });
+    w.re = false; w.on = ok;
+    if (w.load) { w.load.remove(); w.load = null; }
+    if (!ok) { leaveW(); toast('배틀을 불러오지 못했어요'); return; }
+    drawBar(); if (!mid) { take('a'); take('b'); }
+  }
+  // 그 사람 화면 기준으로 끝나는 시각 (이 기기 시계). 예전 앱이면 0
+  function endOf(sd) { const o = w0(sd), l = +String((o && o.s) || '').split(':')[5]; return l >= 0 && tms(o.t) ? tms(o.t) - off + l * 100 : 0; }
+  const w0 = (sd) => W && W.d[sd];
+  function tickW() {
+    const w = W; if (!w || w.over) return;
+    const A1 = w.d.a, B1 = w.d.b;
+    if (!w.on) {
+      const late = Date.now() - w.at;
+      if (w.endAt || late > 8000) { leaveW(); toast(w.endAt ? '방금 끝난 배틀이에요' : '배틀을 불러오지 못했어요'); return; }
+      if (A1 && B1 && w.clock && quiet() > DEAD_MS) { stopped(); return; }
+      if (A1 && B1 && tms(A1.rd) && tms(B1.rd) && w.room && (w.clock || late > 2500)) openW(now() > Math.max(tms(A1.rd), tms(B1.rd)) + LEAD_MS - 1200);
+      return;
+    }
+    if (w.skip || w.q.length > CATCH_UP) { if (!w.endAt) { openW(true); return; } }
+    while (w.q.length && !K.busy()) {
+      const [sd, n, e] = w.q.shift(); w.done[sd] = n;
+      try { const t = K.play(e, SD[sd]); if (e.split('|')[1] === 'a') w.best[sd] = Math.max(w.best[sd], +e.split('|')[3] || 0); if (t) say(sd, t); } catch (x) { console.warn('구경 소식 처리 실패', x); }
+    }
+    // 체력 맞추기: 그 사람이 상대 공격을 (내가 튼 만큼) 다 받고 적은 값일 때만
+    [['a', 'b'], ['b', 'a']].forEach(([sd, os]) => {
+      const o = w.d[sd]; if (!o) return;
+      if (o.s && !w.q.length && !w.endAt && o.s !== w.seen[sd] && (o.k || 0) >= w.done[os] && !K.busy()) { w.seen[sd] = o.s; K.apply(o.s, SD[sd]); const t = endOf(sd); if (t && sd === 'a') K.clock(t); }
+      const [n, i] = String(o.y || '').split(':').map(Number); if (n > w.oy[sd]) { w.oy[sd] = n; if (EMO[i]) bubble(SD[sd], EMO[i]); }
+    });
+    drawW();
+    if (w.endAt) {   // 끝: 남은 소식을 다 틀고, 진 쪽 끝 표시(e)가 오면 결과
+      const wait = Date.now() - w.endAt, win = w.room.w, lose = win === 'a' ? 'b' : 'a', e = win === 'a' || win === 'b' ? (w.d[lose] || {}).e : '-';
+      if (((w.q.length || K.busy() || !e) && wait < 4000)) return;
+      w.over = true; clearInterval(w.tickT);
+      const res = w.room.st === 'x' ? 'x' : win === 'a' ? 'w' : win === 'b' ? 'l' : 'd';
+      K.end(res, { ko: e === 'k', oq: e === 'q', quit: e === 'q' }); return;
+    }
+    if (quiet() > DEAD_MS && Date.now() - (w.wake || w.at) > DEAD_MS) stopped();
+  }
+  const quiet = () => Math.min(...['a', 'b'].map((sd) => now() - tms((W.d[sd] || {}).t)));   // 두 사람 다 소식이 없는 시간
+  function stopped() { dead[W.id] = 1; leaveW(); paintNow(); toast('두 사람 연결이 끊긴 배틀이에요'); }
+  // ---------- 구경 화면: 판 자리에 응원 줄다리기 · 두 사람 기록 · 중계 · 응원 단추 ----------
+  function buildW(stage, box) {
+    const w = W, P = {}; w.P = P;
+    ['a', 'b'].forEach((sd) => { const c = el('div', 'arlv-combo arlv-combo--' + SD[sd]); c.hidden = true; stage.appendChild(c); P['c' + sd] = c; });
+    const p = el('div', 'arlv-w'), top = el('div', 'arlv-w__top'), live = el('span', 'arlv-w__live', 'LIVE'), tm = el('b', '', ''); P.eye = el('span', 'arlv-w__eye', '👀 1명'); tm.id = 'arbTime';
+    top.appendChild(live); top.appendChild(P.eye); top.appendChild(el('small', '', '남은 시간')); top.appendChild(tm); p.appendChild(top);
+    const tug = el('div', 'arlv-w__tug'); P.tug = el('i'); P.ta = el('b'); P.tb = el('b'); tug.appendChild(P.tug); tug.appendChild(P.ta); tug.appendChild(el('span', '', '응원')); tug.appendChild(P.tb); p.appendChild(tug);
+    const two = el('div', 'arlv-w__two');
+    ['a', 'b'].forEach((sd) => {
+      const c = el('div', 'arlv-w__side arlv-w__side--' + sd), h = el('p'); h.appendChild(el('b', '', nameOf(w[sd]))); c.appendChild(h);
+      const st = el('div', 'arlv-w__st'); [['s', '푼 퍼즐'], ['m', '최고 콤보']].forEach(([k, t]) => { const x = el('span'); x.appendChild(el('small', '', t)); P[k + sd] = x.appendChild(el('b', '', '0')); st.appendChild(x); }); c.appendChild(st);
+      const g = el('div', 'arlv-w__ch'); CHEER.forEach((e, i) => { const x = el('button', '', e); x.type = 'button'; x.setAttribute('aria-label', `${nameOf(w[sd])} 응원 ${e}`); x.addEventListener('click', () => cheer(sd, i)); g.appendChild(x); }); c.appendChild(g);
+      two.appendChild(c);
+    });
+    p.appendChild(two);
+    P.feed = el('div', 'arlv-w__feed'); P.feed.setAttribute('aria-label', '중계'); p.appendChild(P.feed);
+    const out = el('button', 'btn btn--sub arlv-w__out', '구경 그만하기'); out.type = 'button'; out.addEventListener('click', () => leaveW()); p.appendChild(out);
+    box.appendChild(p);
+    if (!w.feed.length) w.feed = [['', '배틀을 구경해요. 응원하면 두 사람 화면에도 보여요!']];
+    drawFeed(); drawCrowd();
+  }
+  function say(sd, t) { W.feed.push([sd, t]); if (W.feed.length > 12) W.feed.shift(); drawFeed(true); }
+  function drawFeed(fresh) {
+    const w = W, f = w && w.P && w.P.feed; if (!f) return; f.textContent = '';
+    w.feed.slice().reverse().forEach(([sd, t], i) => { const x = el('p', (sd ? 'arlv-w__f--' + sd : '') + (fresh && !i ? ' new' : '')); if (sd) x.appendChild(el('b', '', nameOf(w[sd]))); x.appendChild(el('span', '', t)); f.appendChild(x); });
+  }
+  const total = () => ({ a: W.sum.a + W.my.a, b: W.sum.b + W.my.b });
+  function drawCrowd() {
+    const w = W, P = w && w.P; if (!P) return; const t = total(), n = Math.max(1, (w.who || []).length), names = (w.who || []).filter((v) => v.u !== C.uid).map((v) => nameOf(v.u));
+    P.eye.textContent = `👀 ${n}명` + (names.length ? ` · ${names.slice(0, 2).join(', ')}${names.length > 2 ? ' 외' : ''}` : '');
+    P.ta.textContent = t.a; P.tb.textContent = t.b; P.tug.style.width = (t.a + t.b ? 12 + 76 * t.a / (t.a + t.b) : 50) + '%';
+  }
+  function drawW() {
+    const P = W.P, b = K.state(); if (!P || !b) return;
+    [['a', b.solved, b.combo], ['b', b.live.solved, b.live.combo]].forEach(([sd, s, c]) => { W.best[sd] = Math.max(W.best[sd], c); const k = `${s}:${W.best[sd]}:${c}`; if (P['k' + sd] === k) return; P['k' + sd] = k; P['s' + sd].textContent = s + '개'; P['m' + sd].textContent = '×' + W.best[sd]; P['c' + sd].hidden = c < 2; P['c' + sd].textContent = c + '콤보!'; });
+    if (!K.busy()) K.time();
+  }
+  function cheer(sd, i) {   // 누르는 대로 내 화면에 바로, 서버에는 묶어서
+    const w = W; if (!w || w.over || !w.made) return;
+    w.my.n++; w.my[sd]++; w.last = `${w.my.n}:${i}:${sd}`; floatCheer(SD[sd], i, userOf(C.uid)); sfx('tok', 3 + i); drawCrowd();
+    if (!w.chT) w.chT = setTimeout(() => { w.chT = 0; if (W === w) putW({ y: w.last, ca: w.my.a, cb: w.my.b, w: TS() }); }, Math.max(60, CHEER_MS - (Date.now() - (w.lastPut || 0))));
+  }
+  function resultW(box, b, res, o) {
+    const w = W; if (!w || !box || box.hidden) return;
+    const MS = window.AppMonster, win = res === 'w' ? 'a' : res === 'l' ? 'b' : '', r = el('div', 'arres arres--win'), card = el('div', 'arres__card'), rib = el('div', 'arres__rib'), t = total();
+    rib.appendChild(el('small', '', win ? 'WINNER' : res === 'd' ? 'DRAW' : 'NO GAME')); rib.appendChild(el('b', '', win ? nameOf(w[win]) + ' 승리!' : res === 'd' ? '비겼어요!' : '무효')); card.appendChild(rib);
+    const ped = el('div', 'arres__ped'); [['me', 'a'], ['foe', 'b']].forEach(([s, sd]) => { const big = win === sd, x = el('div', win && !big ? 'arres__loser' : 'arres__hero' + (s === 'foe' && win ? ' arres__hero--foe' : '')); x.appendChild(MS.sprite(b[s].m, b[s].stage, !win ? 0.95 : big ? 1.3 : 0.7, big ? 'happy' : 'idle')); ped.appendChild(x); }); card.appendChild(ped);
+    const lose = win === 'a' ? 'b' : 'a', q = el('div', 'arres__quote'), qb = el('div', 'arres__qb'); q.appendChild(K.faceEl(b[SD[win || 'a']].bot, 'arres__face'));
+    qb.appendChild(el('small', '', `${nameOf(w.a)} vs ${nameOf(w.b)}`)); qb.appendChild(el('p', '', !win ? (res === 'd' ? '끝까지 똑같았어요!' : '연결이 끊겨서 이번 판은 없던 걸로 했어요.') : o.oq ? `${nameOf(w[lose])}님이 포기했어요.` : o.ko ? `${nameOf(w[lose])}님의 몬스터를 모두 쓰러뜨렸어요!` : '남은 체력이 더 많아서 이겼어요!')); q.appendChild(qb); card.appendChild(q);
+    const ch = el('div', 'arres__chips'); [['푼 퍼즐', `${b.solved} : ${b.live.solved}`], ['최고 콤보', `${w.best.a} : ${w.best.b}`], ['남은 체력', `${K.pct(b, 'me')}% : ${K.pct(b, 'foe')}%`], ['받은 응원', `${t.a} : ${t.b}`]].forEach(([k, v]) => { const c = el('div', 'arres__chip'); c.appendChild(el('small', '', k)); c.appendChild(el('b', '', v)); ch.appendChild(c); }); card.appendChild(ch);
+    if (w.rec) { const x = Object.assign({}, w.rec); if (win === 'a') x.w++; else if (win) x.l++; else if (res === 'd') x.d++; const rw = el('div', 'arres__rw arlv-rec'); rw.appendChild(el('b', '', `${x.w} : ${x.l}`)); rw.appendChild(el('small', '', `${nameOf(w.a)} : ${nameOf(w.b)} 맞대결 기록`)); card.appendChild(rw); }
+    const bt = el('div', 'arres__btns'), nx = el('button', 'btn arlv-next', ''), out = el('button', 'btn btn--sub', '나가기'); nx.type = out.type = 'button'; nx.dataset.pair = [w.a, w.b].sort().join(); nx.dataset.id = w.id;
+    nx.addEventListener('click', () => { const g = nextOf(nx); if (g) watch(g); }); out.addEventListener('click', () => leaveW()); bt.appendChild(nx); bt.appendChild(out); card.appendChild(bt);
+    r.appendChild(card); box.appendChild(r); paint();
+  }
+  const nextOf = (b) => playing().find((g) => g.id !== b.dataset.id && [g.a, g.b].sort().join() === b.dataset.pair);
+
   // 폰 알림을 누르면 '#arlive' → 결투장 친구 탭 (신청 띠가 떠 있어요)
   let wantTab = false;
   function alias() { if (location.hash === '#arlive') { wantTab = true; history.replaceState(history.state, '', '#arena'); if (screen() === 'arena') setTimeout(() => { wantTab = false; if (!K.inBattle()) K.setTab('fr'); }, 0); } }
@@ -383,21 +600,23 @@
   function paint() {
     document.querySelectorAll('[data-live]').forEach(paintOne);
     document.querySelectorAll('.arlv-again').forEach((b) => { const inv = invites.some((x) => x.a === b.dataset.op && fresh(x)); b.textContent = inv ? '⚡ 친구가 기다려요!' : '한 판 더'; b.classList.toggle('on', inv); });
+    document.querySelectorAll('.arlv-next').forEach((b) => { const g = nextOf(b); b.disabled = !g; b.textContent = g ? '👀 다음 판 구경' : '다음 판 기다리는 중'; b.classList.toggle('on', !!g); });
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (S) S.hid = Date.now(); return; }
+    if (document.hidden) { if (S) S.hid = Date.now(); if (W) W.hid = Date.now(); return; }
+    if (W) { if (W.hid && Date.now() - W.hid > 3000 && !W.over) W.skip = true; W.hid = 0; W.wake = Date.now(); putW({ w: TS() }); tickW(); }
     if (!S) { drawBar(); return; }
     const away = S.hid ? Date.now() - S.hid : 0; S.hid = 0; S.wake = Date.now();
     if (S.phase === 'lobby') { if (away > HERE_MS && S.want) { S.want = false; put({ w: TS(), rd: null }); } else put({ w: TS() }); } else send(0);
     tick();
   });
-  setInterval(() => { if (!document.hidden && invites.length) { drawBar(); paint(); } }, 10e3);
-  const boot = () => listen();
+  setInterval(() => { if (!document.hidden && (invites.length || games.length)) { drawBar(); paint(); if ($('arlvNow') && $('arlvNow').querySelectorAll('.arlv-now__r').length !== playing().length) paintNow(); } }, 10e3);
+  const boot = () => { listen(); seek(); };
   window.addEventListener('cloud:ready', boot);
   if (window.AppAuth) window.AppAuth.onChange(() => setTimeout(boot, 0));
   boot();
 
   // covered: 뒤로 가기·화면 끝 밀기를 막을 때인지 (대기실이거나 실시간 배틀 중)
-  window.AppArenaLive = { button, challenge, covered: () => (S ? S.phase : ''), _debug: { get S() { return S; }, get invites() { return invites; }, now } };
+  window.AppArenaLive = { button, challenge, nowBox, covered: () => (S ? S.phase : ''), _debug: { get S() { return S; }, get invites() { return invites; }, get W() { return W; }, get games() { return games; }, now } };
 })();
