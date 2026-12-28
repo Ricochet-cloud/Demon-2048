@@ -239,6 +239,52 @@ d.ellipse((2,2,61,61),fill=hx('d8d4c4')); d.ellipse((4,4,54,54),fill=hx('f2eedc'
 for x,y,q in ((20,18,6),(42,26,5),(26,42,7),(46,46,4),(12,34,3)): d.ellipse((x-q,y-q,x+q,y+q),fill=hx('b8b29c')); d.ellipse((x-q+1,y-q+2,x+q,y+q),fill=hx('cfc9b4'))
 save(outline(im,hx('5a5648')),'moon')
 
+# ───── 4묶음: 라이더킥·지옥행·좀비 (패왕색·작아져서 커지기는 소품 없이 움직임만) ─────
+# 차는 다리: 왼쪽 위가 몸, 오른쪽 아래가 발끝
+im,d=new(58,58); BT=[hx(x) for x in ('7af0a0','2fb866','17703e')]; DK=[hx(x) for x in ('5a6478','343c4e','1e2432')]
+d.polygon([(2,10),(12,1),(34,22),(23,33)],fill=DK[1]); d.polygon([(2,10),(6,6),(27,28),(23,33)],fill=DK[2]); d.polygon([(8,4),(12,1),(34,22),(31,25)],fill=DK[0])
+d.polygon([(19,31),(32,18),(46,31),(56,44),(50,54),(40,56),(33,46)],fill=BT[1]); d.polygon([(19,31),(23,27),(38,43),(44,54),(40,56),(33,46)],fill=BT[2]); d.polygon([(29,21),(32,18),(46,31),(55,43),(52,44),(42,34)],fill=BT[0])
+d.polygon([(17,30),(31,16),(35,20),(21,34)],fill=hx('ffd23a')); d.polygon([(17,30),(19,28),(23,32),(21,34)],fill=hx('b9861a')); d.polygon([(40,56),(50,54),(57,43),(57,48),(52,57),(42,57)],fill=hx('e8433c')); d.ellipse((35,31,42,38),fill=hx('ff5a4a')); d.point([(37,33),(38,33),(37,34)],fill=(255,255,255,255))
+save(outline(im),'boot')
+# 지옥 구멍 (뒤: 용암 낀 구멍, 앞: 아래쪽 바위 테두리)
+RK=[hx(x) for x in ('8a5a4c','5c3a34','3a2224')]
+def rim(d,f):
+    n=22
+    for k in range(n):
+        a=2*np.pi*k/n
+        if f and np.sin(a)<.12: continue
+        x,y=44+38*np.cos(a),18+12*np.sin(a); q=5+(k*7%3); d.polygon([(x-q,y),(x-q*.3,y-q*.9),(x+q*.7,y-q*.6),(x+q,y+q*.3),(x+q*.2,y+q*.9),(x-q*.7,y+q*.6)],fill=RK[1]); d.polygon([(x-q,y),(x-q*.3,y-q*.9),(x+q*.7,y-q*.6),(x,y)],fill=RK[0]); d.polygon([(x+q,y+q*.3),(x+q*.2,y+q*.9),(x-q*.7,y+q*.6),(x,y+q*.3)],fill=RK[2])
+im,d=new(88,38); rim(d,0); d.ellipse((7,6,80,31),fill=hx('4a0c10')); d.ellipse((10,9,77,31),fill=hx('a81c14')); d.ellipse((15,13,72,31),fill=hx('f0541c')); d.ellipse((23,17,64,30),fill=hx('ffb02e')); d.ellipse((33,20,54,28),fill=hx('fff0a0')); save(outline(im),'pit-back')
+im,d=new(88,38); rim(d,1); save(outline(im),'pit-front')
+# 지옥에서 올라온 손 (위로 뻗음)
+HD=[hx(x) for x in ('ff7a5a','c8322a','7a1420')]
+im,d=new(34,72); d.polygon([(10,30),(23,30),(26,71),(8,71)],fill=HD[1]); d.polygon([(10,30),(13,30),(12,71),(8,71)],fill=HD[0]); d.polygon([(20,30),(23,30),(26,71),(21,71)],fill=HD[2]); d.ellipse((6,20,27,40),fill=HD[1]); d.ellipse((6,20,16,36),fill=HD[0]); d.ellipse((9,22,26,40),fill=HD[1])
+for a in (((7,28),(3,19),(5,10)),((13,24),(11,12),(13,4)),((19,24),(20,11),(19,3)),((25,27),(29,17),(27,8)),((26,34),(32,29),(31,21))):
+    d.line(a,fill=HD[1],width=5); d.line([(x-1,y) for x,y in a],fill=HD[0],width=1); x,y=a[2]; d.polygon([(x-2,y+2),(x,y-3),(x+2,y+2)],fill=hx('f6e6c0'))
+for y in (46,54,62): d.line((13,y,20,y+1),fill=HD[2])
+save(outline(im),'hhand')
+# 좀비 꼬마 두 걸음 (오른쪽을 봐요)
+ZG=[hx(x) for x in ('c2e89a','8cc262','5a8a40')]
+for f in (0,1):
+    im,d=new(46,58); a,b=((13,24) if f==0 else (17,21)); d.rectangle((a,46,a+6,55-f*2),fill=hx('3a4668')); d.rectangle((b,46,b+6,53+f*2),fill=hx('4a5a86')); d.rectangle((a,54-f*2,a+8,56-f*2),fill=hx('2a2430')); d.rectangle((b,52+f*2,b+8,54+f*2),fill=hx('2a2430'))
+    d.rectangle((13,30,30,46),fill=hx('8a5a7a')); d.rectangle((13,30,16,46),fill=hx('b07a9c')); d.polygon([(13,46),(16,49),(19,46),(22,50),(25,46),(28,49),(30,46)],fill=hx('8a5a7a')); d.rectangle((20,37,24,41),fill=ZG[2])
+    y=31+f; d.rectangle((26,y,42,y+4),fill=ZG[1]); d.rectangle((26,y,42,y),fill=ZG[0]); d.rectangle((40,y-1,44,y+5),fill=ZG[1]); d.rectangle((24,y,29,y+5),fill=hx('8a5a7a'))
+    t=Image.new('RGBA',im.size); blob(t,22,17,15,14,ZG); im.alpha_composite(t); d=ImageDraw.Draw(im); d.polygon([(9,10),(12,3),(16,6),(19,1),(23,5),(28,2),(31,8),(24,7),(18,9),(13,8)],fill=hx('3c4a2a'))
+    d.ellipse((17,12,24,19),fill=(255,255,255,255)); d.ellipse((27,13,33,19),fill=(255,255,255,255)); d.rectangle((21,15,22,16),fill=OUT); d.rectangle((29,16,30,17),fill=hx('d8322a')); d.rectangle((20,23,33,28),fill=hx('4a1a24')); 
+    for x in (21,25,30): d.rectangle((x,23,x+1,25),fill=hx('f6f0d8'))
+    d.rectangle((23,27,24,28),fill=hx('f6f0d8')); d.line((11,14,15,20),fill=ZG[2]); d.line((10,18,14,16),fill=ZG[2]); save(outline(im),'zom%d'%f)
+# 물린 뒤 얼굴에 붙는 것: 꿰맨 자국·이빨 자국, 앞으로 뻗은 팔
+im,d=new(44,44); G1=hx('2c4a24')
+d.line((4,9,17,13),fill=G1,width=1)
+for x in (6,9,12,15): d.line((x,7+x//4,x-1,12+x//4),fill=G1)
+for x,y in ((31,6),(34,4),(37,5),(39,8),(32,12),(35,13),(38,12)): d.rectangle((x,y,x+1,y+2),fill=hx('8a1420'))
+d.line((33,15,33,20),fill=hx('8a1420')); d.line((37,15,37,24),fill=hx('b01c28'),width=2); d.line((26,38,38,34),fill=G1)
+for x in (28,31,34): d.line((x,34-(x-28)//3,x+1,40-(x-28)//3),fill=G1)
+save(im,'zface')
+im,d=new(40,26)
+for y in (3,14): d.rectangle((1,y,28,y+6),fill=ZG[1]); d.rectangle((1,y,28,y+1),fill=ZG[0]); d.rectangle((1,y+5,28,y+6),fill=ZG[2]); d.ellipse((25,y-2,37,y+8),fill=ZG[1]); d.rectangle((33,y+1,38,y+2),fill=ZG[0]); d.rectangle((33,y+5,37,y+6),fill=ZG[2])
+save(outline(im),'zarm')
+
 # 고르는 칸 아이콘 (96px). 망치 아이콘(ic-hammer)은 app.js 의 HAMMER 그림이라 여기서 안 만들어요
 def icon(n,im):
     c=Image.new('RGBA',(96,96),(0,0,0,0)); s=min(92/im.width,92/im.height); im=im.resize((round(im.width*s),round(im.height*s)),0 if s>=1 else Image.LANCZOS); c.alpha_composite(im,((96-im.width)//2,(96-im.height)//2)); save(c,'ic-'+n)
@@ -261,3 +307,11 @@ t=Image.new('RGBA',(66,66)); t.alpha_composite(SP['fire'].crop((0,0,56,64)).rota
 t=Image.new('RGBA',(66,108)); d=ImageDraw.Draw(t); d.ellipse((17,35,48,66),fill=hx('4a3c5a')); d.rectangle((26,47,28,52),fill=hx('fff0dc')); d.rectangle((37,47,39,52),fill=hx('fff0dc')); t.alpha_composite(SP['rocket']); icon('rocket',t)
 t=Image.new('RGBA',(74,78)); t.alpha_composite(SP['wc-back']); t.alpha_composite(SP['wc-front']); icon('flush',t)
 t=Image.new('RGBA',(84,84)); ImageDraw.Draw(t).polygon([(31,40),(52,40),(68,83),(15,83)],fill=(216,255,138,150)); t.alpha_composite(SP['ufo'],(0,0)); d=ImageDraw.Draw(t); d.rectangle((32,56,51,75),fill=OUT); d.rectangle((33,57,50,74),fill=hx('4a3c5a')); d.rectangle((38,63,39,67),fill=hx('fff0dc')); d.rectangle((45,63,46,67),fill=hx('fff0dc')); icon('ufo',t)
+def face(c='4a3c5a',e='fff0dc',b='f0b95a',q=30): t=Image.new('RGBA',(q,q)); d=ImageDraw.Draw(t); d.rectangle((0,0,q-1,q-1),fill=hx(b)); d.rectangle((2,2,q-3,q-3),fill=hx(c)); d.rectangle((q//3-1,q//2-3,q//3+1,q//2+2),fill=hx(e)); d.rectangle((q*2//3-1,q//2-3,q*2//3+1,q//2+2),fill=hx(e)); return t
+def bolts(d,L,c,w):
+    for a in L: d.line(a,fill=hx(c),width=w)
+t=Image.new('RGBA',(66,66)); d=ImageDraw.Draw(t); d.ellipse((3,3,62,62),outline=hx('b01c48'),width=3); d.ellipse((9,9,56,56),outline=hx('5a1030'),width=2); t.alpha_composite(face(q=28),(19,19)); d=ImageDraw.Draw(t); B4=(((4,8),(14,14),(11,20),(20,24)),((62,6),(52,15),(56,21),(46,24)),((5,58),(13,49),(10,44),(20,42)),((61,60),(52,50),(56,44),(46,42))); bolts(d,B4,'ff3a5a',5); bolts(d,B4,'140810',2); icon('haki',t)
+t=Image.new('RGBA',(66,66)); d=ImageDraw.Draw(t); [d.line((x,y,x+12,y+12),fill=hx('7af0a0'),width=2) for x,y in ((2,22),(22,2),(1,36))]; t.alpha_composite(SP['boot'].resize((46,46),0),(20,20)); t.alpha_composite(face(q=26),(8,8)); icon('kick',t)
+t=Image.new('RGBA',(66,66)); d=ImageDraw.Draw(t); [d.polygon([(33+30*np.cos(a),33+30*np.sin(a)),(33+20*np.cos(a+.16),33+20*np.sin(a+.16)),(33+20*np.cos(a-.16),33+20*np.sin(a-.16))],fill=hx('ffe27a')) for a in np.arange(0,6.28,.785)]; t.alpha_composite(face(c='7a3a34',b='c9a98a',q=38),(14,14)); t.alpha_composite(face(q=16),(25,31)); icon('shrink',t)
+t=Image.new('RGBA',(88,74)); t.alpha_composite(SP['pit-back'],(0,36)); t.alpha_composite(face(q=30),(29,24)); t.alpha_composite(SP['hhand'].crop((0,0,34,56)),(4,12)); t.alpha_composite(SP['hhand'].crop((0,0,34,56)).transpose(Image.FLIP_LEFT_RIGHT),(50,12)); t.alpha_composite(SP['pit-front'],(0,36)); icon('hell',t)
+icon('zombie',SP['zom0'])

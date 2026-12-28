@@ -17,6 +17,7 @@
 .wf__bowl { width: 0; height: 0; clip-path: path('M-160 -420 H160 V0 H51 A51 17 0 0 1 -51 0 H-160 Z'); }
 .wf__bowl > * { position: absolute; left: 0; top: 0; }
 .wf__beam { width: 150px; height: 178px; margin: 0 0 0 -75px; transform-origin: 50% 0; clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(230, 255, 160, .95), rgba(170, 255, 140, .35)); }
+.wf__halo { width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: repeating-conic-gradient(rgba(122, 240, 160, .75) 0 12deg, rgba(255, 227, 74, .25) 12deg 30deg); -webkit-mask: radial-gradient(circle, transparent 38%, #000 40%, transparent 70%); mask: radial-gradient(circle, transparent 38%, #000 40%, transparent 70%); }
 .wf__glow { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; mix-blend-mode: screen; }
 .wf--hit { animation: rvHit .38s linear; }
 .wf__left { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }

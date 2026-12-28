@@ -362,6 +362,20 @@
     wufo(d) {                                          // 우이이잉 (d 초)
       const t = ctx.currentTime, n = d || 1; for (let i = 0; i * 0.14 < n - 0.05; i++) { const u = i % 2; osc('sine', u ? 620 : 420, u ? 420 : 620, t + i * 0.14, 0.17, 0.17, sfxBus, 0.03); osc('triangle', u ? 1240 : 840, u ? 840 : 1240, t + i * 0.14, 0.17, 0.04, sfxBus, 0.03); }
     },
+    wrumble(d) { const t = ctx.currentTime, n = d || 0.8; noise(t, n, 1.1, 170, 0.6, 'lowpass'); for (let i = 0; i * 0.1 < n; i++) { osc('sine', 58 + (i % 3) * 9, 44, t + i * 0.1, 0.12, 0.3, sfxBus, 0.01); noise(t + i * 0.1, 0.06, 0.12, 420, 0.8); } },   // 쿠구구구 (d 초)
+    whaki(k) {                                         // 패왕색: 묵직한 충격파 + 번개 (k 단계만큼 높게)
+      const t = ctx.currentTime, h = 1 + (k || 0) * 0.07; osc('sine', 150 * h, 34, t, 0.7, 0.7, sfxBus, 0.003); osc('sawtooth', 74 * h, 40, t, 0.6, 0.16, sfxBus, 0.01); noise(t, 0.5, 0.5, 480, 0.5, 'lowpass');
+      for (let i = 0; i < 5; i++) noise(t + 0.04 + i * 0.07, 0.03, 0.2, 3000 + (i % 3) * 900, 1.2);
+    },
+    wcharge() { const t = ctx.currentTime; for (let i = 0; i < 8; i++) osc('square', 330 * Math.pow(2, i / 6), 350 * Math.pow(2, i / 6), t + i * 0.055, 0.07, 0.06, sfxBus, 0.004); osc('sawtooth', 180, 900, t, 0.5, 0.1, sfxBus, 0.2); },   // 기 모으기
+    wshrink() { const t = ctx.currentTime; for (let i = 0; i < 6; i++) osc('triangle', 620 * Math.pow(1.19, i), 700 * Math.pow(1.19, i), t + i * 0.045, 0.07, 0.24, sfxBus, 0.004); },   // 뿅뿅 작아지기
+    wgrow() { const t = ctx.currentTime; for (let i = 0; i < 6; i++) { osc('square', 130 * Math.pow(1.17, i), 190 * Math.pow(1.17, i), t + i * 0.055, 0.09, 0.09, sfxBus, 0.006); osc('triangle', 130 * Math.pow(1.17, i), 190 * Math.pow(1.17, i), t + i * 0.055, 0.09, 0.28, sfxBus, 0.006); } },   // 쑤욱 커지기
+    wbite(k) { const t = ctx.currentTime; noise(t, 0.05, k ? 0.24 : 0.5, 1500, 0.9); osc('square', 170, 70, t, 0.07, k ? 0.1 : 0.2, sfxBus, 0.002); if (!k) { noise(t + 0.08, 0.05, 0.36, 2300, 1); osc('triangle', 300, 110, t + 0.08, 0.08, 0.24, sfxBus, 0.002); } },   // 앙 (k 면 냠)
+    wgroan(k) {                                        // 으어어 (k 면 길게)
+      const t = ctx.currentTime, n = k ? 6 : 4; for (let i = 0; i < n; i++) { const f = 104 - i * 4 + (i % 2) * 14; osc('sawtooth', f, f * 0.9, t + i * 0.12, 0.17, 0.16, sfxBus, 0.04); osc('triangle', f * 3.1, f * 2.6, t + i * 0.12, 0.17, 0.12, sfxBus, 0.04); }
+      noise(t, n * 0.12, 0.1, 600, 1.2);
+    },
+    wevil() { const t = ctx.currentTime; for (let i = 0; i < 5; i++) { const f = 128 - i * 9; osc('sawtooth', f * 1.2, f * 0.8, t + i * 0.13, 0.11, 0.17, sfxBus, 0.008); osc('triangle', f * 2.5, f * 1.6, t + i * 0.13, 0.11, 0.2, sfxBus, 0.008); } },   // 흐하하하
     whop() { osc('sine', 260, 620, ctx.currentTime, 0.16, 0.34, sfxBus, 0.01); },   // 폴짝
     wsquash() {                                        // 찌부: 쿵 + 물컹 눌리는 소리
       const t = ctx.currentTime;
