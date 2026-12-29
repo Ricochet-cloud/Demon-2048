@@ -158,7 +158,9 @@
     absorber: { id: 'absorb', name: '전부 내 것', desc: '10초 동안 받는 공격 피해 -40%, 막기 전 피해를 모았다가 한 번에 돌려줘요 (적어도 2.5배, 최대 5배 공격만큼)', sig: true },
     kirin: { id: 'thunderrun', name: '천뢰질주', desc: '번개 3번 (1배 + 1배 + 1.6배 공격) + 상대 다음 공격 3초 늦춤', sig: true },
     sansin: { id: 'mountainlord', name: '산군강림', desc: '산이 솟아 2.2배 공격 + 체력 22% 회복', sig: true },
-    haetae: { id: 'haetae', name: '액운 소멸', desc: '나쁜 효과 모두 풀기 + 받는 공격 3번 피해 절반 + 황금 뿔로 2.5배 공격', sig: true }
+    haetae: { id: 'haetae', name: '액운 소멸', desc: '나쁜 효과 모두 풀기 + 받는 공격 3번 피해 절반 + 황금 뿔로 2.5배 공격', sig: true },
+    redlily: { id: 'redbloom', name: '홍화만개', desc: '1.8배 공격 + 10초 동안 상대를 홀려요. 홀린 상대는 공격이 30% 약해지고, 때릴 때마다 붉은 꽃이 피어요 (최대 5송이). 끝날 때 꽃이 터져 1배 + 한 송이마다 0.6배 피해', sig: true },
+    gemdragon: { id: 'rainbow', name: '일곱 빛깔', desc: '상성 무시 0.35배 공격 7번 + 상대가 가장 약한 타입으로 1.4배 마무리', sig: true }
   };
   // ============ 비급서 (12/21, 골드로 배우는 기술) ============
   // 3단 칸에만 끼워요(전설은 고유 기술 대신 끼울 수도 있어요). 산 비급서는 계정에 남고, 한 번에 한 마리만 쓸 수 있어요(옮기기 무료)
@@ -838,6 +840,7 @@
     if (a.awOn) dmg *= AW.atk;   // 속성 각성
     if (wxFor(a, now)) dmg *= WX.atk;   // 폭주 날씨
     if ((a.fx.curseUntil || 0) > now) dmg *= 0.6;
+    if ((a.fx.bloomUntil || 0) > now) { dmg *= 0.7; if ((a.fx.bloomN || 0) < 5) { a.fx.bloomN = (a.fx.bloomN || 0) + 1; floatTxt(who, '🌺 ' + a.fx.bloomN + '송이', '#ff5a6a'); } }   // 홍화만개: 홀린 쪽이 때릴 때마다 꽃
     if ((a.fx.heatUntil || 0) > now) dmg *= 1.3;
     if ((b.fx.mistUntil || 0) > now) dmg *= 0.5;
     if ((b.fx.veilUntil || 0) > now) { anim(who, tgt, t, 0, '장막!', false, mv); return; }
@@ -1207,7 +1210,7 @@
   }
   // 나쁜 효과 풀기: 화상·저주(내 공격 약해짐)·덩굴(판 묶임)
   function cleanse(f) {
-    f.fx.burnUntil = 0; f.fx.curseUntil = 0; f.fx.poisonUntil = 0; f.fx.sporeUntil = 0; f.fx.fliesUntil = 0; f.fx.blazeUntil = 0; f.fx.whirlUntil = 0; f.fx.sealUntil = 0; f.fx.moonrUntil = 0;
+    f.fx.burnUntil = 0; f.fx.curseUntil = 0; f.fx.poisonUntil = 0; f.fx.sporeUntil = 0; f.fx.fliesUntil = 0; f.fx.blazeUntil = 0; f.fx.whirlUntil = 0; f.fx.sealUntil = 0; f.fx.moonrUntil = 0; f.fx.bloomUntil = 0; f.fx.bloomN = 0;
     if (f === B.me && B.vined && Date.now() < B.vined) { B.vined = 0; B.lockUntil = Date.now(); }
     floatTxt(f === B.me ? 'me' : 'foe', '깨끗해졌다!', '#fff2a8');
   }
@@ -1376,6 +1379,15 @@
         break;
       case 'mountainlord': heal(f, Math.round(f.max * 0.22)); attack(f, o, 2.2); break;
       case 'haetae': cleanse(f); f.fx.shield = 3; attack(f, o, 2.5); break;
+      // 12/30 새 전설
+      case 'redbloom': attack(f, o, 1.8); o.fx.bloomUntil = now + 10000; o.fx.bloomN = 0; o.fx.bloomAtk = f.atk; floatTxt(side === 'me' ? 'foe' : 'me', '🌺 홀렸다!', '#ff5a6a', true); break;   // 꽃 세기는 attack(), 터지기는 loop
+      case 'rainbow':
+        ['fire', 'elec', 'light', 'grass', 'water', 'dark', 'cosmic', ''].forEach((ty, i) => setTimeout(() => {
+          if (B !== my || my.over || B[side] !== f || f.hp <= 0) return;
+          const t = side === 'me' ? B.foe : B.me;
+          if (ty) attack(f, t, 0.35, { holy: true, type: ty }); else attack(f, t, 1.4, { type: strongVs(t.type, rndOf(side)) });
+        }, i < 7 ? i * 130 : 1100));
+        break;
       // 비급서 무속성 기술 (12/21)
       case 'nfocus': f.fx.bless = true; setTimeout(() => { if (B === my && !my.over) { f.gauge = Math.max(f.gauge, 50); floatTxt(side, '게이지 +50', '#e8ecf5'); drawBars(); } }, 50); break;
       case 'nendure':
@@ -1383,10 +1395,10 @@
         if (B.endured[side]) { heal(f, Math.round(f.max * 0.15)); break; }
         B.endured[side] = true; f.fx.endureUntil = now + 10000; floatTxt(side, '버티기!', '#e8ecf5', true); break;
       case 'npass': {
-        const BAD = ['burnUntil', 'curseUntil', 'poisonUntil', 'sporeUntil', 'fliesUntil', 'blazeUntil', 'whirlUntil', 'sealUntil', 'moonrUntil'];
+        const BAD = ['burnUntil', 'curseUntil', 'poisonUntil', 'sporeUntil', 'fliesUntil', 'blazeUntil', 'whirlUntil', 'sealUntil', 'moonrUntil', 'bloomUntil'];
         let n = 0;
         BAD.forEach((k) => { if ((f.fx[k] || 0) > now) { o.fx[k] = Math.max(o.fx[k] || 0, f.fx[k]); f.fx[k] = 0; n++; } });
-        ['burnBy', 'poisonBy', 'sporeBy', 'fliesBy', 'blazeBy', 'whirlBy', 'moonrBy'].forEach((k) => { if (n) o.fx[k] = f; });
+        ['burnBy', 'poisonBy', 'sporeBy', 'fliesBy', 'blazeBy', 'whirlBy', 'moonrBy'].forEach((k) => { if (n) o.fx[k] = f; }); if (n) { o.fx.bloomAtk = f.atk; o.fx.bloomN = 0; }
         if (f === B.me && B.vined && now < B.vined) { const left = B.vined - now; B.vined = 0; B.lockUntil = now; if (o === B.foe) delayFoe(left); n++; }
         if (n) floatTxt(side === 'me' ? 'foe' : 'me', `나쁜 효과 ${n}개 받아라!`, '#e8ecf5'); else attack(f, o, 1);
         break;
@@ -1566,6 +1578,14 @@
     // 폭주 시간
     ['me', 'foe'].forEach((s) => { const f = B[s]; if (dmaxOn(f) && now >= f.fx.dmaxUntil + (B.live && (s === 'foe' || B.live.watch) ? 5000 : 0)) endDmax(f); });   // 실시간 상대의 폭주 끝은 상대가 알려 줘요 (소식이 늦으면 5초 뒤에)
     if (dmaxOn(B.me)) drawDmax();
+    // 홍화만개 끝: 핀 꽃이 한꺼번에 터져요 (폭주 몬스터도)
+    ['me', 'foe'].forEach((s) => {
+      const f = B[s]; if (B.over || !f || !f.fx.bloomUntil || now < f.fx.bloomUntil || (f.hp <= 0 && !(B.raid && s === 'foe'))) return;
+      const n = f.fx.bloomN || 0, w = s === 'me' ? 'foe' : 'me', by = B[w]; f.fx.bloomUntil = 0; f.fx.bloomN = 0;
+      sigFx(by, SIG.redlily, w, 'o'); floatTxt(s, n ? `🌺 ${n}송이 만개!` : '🌺 만개!', '#ff5a6a', true);
+      pureHit(by, f, Math.max(1, Math.round(f.fx.bloomAtk * (1 + 0.6 * n))), 'dark');
+    });
+    if (B.over) return;
     // 특성: 재생(5초마다) · 독(1초마다)
     ['me', 'foe'].forEach((s) => {
       const f = B[s]; if (B.over || !f || f.hp <= 0 || (B.raid && s === 'foe')) return;
@@ -2066,7 +2086,7 @@
       if (f.awOn) fx.push('💎각성');
       if (f.fx.rage) fx.push('🔥분노'); if (f.fx.decoy) fx.push('🌑분신'); if (f.fx.bubble > 0) fx.push('🫧거품'); if (f.fx.relay) fx.push('⚡×1.5'); if (f.fx.moon > 0 && (f.fx.moonUntil || 0) > nw) fx.push('🌙×' + f.fx.moon); if ((f.fx.pearlUntil || 0) > nw) fx.push('🐉게이지×2');
       [['stepUntil', '⚡회피'], ['flameUntil', '🔥방패'], ['rootUntil', '🌱뿌리'], ['songUntil', '🐋노래'], ['heavenUntil', '✨천국'], ['absUntil', '⬛흡수'], ['eclipseUntil', '🌑일식'], ['stormUntil', '🌪️폭풍'], ['throneUntil', '👑왕좌'],
-        ['sealUntil', '🔒봉인'], ['whirlUntil', '🌀'], ['sporeUntil', '🍄포자'], ['fliesUntil', '🪰'], ['moonrUntil', '🌕붉은 달'], ['blazeUntil', '🔥불꽃'], ['poisonUntil', '☠️독']].forEach(([k, t]) => { if ((f.fx[k] || 0) > nw) fx.push(t); });
+        ['sealUntil', '🔒봉인'], ['whirlUntil', '🌀'], ['sporeUntil', '🍄포자'], ['fliesUntil', '🪰'], ['moonrUntil', '🌕붉은 달'], ['bloomUntil', '🌺홀림'], ['blazeUntil', '🔥불꽃'], ['poisonUntil', '☠️독']].forEach(([k, t]) => { if ((f.fx[k] || 0) > nw) fx.push(t); });
       sub.textContent = `${nf(f.hp)} / ${nf(f.max)}` + (fx.length ? ' · ' + fx.join(' ') : '');
     });
     [['arbSkill', B.me.skill], ['arbSkill2', B.me.skill2]].forEach(([id, s]) => {
@@ -2252,6 +2272,7 @@
     halo: [['wave', 'o', 100], ['bind', 'o', 400], ['aura', 's', 300], ['heal', 's', 600]], duality: [['drop', 'o', 60], ['slash', 'o', 300], ['drain', 's', 500]], chrono: [['bind', 'o', 150], ['heal', 's', 200], ['aura', 's', 450]],
     bloodmoon: [['slash', 'o', 100], ['boom', 'o', 350], ['drain', 's', 600]], swordspirit: [['slash', 'o', 60], ['slash', 'o', 360], ['multi', 'o', 660]],
     absorb: [['drain', 's'], ['dome', 's', 300]], thunderrun: [['drop', 'o', 60], ['drop', 'o', 360], ['boom', 'o', 660]], mountainlord: [['heal', 's'], ['slash', 'o', 260], ['boom', 'o', 450]], haetae: [['dome', 's'], ['orb', 'o', 200], ['boom', 'o', 500]],
+    redbloom: [['bind', 'o'], ['aura', 'o', 300], ['boom', 'o', 600]], rainbow: [['multi', 'o', 60], ['slash', 'o', 400], ['wave', 'o', 900], ['boom', 'o', 1000]],
     // 비급서 무속성 (은색)
     nfocus: [['aura', 's']], nendure: [['dome', 's']], npass: [['drain', 's'], ['bind', 'o', 320]], nmimic: [['aura', 's']], nhelp: [['orb', 'o']], ncoin: [['drop', 'o', 60], ['boom', 'o', 300]]
   };
@@ -2292,7 +2313,7 @@
   const SIG_V = 1, SIG_MS = 1250, SIG_ART = {};
   const SIG_AT = { song: 's', sunburst: 'o', gattai: 'o', genesis: 's', flies: 'o', heaven: 's', breath: 'o', eight: 'o', eclipse: 'o', storm: 's',
     pearl: 's', wish: 's', gallop: 'o', throne: 's', orbit: 's', tsunami: 'o', reboot: 'o', halo: 'o', duality: 'o', chrono: 's', bloodmoon: 'o', swordspirit: 'o',
-    absorb: 's', thunderrun: 'o', mountainlord: 'o', haetae: 's' };
+    absorb: 's', thunderrun: 'o', mountainlord: 'o', haetae: 's', redbloom: 'o', rainbow: 'o' };
   const sigArt = (sk, f) => (sk.id === 'duality' ? (f && f.face ? 'duality-d' : 'duality-l') : sk.id);
   function sigLoad(list) {
     (list || []).forEach((f) => {
@@ -2354,7 +2375,7 @@
     const bind = pick([[T('sealUntil') > now, T('sealUntil'), TYPES.dark.c], [T('curseUntil') > now, T('curseUntil'), '#9a5ad0'], [side === 'me' && B.vined > now, B.vined, TYPES.grass.c]]);
     if (bind) out.push(Object.assign({ n: 'bind' }, bind));
     const dot = pick([[T('burnUntil') > now, T('burnUntil'), TYPES.fire.c], [T('blazeUntil') > now, T('blazeUntil'), '#ff8a3a'], [T('poisonUntil') > now, T('poisonUntil'), '#b07fe0'],
-      [T('sporeUntil') > now, T('sporeUntil'), '#b07fe0'], [T('fliesUntil') > now, T('fliesUntil'), '#a8a860'], [T('whirlUntil') > now, T('whirlUntil'), TYPES.water.c], [T('moonrUntil') > now, T('moonrUntil'), '#ff5a7a']]);
+      [T('sporeUntil') > now, T('sporeUntil'), '#b07fe0'], [T('fliesUntil') > now, T('fliesUntil'), '#a8a860'], [T('whirlUntil') > now, T('whirlUntil'), TYPES.water.c], [T('moonrUntil') > now, T('moonrUntil'), '#ff5a7a'], [T('bloomUntil') > now, T('bloomUntil'), '#ff3a4a']]);
     if (dot) out.push(Object.assign({ n: 'dot' }, dot));
     const INF = now + 1e9;   // 횟수형(다음 공격 막기 등)은 끝나는 시각이 없어요
     const dome = pick([[T('heavenUntil') > now, T('heavenUntil'), '#ffd54a'], [T('absUntil') > now, T('absUntil'), '#ffb52a'], [T('endureUntil') > now, T('endureUntil'), NEU_C], [T('veilUntil') > now, T('veilUntil'), TYPES.light.c], [T('throneUntil') > now, T('throneUntil'), TYPES.dark.c],
@@ -2677,7 +2698,7 @@
   function redRevive(f) {
     const box = $('arBattle'), st = $('arbStage'), mon = $('arbFoe'), my = B, rm = reduce(), T = RV_T[rm ? 'rm' : 'full'], ms = rm ? RV.rm : RV.full, t0 = Date.now();
     B.revived = true; B.rvUntil = t0 + ms + 1000;
-    f.hp = 0; ['burnUntil', 'poisonUntil', 'whirlUntil', 'sporeUntil', 'fliesUntil', 'blazeUntil', 'moonrUntil'].forEach((k) => { f.fx[k] = 0; });
+    f.hp = 0; ['burnUntil', 'poisonUntil', 'whirlUntil', 'sporeUntil', 'fliesUntil', 'blazeUntil', 'moonrUntil', 'bloomUntil'].forEach((k) => { f.fx[k] = 0; });
     hold(ms);
     drawBars();
     const goal = Math.max(1, Math.round(f.max * RV.hp)), timers = [];
