@@ -694,7 +694,7 @@
   }
   function paintOne(b) { const inv = invites.some((x) => x.a === b.dataset.live && fresh(x)); b.textContent = inv ? '⚡ 들어가기' : '⚡ 실시간'; b.classList.toggle('on', inv); }
   function paint() {
-    document.querySelectorAll('[data-live]').forEach(paintOne);
+    document.querySelectorAll('.arfr__live').forEach(paintOne);   // [data-live] 로 찾으면 안 돼요: 둘이서 한 판 화면(#screen-coopplay)도 data-live 를 써서 화면이 통째로 지워졌어요
     document.querySelectorAll('.arlv-again').forEach((b) => { const inv = invites.some((x) => x.a === b.dataset.op && fresh(x)); b.textContent = inv ? '⚡ 친구가 기다려요!' : '한 판 더'; b.classList.toggle('on', inv); });
     document.querySelectorAll('.arlv-next').forEach((b) => { const g = nextOf(b); b.disabled = !g; b.textContent = g ? '👀 다음 판 구경' : '다음 판 기다리는 중'; b.classList.toggle('on', !!g); });
   }
