@@ -23,15 +23,15 @@
     const ord = el('div', 'pk-ord'), two = el('div', 'pk-two'); ord.setAttribute('aria-hidden', 'true');
     [top, turn, ord, two].forEach((x) => P.appendChild(x));
     let inf, grid, go, out, sure = 0, sel = '', look = '', filt = '', last = null, seen = -1, boomT = 0, busy = false, vsOn = false, coin = null, lastSec = 0, lastTurn = '';
-    const cells = {}, pool = o.pool || [];
+    const cells = {}, pool = o.pool || [], free = o.me ? K.free().map((m) => m.id) : [], isFree = (f) => free.includes(f.m.id);
 
     if (o.me) {
       inf = el('div', 'pk-in'); P.appendChild(inf);
-      const ch = el('div', 'pk-ch'), types = ['', ...Object.keys(A.TYPES).filter((t) => pool.some((f) => f.type === t))];
-      types.forEach((t) => { const b = btn(t ? '' : 'on', t ? null : '전체', () => { filt = t; ch.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); pool.forEach((f) => { cells[f.m.id].hidden = !!t && f.type !== t; }); grid.scrollTop = 0; }); if (t) { b.appendChild(ic(t)); b.setAttribute('aria-label', A.TYPES[t].name + ' 타입만 보기'); } ch.appendChild(b); });
+      const ch = el('div', 'pk-ch'), types = ['', 'free', ...Object.keys(A.TYPES).filter((t) => pool.some((f) => f.type === t))];
+      types.forEach((t) => { const b = btn(t ? '' : 'on', t === 'free' ? '무료' : t ? null : '전체', () => { filt = t; ch.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); pool.forEach((f) => { cells[f.m.id].hidden = t === 'free' ? !isFree(f) : !!t && f.type !== t; }); grid.scrollTop = 0; }); if (t && t !== 'free') { b.appendChild(ic(t)); b.setAttribute('aria-label', A.TYPES[t].name + ' 타입만 보기'); } ch.appendChild(b); });
       P.appendChild(ch);
       grid = el('div', 'pk-g');
-      pool.forEach((f) => { const c = btn('pk-c', null, () => choose(f.m.id)); c.setAttribute('aria-label', f.name); c.appendChild(spr(f, 0.52, 'idle', true)); c.appendChild(ic(f.type)); cells[f.m.id] = c; grid.appendChild(c); });
+      pool.forEach((f) => { const c = btn('pk-c' + (isFree(f) ? ' free' : ''), null, () => choose(f.m.id)); c.setAttribute('aria-label', f.name + (isFree(f) ? ' (오늘의 무료)' : '')); c.appendChild(spr(f, 0.52, 'idle', true)); c.appendChild(ic(f.type)); cells[f.m.id] = c; grid.appendChild(c); });
       P.appendChild(grid);
     } else P.appendChild(el('p', 'pk-see', '👀 구경 중이에요. 다 고르면 바로 배틀이 시작돼요'));
     const foot = el('div', 'pk-b');
@@ -83,7 +83,7 @@
         for (let i = 0; i < v.N; i++) {
           const f = v.pk[s][i], n = v.pk[s].length, act = v.turn === s && i >= n && i < n + run, g = act && i === n ? v.hv[s] : null, w = f || g;
           const q = el('div', `pk-s${s === 'R' ? ' pk-s--r' : ''}${w ? '' : ' e'}${act ? ' on' : ''}${g ? ' gh' : ''}`); q.dataset.n = act ? '고르는 중…' : i + 1;
-          if (w) { const m = el('div', 'pk-s__m'), x = el('div', 'pk-s__x'); m.appendChild(spr(w, 0.8, f ? 'happy' : 'idle')); x.appendChild(ic(w.type)); x.appendChild(el('span', '', w.name)); if (g) x.appendChild(el('small', '', '고민 중…')); q.appendChild(m); q.appendChild(x);
+          if (w) { const m = el('div', 'pk-s__m'), x = el('div', 'pk-s__x'); m.appendChild(spr(w, 0.8, f ? 'happy' : 'idle')); x.appendChild(ic(w.type)); x.appendChild(el('span', '', w.name)); if (g) x.appendChild(el('small', '', o.me ? '고민 중' : '고민 중…')); q.appendChild(m); q.appendChild(x);
             const p = o.me && s === 'L' && f && pool.find((z) => z.m.id === f.m.id);   // 내 각성 속성은 나만 보여요
             if (p && p.aw) { const y = btn('pk-s__aw', '각성', () => choose(f.m.id)); y.appendChild(ic(p.aw)); y.setAttribute('aria-label', `${f.name} 각성 속성 바꾸기`); q.appendChild(y); q.addEventListener('click', (e) => { if (!y.contains(e.target)) choose(f.m.id); }); } }
           c.appendChild(q);
@@ -143,5 +143,15 @@
       close() { clearTimeout(boomT); P.remove(); }
     };
   }
-  window.AppArenaPick = { open };
+  // 결투장 친구 탭: 오늘의 무료 몬스터
+  function freeBox() {
+    const b = el('div', 'arfree'), g = el('div', 'arfree__g'), base = '없는 몬스터도 실시간 배틀 픽창에서 쓸 수 있어요', p = el('p', '', base); p.setAttribute('aria-live', 'polite');
+    const h = el('h3', '', '🎁 오늘의 무료 몬스터'); h.appendChild(el('small', '', '매일 아침 6시에 바뀌어요')); b.appendChild(h);
+    K.free().forEach((m) => {
+      const t = A.typeOf(m.id), n = window.AppMonster.nameOf(m, 3), x = btn('arfree__c', null, () => { const on = x.classList.contains('on'); g.querySelectorAll('.on').forEach((y) => y.classList.remove('on')); x.classList.toggle('on', !on); p.textContent = on ? base : `${n} · 특성 ${K.traitOf(m, 3).name}`; });
+      x.setAttribute('aria-label', n); x.appendChild(window.AppMonster.sprite(m, 3, 0.52, 'idle', true)); x.appendChild(ic(t)); g.appendChild(x);
+    });
+    b.appendChild(g); b.appendChild(p); return b;
+  }
+  window.AppArenaPick = { open, freeBox };
 })();
