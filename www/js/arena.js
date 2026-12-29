@@ -1762,6 +1762,12 @@
     return pt.map(up).concat(free, mine.filter((f) => !free.includes(f)).sort((a, b) => b.pow - a.pow)).map(recOf);
   }
   // 글 → 몬스터들. 두 화면 모두 양쪽 파티를 이걸로 만들어서 숫자가 똑같아요
+  // 픽창에서 고를 수 있는 기술 (12/29): s2 = 2단 [번호, 기술], s3 = 3단 [기술 id, 기술]. 전설은 고유 기술, 비급서를 끼워 둔 몬스터는 그것도
+  function liveSkills(m) {
+    const t = typeOf(m.id), bk = bookOn(m.id), b = bk && bookSkill(bk, t), s3 = SIG[m.id] ? [SIG[m.id]] : S3.map((i) => SKILLS[t][i]);
+    if (b && !s3.some((k) => k.id === b.id)) s3.push(Object.assign({ book: true }, b));
+    return { s2: S2.map((i) => [i, SKILLS[t][i]]), s3: s3.map((k) => [k.id, k]) };
+  }
   function liveRead(tm, uid, eq, bot) {
     const A = M();
     return (Array.isArray(tm) ? tm : []).slice(0, 4).map((x) => LIVE_RE.exec(String(x))).filter((r) => r && A.monOf(r[1])).map((r) => {
@@ -4272,7 +4278,7 @@
     beaten() { return beatenMask(G() ? G().ownedList() : []); },   // 챔피언 안내서: 처음 이긴 챔피언 (CHAMPS 번호 비트)
     get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
     skillBox,   // 몬스터 상세(monster.js)의 기술 고르기 상자: skillBox(몬스터, 단계, 다시 그리기)
-    openTut, live: { rec: liveRec, pool: livePool, free: freeToday, hash: hashOf, traitOf, start: liveStart, play: livePlay, snap: liveSnap, apply: liveApply, end: liveEnd, watch: liveWatch, clock: liveClock, state: () => B, time: drawTime, pct: (b, s) => Math.round(teamR(b, s) * 100), ratio: () => (B ? teamR(B, 'me') : 0), foeRatio: () => (B ? teamR(B, 'foe') : 0), busy: () => !B || B.over || Date.now() < B.goAt, on: () => !!(B && B.live), close, setTab, inBattle: () => !!(B && !B.over), ban: liveBan, faceEl, team: myTeam, read: liveRead, typeImg },   // arena-live.js 가 써요
+    openTut, live: { rec: liveRec, pool: livePool, free: freeToday, skills: liveSkills, hash: hashOf, traitOf, start: liveStart, play: livePlay, snap: liveSnap, apply: liveApply, end: liveEnd, watch: liveWatch, clock: liveClock, state: () => B, time: drawTime, pct: (b, s) => Math.round(teamR(b, s) * 100), ratio: () => (B ? teamR(B, 'me') : 0), foeRatio: () => (B ? teamR(B, 'foe') : 0), busy: () => !B || B.over || Date.now() < B.goAt, on: () => !!(B && B.live), close, setTab, inBattle: () => !!(B && !B.over), ban: liveBan, faceEl, team: myTeam, read: liveRead, typeImg },   // arena-live.js 가 써요
     openRaid() { if (B && B.raid && !B.over) return; setTab('raid'); const c = $('arBossCard') && !$('arBossCard').hidden && !(window.AppRaidCall && window.AppRaidCall.forRaid()) ? $('arBossCard') : $('arRaidCard'); if (c) setTimeout(() => c.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' }), 60); },   // 알림·홈 카드에서 바로 폭주 몬스터 탭으로
     raidInfo: () => (RS.d ? { i: RS.d.i, name: '폭주 ' + M().nameOf(raidMon(RS.d.i), 1) } : null),
     raidMonOf: raidMon, bossInfo: () => BOSS.info2(),

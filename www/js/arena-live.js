@@ -265,7 +265,7 @@
     s.phase = 'pick'; s.wake = Date.now(); s.eq = isEq(s.me.q);
     const pool = s.pool.map((rec) => { const f = fi(rec, C.uid, s.eq); return f && Object.assign(f, { rec }); }).filter(Boolean);
     s.poolF = pool;
-    s.pv = window.AppArenaPick.open({ names: { L: nameOf(C.uid), R: nameOf(s.op) }, me: true, pool, onPick: (id) => doPick(id), onHover: (id) => { s.hv = id; hover(); }, onAw: setAw, onOut: () => { closeLobby(); toast('이번 판을 취소했어요'); } });
+    s.pv = window.AppArenaPick.open({ names: { L: nameOf(C.uid), R: nameOf(s.op) }, me: true, pool, onPick: (id) => doPick(id), onHover: (id) => { s.hv = id; hover(); }, onAw: setAw, onSk: setSk, onOut: () => { closeLobby(); toast('이번 판을 취소했어요'); } });
     if (s.sd === 'a') { s.g = true; col(COL).doc(s.id).update({ g: TS() }).catch(() => null); }   // 친구들이 픽창부터 구경할 수 있어요
     s.beat = setInterval(() => put({ w: TS() }), BEAT_PICK);
     s.tickT = setInterval(tick, 200); tick();
@@ -285,10 +285,14 @@
     s.pkN = k + 1; s.hv = '';
     put({ pk: p.pk[s.sd].concat(f.rec), pt: TS(), hv: '', w: TS() });
   }
-  // 이번 판에만 쓰는 각성 속성 (글의 마지막 글자). 고른 뒤에도 마지막 픽 전까지 바꿀 수 있어요. 상대 화면에는 안 보여 줘요
-  function setAw(id, t) {
+  // 이번 판에만 쓰는 각성 속성과 기술. 고른 뒤에도 마지막 픽 전까지 바꿀 수 있어요. 상대 화면에는 안 보여 줘요
+  const setAw = (id, t) => setRec(id, 5, t[0]);
+  const setSk = (id, slot, v) => setRec(id, slot === 2 ? 3 : 4, v);   // 2단 기술은 번호, 3단 기술은 id
+  // 몬스터 글 '번호:단계:전투력:2단 기술:3단 기술:각성' 에서 i 번째 칸 바꾸기
+  function setRec(id, i, v) {
     const s = S, f = s && s.phase === 'pick' && s.poolF.find((x) => x.m.id === id); if (!f || !s.me || !s.opp) return;
-    f.aw = t; f.rec = f.rec.slice(0, -1) + t[0];
+    const r = f.rec.split(':'); r[i] = v; const rec = r.join(':'), g = fi(rec, C.uid, s.eq); if (!g) return;
+    Object.assign(f, g, { rec });
     const p = plan2(s), my = p.pk[s.sd];
     if (p.n < p.seq.length && my.some((r) => r.split(':')[0] === id)) put({ pk: my.map((r) => (r.split(':')[0] === id ? f.rec : r)) });
   }

@@ -1,7 +1,7 @@
 // ============================================================
 // AppArenaPick: 실시간 몬스터 배틀 픽창 화면 (12/29 3단계)
 //   차례·시간 계산과 보내기는 arena-live.js 가 하고, 여기는 받은 모습(v)을 그리기만 해요. 왼쪽이 나(구경이면 신청한 사람)
-//   open({ names: { L, R }, me: 고르는 사람인지, pool: 내 몬스터들, onPick(id), onHover(id), onAw(id, 속성), onOut })
+//   open({ names: { L, R }, me: 고르는 사람인지, pool: 내 몬스터들, onPick(id), onHover(id), onAw(id, 속성), onSk(id, 2|3단, 기술), onOut })
 //   draw(v): { N 마릿수, seq ['L'|'R'…], n 고른 수, turn, left 남은 ms, first, chose, intro, pk: { L, R }, hv: { L, R }, vs, free [id…] }
 // ============================================================
 (function () {
@@ -58,7 +58,7 @@
         const id = f.m.id, c = cells[id], w = mine.includes(id) ? '골랐어요' : !free.includes(id) && op.includes(id) ? '상대가\n고름' : '', g = !w && good(f, v.pk.R);
         c.classList.toggle('no', !!w); c.classList.toggle('no--r', !!w && w[0] === '상'); c.dataset.w = w; c.classList.toggle('sel', id === look); c.classList.toggle('good', !!g); c.setAttribute('aria-pressed', id === sel); c.setAttribute('aria-disabled', !!w);
       });
-      const f = pool.find((x) => x.m.id === look), key = f ? [look, f.aw, v.pk.R.length, !sel, v.n >= v.seq.length].join() : '-';
+      const f = pool.find((x) => x.m.id === look), key = f ? [look, f.aw, f.skill && f.skill.id, f.skill2 && f.skill2.id, v.pk.R.length, !sel, v.n >= v.seq.length].join() : '-';
       if (inf.dataset.k !== key) {
         inf.dataset.k = key; inf.textContent = '';
         if (f) {
@@ -69,10 +69,28 @@
           const aw = el('div', 'pk-aw'); aw.setAttribute('role', 'group'); aw.setAttribute('aria-label', '각성 속성'); aw.appendChild(el('span', '', '각성'));
           AWK.filter((x) => x !== f.type).forEach((x) => { const y = btn((x === f.aw ? 'on' : '') + (v.pk.R.some((z) => A.mult(x, z.type) > 1) ? ' good' : ''), null, () => { if (f.aw === x || vsOn) return; o.onAw(f.m.id, x); sfx('click'); two.dataset.k = ''; slots(last); paint(); }); y.appendChild(ic(x)); y.setAttribute('aria-label', `각성 ${A.TYPES[x].name}`); y.setAttribute('aria-pressed', x === f.aw); y.disabled = v.n >= v.seq.length; aw.appendChild(y); });
           inf.appendChild(ic(f.type)); d.appendChild(b); d.appendChild(p2); inf.appendChild(d); inf.appendChild(aw);
+          const ks = [f.skill, f.skill2].filter(Boolean), k = btn('pk-sk', null, () => sheet(f)); k.appendChild(el('span', '', '기술'));
+          if (ks.length) { ks.forEach((x) => k.appendChild(el('b', '', x.name))); k.appendChild(el('em', '', '바꾸기')); } else k.appendChild(el('i', '', '2단부터 기술을 써요'));
+          k.disabled = !ks.length || v.n >= v.seq.length; inf.appendChild(k);
         } else inf.appendChild(el('div', 'pk-in__e', v.pk.R.length ? '몬스터를 눌러 보세요. 상대에게 강하면 유리 표시가 떠요' : '몬스터를 눌러 보세요'));
       }
       const my = v.turn === 'L' && !busy && !v.intro;
       go.disabled = !my || !sel; go.textContent = v.n >= v.seq.length ? '다 골랐어요!' : v.intro ? '순서를 정하고 있어요' : v.turn !== 'L' ? '상대가 고르고 있어요' : sel ? `${f.name} 확정!` : '몬스터를 골라요';
+    }
+    // 기술 고르기 창 (이번 판에만)
+    function sheet(f) {
+      const old = P.querySelector('.pk-sh'); if (old) old.remove();
+      if (!f) return;
+      const h = el('div', 'pk-sh'), hd = el('div', 'pk-sh__h'), all = K.skills(f.m), b = el('div', 'pk-sh__b'); h.setAttribute('role', 'group'); h.setAttribute('aria-label', `${f.name} 기술 고르기`);
+      hd.appendChild(ic(f.type)); hd.appendChild(el('b', '', f.name)); hd.appendChild(el('small', '', '이 판에만 써요')); hd.appendChild(btn('btn btn--sub', '닫기', () => sheet(null))); h.appendChild(hd);
+      const sec = (n, title, list, cur) => {
+        b.appendChild(el('h3', '', title)); const g = el('div', 'pk-sh__g');
+        list.forEach(([v, k]) => { const on = !!cur && k.id === cur.id, c = btn(on ? 'on' : '', null, () => { if (on || !last || vsOn || last.n >= last.seq.length) return; o.onSk(f.m.id, n, v); sfx('click'); const y = b.scrollTop; paint(); sheet(f); P.querySelector('.pk-sh__b').scrollTop = y; }); c.appendChild(el('b', '', (k.sig ? '👑 ' : k.book ? '📜 ' : '') + k.name)); c.appendChild(el('small', '', k.desc)); c.setAttribute('aria-pressed', on); g.appendChild(c); });
+        if (list.length === 1) g.classList.add('one'); b.appendChild(g);
+      };
+      if (f.stage >= 2) sec(2, '2단 기술', all.s2, f.skill);
+      if (f.stage >= 3) sec(3, all.s3.length === 1 && all.s3[0][1].sig ? '3단 기술 (전설은 고유 기술)' : '3단 기술', all.s3, f.skill2);
+      h.appendChild(b); P.appendChild(h);
     }
     function slots(v) {
       const run = (() => { let k = 0; while (v.n + k < v.seq.length && v.seq[v.n + k] === v.turn) k++; return k; })();
@@ -126,7 +144,7 @@
     return {
       draw(v) {
         last = v; if (vsOn) return;
-        if (seen >= 0 && v.n > seen) boom(v);
+        if (seen >= 0 && v.n > seen) { boom(v); if (v.n >= v.seq.length || (o.me && v.seq[v.n - 1] === 'L')) sheet(null); }
         seen = v.n;
         if (v.vs) { vs(v); return; }
         intro(v);
