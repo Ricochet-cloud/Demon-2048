@@ -90,7 +90,7 @@ window.AppBoss = (X) => {
     busy = true; draw();
     let ok = false;
     try {
-      await firebase.firestore().runTransaction(async (t) => {
+      await X.hitTx(async (t) => {
         ok = false;
         const r = col().doc(day), x = await t.get(r); if (!x.exists) return;
         const d = x.data(), c = (d.c || {})[uid()] || 0; if (d.hp <= 0 || c >= N.tries) return;
@@ -113,7 +113,7 @@ window.AppBoss = (X) => {
     dmg = Math.max(1, Math.min(N.cap, Math.round(dmg)));
     X.gainStart(my, by);
     let got = 0;
-    hitQ = hitQ.then(() => firebase.firestore().runTransaction(async (t) => {
+    hitQ = hitQ.then(() => X.hitTx(async (t) => {
       got = 0;
       const r = col().doc(bs.day), x = await t.get(r); if (!x.exists) return;
       const d = x.data(); if (d.hp <= 0) return;

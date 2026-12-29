@@ -3463,6 +3463,17 @@
     } catch (e) { console.warn('폭주 몬스터 만들기 실패', e); }
   }
   // 한 대 때리기: 트랜잭션으로 깎고, 0 이하면 내가 막타 → 다음 몬스터로
+  // 여럿이 같은 문서를 한꺼번에 때리면, 읽고 쓰는 사이에 친구 공격이 먼저 들어가서 규칙이 막아요(permission-denied — 파이어베이스가 알아서 다시 해 주지 않는 오류).
+  // 그땐 최신 체력으로 다시 계산해서 또 보내요. 잠깐 끊긴 인터넷도 여기서 버텨요 (모두 7초쯤). 그래도 안 되면 그때만 알려요
+  const HIT_WAIT = [120, 300, 600, 1000, 1800, 3000];
+  async function hitTx(fn) {
+    for (let i = 0; ; i++) {
+      try { return await fsx().runTransaction(fn); } catch (e) {
+        if (i >= HIT_WAIT.length) throw e;
+        await new Promise((r) => setTimeout(r, HIT_WAIT[i] * (0.6 + Math.random() * 0.8)));
+      }
+    }
+  }
   let hitQ = Promise.resolve();
   const together = () => Date.now() - (RS.palAt || 0) < RAID.palMs;   // 친구도 방금 때렸어요
   // 경험치는 때릴 때마다 기기에 모으고(hold) 잠들거나 나갈 때 한 번에 저장해요. my.gain = { 몬스터 id: 이번 몬스터에게서 모은 양 } (보드·화면 글자용)
@@ -3478,7 +3489,7 @@
     let killed = false, got = 0;
     const my = B && B.raid ? B : null, by = my && my.me ? { id: my.me.m.id, name: my.me.name } : null;   // 경험치는 때린 그 몬스터에게 (12/19)
     if (by) { my.lastBy = by.name; my.lastById = by.id; if (!my.gain) { my.gain = {}; my.xpPre = xpSnap(); } }   // 받기 전 파티 모습으로 경험치 보드
-    hitQ = hitQ.then(() => fsx().runTransaction(async (t) => {
+    hitQ = hitQ.then(() => hitTx(async (t) => {
       killed = false; got = 0;
       const x = await t.get(raidRef()); if (!x.exists) return;
       const d = x.data(), nhp = d.hp - dmg;
@@ -3658,7 +3669,7 @@
   // 한 대: 지금 몬스터(i)가 그대로고 체력이 stopHp 보다 많을 때만, 체력은 1 아래로 안 내려가요. 돌려주는 값 = 깎은 양 (0 = 안 때림)
   function squadHit(dmg, raidI) {
     let got = 0;
-    hitQ = hitQ.then(() => fsx().runTransaction(async (t) => {
+    hitQ = hitQ.then(() => hitTx(async (t) => {
       got = 0;
       const x = await t.get(raidRef()); if (!x.exists) return;
       const d = x.data(); if (d.i !== raidI || d.hp <= SQUAD.stopHp) return;
@@ -3763,7 +3774,7 @@
   }
   // 대장 레이드 (boss.js): 배틀에서 필요한 것만 넘겨요
   const BOSS = window.AppBoss({
-    el, nf, $, M, G, toast, sfx, TYPES, typeOf, strongVs, typeTag, hashOf, dayOf, xman, xpBoard, cloudOn, reduce, floatTxt, say, hitMe, palHit, present, drawBars,
+    el, nf, $, M, G, toast, sfx, TYPES, typeOf, strongVs, typeTag, hashOf, dayOf, xman, xpBoard, cloudOn, reduce, floatTxt, say, hitMe, palHit, hitTx, present, drawBars,
     uid: myUid, B: () => B, tab: () => tab, ready: () => !!myFighter(), onScreen: () => !!document.querySelector('.screen--arena.active'),
     nameOf: (u) => nick(RS.names && RS.names.get(u)),
     start: (f, hp, boss) => startRaid(null, f, hp, boss), close,
