@@ -9,6 +9,9 @@
 // - 맞추는 법: 맞은 사람이 자기 체력을 정해요. 상대 체력은 내 공격이 상대에게 닿은 뒤(k)에 온 s 로 고쳐요
 // - 구경 (12/28 2단계): 방에 g(배틀을 시작한 서버 시각)가 있으면 '배틀 중'. 구경꾼은 두 사람의 중계 문서를 같이 받아서 왼쪽 a · 오른쪽 b 로 똑같이 틀어요
 //   game2048_arena_watch/{판}_{uid} — 구경꾼마다 자기 문서: { d 판, u, t, w 있음(나가면 null), y 마지막 응원 '번호:이모지:편', ca·cb 각 편에 보낸 응원 수 }. 두 사람 화면에도 응원과 구경꾼 수가 떠요
+// - 픽창 (12/29 3단계, 화면은 arena-pick.js): q 가 대문자('E'·'R')면 시작 전에 번갈아 골라요. 중계 문서에 칸이 더 있어요
+//   { pn 고를 수 있는 수(4까지), pk 고른 몬스터 글 차례대로, pt 마지막으로 고른 서버 시각, hv 지금 고민하는 몬스터 '번호:단계', fo 지난 판에 진 사람이 정한 순서 'f' 먼저 | 's' 나중 }
+//   차례·남은 시간·시작 시각은 두 문서만 보고 plan() 이 계산해요 (두 화면과 구경꾼이 같은 답). pk 칸이 없는 친구(예전 앱)와는 바로 시작만 돼요
 // - 끝 표시 e: k 다 쓰러짐 · t 시간 끝 · q 포기 · w 내가 이김(k 를 받고) · x 무효(25초 동안 소식 없음)
 (() => {
   'use strict';
@@ -19,8 +22,9 @@
   const QUIET = ['game', 'coopplay', 'pyrplay', 'tourney', 'login', ''];   // 신청 띠를 안 띄우는 화면
   const SAYS = [['덤벼!', '덤벼!!'], ['떨려', '떨린다…'], ['살살~', '살살 해 줘…'], ['파이팅', '좋은 승부 하자!'], ['각성각', '오늘은 각성각이야']];
   const EMO = ['😆', '😱', '🔥', '👍'], EMO_GAP = 1500;
+  const PICK_LEAD = 1500, COIN_MS = 2800, TURN_MS = 15e3, BOOM_MS = 1500, VS_MS = 3000, BEAT_PICK = 5e3;   // 픽창: 들어가기 전 · 순서 정하기 · 한 마리 고르는 시간 · 확정 연출 · 대진 화면
   const CHEER = ['👏', '🔥', '💪', '😂'], CHEER_MS = 700, BEAT_WATCH = 15e3, SEE_MS = 40e3;   // CHEER_MS: 여러 번 누른 응원을 묶어 보내는 간격, SEE_MS: 이만큼 소식이 없으면 구경꾼에서 빼요
-  const GAME_MS = 6 * 60e3, SEEK_MS = 12 * 60e3, DEAD_MS = 30e3, CATCH_UP = 8;   // GAME_MS: 배틀 한 판이 가장 길어도 이 안에 끝나요, CATCH_UP: 소식이 이만큼 밀리면 건너뛰고 지금 상태로
+  const GAME_MS = 9 * 60e3, SEEK_MS = 15 * 60e3, DEAD_MS = 30e3, CATCH_UP = 8;   // GAME_MS: 배틀 한 판이 가장 길어도 이 안에 끝나요, CATCH_UP: 소식이 이만큼 밀리면 건너뛰고 지금 상태로
 
   const C = window.AppCloud, A = window.AppArena;
   if (!C || !A || !A.live) return;
@@ -58,6 +62,18 @@
     const [x, y] = await Promise.all([col(COL).where('a', '==', me).where('b', '==', op).get(), col(COL).where('a', '==', op).where('b', '==', me).get()]);
     [[x, 'a'], [y, 'b']].forEach(([q, sd]) => q.docs.forEach((d) => { const v = d.data(); if (v.st !== 'e') return; if (v.w === 'd') r.d++; else if (v.w === sd) r.w++; else r.l++; }));
     return r;
+  }
+  // ---------- 전투력(e 맞추기 · r 그대로)과 시작 방식(대문자 = 픽창)을 한 글자로 ----------
+  const isEq = (q) => String(q).toLowerCase() === 'e', isPick = (q) => q === 'E' || q === 'R';
+  let lastQ = 'E';
+  // 픽창 계산: F 먼저 고르는 편, seq 차례(1·2·2·2·1), n 지금까지 고른 수, turn 이번 차례, due 이번 차례가 끝나는 시각, go 배틀 시작 시각(다 골랐을 때만). 시각은 모두 서버 시각
+  function plan(A1, B1, id) {
+    const F = A1.fo ? (A1.fo === 'f' ? 'a' : 'b') : B1.fo ? (B1.fo === 'f' ? 'b' : 'a') : K.hash(id + '#coin') % 2 ? 'a' : 'b', T = F === 'a' ? 'b' : 'a';
+    const N = Math.max(1, Math.min(4, A1.pn || 1, B1.pn || 1)), seq = Array.from({ length: N * 2 }, (_, i) => (((i + 1) >> 1) % 2 ? T : F));
+    const pk = { a: (A1.pk || []).slice(0, N), b: (B1.pk || []).slice(0, N) }, n = pk.a.length + pk.b.length, start = Math.max(tms(A1.rd), tms(B1.rd)) + PICK_LEAD + COIN_MS;
+    const wait = (pk.a.length && !tms(A1.pt)) || (pk.b.length && !tms(B1.pt));   // 방금 고른 내 시각이 아직 서버에서 안 왔어요
+    const last = wait ? now() : n ? Math.max(tms(A1.pt), tms(B1.pt)) : start;
+    return { F, N, seq, n, pk, start, turn: seq[n] || '', due: last + (n ? BOOM_MS : 0) + TURN_MS, go: n >= seq.length && !wait ? last + BOOM_MS + VS_MS + BUILD_MS : 0, chose: A1.fo ? 'a' : B1.fo ? 'b' : '' };
   }
   const recText = (r) => (r && r.w + r.l + r.d ? `맞대결 ${r.w}승 ${r.l}패${r.d ? ` ${r.d}무` : ''}` : '첫 맞대결!');
 
@@ -104,7 +120,7 @@
     opening = true;
     if (!users) await loadUsers();
     const sd = r.a === C.uid ? 'a' : 'b', op = sd === 'a' ? r.b : r.a;
-    const s = S = { id: r.id, sd, op, unsubs: [], phase: 'lobby', at: Date.now(), me: null, opp: null, want: false, q: '', eqA: 'e', y: 0, oppY: -1, ev: [], n: 0, got: 0, ack: 0, queue: [], sSeen: '', e: '', rec: null, recP: null, seenOpp: false };
+    const s = S = { id: r.id, sd, op, unsubs: [], phase: 'lobby', at: Date.now(), me: null, opp: null, want: false, q: '', eqA: lastQ, y: 0, oppY: -1, ev: [], n: 0, got: 0, ack: 0, queue: [], sSeen: '', e: '', rec: null, recP: null, seenOpp: false };
     opening = false;
     K.close(); K.setTab('fr');
     showLobby();
@@ -119,19 +135,26 @@
         }
       }
       if (S !== s) return;
+      // 한 판 더: 지난 판에 진 사람이 고르는 순서를 정해요 (처음엔 '나중에')
+      const pv = /^(.+)-(\d+)$/.exec(r.id);
+      if (pv && +pv[2] > 1) { try { const d = await col(COL).doc(`${pv[1]}-${+pv[2] - 1}`).get(), v = d.exists ? d.data() : {}; s.lost = v.w === 'a' ? v.b : v.w === 'b' ? v.a : ''; } catch (e) { /* 동전으로 */ } }
+      if (S !== s) return;
+      s.pool = K.pool(); s.fo = s.lost === C.uid ? 's' : '';
       sentAt = Date.now();
-      await col(SIDE).doc(r.id + '_' + sd).set({ d: r.id, sd, u: C.uid, t: TS(), w: TS(), rd: null, q: 'e', tm: K.rec(), y: '', ev: [], n: 0, k: 0, s: '', e: '', r: 0 });
+      const doc = { d: r.id, sd, u: C.uid, t: TS(), w: TS(), rd: null, q: 'e', tm: K.rec(), y: '', ev: [], n: 0, k: 0, s: '', e: '', r: 0 }, ref = col(SIDE).doc(r.id + '_' + sd);
+      try { await ref.set(Object.assign({ pn: Math.min(4, s.pool.length), pk: [], pt: null, hv: '', fo: s.fo }, doc, { q: sd === 'a' ? s.eqA : 'e' })); }
+      catch (e) { if (e.code !== 'permission-denied') throw e; s.old = true; s.eqA = s.eqA.toLowerCase(); await ref.set(doc); }   // 보안 규칙이 예전 것이면 픽창 없이
     } catch (e) {
       console.warn('실시간 배틀 방 열기 실패', e);
       if (S === s) { drop(); hideLobby(); toast('방을 열지 못했어요. 인터넷 연결이나 보안 규칙을 확인해 주세요.'); }
       return;
     }
     if (S !== s) return;
-    s.made = true; s.q = 'e';
+    s.made = true; s.q = sd === 'a' ? s.eqA : 'e';
     const er = (e) => console.warn('실시간 배틀 구독 실패', e), os = sd === 'a' ? 'b' : 'a';
     s.unsubs.push(col(SIDE).doc(r.id + '_' + sd).onSnapshot((x) => { if (S !== s) return; clockFrom(x); s.me = x.exists ? x.data() : null; tick(); }, er));
     s.unsubs.push(col(SIDE).doc(r.id + '_' + os).onSnapshot((x) => { if (S !== s) return; s.opp = x.exists ? x.data() : null; if (s.opp) receive(); tick(); }, er));
-    s.unsubs.push(col(COL).doc(r.id).onSnapshot((x) => { if (S !== s || !x.exists) return; if (s.phase === 'lobby' && x.data().st !== 'p') { const seen = s.seenOpp; closeLobby(true); toast(seen ? `${nameOf(op)}님이 대기실을 나갔어요` : `${nameOf(op)}님이 지금은 어렵대요`); } }, er));
+    s.unsubs.push(col(COL).doc(r.id).onSnapshot((x) => { if (S !== s || !x.exists) return; if ((s.phase === 'lobby' || s.phase === 'pick') && x.data().st !== 'p') { const seen = s.seenOpp, pk = s.phase === 'pick'; closeLobby(true); toast(pk ? `${nameOf(op)}님이 나가서 이번 판은 취소됐어요` : seen ? `${nameOf(op)}님이 대기실을 나갔어요` : `${nameOf(op)}님이 지금은 어렵대요`); } }, er));
     s.beat = setInterval(() => put({ w: TS() }), BEAT_LOBBY);
     s.tickT = setInterval(tick, 250);
   }
@@ -139,10 +162,10 @@
   // ============ 대기실 ============
   let L = null;   // 대기실 화면 조각들
   const here = (o) => !!(o && tms(o.w) && now() - tms(o.w) < HERE_MS);
-  const eqNow = () => (S.sd === 'a' ? S.eqA : (S.opp && S.opp.q) || 'e');   // 신청한 사람이 고른 전투력
+  const eqNow = () => (S.sd === 'a' ? S.eqA : (S.opp && S.opp.q) || 'e');   // 신청한 사람이 고른 전투력·시작 방식
   function goAt() {   // 둘 다 같은 전투력으로 준비했으면 시작 시각(서버), 아니면 0
     const a = S.me, b = S.opp; if (!a || !b || !S.want || !here(b)) return 0;
-    const x = tms(a.rd), y = tms(b.rd); return x && y && a.q === b.q ? Math.max(x, y) + LEAD_MS : 0;
+    const x = tms(a.rd), y = tms(b.rd); return x && y && a.q === b.q ? Math.max(x, y) + (isPick(a.q) ? PICK_LEAD + BUILD_MS : LEAD_MS) : 0;   // 둘 다 이 시각 BUILD_MS 전에 화면을 열어요
   }
   function showLobby() {
     const s = S, box = el('div', 'rtlobby arlv'); box.id = 'alLobby'; box.dataset.me = 'here'; box.dataset.opp = 'away';
@@ -154,12 +177,17 @@
     const tug = el('div', 'rtl__tug'), rec = el('span', '', '맞대결 기록 불러오는 중'); tug.appendChild(el('i')); tug.appendChild(rec); box.appendChild(tug);
     // 전투력 (신청한 사람만 누를 수 있어요)
     const opt = el('div', 'arlv-opt'), p = el('p', '', '전투력'); p.appendChild(el('small', '', s.sd === 'a' ? '신청한 내가 골라요' : '신청한 친구가 골라요')); opt.appendChild(p);
-    const ob = [['e', '맞추고 싸우기', '모두 3단, 전투력도 똑같이'], ['r', '키운 그대로', '키운 만큼 유리해요']].map(([k, a, b]) => {
-      const x = el('button'); x.type = 'button'; x.dataset.k = k; x.appendChild(el('b', '', a)); x.appendChild(el('small', '', b)); x.disabled = s.sd !== 'a';
-      x.addEventListener('click', () => { if (S !== s || s.eqA === k || s.phase !== 'lobby') return; s.eqA = k; s.want = false; s.q = k; put({ q: k, rd: null }); sfx('click'); tick(); });
-      return x;
+    const setQ = (k) => { if (S !== s || s.eqA === k || s.phase !== 'lobby') return; s.eqA = lastQ = k; s.want = false; s.q = k; put({ q: k, rd: null }); sfx('click'); tick(); };
+    const pair = (list, on) => { const g = el('div'); opt.appendChild(g); return list.map(([k, a, b]) => { const x = el('button'); x.type = 'button'; x.dataset.k = k; x.appendChild(el('b', '', a)); x.appendChild(el('small', '', b)); x.addEventListener('click', () => on(k)); g.appendChild(x); return x; }); };
+    const ob = pair([['e', '맞추고 싸우기', '모두 3단, 전투력도 똑같이'], ['r', '키운 그대로', '키운 만큼 유리해요']], (k) => setQ(isPick(s.eqA) ? k.toUpperCase() : k));
+    opt.appendChild(el('p', '', '몬스터'));
+    const pb = pair([['p', '픽창에서 고르기', '번갈아 한 마리씩'], ['f', '내 파티로 바로', '지금 파티 그대로']], (k) => {
+      if (k === 'p' && (s.old || (here(s.opp) && !('pk' in s.opp)))) { toast(s.old ? '보안 규칙을 새로 올려야 픽창을 쓸 수 있어요' : `${nameOf(s.op)}님 앱이 예전 버전이라 픽창을 못 써요`); return; }
+      setQ(k === 'p' ? s.eqA.toUpperCase() : s.eqA.toLowerCase());
     });
-    const og = el('div'); ob.forEach((x) => og.appendChild(x)); opt.appendChild(og); box.appendChild(opt);
+    ob.concat(pb).forEach((x) => { x.disabled = s.sd !== 'a'; });
+    const fo = el('p', 'arlv-fo'), fb = [['f', '먼저'], ['s', '나중에']].map(([k, t]) => { const x = el('button', '', t); x.type = 'button'; x.dataset.k = k; x.addEventListener('click', () => { if (S !== s || s.fo === k || s.lost !== C.uid || s.phase !== 'lobby') return; s.fo = k; s.want = false; put({ fo: k, rd: null }); sfx('click'); tick(); }); return x; });
+    fo.appendChild(el('span')); fb.forEach((x) => fo.appendChild(x)); fo.hidden = true; opt.appendChild(fo); box.appendChild(opt);
     const foot = el('div', 'rtl__foot'), ctl = el('div', 'rtl__ctl'), msg = el('p', 'rtlobby__msg', '대기실에 들어가는 중이에요...'), says = el('div', 'rtl__says'); msg.setAttribute('role', 'status');
     SAYS.forEach(([b, t], i) => { const x = el('button', 'rtl__say', b); x.type = 'button'; x.addEventListener('click', () => { if (S !== s || !s.made || Date.now() - (s.sayAt || 0) < SAY_GAP) return; s.sayAt = Date.now(); put({ y: `${++s.y}:${i}`, w: TS() }); me.say(t); sfx('tok', 4); }); says.appendChild(x); });
     const btns = el('div', 'rtlobby__btns'), rd = el('button', 'btn arlv-ready', '준비 완료'), lv = el('button', 'btn btn--sub', '나가기'); rd.type = lv.type = 'button'; rd.disabled = true;
@@ -170,12 +198,12 @@
     [msg, says, btns, fuse, left].forEach((x) => ctl.appendChild(x)); foot.appendChild(ctl); box.appendChild(foot);
     me.set('here', '대기실에 있어요'); opp.set('away', '아직 안 왔어요');
     document.body.appendChild(box);
-    L = { box, me, opp, rec, ob, msg, rd, fuse, left, key: {} };
+    L = { box, me, opp, rec, ob, pb, fo, fb, msg, rd, fuse, left, key: {} };
     party('me', K.rec()); party('opp', null);
   }
   // 카드 아래 파티: 내 파티는 다, 상대는 먼저 나오는 한 마리만 (나머지는 ?)
   function party(side, tm) {
-    const eq = eqNow() === 'e', key = eq + JSON.stringify(tm); if (L.key[side] === key) return; L.key[side] = key;
+    const eq = isEq(eqNow()), key = eq + JSON.stringify(tm); if (L.key[side] === key) return; L.key[side] = key;
     const c = L[side], T = tm ? K.read(tm, side === 'me' ? C.uid : S.op, eq) : [];
     c.el.querySelectorAll('.arlv-mn, .arlv-pt').forEach((e) => e.remove());
     const st = c.el.querySelector('.rtl__st');
@@ -192,15 +220,16 @@
   }
   function hideLobby() { if (L) { L.box.remove(); L = null; } }
   function closeLobby(byOther) {
-    if (S && S.phase === 'lobby') { const s = S; if (!byOther) { put({ w: null, rd: null }); roomEnd(s, { st: 'x' }); } drop(); }
+    if (S && (S.phase === 'lobby' || S.phase === 'pick')) { const s = S; if (s.pv) { s.pv.close(); s.pv = null; } if (!byOther) { put({ w: null, rd: null }); roomEnd(s, { st: 'x' }); } drop(); }
     hideLobby(); drawBar(); paint();
   }
   function drawLobby() {
     const s = S, o = s.opp, eq = eqNow(), oh = here(o);
     // 신청한 사람이 전투력을 바꾸면 내 준비는 풀려요 (모르고 시작하지 않게)
-    if (s.sd === 'b' && s.want && o && o.q !== s.q) { s.want = false; put({ rd: null }); toast('전투력이 바뀌었어요. 확인하고 다시 준비해 주세요'); }
+    if (s.sd === 'b' && s.want && o && o.q !== s.q) { s.want = false; put({ rd: null }); toast('싸우는 방식이 바뀌었어요. 확인하고 다시 준비해 주세요'); }
+    if (s.sd === 'a' && isPick(s.eqA) && here(o) && !('pk' in o)) { s.eqA = s.eqA.toLowerCase(); s.want = false; s.q = s.eqA; put({ q: s.q, rd: null }); }   // 친구 앱이 예전 버전이면 픽창 없이
     const left = LOBBY_MS - (Date.now() - s.at), go = goAt();
-    if (go && go - now() < BUILD_MS) { begin(go); return; }
+    if (go && go - now() < BUILD_MS) { if (isPick(eq)) beginPick(); else begin(go); return; }
     if (left <= 0) { closeLobby(); toast('시간이 지나서 대기실을 닫았어요'); return; }
     const ok = oh && !!tms(o.rd) && o.q === eq, sm = s.want ? 'ok' : 'here', so = ok ? 'ok' : oh ? 'here' : 'away';
     if (so !== L.box.dataset.opp) { if (L.box.dataset.opp === 'away') sfx('smash'); else if (so === 'ok') sfx('pound', 3); }
@@ -208,10 +237,13 @@
     L.box.dataset.me = sm; L.box.dataset.opp = so;
     L.me.set(sm, sm === 'ok' ? '준비 완료!' : '대기실에 있어요'); L.opp.set(so, so === 'ok' ? '준비 완료!' : so === 'here' ? '대기실에 있어요' : '아직 안 왔어요');
     party('me', K.rec()); party('opp', oh ? o.tm : null);
-    L.ob.forEach((b) => { const v = b.dataset.k === eq; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
+    L.ob.forEach((b) => { const v = b.dataset.k === eq.toLowerCase(); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
+    L.pb.forEach((b) => { const v = (b.dataset.k === 'p') === isPick(eq); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
+    L.fo.hidden = !(isPick(eq) && s.lost);
+    if (!L.fo.hidden) { const mine = s.lost === C.uid, v = mine ? s.fo : (o && o.fo) || 's'; L.fo.firstChild.textContent = mine ? '지난 판에 졌으니 순서를 골라요' : `지난 판에 진 ${nameOf(s.op)}님이 ${v === 'f' ? '먼저' : '나중에'} 골라요`; L.fb.forEach((b) => { b.hidden = !mine; b.classList.toggle('on', b.dataset.k === v); }); }
     if (o && o.y) { const [n, i] = o.y.split(':').map(Number); if (s.oppY >= 0 && n > s.oppY && SAYS[i]) { L.opp.say(SAYS[i][1]); sfx('tok', 4); } s.oppY = n; } else if (o) s.oppY = 0;
     const nm = nameOf(s.op);
-    L.rd.disabled = !s.made; L.rd.textContent = s.want ? '준비 취소' : '준비 완료'; L.rd.classList.toggle('btn--sub', s.want);
+    L.rd.disabled = !s.made || !!(go && isPick(eq)); L.rd.textContent = s.want ? '준비 취소' : '준비 완료'; L.rd.classList.toggle('btn--sub', s.want);
     const m = !s.made ? '대기실에 들어가는 중이에요...' : go ? '곧 시작해요!' : !oh ? (s.seenOpp ? `${nm}님을 기다리는 중이에요.` : night() ? `밤이라 폰 알림은 안 가요. ${nm}님이 앱을 켜면 신청이 보여요.` : `${nm}님에게 알림을 보냈어요. 들어오면 같이 준비를 눌러요.`)
       : s.want ? `${nm}님이 준비를 누르면 바로 시작해요.` : ok ? `${nm}님은 준비됐어요! 준비를 누르면 시작해요.` : '둘 다 준비하면 바로 시작해요.';
     if (L.msg.textContent !== m) L.msg.textContent = m;
@@ -219,15 +251,66 @@
     L.fuse.firstChild.style.width = (left / LOBBY_MS * 100) + '%'; L.fuse.classList.toggle('low', sec <= 60);
   }
 
+  // ============ 픽창 ============
+  const fi = (rec, uid, eq) => K.read([rec], uid, eq)[0] || null;
+  // 화면에 넘길 모습. L = 왼쪽 편('a'|'b'), hv = 고민 중인 몬스터 id 를 몬스터로 바꾸는 법
+  function pickView(p, L, uids, docs, eq) {
+    const R = L === 'a' ? 'b' : 'a', sd = (x) => (x === L ? 'L' : 'R'), hv = (x) => { const [id, st] = String(docs[x].hv || '').split(':'), m = id && window.AppMonster.monOf(id), stage = eq ? 3 : +st || 1; return p.turn === x && m ? { m, stage, type: A.typeOf(id), name: window.AppMonster.nameOf(m, stage) } : null; };
+    const t = now(), intro = t < p.start;
+    return { eq, N: p.N, seq: p.seq.map(sd), n: p.n, turn: intro || !p.turn ? '' : sd(p.turn), left: Math.max(0, p.due - Math.max(t, p.due - TURN_MS)), first: sd(p.F), chose: p.chose && sd(p.chose), intro,
+      pk: { L: p.pk[L].map((r) => fi(r, uids[L], eq)).filter(Boolean), R: p.pk[R].map((r) => fi(r, uids[R], eq)).filter(Boolean) }, hv: { L: hv(L), R: hv(R) }, vs: !!p.go && t > p.go - BUILD_MS - VS_MS };
+  }
+  function beginPick() {
+    const s = S; clearInterval(s.beat); clearInterval(s.tickT); hideLobby();
+    s.phase = 'pick'; s.wake = Date.now(); s.eq = isEq(s.me.q);
+    const pool = s.pool.map((rec) => { const f = fi(rec, C.uid, s.eq); return f && Object.assign(f, { rec }); }).filter(Boolean);
+    s.poolF = pool;
+    s.pv = window.AppArenaPick.open({ names: { L: nameOf(C.uid), R: nameOf(s.op) }, me: true, pool, onPick: (id) => doPick(id), onHover: (id) => { s.hv = id; hover(); }, onAw: setAw, onOut: () => { closeLobby(); toast('이번 판을 취소했어요'); } });
+    if (s.sd === 'a') { s.g = true; col(COL).doc(s.id).update({ g: TS() }).catch(() => null); }   // 친구들이 픽창부터 구경할 수 있어요
+    s.beat = setInterval(() => put({ w: TS() }), BEAT_PICK);
+    s.tickT = setInterval(tick, 200); tick();
+  }
+  // 지금 고민하는 몬스터 알리기 (0.4초에 한 번까지)
+  function hover() {
+    const s = S; if (!s || s.phase !== 'pick' || s.hvT) return;
+    s.hvT = setTimeout(() => { s.hvT = 0; const f = s.poolF.find((x) => x.m.id === s.hv), v = f ? `${s.hv}:${f.stage}` : ''; if (S === s && s.phase === 'pick' && s.me && s.me.hv !== v && plan2(s).turn === s.sd) put({ hv: v }); }, Math.max(0, 400 - (Date.now() - s.lastPut)));
+  }
+  const plan2 = (s) => (s.sd === 'a' ? plan(s.me, s.opp, s.id) : plan(s.opp, s.me, s.id));
+  // 고를 수 있는 몬스터: 아직 아무도 안 고른 것. 하나도 없으면(몬스터가 적은 친구) 상대가 고른 것도 돼요
+  function free(s, p) { const mine = p.pk[s.sd].map((r) => r.split(':')[0]), op = p.pk[s.sd === 'a' ? 'b' : 'a'].map((r) => r.split(':')[0]), x = s.poolF.filter((f) => !mine.includes(f.m.id)), y = x.filter((f) => !op.includes(f.m.id)); return y.length ? y : x; }
+  function doPick(id) {
+    const s = S; if (!s || s.phase !== 'pick' || !s.me || !s.opp) return;
+    const p = plan2(s), k = p.pk[s.sd].length, f = free(s, p).find((x) => x.m.id === id);
+    if (p.turn !== s.sd || now() < p.start || !f || s.pkN === k + 1) return;
+    s.pkN = k + 1; s.hv = '';
+    put({ pk: p.pk[s.sd].concat(f.rec), pt: TS(), hv: '', w: TS() });
+  }
+  // 이번 판에만 쓰는 각성 속성 (글의 마지막 글자). 고른 뒤에도 마지막 픽 전까지 바꿀 수 있어요. 상대 화면에는 안 보여 줘요
+  function setAw(id, t) {
+    const s = S, f = s && s.phase === 'pick' && s.poolF.find((x) => x.m.id === id); if (!f || !s.me || !s.opp) return;
+    f.aw = t; f.rec = f.rec.slice(0, -1) + t[0];
+    const p = plan2(s), my = p.pk[s.sd];
+    if (p.n < p.seq.length && my.some((r) => r.split(':')[0] === id)) put({ pk: my.map((r) => (r.split(':')[0] === id ? f.rec : r)) });
+  }
+  function drawPick() {
+    const s = S; if (!s.me || !s.opp) return;
+    const p = plan2(s), os = s.sd === 'a' ? 'b' : 'a';
+    if (p.go && p.go - now() < BUILD_MS) { begin(p.go); return; }
+    s.pv.draw(Object.assign(pickView(p, s.sd, { [s.sd]: C.uid, [os]: s.op }, { [s.sd]: s.me, [os]: s.opp }, s.eq), { free: free(s, p).map((f) => f.m.id) }));
+    if (p.turn === s.sd && now() > p.due) { const L1 = free(s, p), id = (L1.find((f) => f.m.id === s.hv) || L1[0]).m.id; doPick(id); }   // 시간이 다 되면 고민하던 것, 없으면 파티 앞에서부터
+    if (Math.min(now() - tms(s.opp.t), Date.now() - s.wake) > VOID_MS) { closeLobby(); toast(`${nameOf(s.op)}님 연결이 끊겨서 이번 판은 취소했어요`); }
+  }
+
   // ============ 배틀 ============
+  const teamOf = (o) => (isPick(o.q) && o.pk && o.pk.length ? o.pk : o.tm);   // 픽창에서 골랐으면 고른 순서대로
   function begin(go) {
     const s = S; clearInterval(s.beat); clearInterval(s.tickT);
-    Object.assign(s, { phase: 'play', eq: s.me.q === 'e', goL: go - off, wake: Date.now() });
-    const okStart = K.start({ id: s.id, goAt: s.goL, eq: s.eq, me: { uid: C.uid, tm: s.me.tm }, foe: { uid: s.op, tm: s.opp.tm, u: userOf(s.op) },
+    Object.assign(s, { phase: 'play', eq: isEq(s.me.q), goL: go - off, wake: Date.now() });
+    const okStart = K.start({ id: s.id, goAt: s.goL, eq: s.eq, me: { uid: C.uid, tm: teamOf(s.me) }, foe: { uid: s.op, tm: teamOf(s.opp), u: userOf(s.op) },
       link: { emit, ko: () => ending('k', 0), timeUp: () => ending('t', Math.round(K.ratio() * 1000)), quit, build, result } });
-    hideLobby();
+    hideLobby(); if (s.pv) { s.pv.close(); s.pv = null; }
     if (okStart) {
-      if (s.sd === 'a') col(COL).doc(s.id).update({ g: TS() }).catch(() => null);   // 이제 친구들이 구경할 수 있어요
+      if (s.sd === 'a' && !s.g) col(COL).doc(s.id).update({ g: TS() }).catch(() => null);   // 이제 친구들이 구경할 수 있어요
       crowd(s.id, s.unsubs, (n) => { const e = $('arlvEye'); if (e && S === s) { e.hidden = !n; e.lastChild.textContent = n; } }, (sd, i, who) => { if (S === s && !s.over) floatCheer(sd === s.sd ? 'me' : 'foe', i, who); }, (who) => { if (S === s && !s.over) seen(who); });
     }
     if (!okStart) { closeRun('x'); toast('파티를 읽지 못해서 시작하지 못했어요'); return; }
@@ -343,7 +426,7 @@
     r.appendChild(card); box.appendChild(r); paint();
   }
 
-  function tick() { if (!S) return; if (S.phase === 'lobby') { if (S.made && L) drawLobby(); } else drawPlay(); }
+  function tick() { if (!S) return; if (S.phase === 'lobby') { if (S.made && L) drawLobby(); } else if (S.phase === 'pick') drawPick(); else drawPlay(); }
 
   // ============ 받은 신청 ============
   let invites = [], iUnsub = null, iUid = '', hush = {};
@@ -379,7 +462,7 @@
   const enter = (r, see) => { if (see) watch(r); else join(r); };
   function accept(r, see) { if (screen() === 'arena') { enter(r, see); drawBar(); return; } pend = [r, see]; location.hash = '#arena'; }
   window.addEventListener('screenchange', (e) => {
-    if (e.detail !== 'arena' && S && S.phase === 'lobby') closeLobby();
+    if (e.detail !== 'arena' && S && S.phase !== 'play') closeLobby();
     if (e.detail !== 'arena' && W) leaveW(true);
     setTimeout(() => { if (pend && e.detail === 'arena') { const [r, see] = pend; pend = null; enter(r, see); } if (e.detail === 'arena' && wantTab) { wantTab = false; K.setTab('fr'); } drawBar(); }, 0);
   });
@@ -447,6 +530,7 @@
     clearInterval(w.beat); clearInterval(w.tickT); clearTimeout(w.chT);
     if (w.made) col(WATCH).doc(w.id + '_' + C.uid).update({ t: TS(), w: null }).catch(() => null);
     if (w.load) w.load.remove();
+    if (w.pv) w.pv.close();
     if (!gone) K.close();
     drawBar();
   }
@@ -481,15 +565,23 @@
     const w = W, o = w.d[sd]; if (!w.on || !o) return;
     (o.ev || []).forEach((e) => { const n = +String(e).split('|')[0]; if (n <= w.got[sd]) return; if (n > w.got[sd] + 1) w.skip = true; w.got[sd] = n; w.q.push([sd, n, e]); });
   }
+  // 배틀 시작 시각 (서버). 아직 고르는 중이면 0
+  const goOf = (w) => (isPick(w.d.a.q) ? plan(w.d.a, w.d.b, w.id).go : Math.max(tms(w.d.a.rd), tms(w.d.b.rd)) + LEAD_MS);
+  function pickW() {   // 고르는 중이면 픽창을 그대로
+    const w = W, p = plan(w.d.a, w.d.b, w.id);
+    if (w.load) { w.load.remove(); w.load = null; }
+    if (!w.pv) w.pv = window.AppArenaPick.open({ names: { L: nameOf(w.a), R: nameOf(w.b) }, me: false, onOut: () => leaveW() });
+    w.pv.draw(pickView(p, 'a', { a: w.a, b: w.b }, w.d, isEq(w.d.a.q)));
+  }
   function openW(mid) {   // 배틀 화면 열기. mid = 도중부터 (지금 상태로 바로)
-    const w = W, A1 = w.d.a, B1 = w.d.b, go = Math.max(tms(A1.rd), tms(B1.rd)) + LEAD_MS - off, side = (sd) => ({ uid: w[sd], tm: w.d[sd].tm, u: userOf(w[sd]) });
+    const w = W, A1 = w.d.a, B1 = w.d.b, go = goOf(w) - off, side = (sd) => ({ uid: w[sd], tm: teamOf(w.d[sd]), u: userOf(w[sd]) });
     w.q = []; w.skip = false; w.seen = { a: '', b: '' }; w.oy = { a: +String(A1.y).split(':')[0] || 0, b: +String(B1.y).split(':')[0] || 0 };
     ['a', 'b'].forEach((sd) => { w.got[sd] = w.done[sd] = mid ? w.d[sd].n || 0 : 0; });
     w.re = true;   // 다시 여는 거라 '나가기'가 아니에요
-    const ok = K.watch({ id: w.id, goAt: mid ? Date.now() + 200 : go, eq: A1.q === 'e', a: side('a'), b: side('b'), mid, snaps: mid && A1.s && B1.s ? { me: A1.s, foe: B1.s } : null, end: mid ? endOf('a') || endOf('b') || go + 180e3 : 0,
+    const ok = K.watch({ id: w.id, goAt: mid ? Date.now() + 200 : go, eq: isEq(A1.q), a: side('a'), b: side('b'), mid, snaps: mid && A1.s && B1.s ? { me: A1.s, foe: B1.s } : null, end: mid ? endOf('a') || endOf('b') || go + 180e3 : 0,
       link: { quit: () => { if (W === w && !w.re) leaveW(true); }, build: buildW, result: resultW } });
     w.re = false; w.on = ok;
-    if (w.load) { w.load.remove(); w.load = null; }
+    if (w.load) { w.load.remove(); w.load = null; } if (w.pv) { w.pv.close(); w.pv = null; }
     if (!ok) { leaveW(); toast('배틀을 불러오지 못했어요'); return; }
     drawBar(); if (!mid) { take('a'); take('b'); }
   }
@@ -501,9 +593,9 @@
     const A1 = w.d.a, B1 = w.d.b;
     if (!w.on) {
       const late = Date.now() - w.at;
-      if (w.endAt || late > 8000) { leaveW(); toast(w.endAt ? '방금 끝난 배틀이에요' : '배틀을 불러오지 못했어요'); return; }
+      if (w.endAt || (late > 8000 && !w.pv)) { const pk = w.pv; leaveW(); toast(w.endAt ? (pk ? '고르다가 취소된 배틀이에요' : '방금 끝난 배틀이에요') : '배틀을 불러오지 못했어요'); return; }
       if (A1 && B1 && w.clock && quiet() > DEAD_MS) { stopped(); return; }
-      if (A1 && B1 && tms(A1.rd) && tms(B1.rd) && w.room && (w.clock || late > 2500)) openW(now() > Math.max(tms(A1.rd), tms(B1.rd)) + LEAD_MS - 1200);
+      if (A1 && B1 && tms(A1.rd) && tms(B1.rd) && w.room && (w.clock || late > 2500)) { const go = goOf(w); if (isPick(A1.q) && (!go || go - now() > BUILD_MS)) pickW(); else openW(now() > go - 1200); }
       return;
     }
     if (w.skip || w.q.length > CATCH_UP) { if (!w.endAt) { openW(true); return; } }
@@ -608,7 +700,7 @@
     if (W) { if (W.hid && Date.now() - W.hid > 3000 && !W.over) W.skip = true; W.hid = 0; W.wake = Date.now(); putW({ w: TS() }); tickW(); }
     if (!S) { drawBar(); return; }
     const away = S.hid ? Date.now() - S.hid : 0; S.hid = 0; S.wake = Date.now();
-    if (S.phase === 'lobby') { if (away > HERE_MS && S.want) { S.want = false; put({ w: TS(), rd: null }); } else put({ w: TS() }); } else send(0);
+    if (S.phase === 'lobby') { if (away > HERE_MS && S.want) { S.want = false; put({ w: TS(), rd: null }); } else put({ w: TS() }); } else if (S.phase === 'pick') put({ w: TS() }); else send(0);
     tick();
   });
   setInterval(() => { if (!document.hidden && (invites.length || games.length)) { drawBar(); paint(); if ($('arlvNow') && $('arlvNow').querySelectorAll('.arlv-now__r').length !== playing().length) paintNow(); } }, 10e3);

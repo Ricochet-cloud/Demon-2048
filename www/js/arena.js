@@ -1720,8 +1720,13 @@
   function seeded(str) { let a = hashOf(str); return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function rndOf(side) { return (B && B.live && B.live.r[side]) || Math.random; }
   // 내 파티를 글로: 몬스터:단계:전투력:2단 기술 번호:3단 기술 id:각성 속성 (맞추고 싸울 땐 1·2단도 3단 기술까지 써서 늘 다 적어요)
-  function liveRec() {
-    return myTeam().slice(0, 4).map((f) => { const k = skillsOf(myUid(), f.m.id, 3); return `${f.m.id}:${f.stage}:${Math.round(f.pow)}:${Math.max(0, SKILLS[f.type].indexOf(k.skill))}:${k.skill2 ? k.skill2.id : ''}:${AWC[awOf(f.m.id)]}`; });
+  const recOf = (f) => { const k = skillsOf(myUid(), f.m.id, 3); return `${f.m.id}:${f.stage}:${Math.round(f.pow)}:${Math.max(0, SKILLS[f.type].indexOf(k.skill))}:${k.skill2 ? k.skill2.id : ''}:${AWC[awOf(f.m.id)]}`; };
+  const liveRec = () => myTeam().slice(0, 4).map(recOf);
+  // 픽창에서 고를 수 있는 내 몬스터 모두 (같은 글로). 파티가 앞, 나머지는 센 순서. 키우미집·파견 간 몬스터는 빼요
+  function livePool() {
+    const A = M(), st = A.parse(G().ownedList()), pt = myTeam(), out = new Set([...pt.map((f) => f.m.id), ...Object.values(st.care).map((c) => c.id), ...Object.keys(st.away)]);
+    const rest = Object.keys(st.mons).filter((id) => !out.has(id)).map((id) => { const m = A.monOf(id); return fighterOf({ m, stage: A.stageOf(m, st.mons[id]), xp: st.mons[id] }); });
+    return pt.concat(rest.sort((a, b) => b.pow - a.pow)).map(recOf);
   }
   // 글 → 몬스터들. 두 화면 모두 양쪽 파티를 이걸로 만들어서 숫자가 똑같아요
   function liveRead(tm, uid, eq, bot) {
@@ -4231,7 +4236,7 @@
     beaten() { return beatenMask(G() ? G().ownedList() : []); },   // 챔피언 안내서: 처음 이긴 챔피언 (CHAMPS 번호 비트)
     get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
     skillBox,   // 몬스터 상세(monster.js)의 기술 고르기 상자: skillBox(몬스터, 단계, 다시 그리기)
-    openTut, live: { rec: liveRec, start: liveStart, play: livePlay, snap: liveSnap, apply: liveApply, end: liveEnd, watch: liveWatch, clock: liveClock, state: () => B, time: drawTime, pct: (b, s) => Math.round(teamR(b, s) * 100), ratio: () => (B ? teamR(B, 'me') : 0), foeRatio: () => (B ? teamR(B, 'foe') : 0), busy: () => !B || B.over || Date.now() < B.goAt, on: () => !!(B && B.live), close, setTab, inBattle: () => !!(B && !B.over), ban: liveBan, faceEl, team: myTeam, read: liveRead, typeImg },   // arena-live.js 가 써요
+    openTut, live: { rec: liveRec, pool: livePool, hash: hashOf, traitOf, start: liveStart, play: livePlay, snap: liveSnap, apply: liveApply, end: liveEnd, watch: liveWatch, clock: liveClock, state: () => B, time: drawTime, pct: (b, s) => Math.round(teamR(b, s) * 100), ratio: () => (B ? teamR(B, 'me') : 0), foeRatio: () => (B ? teamR(B, 'foe') : 0), busy: () => !B || B.over || Date.now() < B.goAt, on: () => !!(B && B.live), close, setTab, inBattle: () => !!(B && !B.over), ban: liveBan, faceEl, team: myTeam, read: liveRead, typeImg },   // arena-live.js 가 써요
     openRaid() { if (B && B.raid && !B.over) return; setTab('raid'); const c = $('arBossCard') && !$('arBossCard').hidden && !(window.AppRaidCall && window.AppRaidCall.forRaid()) ? $('arBossCard') : $('arRaidCard'); if (c) setTimeout(() => c.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' }), 60); },   // 알림·홈 카드에서 바로 폭주 몬스터 탭으로
     raidInfo: () => (RS.d ? { i: RS.d.i, name: '폭주 ' + M().nameOf(raidMon(RS.d.i), 1) } : null),
     raidMonOf: raidMon, bossInfo: () => BOSS.info2(),

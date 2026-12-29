@@ -3800,7 +3800,7 @@ function drawEvent(ev, list, ideaList) {
     if (leaveOk) { leaveOk = false; render(); return; }
     // 실시간 몬스터 배틀 대기실·배틀 중에도 그 자리에 (arena-live.js)
     const lv = window.AppArenaLive ? window.AppArenaLive.covered() : '';
-    if (lv && current() !== 'arena') { history.pushState({ app: 1 }, '', '#arena'); toastMsg(lv === 'lobby' ? '대기실에서 나가려면 나가기 버튼을 눌러 주세요' : '배틀 중에는 밀어서 나갈 수 없어요. 그만하려면 포기 버튼을 눌러 주세요'); return; }
+    if (lv && current() !== 'arena') { history.pushState({ app: 1 }, '', '#arena'); toastMsg(lv !== 'play' ? '나가려면 나가기 버튼을 눌러 주세요' : '배틀 중에는 밀어서 나갈 수 없어요. 그만하려면 포기 버튼을 눌러 주세요'); return; }
     // 대기실이나 3·2·1 중이면 그 자리에 그대로 (대기실에서 나가려면 '나가기' 버튼)
     const here = starting || rtOpen ? (document.querySelector('.screen.active') || {}).dataset : null;
     if (here && here.screen && here.screen !== current()) {
