@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'roulette', 'nybell', 'coop', 'coopplay', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'dungeon', 'roulette', 'nybell', 'coop', 'coopplay', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -104,6 +104,9 @@
   // 몬스터 결투장(js/arena.js): 1단계 챔피언 로드. 공개할 때 true 로
   const ARENA_PUBLIC = true;   // 12/15 공개
   const ARENA_OPEN = () => MON_OPEN() && !!window.AppArena && (ARENA_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
+  // 몬스터 탐험대(js/dungeon.js, 미로 탐험): 1단계는 관리자만. 공개할 때 true 로
+  const DUN_PUBLIC = false;
+  const DUN_OPEN = () => ARENA_OPEN() && !!window.AppDungeon && (DUN_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
   window.ARENA_OPEN = ARENA_OPEN;   // monster.js 광장 게시판 '⚔️ 결투왕' 탭을 보일지 볼 때
 
   function readSaved() {
@@ -122,6 +125,7 @@
     if ((name === 'coop' || name === 'coopplay') && !(C.enabled && flagOn('coop'))) return 'home';
     if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
     if ((name === 'mon' || name === 'mondex' || name === 'plaza' || name === 'trade' || name === 'dispatch') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
+    if (name === 'dungeon' && !DUN_OPEN()) return 'home';
     if (name === 'arena' && !ARENA_OPEN()) return 'home';   // 몬스터 결투장은 아직 공개 전 (관리자만)
     if (name === 'rival') return 'profile';   // 라이벌은 프로필의 탭이 됐어요. 예전 #rival 링크·알림은 프로필 라이벌 탭으로 (render 에서 탭을 골라요)
     return name === 'login' ? 'home' : name;
@@ -3154,6 +3158,7 @@ function drawEvent(ev, list, ideaList) {
     const seq = ++plazaSeq, msg = $('plazaMsg'), box = $('plazaBox'), nav = $('plazaNav');
     box.after(nav);   // 다시 그리기 전에 버튼 줄을 밖으로 빼 둬요 (그림 아래로 다시 넣어요)
     box.textContent = '';
+    $('plazaDunBtn').hidden = !DUN_OPEN();   // 미로 탐험 (공개 전엔 관리자만)
     $('plazaArenaBtn').hidden = !ARENA_OPEN();   // 몬스터 결투장 (공개 전엔 관리자만)
     if (!MON_OPEN()) return;
     // 첫 알 무료·미션 보상처럼 몬스터 화면에서 할 일이 있으면 섬 지도의 알 둥지에 표시해요 (무엇인지는 들어가면 맨 위에 있어요)
@@ -3754,6 +3759,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'room') refreshRoom();
     if (name === 'plaza') refreshPlaza();
     if (name === 'dispatch') window.AppDispatch.open();
+    if (name === 'dungeon') window.AppDungeon.open({ go });
     if (name === 'roulette') window.AppRoulette.open({ go, toast: toastMsg, title: () => C.title, saveTitle: (id) => C.saveTitle(id) });
     if (name === 'nybell') window.AppBell.open({ go, toast: toastMsg, title: () => C.title, saveTitle: (id) => C.saveTitle(id) });
     if (name === 'trade') window.AppTrade.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
@@ -3801,6 +3807,7 @@ function drawEvent(ev, list, ideaList) {
     // 실시간 몬스터 배틀 대기실·배틀 중에도 그 자리에 (arena-live.js)
     const lv = window.AppArenaLive ? window.AppArenaLive.covered() : '';
     if (lv && current() !== 'arena') { history.pushState({ app: 1 }, '', '#arena'); toastMsg(lv !== 'play' ? '나가려면 나가기 버튼을 눌러 주세요' : '배틀 중에는 밀어서 나갈 수 없어요. 그만하려면 포기 버튼을 눌러 주세요'); return; }
+    if (window.AppDungeon && window.AppDungeon.fighting() && current() !== 'dungeon') { history.pushState({ app: 1 }, '', '#dungeon'); toastMsg('배틀 중에는 밀어서 나갈 수 없어요. 그만하려면 도망 버튼을 눌러 주세요'); return; }
     // 대기실이나 3·2·1 중이면 그 자리에 그대로 (대기실에서 나가려면 '나가기' 버튼)
     const here = starting || rtOpen ? (document.querySelector('.screen.active') || {}).dataset : null;
     if (here && here.screen && here.screen !== current()) {

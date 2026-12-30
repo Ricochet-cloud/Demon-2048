@@ -175,7 +175,7 @@
   const chirp = (k) => (isWet(k) ? any(['☔', '첨벙!', '💧']) : k === 'snow' ? any(['❄', '눈이다!', '☃']) : k === 'fog' ? '…?' : '');
 
   // ============ 섬 지도 (광장 그림 아래, index.html #plazaNav) ============
-  const ON_ISLE = { egg: ['roo', 2], arena: ['bunny', 2], market: ['scorpion', 2], plaza: ['cupcat', 2], camp: ['bear', 1], port: ['eaglepilot', 1], lib: ['paperbird', 2], home: null };
+  const ON_ISLE = { egg: ['roo', 2], maze: ['mushroom', 1], arena: ['bunny', 2], market: ['scorpion', 2], plaza: ['cupcat', 2], camp: ['bear', 1], port: ['eaglepilot', 1], lib: ['paperbird', 2], home: null };
   function map(nav, here) {
     nav.querySelectorAll('.mwi').forEach((b) => {
       const id = b.dataset.isle, on = here === id;

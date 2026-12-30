@@ -1,0 +1,61 @@
+/* 몬스터 탐험대 — 미로 탐험 (js/dungeon.js, index.html #dungeon) */
+.screen--dungeon { --bg-img: url("../images/monsters/plaza.webp"); --veil: .78; --ln: #8b72b5; --pn: #2b1f3d; }
+html.dun-lock, html.dun-lock body { overflow: hidden; touch-action: none; }
+html.dun-lock .screen--dungeon.active { display: flex; flex-direction: column; min-height: 0; height: calc(100vh - var(--sat) - env(safe-area-inset-bottom)); height: calc(100dvh - var(--sat) - env(safe-area-inset-bottom)); }
+html.dun-lock .screen--dungeon #dunBox { flex: 1; min-height: 0; display: flex; }
+/* 준비 */
+.dun-how { padding: 10px 12px; font-size: 13px; line-height: 1.55; background: rgba(43, 31, 61, .92); border: 2px solid var(--ln); }
+.dun-how p { margin: 0 0 4px; display: flex; gap: 9px; word-break: keep-all; } .dun-how p:last-child { margin: 0; }
+.dun-how b { flex: none; color: var(--gold); }
+.dun-mz { position: relative; height: 122px; margin-top: 10px; background: 50% 78% / cover; border: 3px solid var(--gold); image-rendering: pixelated; }
+.dun-mz div { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 11px 8px; background: linear-gradient(transparent, rgba(18, 12, 29, .92) 50%); }
+.dun-mz b { font-size: 17px; } .dun-mz small { display: block; margin-top: 3px; font-size: 12px; color: #e8dcf5; }
+.dun-odds { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; font-size: 12px; }
+.dun-odds span { padding: 4px 8px; background: var(--pn); border: 1px solid var(--ln); } .dun-odds .hot { color: #ffd9e4; border-color: #ff9db0; }
+.dun-left { margin: 9px 0 0; font-size: 13px; color: #b4f0bc; } .dun-left.none { color: #ffc3a8; }
+.dun-none { margin: 20px 0 12px; text-align: center; font-size: 14px; }
+.dun-h { margin: 16px 0 8px; font-size: 15px; color: var(--gold); } .dun-h small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: #d9c8ee; }
+.dun-gr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.dun-c { position: relative; padding: 0 0 6px; font: inherit; font-size: 12px; color: var(--paper); background: rgba(43, 31, 61, .94); border: 2px solid var(--ln); overflow: hidden; }
+.dun-c .mspr { margin: 2px auto 0; } .dun-c span { display: block; padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dun-c.on { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 255, 255, .45); }
+.dun-c__t { position: absolute; right: 4px; top: 21px; width: 18px; height: 18px; } .dun-c__up { position: absolute; left: 4px; top: 21px; padding: 1px 5px; font-style: normal; font-size: 11px; color: #103015; background: #8fe39a; }
+.dun-go { position: sticky; bottom: 0; z-index: 3; margin: 10px -4px 0; padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(27, 18, 48, .95) 24%); }
+.dun-start { width: 100%; }
+/* 미로 */
+.dun-play { flex: 1; min-width: 0; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; background: var(--pn); }
+.dun-map { position: relative; flex: 1 1 0; min-height: 150px; overflow: hidden; background: #132a1a; touch-action: none; }
+.dun-map > canvas:first-child { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; }
+.dun-mini { position: absolute; right: 8px; top: 8px; width: 84px; height: 84px; image-rendering: pixelated; background: rgba(18, 12, 29, .84); border: 2px solid rgba(255, 243, 223, .7); }
+.dun-fl { position: absolute; left: 8px; top: 8px; padding: 5px 10px; font-size: 13px; color: var(--gold); background: rgba(18, 12, 29, .86); }
+.dun-wipe { position: absolute; inset: 0; z-index: 5; background: repeating-linear-gradient(0deg, #1b1230 0 28px, transparent 28px 56px), repeating-linear-gradient(0deg, transparent 0 28px, #1b1230 28px 56px); background-size: 0 100%, 0 100%; background-position: 0 0, 100% 0; background-repeat: no-repeat; }
+.dun-wipe[hidden] { display: none; } .dun-wipe.go { animation: dunWipe .5s ease-in both; } @keyframes dunWipe { 0%, 20% { background-size: 0 100%, 0 100%; } 100% { background-size: 100% 100%, 100% 100%; } }
+html[data-rm='1'] .dun-wipe.go { animation: none; background-size: 100% 100%, 100% 100%; }
+.dun-ui { flex: none; border-top: 3px solid var(--gold); background: var(--pn); }
+.dun-st { position: relative; height: clamp(96px, 18.5vh, 158px); overflow: hidden; background: 50% 100% / cover; image-rendering: pixelated; }
+.dun-st--tall { height: 200px; border: 3px solid var(--gold); }
+.dun-mon { position: absolute; right: 12px; bottom: 6px; z-index: 1; } .dun-mon--bd { right: 118px; transform: scale(.62); transform-origin: 50% 100%; }
+.dun-mon--c { right: auto; left: 50%; transform: translateX(-50%); } .dun-mon--l { right: auto; left: 12%; } .dun-mon--r { right: 12%; }
+.dun-bx { position: absolute; left: 8px; top: 8px; z-index: 2; width: min(47%, 184px); padding: 6px 9px; font-size: 12px; background: rgba(27, 18, 48, .9); border: 2px solid var(--ln); }
+.dun-bx b { display: flex; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; overflow: hidden; } .dun-bx img { width: 17px; height: 17px; }
+.dun-bx p { display: flex; justify-content: space-between; gap: 6px; margin: 4px 0 0; color: #e8dcf5; white-space: nowrap; } .dun-bx p span:last-child { overflow: hidden; text-overflow: ellipsis; } .dun-bx .has { color: #ffe08a; }
+.dun-bar { height: 9px; margin-top: 5px; background: #120c1d; } .dun-bar i { display: block; height: 100%; background: #6fd36b; transition: width .3s; } .dun-bar.mid i { background: #f0b95a; } .dun-bar.lo i { background: #e9604f; }
+.dun-log { margin: 0; min-height: 34px; padding: 9px 12px; font-size: 13px; line-height: 1.25; background: #1b1230; } .dun-log--big { padding: 12px; font-size: 15px; color: var(--gold); word-break: keep-all; }
+.dun-ct { display: flex; gap: 12px; padding: 9px 12px 10px; } .dun-dp { position: relative; flex: none; width: 162px; height: 156px; }
+.dun-k { position: absolute; width: 56px; height: 54px; padding: 0; background: #4a3868; border: 2px solid var(--ln); touch-action: none; -webkit-user-select: none; user-select: none; }
+.dun-k::after { content: ''; position: absolute; left: 50%; top: 50%; border: 9px solid transparent; border-bottom: 14px solid #fff3df; transform: translate(-50%, -73%); }
+.dun-k--u { left: 53px; top: 0; } .dun-k--r { right: 0; top: 51px; } .dun-k--r::after { transform: translate(-27%, -50%) rotate(90deg); } .dun-k--d { left: 53px; bottom: 0; } .dun-k--d::after { transform: translate(-50%, -27%) rotate(180deg); } .dun-k--l { left: 0; top: 51px; } .dun-k--l::after { transform: translate(-73%, -50%) rotate(-90deg); }
+.dun-k:active { background: #a9501f; border-color: var(--gold); }
+.dun-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+.dun-b { min-height: 52px; padding: 6px 4px; font: inherit; color: var(--paper); background: #4a3868; border: 2px solid var(--ln); word-break: keep-all; } .dun-b b { display: block; font-size: 14px; } .dun-b small { display: block; margin-top: 3px; font-size: 11px; color: #d9c8ee; }
+.dun-b.hot { background: #a9501f; border-color: var(--gold); } .dun-b.hot small { color: #ffe2b8; } .dun-b:active { filter: brightness(1.2); }
+.dun-bagt { font-size: 11px; color: #d9c8ee; } .dun-bag { display: flex; gap: 5px; } .dun-s { flex: 1; min-width: 0; height: 46px; padding: 0; background: #1b1230; border: 2px solid var(--ln); } .dun-s:disabled { border-style: dashed; opacity: .55; }
+.dun-ic { width: 32px; height: 32px; image-rendering: pixelated; vertical-align: middle; }
+.dun-ask { padding: 10px 12px 12px; } .dun-ask p { margin: 9px 0 0; font-size: 12px; line-height: 1.5; text-align: center; color: #d9c8ee; word-break: keep-all; } .dun-2 { display: flex; gap: 9px; } .dun-2 > * { flex: 1 1 0; min-width: 0; }
+.dun-tx { display: block; width: 100%; margin-top: 8px; padding: 9px; font: inherit; color: var(--gold); background: none; border: 0; text-decoration: underline; } .dun-tx b { font-size: 13px; font-weight: 400; }
+.dun-ps { padding: 10px 12px 0; justify-content: center; } .dun-p { max-width: 220px; padding-bottom: 8px; text-align: center; background: #35274b; border: 2px solid var(--ln); overflow: hidden; } .dun-p.on { border-color: #fff; } .dun-p .mspr { margin: 0 auto; } .dun-p b { display: block; font-size: 14px; } .dun-p small { font-size: 12px; color: #d9c8ee; } .dun-p .new { color: #ffe08a; }
+/* 결과 */
+.dun-end h2 { margin: 6px 0 12px; text-align: center; font-size: 19px; color: var(--gold); } .dun-res { margin: 12px 0; padding: 10px 13px; font-size: 14px; background: rgba(43, 31, 61, .94); border: 2px solid var(--ln); }
+.dun-res p { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 6px 0; } .dun-res p b { text-align: right; } .dun-res .new b { color: #ffe08a; } .dun-res small { display: block; font-size: 12px; color: #d9c8ee; } .dun-end .btn { width: 100%; margin-top: 8px; } .screen--dungeon .btn b { font-weight: inherit; }
+/* 배틀 (결투장 화면을 그대로, 무대 그림만 미로) */
+.arb--wild .arb__stage { background: var(--wild) 50% 100% / cover no-repeat; } .arb--wild .arb__face, .arb--wild .arb__say { display: none; }

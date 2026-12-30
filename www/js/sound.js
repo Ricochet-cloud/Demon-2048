@@ -175,6 +175,7 @@
     arm();
   }
 
+  window.addEventListener('game2048:scene', (e) => { scene = SCENES[e.detail] ? e.detail : ''; if (scene !== 'arena') setRate(1); syncMusic(); });   // 한 화면 안에서 곡 바꾸기 (미로 탐험의 배틀, dungeon.js)
   window.addEventListener('screenchange', (e) => { scene = SCENE_OF[e.detail] || ''; if (scene !== 'arena') setRate(1); syncMusic(); });
   // 화면 전용 곡 빠르기: 0.6초 동안 부드럽게 바꿔요 (재생 빠르기라 음도 조금 높아져요)
   function setRate(r) {

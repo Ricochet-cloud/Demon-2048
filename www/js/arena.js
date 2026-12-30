@@ -639,11 +639,16 @@
   }
 
   // i = 챔피언 번호(0부터), gh = 친구 고스트 { uid, u, def, f } (그땐 i 는 -1), npc = 오늘의 도전자 번호(0~2, 그땐 i 는 -1), lv = 실시간 배틀 (liveStart, 그땐 i 는 -1)
-  function start(i, gh, npc, lv) {
+  // wd = 미로 탐험의 야생 몬스터 (dungeon.js, 그땐 i 는 -1): { me 내 몬스터, m, stage, pow, iv, hp 남은 체력 비율, gauge, bg 무대 그림, onEnd({ win, quit, hp }) }
+  function wildFoe(w) {
+    const t = typeOf(w.m.id), name = M().nameOf(w.m, w.stage);
+    return { bot: { name, iv: w.iv, pw: w.pow, wild: true, say: {} }, idx: -1, m: w.m, stage: w.stage, name, type: t, pow: w.pow, skill: w.stage >= 2 ? SKILLS[t][0] : null, skill2: botSkill2(name, w.m, t, w.stage) };
+  }
+  function start(i, gh, npc, lv, wd) {
     weekBots();
-    const meT = lv ? lv.meT : myTeam(); if (!meT.length) return;
+    const meT = lv ? lv.meT : wd ? [wd.me] : myTeam(); if (!meT.length) return;
     const isNpc = npc != null && npc >= 0;
-    const foeT = lv ? lv.foeT : gh ? ghostTeam(gh) : isNpc ? npcTeam(npc) : botTeam(i);
+    const foeT = lv ? lv.foeT : gh ? ghostTeam(gh) : wd ? [wildFoe(wd)] : isNpc ? npcTeam(npc) : botTeam(i);
     if (!foeT.length) return;
     stop();
     // 파티 궁합은 나와 친구 고스트만 (챔피언·도전자는 세기를 이미 내 파티에 맞춰서 빼요)
@@ -652,16 +657,17 @@
     B = {
       idx: i, meTeam: mt, foeTeam: ft, meI: 0, foeI: 0, me: mt[0], foe: ft[0], t0: Date.now(), end: 0, over: false, revived: false,
       combo: 0, solved: 0, maxCombo: 0, pz: null, pzAt: 0, moves: 0, easy: 0, lockUntil: 0, botN: 0, haste: 0, tick: 0, burnTick: { me: 0, foe: 0 },
-      ghost: gh || null, npc: isNpc ? npc : -1, dmaxUsed: { me: false, foe: false }, awUsed: { me: false, foe: false }, plan: { m: 'r', f: null }, live: lv || null, rec: gh || isNpc || lv ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
+      ghost: gh || null, npc: isNpc ? npc : -1, dmaxUsed: { me: false, foe: false }, awUsed: { me: false, foe: false }, plan: { m: 'r', f: null }, live: lv || null, wild: wd || null, rec: gh || isNpc || lv || wd ? null : { a: [], k: [], s: [] }   // rec = 방어 기록으로 남길 내 공격 시간표 (챔피언 로드에서만)
     };
     // 속성 각성: 내 몬스터는 고른 속성, 친구는 방어 기록, 챔피언은 파트너만
     if (!lv) mt.forEach((f) => { f.aw = awOf(f.m.id); });   // 실시간 배틀은 양쪽 다 파티 글에 적혀 있어요
     if (gh) B.plan = { m: gh.def.plan, f: ft.find((f) => f.awT) || null };
     else if (!isNpc && B.foe.bot.aw && i >= DMAX.botFrom) { const f = ft[ft.length - 1]; f.aw = awDef(f.m.id); B.plan = { m: 'w', f }; }
+    if (wd) { B.me.hp = Math.max(1, Math.min(B.me.max, Math.round(B.me.max * wd.hp))); if (wd.gauge && B.me.skill) B.me.gauge = 100; }   // 미로에서는 체력이 다음 배틀로 이어져요
     // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
     const intro = reduce() ? 1500 : 3000;
     // 파트너 한 마리뿐인 챔피언(앞 자리)은 배틀 시작 전에 파트너 등장 연출부터 (끝나면 3·2·1)
-    const ace = !gh && !isNpc && !lv && ft.length === 1 ? aceMs(ft[0]) : 0;
+    const ace = !gh && !isNpc && !lv && !wd && ft.length === 1 ? aceMs(ft[0]) : 0;
     B.goAt = lv ? lv.goAt : B.t0 + ace + intro; B.t0 = B.goAt;
     B.end = B.t0 + BAL.time + TEAM_SEC * (Math.max(mt.length, ft.length) - 1);
     if (lv) { B.end = B.t0 + LIVE.ms; B.foe.nextAt = Infinity; }
@@ -1734,6 +1740,12 @@
     const ko = b.me.hp <= 0 || b.foe.hp <= 0, quit = !win && !ko && Date.now() < b.end;
     if (!quit) koFx(b, win, ko);
     const wait = new Promise((r) => setTimeout(r, quit ? 0 : reduce() ? 700 : 1500));
+    if (b.wild) {   // 미로의 야생 몬스터: 결과 창 없이 미로로 돌아가요 (보상은 dungeon.js)
+      await wait; if (B !== b) return;
+      if (!quit) bsfx(win ? 'win' : 'over', '', null, 0.7);
+      closeWild(); b.wild.onEnd({ win, quit: quit || (!win && !ko), hp: Math.max(0, b.me.hp / b.me.max) });
+      return;
+    }
     let got = null;
     if (b.ghost) {
       try { got = await postLog(b, win); } catch (e) { console.warn('결투 기록 저장 실패', e); got = { err: '결투 기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.' }; }
@@ -1969,7 +1981,7 @@
     fxWarm((B.meTeam || [B.me]).concat(B.foeTeam || [B.foe]));
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
-    box.classList.toggle('arb--raid', !!B.raid); box.classList.toggle('arb--dj', !!B.boss);
+    box.classList.toggle('arb--raid', !!B.raid); box.classList.toggle('arb--dj', !!B.boss); box.classList.toggle('arb--wild', !!B.wild); if (B.wild) box.style.setProperty('--wild', `url(${B.wild.bg})`);
     box.classList.remove('arb--blood', 'arb--quake', 'arb--rvfreeze');
     const head = el('div', 'arb__head');
     head.appendChild(barEl('me')); head.appendChild(el('div', 'arb__vs', 'VS')); head.appendChild(barEl('foe'));
@@ -1988,7 +2000,7 @@
       if (window.AppRaidCall && !B.boss) stage.appendChild(window.AppRaidCall.button('arb__call'));
     } else { stage.appendChild(face); stage.appendChild(bub); stage.appendChild(me); stage.appendChild(foe); }
     const fx = el('div', 'arb__fx'); fx.id = 'arbFx'; stage.appendChild(fx);
-    if (!B.raid && !W) {
+    if (!B.raid && !W && !B.wild) {
       const dm = el('button', 'arb__dmax', '🔥 폭주'); dm.type = 'button'; dm.id = 'arbDmax';
       dm.addEventListener('click', () => { if (!B || B.over || Date.now() < B.goAt) return; if (B.me.hp <= 0) return; dynamax('me'); });
       const aw = el('button', 'arb__aw'); aw.type = 'button'; aw.id = 'arbAw';
@@ -2012,7 +2024,7 @@
       const foot = el('div', 'arb__foot');
       const reset = el('button', 'btn btn--sub arb__reset', '↻ 다시'); reset.type = 'button'; reset.addEventListener('click', () => { if (B && !B.over && B.moves) resetPuzzle(false); });
       const skw = el('div', 'arb__skills'); skw.id = 'arbSkills';
-      const quit = el('button', 'btn btn--sub arb__quit', B.raid ? '나가기' : '포기'); quit.type = 'button';
+      const quit = el('button', 'btn btn--sub arb__quit', B.raid ? '나가기' : B.wild ? '도망' : '포기'); quit.type = 'button';
       quit.addEventListener('click', () => { if (B && B.live && !B.over && !quit.dataset.sure) { quit.dataset.sure = '1'; quit.textContent = '정말?'; setTimeout(() => { delete quit.dataset.sure; quit.textContent = '포기'; }, 2500); } else if (B && B.live && !B.over) { B.live.link.quit(); liveEnd('l', { quit: true }); } else if (B && B.boss) BOSS.end('quit'); else if (B && B.raid) close(); else if (B && !B.over) finish(false); });
       const swap = el('button', 'btn btn--sub arb__swap', '🔀 바꾸기'); swap.type = 'button'; swap.addEventListener('click', swapPuzzle);
       const pzb = el('div', 'arb__pzbtns'); pzb.appendChild(reset); pzb.appendChild(swap);
@@ -2613,7 +2625,7 @@
   // 소리: start(징) → 공개 때 dmax + 타입 기술 소리. 앞 자리(파트너 한 마리)는 배틀 시작 전에 보여 주고 끝나면 3·2·1
   const ACE = { full: 3700, boss: 4300, rm: 2000 };
   const aceMs = (f) => (reduce() ? ACE.rm : f.bot && f.bot.boss ? ACE.boss : ACE.full);
-  function isAce(f) { return !!(B && !B.ghost && !B.raid && !(B.npc >= 0) && f && f.bot && !f.bot.ghost && B.foeTeam && f === B.foeTeam[B.foeTeam.length - 1]); }
+  function isAce(f) { return !!(B && !B.ghost && !B.raid && !B.wild && !(B.npc >= 0) && f && f.bot && !f.bot.ghost && B.foeTeam && f === B.foeTeam[B.foeTeam.length - 1]); }
   // 배틀 시간을 d ms 미루기 (d 가 음수면 당기기). t0 도 같이 → 멈춘 시간은 방어 기록·경과 시간에 안 들어가요
   function shiftTime(d) {
     if (!B || !d) return;
@@ -2944,6 +2956,7 @@
     if (!rm) setTimeout(() => box.classList.remove('arxp--run'), last + 200);   // 진화 연출(monster.js showEvo)은 이게 끝나고 나와요
     return box;
   }
+  function closeWild() { stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; box.classList.remove('arb--wild'); } }
   function close() { if (B && B.raid) { presBeat(true); hitQ.then(() => raidFlush(false)); } stop(); B = null; const box = $('arBattle'); if (box) { box.hidden = true; box.textContent = ''; } renderLobby(); if (tab === 'fr') renderFriends(); if (tab === 'raid') { drawRaidCard(); BOSS.draw(); } }
 
   // ============ 2단계: 친구 고스트 결투 ============
@@ -4295,6 +4308,7 @@
 
   window.AppArena = {
     atkOf: (id) => (window.AppAtk ? window.AppAtk.of(id) : null),   // 도감용 기본 공격 { k, kind: '던지기', name: '패티 던지기' }
+    wild: { start: (o) => start(-1, null, -1, null, o), stop: () => { if (B && B.wild) closeWild(); }, on: () => !!(B && B.wild), fighter: (id) => { const A = M(), m = A.monOf(id), xp = A.parse(G().ownedList()).mons[id]; return m && xp != null ? fighterOf({ m, stage: A.stageOf(m, xp), xp }) : null; } },   // 미로 탐험 (dungeon.js)
     open, TYPES, MON_TYPE, SKILLS, SIG, BAL, typeOf, mult, traitOf, CHAMPS, typeTag, botImg,
     beaten() { return beatenMask(G() ? G().ownedList() : []); },   // 챔피언 안내서: 처음 이긴 챔피언 (CHAMPS 번호 비트)
     get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
