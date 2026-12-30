@@ -27,8 +27,8 @@
   const MAZES = {
     mushroom: { name: '버섯 숲 미로', t: ['grass', 'water'], bg: './images/monsters/rooms/mushroom.webp', say: '풀·물 몬스터가 많아요', bye: '숲으로', amb: ['나뭇잎이 바스락거린다.', '어디선가 버섯 냄새가 난다.'] },
     lava: { name: '용암 동굴', t: ['fire', 'elec'], bg: './images/monsters/rooms/lava.webp', say: '불·번개 몬스터가 많아요', bye: '동굴로', amb: ['발밑이 뜨끈뜨끈하다.', '멀리서 용암이 부글거린다.'] },
-    moon: { name: '달빛 유적', t: ['dark'], bg: './images/monsters/rooms/ruins.webp', say: '어둠 몬스터가 많아요', bye: '유적으로', amb: ['오래된 석판이 희미하게 빛난다.', '등 뒤에서 누가 쳐다보는 것 같다.'] },
-    rainbow: { name: '레인보우 스페이스', t: ['light', 'cosmic'], p: 1, bg: './images/monsters/world/maze-rainbow.webp', say: '빛·코스믹 몬스터만 나와요', bye: '별나라로', amb: ['별똥별이 발밑으로 지나간다.', '한 발 디딜 때마다 길이 반짝인다.'] }
+    moon: { name: '달빛 유적', t: ['dark'], bg: './images/monsters/world/maze-moon.webp', say: '어둠 몬스터가 많아요', bye: '유적으로', amb: ['오래된 석판이 희미하게 빛난다.', '등 뒤에서 누가 쳐다보는 것 같다.'] },
+    rainbow: { name: '레인보우 스페이스', t: ['light', 'cosmic'], p: 1, bg: './images/monsters/world/maze-space.webp', say: '빛·코스믹 몬스터만 나와요', bye: '별나라로', amb: ['별똥별이 발밑으로 지나간다.', '한 발 디딜 때마다 길이 반짝인다.'] }
   };
   const START = ['sunlion', 'firemonkey', 'droplet'];   // 탐험 몬스터 셋 (12/30 사용자 "스타팅 포켓몬 3명처럼"): 이 셋만 미로에 갈 수 있어요
   const HOME_P = 0.8;   // 야생이 그 미로의 타입일 확률
@@ -290,6 +290,7 @@
   }
   function drawPrep(box) {
     const w = el('div', 'wrap'); box.appendChild(w); const st = M().parse(owned()), n = left();
+    const tt = el('div', 'dun-tt'); tt.appendChild(el('small', '', '안개 섬')); tt.appendChild(el('b', '', '몬스터 탐험대')); w.appendChild(tt);
     const how = el('div', 'dun-how'); [['걷기', '방향키나 화면을 밀어서 미로를 직접 걸어요'], ['배틀', '야생과 부딪치면 결투장과 같은 타일 배틀!'], ['동료', '이기면 동료가 돼요. 미로 밖까지 데려가면 내 몬스터']].forEach(([a, b]) => { const p = el('p'); p.appendChild(el('b', '', a)); p.appendChild(document.createTextNode(b)); how.appendChild(p); }); if (!mark(owned()).rid || mark(owned()).rid === '0') w.appendChild(how);   // 한 번 다녀오면 설명은 접어요
     const mz = MAZES[pickMz], h0 = el('h3', 'dun-h', '어디로 갈까요?'), ms = el('div', 'dun-mzs'); w.appendChild(h0); w.appendChild(ms);
     Object.keys(MAZES).forEach((k) => {

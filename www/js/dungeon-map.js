@@ -15,6 +15,13 @@
   };
   const img = {};
   function pic(n) { if (!img[n]) { const i = img[n] = new Image(); i.onload = () => { i.ok = true; key = ''; }; i.src = DIR + n + '.webp'; } return img[n].ok ? img[n] : null; }
+  // 탐험 몬스터 걷는 그림 (walk-<id>.webp: 96×88 칸 4개 × 앞·뒤·옆, 지도 도트의 절반 크기). 화면 배율에 맞춰 한 번 바꿔 두고 써요
+  const WALK = ['sunlion', 'firemonkey', 'droplet'], sheets = {};
+  function walker(id) {
+    if (!WALK.includes(id)) return null; const S = pic('walk-' + id); if (!S) return null; const k = id + K; if (sheets[k]) return sheets[k];
+    const a = document.createElement('canvas'), b = sheets[k] = document.createElement('canvas'); a.width = S.width * K; a.height = S.height * K; b.width = a.width / 2; b.height = a.height / 2;
+    const g = a.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(S, 0, 0, a.width, a.height); const q = b.getContext('2d'); q.imageSmoothingEnabled = true; q.drawImage(a, 0, 0, b.width, b.height); return b;
+  }
   let H = null;   // { cv, mini, R(), typeOf(id), last }
   let key = '', base = null, lights = [], raf = 0, t0 = 0, K = 4, cam = null, walk = null, stride = 0, bump = null, fx = [], air = [], iris = null, flash = 0;
   const alerts = new WeakMap(), glows = {};
@@ -128,9 +135,12 @@
     R.foes.forEach((e, k) => { const o = walk && walk.foes[k] || [e.x, e.y]; blob(e.id, o[0], o[1], e.x, e.y, { boss: e.boss, weak: e.skip > 0, face: e.face || 1, seed: k + 1, al: alerts.get(e) }); });
     if (R.buddy && R.tail) { const o = walk && walk.tail || R.tail; blob(R.buddy, o[0], o[1], R.tail[0], R.tail[1], { love: 1, face: R.tail[0] <= R.me[0] ? 1 : -1, seed: 5, back: -0.05 }); }
     list.push([my, () => {
-      const S = pic('hero'); if (!S) return; let [X, Y] = at(mx, my), f = (t % 3400) < 130 ? 1 : 0; if (walk && u < 1) f = 2 + (stride + (u * 2 | 0)) % 4;
+      const go = walk && u < 1, st = (stride + (u * 2 | 0)) % 4, row = { d: 0, u: 1, r: 2, l: 2 }[R.dir], V = walker(R.mon), S = V || (WALK.includes(R.mon) ? null : pic('hero')); if (!S) return; let [X, Y] = at(mx, my);
       if (bump) { const q = (t - bump.t0) / 150; if (q < 1) { const a = Math.sin(q * Math.PI) * 3; X = snap(X + bump.a * a); Y = snap(Y + bump.b * a); } else bump = null; }
-      shade(g, X + 12, Y + 21, 8, 3); g.save(); g.translate(X + 12, Y - 7); if (R.dir === 'l') g.scale(-1, 1); g.drawImage(S, f * 24, { d: 0, u: 1, r: 2, l: 2 }[R.dir] * 30, 24, 30, -12, 0, 24, 30); g.restore();
+      shade(g, X + 12, Y + 21, V ? 10 : 8, 3); g.save(); g.translate(X + 12, Y + (V ? 24 - 44 : -7)); if (R.dir === 'l') g.scale(-1, 1);
+      if (V) { const w = 48 * K, h = 44 * K, f = go ? [1, 2, 3, 2][st] : !reduce() && (t % 1500) > 1120 ? 2 : 0; g.drawImage(V, f * w, row * h, w, h, -24, 0, 48, 44); }
+      else g.drawImage(S, (go ? 2 + st : (t % 3400) < 130 ? 1 : 0) * 24, row * 30, 24, 30, -12, 0, 24, 30);
+      g.restore();
     }]);
     list.sort((p, q) => p[0] - q[0]).forEach((q) => q[1]());
     drift(g, L, dt, ox, oy, W, HH, t);
@@ -179,7 +189,7 @@
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
   const api = {
     // o = { cv, mini, R: 지금 탐험, typeOf, last: 마지막 층, on: 그려도 되는지 }
-    attach(o) { H = o; cam = null; walk = null; iris = null; fx = []; key = ''; ['hero', 'wild', 'boss', 'items', o.R().maze].forEach(pic); api.size(); kick(); },
+    attach(o) { H = o; cam = null; walk = null; iris = null; fx = []; key = ''; [WALK.includes(o.R().mon) ? 'walk-' + o.R().mon : 'hero', 'wild', 'boss', 'items', o.R().maze].forEach(pic); api.size(); kick(); },
     size() {
       if (!H) return; const cv = H.cv, w = cv.parentNode.clientWidth, h = cv.parentNode.clientHeight, dpr = window.devicePixelRatio || 1; if (!w || !h) return;
       K = Math.max(1, Math.round(5 / 3 * dpr)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; paint(now(), 0);

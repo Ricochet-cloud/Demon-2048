@@ -4,6 +4,9 @@ html.dun-lock, html.dun-lock body { overflow: hidden; touch-action: none; }
 html.dun-lock .screen--dungeon.active { display: flex; flex-direction: column; min-height: 0; height: calc(100vh - var(--sat) - env(safe-area-inset-bottom)); height: calc(100dvh - var(--sat) - env(safe-area-inset-bottom)); }
 html.dun-lock .screen--dungeon #dunBox { flex: 1; min-height: 0; display: flex; }
 /* 준비 */
+.dun-tt { position: relative; height: 200px; margin-bottom: 10px; background: url("../images/monsters/world/maze-title.webp") 50% 62% / cover; border: 3px solid var(--gold); image-rendering: pixelated; overflow: hidden; }
+.dun-tt::before { content: ''; position: absolute; inset: 0 0 auto; height: 78px; background: linear-gradient(rgba(20, 12, 44, .82), transparent); }
+.dun-tt small, .dun-tt b { position: relative; display: block; text-align: center; text-shadow: 0 2px 0 #1b1230, 2px 0 0 #1b1230, -2px 0 0 #1b1230, 0 -2px 0 #1b1230; } .dun-tt small { padding-top: 9px; font-size: 12px; color: #d9e6ff; } .dun-tt b { margin-top: 3px; font-size: 24px; color: var(--gold); }
 .dun-how { padding: 10px 12px; font-size: 13px; line-height: 1.55; background: rgba(43, 31, 61, .92); border: 2px solid var(--ln); }
 .dun-how p { margin: 0 0 4px; display: flex; gap: 9px; word-break: keep-all; } .dun-how p:last-child { margin: 0; }
 .dun-how b { flex: none; color: var(--gold); }
