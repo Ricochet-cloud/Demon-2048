@@ -30,7 +30,8 @@
     moon: { name: '달빛 유적', t: ['dark'], bg: './images/monsters/world/maze-moon.webp', say: '어둠 몬스터가 많아요', bye: '유적으로', amb: ['오래된 석판이 희미하게 빛난다.', '등 뒤에서 누가 쳐다보는 것 같다.'] },
     rainbow: { name: '레인보우 스페이스', t: ['light', 'cosmic'], p: 1, bg: './images/monsters/world/maze-space.webp', say: '빛·코스믹 몬스터만 나와요', bye: '별나라로', amb: ['별똥별이 발밑으로 지나간다.', '한 발 디딜 때마다 길이 반짝인다.'] }
   };
-  const START = ['sunlion', 'firemonkey', 'droplet'];   // 탐험 몬스터 셋 (12/30 사용자 "스타팅 포켓몬 3명처럼"): 이 셋만 미로에 갈 수 있어요
+  const START = ['sunlion', 'firemonkey', 'droplet'];   // 탐험 몬스터 셋 (12/30 사용자 "스타팅 포켓몬 3명처럼"): 이 셋만 미로에 가요. 가진 것과 상관없이 누구나, 늘 2단
+  const hero = (id) => AR().wild.fighter(id, START.includes(id) ? 2 : 0);
   const HOME_P = 0.8;   // 야생이 그 미로의 타입일 확률
   const KEY = 'game2048.dungeon';
 
@@ -69,10 +70,12 @@
       if (k.rid === r.rid) { out = { again: true, xp: 0 }; return cur; }
       out = { xp: 0, buddy: null };
       const win = r.end === 'home', full = r.cleared * XP_FLOOR;
-      if (r.mon in st.mons) {
-        const m = M().monOf(r.mon), x0 = st.mons[r.mon], add = Math.min(Math.max(0, XP_DAY - k.xp), win ? full : Math.floor(full / 2));
-        st.mons[r.mon] = Math.min(999999999, x0 + add); out.xp = add; k.xp += add;
-        const a = M().stageOf(m, x0), b = M().stageOf(m, st.mons[r.mon]); if (b > a) out.evo = { id: r.mon, from: a, to: b };
+      // 경험치는 같이 간 몬스터가, 없거나 자리를 비웠으면 대표 몬스터가 받아요
+      const out0 = (id) => id in st.away || Object.values(st.care).some((q) => q.id === id), to = r.mon in st.mons && !out0(r.mon) ? r.mon : st.comp in st.mons ? st.comp : '';
+      if (to) {
+        const m = M().monOf(to), x0 = st.mons[to], add = Math.min(Math.max(0, XP_DAY - k.xp), win ? full : Math.floor(full / 2));
+        st.mons[to] = Math.min(999999999, x0 + add); out.xp = add; k.xp += add;
+        const a = M().stageOf(m, x0), b = M().stageOf(m, st.mons[to]); out.to = to; out.st = b; if (b > a) out.evo = { id: to, from: a, to: b };
       }
       if (win && r.buddy) {
         if (k.n >= WEEK_MAX) out.full = true;
@@ -86,16 +89,6 @@
       return cur;
     });
     return out;
-  }
-  // 스타팅을 처음 고르면 2단으로 한 마리 선물 (한 계정에 한 번: 표시 끝의 ':g')
-  async function gift(id) {
-    await G().monTx((cur) => {
-      const st = M().parse(cur.owned), k = mark(cur.owned); if (id in st.mons) return cur; if (k.g) throw err('스타팅 선물은 한 번만 받을 수 있어요.');
-      let x = 0; const m = M().monOf(id); while (M().stageOf(m, x) < 2 && x < 2e6) x += 1000;
-      st.mons[id] = x; if (!st.comp) { st.comp = id; st.party = [id]; }
-      cur.owned = [...M().repack(cur.owned, st).filter((q) => !MNM.test(String(q))), `mnm:${weekNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${k.rid || '0'}:g`];
-      return cur;
-    });
   }
   let R = null;   // 지금 탐험
   const save = () => { try { if (R) localStorage.setItem(KEY, JSON.stringify(R)); else localStorage.removeItem(KEY); } catch (e) { /* 저장소가 없으면 이번에만 */ } };
@@ -142,7 +135,7 @@
     if (boss) { const [x, y] = R.stairs; R.foes.push({ x, y, id: R.boss.id, st: 3, boss: 1, skip: 0 }); }
     for (let i = 0; i < F.foes; i++) { const [x, y] = spot(6); R.foes.push({ x, y, id: pickMon(any(F.g), R.maze), st: any(F.st), skip: 0 }); }
     for (let i = 0; i < F.berry; i++) { const [x, y] = spot(4); R.items.push({ x, y, k: 'berry' }); }
-    if (Math.random() < 0.6 || boss) { const [x, y] = spot(4), sk = AR().wild.fighter(R.mon); R.items.push({ x, y, k: sk && sk.skill ? 'bolt' : 'berry' }); }
+    if (Math.random() < 0.6 || boss) { const [x, y] = spot(4), sk = hero(R.mon); R.items.push({ x, y, k: sk && sk.skill ? 'bolt' : 'berry' }); }
     look(); R.log = boss ? '공기가 무겁다. 이 층 어딘가에 미로의 주인이 있다.' : f === 1 ? '미로에 들어왔다. 계단을 찾자!' : `${f}층에 내려왔다.`;
   }
   // 둘레 4걸음까지 가 본 길로 적어요
@@ -238,7 +231,7 @@
   const floorOf = () => FLOORS[R.f - 1];
   function meet(i) {
     const e = R.foes[i]; if (!e || fighting) return;
-    const me = AR().wild.fighter(R.mon); if (!me) { lost(); return; }
+    const me = hero(R.mon); if (!me) { lost(); return; }
     fighting = true; R.fight = i; save(); sfx('swap');
     const my = R; next = ''; MAP().flash();
     setTimeout(() => { if (R === my && fighting && on()) MAP().iris(false, e.x, e.y); }, reduce() ? 0 : 230);
@@ -300,23 +293,18 @@
     });
     const od = el('p', 'dun-odds'); od.appendChild(el('span', '', '1~2층 일반')); od.appendChild(el('span', '', '3~4층 고급')); od.appendChild(el('span', 'hot', `5층 주인 희귀 ${BOSS_W.r}% · 영웅 ${BOSS_W.h}% · 전설 ${BOSS_W.l}%`)); w.appendChild(od);
     w.appendChild(el('p', 'dun-left' + (n ? '' : ' none'), n ? `이번 주에 ${n}마리 더 데려올 수 있어요` : '이번 주는 다 데려왔어요. 월요일 오전 6시까지는 경험치만 얻어요'));
-    const gave = mark(owned()).g, away = (id) => id in st.away || Object.values(st.care).some((q) => q.id === id), can = (id) => (id in st.mons ? !away(id) : !gave && !START.some((q) => q in st.mons));
-    if (!START.includes(pick) || !can(pick)) pick = START.find((id) => id === st.comp && can(id)) || START.find(can) || '';
-    const first = !gave && !START.some((q) => q in st.mons), h = el('h3', 'dun-h', first ? '첫 탐험 몬스터를 골라요!' : '누구와 갈까요?'); h.appendChild(el('small', '', first ? '고른 한 마리를 2단으로 선물해요. 야생의 세기는 이 몬스터에 맞춰져요' : '야생의 세기는 이 몬스터에 맞춰져요')); w.appendChild(h);
+    if (!START.includes(pick)) pick = START.includes(st.comp) ? st.comp : START[0];
+    const h = el('h3', 'dun-h', '누구와 갈까요?'); h.appendChild(el('small', '', '셋 다 2단으로 누구나 함께 갈 수 있어요. 없는 몬스터로 가면 경험치는 대표 몬스터가 받아요')); w.appendChild(h);
     const gr = el('div', 'dun-gr'), go = el('div', 'dun-go');
     const good = (t) => { const v = mz.t.map((q) => AR().mult(t, q)); return Math.max(...v) > 1 && Math.min(...mz.t.map((q) => 1 / AR().mult(q, t))) >= 1 ? 1 : 0; };
     START.forEach((id) => {
-      const m = M().monOf(id), f = id in st.mons ? AR().wild.fighter(id) : null, sg = f ? f.stage : 2, t = AR().typeOf(id), b = el('button', 'dun-c mg-' + m.g + (id === pick ? ' on' : '')); b.type = 'button'; b.disabled = !can(id); b.appendChild(M().gradeBar(m)); b.appendChild(M().sprite(m, sg, 0.72, 'idle'));
+      const m = M().monOf(id), t = AR().typeOf(id), b = el('button', 'dun-c' + (id === pick ? ' on' : '')); b.type = 'button'; b.appendChild(M().sprite(m, 2, 0.72, 'idle'));
       const ti = typeIc(t); ti.className = 'dun-c__t'; b.appendChild(ti); if (good(t)) b.appendChild(el('i', 'dun-c__up', '유리'));
-      b.appendChild(el('span', '', nm(id, sg))); b.appendChild(el('small', '', f ? (away(id) ? '지금 바빠요' : `${sg}단 · 전투력 ${nf(f.pow)}`) : first ? '선물' : '아직 없어요')); b.addEventListener('click', () => { pick = id; gr.querySelectorAll('.on').forEach((q) => q.classList.remove('on')); b.classList.add('on'); label(); sfx('click'); }); gr.appendChild(b);
+      b.appendChild(el('span', '', nm(id, 2))); b.appendChild(el('small', '', `2단 · ${AR().TYPES[t].name}`)); b.addEventListener('click', () => { pick = id; gr.querySelectorAll('.on').forEach((q) => q.classList.remove('on')); b.classList.add('on'); label(); sfx('click'); }); gr.appendChild(b);
     });
-    w.appendChild(gr); if (!pick) { w.appendChild(el('p', 'dun-none', START.some((q) => q in st.mons) ? '탐험 몬스터가 파견이나 키우미집에 가 있어요. 돌아오면 같이 떠나요!' : '세 마리 중 한 마리가 있어야 떠날 수 있어요. 알 둥지에서 만날 수 있어요.')); return; }
-    const g = btn('btn dun-start', '', '', async () => {
-      if (g.disabled) return; g.disabled = true;
-      if (!(pick in M().parse(owned()).mons)) { try { await gift(pick); sfx('hatch'); toast(`${jo(nm(pick, 2), '이', '가')} 탐험 친구가 됐어요!`); } catch (e) { g.disabled = false; toast(e && e.user ? e.message : '인터넷 연결을 확인하고 다시 눌러 주세요'); return; } }
-      if (on()) begin(pick, pickMz);
-    });
-    const label = () => { const f = pick in st.mons && AR().wild.fighter(pick); g.firstChild.textContent = `${jo(f ? f.name : nm(pick, 2), '과', '와')} 탐험 떠나기`; }; label(); go.appendChild(g); w.appendChild(go);
+    w.appendChild(gr);
+    const g = btn('btn dun-start', '', '', () => { if (g.disabled) return; g.disabled = true; begin(pick, pickMz); });
+    const label = () => { g.firstChild.textContent = `${jo(nm(pick, 2), '과', '와')} 탐험 떠나기`; }; label(); go.appendChild(g); w.appendChild(go);
   }
   function drawPlay(box) {
     const p = el('div', 'dun-play'), mp = el('div', 'dun-map'), cv = el('canvas'); cv.id = 'dunMap'; mp.appendChild(cv); const nb = el('div', 'dun-name'); nb.id = 'dunName'; nb.hidden = true;
@@ -330,7 +318,7 @@
   function stageBox(tall) { const s = el('div', 'dun-st' + (tall ? ' dun-st--tall' : '')); s.style.backgroundImage = `url(${MAZES[R.maze].bg})`; return s; }
   const mon = (id, st, act, k) => { const d = el('div', 'dun-mon ' + (k || '')); d.appendChild(M().sprite(M().monOf(id), st, 1.15, act || 'idle')); return d; };
   function panel() {
-    const ui = $('dunUi'); if (!ui || !R) return; ui.textContent = ''; const f = AR().wild.fighter(R.mon); if (!f) { lost(); return; }
+    const ui = $('dunUi'); if (!ui || !R) return; ui.textContent = ''; const f = hero(R.mon); if (!f) { lost(); return; }
     if (R.ask === 'buddy') { askBuddy(ui, f); return; }
     const s = stageBox(), bx = el('div', 'dun-bx');
     const h = el('b'); h.appendChild(typeIc(f.type)); h.appendChild(document.createTextNode(f.name)); bx.appendChild(h);
@@ -377,7 +365,7 @@
   async function drawEnd(box) {
     const my = R, w = el('div', 'wrap dun-end'), win = R.end === 'home'; box.appendChild(w);
     w.appendChild(el('h2', '', win ? (R.cleared >= FLOORS.length ? '미로를 끝까지 탐험했어요!' : '무사히 돌아왔어요!') : '쓰러지고 말았어요…'));
-    const s = stageBox(true); w.appendChild(s); const f = AR().wild.fighter(R.mon); if (f) s.appendChild(mon(R.mon, f.stage, win ? 'happy' : 'sleep', R.buddy && win ? 'dun-mon--l' : 'dun-mon--c'));
+    const s = stageBox(true); w.appendChild(s); const f = hero(R.mon); if (f) s.appendChild(mon(R.mon, f.stage, win ? 'happy' : 'sleep', R.buddy && win ? 'dun-mon--l' : 'dun-mon--c'));
     if (win && R.buddy) s.appendChild(mon(R.buddy, 1, 'happy', 'dun-mon--r'));
     const inf = el('div', 'dun-res'); inf.textContent = '저장하는 중…'; w.appendChild(inf); busy = true; let out;
     try { out = await claim(my); } catch (e) { busy = false; if (R !== my) return; inf.textContent = e && e.user ? e.message : '저장하지 못했어요. 인터넷 연결을 확인해 주세요.'; w.appendChild(btn('btn', '다시 저장하기', '', draw)); return; }
@@ -386,7 +374,7 @@
     if (out.buddy) { const g = M().gradeOf(out.buddy.g).name; row(out.buddy.has ? '이미 있는 친구' : '새 몬스터', out.buddy.has ? `${g} 조각 1개` : `${nm(out.buddy.id, 1)} (${g})`, 'new'); sfx('win'); }
     else if (my.buddy && !win) row('동료', `${jo(nm(my.buddy, 1), '은', '는')} ${MAZES[my.maze].bye} 돌아갔어요`);
     else if (out.full) row('동료', '이번 주는 이미 다 데려왔어요');
-    if (!out.again) row(`${nm(my.mon, f ? f.stage : 1)} 경험치`, `+${nf(out.xp)}`); if (!out.again && !out.xp && my.cleared) inf.appendChild(el('small', '', '오늘 탐험 경험치를 다 받았어요. 오전 6시에 다시 채워져요.'));
+    if (out.to) row(`${nm(out.to, out.st)} 경험치`, `+${nf(out.xp)}`); if (out.to && !out.xp && my.cleared) inf.appendChild(el('small', '', '오늘 탐험 경험치를 다 받았어요. 오전 6시에 다시 채워져요.'));
     row('걸음', `${nf(my.steps)}걸음 · ${Math.min(my.f, FLOORS.length)}층까지`); if (out.again) inf.appendChild(el('small', '', '이 탐험은 이미 저장돼 있어요.'));
     row('이번 주 남은 수', `${left()}마리`);
     w.appendChild(btn('btn', '또 탐험하기', '', () => { draw(); window.scrollTo(0, 0); })); if (out.buddy) w.appendChild(btn('btn btn--sub', '내 몬스터 보러 가기', '', () => nav('mon')));
@@ -413,8 +401,8 @@
   function open(o) { nav = o.go; if (busy || fighting) return;
     clearTimeout(waitT); R = load();
     // 앱을 막 켜서 내 몬스터를 아직 못 불러왔으면 기다려요 (이때 '몬스터가 없다'고 보고 탐험을 지우면 안 돼요)
-    if (R && !Object.keys(M().parse(owned()).mons).length) { R = null; $('dunBox').textContent = ''; $('dunBox').appendChild(el('p', 'dun-none', '탐험하던 곳을 찾는 중…')); waitT = setTimeout(() => { if (on()) open(o); }, 500); return; }
-    if (R && !R.end && !AR().wild.fighter(R.mon)) { lost(); return; } draw(); }
+    if (R && !START.includes(R.mon) && !Object.keys(M().parse(owned()).mons).length) { R = null; $('dunBox').textContent = ''; $('dunBox').appendChild(el('p', 'dun-none', '탐험하던 곳을 찾는 중…')); waitT = setTimeout(() => { if (on()) open(o); }, 500); return; }
+    if (R && !R.end && !hero(R.mon)) { lost(); return; } draw(); }
 
   window.AppDungeon = { open, fighting: () => fighting, _debug: { R: () => R, set: (r) => { R = r; save(); draw(); }, begin, floor, carve, dist, step, meet, claim, mark, FLOORS, BOSS, BOSS_W, weekNo, dayNo } };
 })();

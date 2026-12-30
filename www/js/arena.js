@@ -4308,7 +4308,7 @@
 
   window.AppArena = {
     atkOf: (id) => (window.AppAtk ? window.AppAtk.of(id) : null),   // 도감용 기본 공격 { k, kind: '던지기', name: '패티 던지기' }
-    wild: { start: (o) => start(-1, null, -1, null, o), stop: () => { if (B && B.wild) closeWild(); }, on: () => !!(B && B.wild), fighter: (id) => { const A = M(), m = A.monOf(id), xp = A.parse(G().ownedList()).mons[id]; return m && xp != null ? fighterOf({ m, stage: A.stageOf(m, xp), xp }) : null; } },   // 미로 탐험 (dungeon.js)
+    wild: { start: (o) => start(-1, null, -1, null, o), stop: () => { if (B && B.wild) closeWild(); }, on: () => !!(B && B.wild), fighter: (id, sg) => { const A = M(), m = A.monOf(id); let xp = sg ? 0 : A.parse(G().ownedList()).mons[id]; if (m && sg) while (A.stageOf(m, xp) < sg && xp < 2e6) xp += 1000; return m && xp != null ? fighterOf({ m, stage: A.stageOf(m, xp), xp }) : null; } },   // 미로 탐험 (dungeon.js)
     open, TYPES, MON_TYPE, SKILLS, SIG, BAL, typeOf, mult, traitOf, CHAMPS, typeTag, botImg,
     beaten() { return beatenMask(G() ? G().ownedList() : []); },   // 챔피언 안내서: 처음 이긴 챔피언 (CHAMPS 번호 비트)
     get BOTS() { return weekBots(); },   // 이번 주 순서 (자리 번호 = 배열 번호)
