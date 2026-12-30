@@ -19,7 +19,11 @@ window.DunThings = (A) => {
   const has = (k) => !!R() && (R().boons || []).includes(k), SOLID = ['gate', 'shop', 'nest', 'spore'];
   const at = (x, y) => R().things.find((t) => t.x === x && t.y === y), near = (t, n) => Math.max(Math.abs(t.x - R().me[0]), Math.abs(t.y - R().me[1])) <= n;
   const log = (s) => { R().log = s; };
-  const up = (t, s) => (s + t.o) % 3 === 0;   // 가시: 세 걸음에 한 번 솟아요. 떨리는 판은 다음 걸음에 솟아요
+  // 가시: 걸음과 상관없이 시간에 맞춰 움직여요. 0 들어감 4초 → 1 곧 솟음(흔들림·붉은 빛) 0.7초 → 2 솟음 0.7초
+  const TRAP = [4000, 4700, 5400], spike = (t) => { const v = (performance.now() + (t.o || 0) * 1800) % TRAP[2]; return v < TRAP[0] ? 0 : v < TRAP[1] ? 1 : 2; };
+  let stab = 0;   // 한 번 솟을 때 한 번만 아파요
+  function pierce(t) { const n = performance.now(); if (n - stab < 900) return false; stab = n; hurt(0.05, '가시가 솟았다!'); return true; }
+  setInterval(() => { if (!A.free()) return; const t = at(...R().me); if (t && t.k === 'trap' && spike(t) === 2 && pierce(t)) { A.save(); A.lines(); } }, 90);   // 판 위에 서 있을 때
   const hot = (x, y) => (R().hot || []).find((h) => h.x === x && h.y === y);
 
   // ============ 층 채우기 ============
@@ -41,7 +45,7 @@ window.DunThings = (A) => {
     }
     if (last || f === r.shopF) block('shop', (c) => deg(...c).length < 4, { s: stock() });
     if (!last && f === r.nestF) block('nest', ([x, y]) => { let n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (open(x + a, y + b)) n++; return n >= 6 && A.far([x, y]) > 5; });
-    if (!last) { for (let i = 0; i < 1 + rnd(2); i++) put('chest', spot(5)); for (let i = 0; i < 2 + (f > 2 ? 1 : 0); i++) { const c = pick(() => true); if (c) put('trap', c, { o: rnd(3) }); } }
+    if (!last) { for (let i = 0; i < 1 + rnd(2); i++) put('chest', spot(5)); for (let i = 0; i < 1 + (f > 2 ? 1 : 0); i++) { const c = pick(([x, y]) => !T.some((t) => t.k === 'trap' && Math.abs(t.x - x) + Math.abs(t.y - y) < 5)); if (c) put('trap', c, { o: rnd(3) }); } }
     // 장마다 다른 규칙
     if (r.maze === 'mushroom') for (let i = 0; i < (last ? 1 : 3); i++) block('spore', () => true, { s: 0 });
     if (r.maze === 'moon' && !last) for (let i = 0; i < (f > 2 ? 3 : 2); i++) put('statue', spot(6));
@@ -61,7 +65,7 @@ window.DunThings = (A) => {
     log(t.s > 2 ? '포자를 다 뿜은 버섯이다.' : '건드리면 터질 것 같다.'); A.lines(); return true;
   }
   const drop = (t) => { R().things = R().things.filter((q) => q !== t); };
-  function hurt(p, s) { if (has('boot')) { log(s + ' 바람 장화 덕분에 안 다쳤다.'); return; } R().hp = Math.max(0.02, R().hp - p); log(`${s} 체력 -${Math.round(p * 100)}%`); A.map().fx('hurt', ...R().me); sfx('hit'); }
+  function hurt(p, s) { if (has('boot')) { log(s + ' 바람 장화 덕분에 안 다쳤다.'); return; } R().hp = Math.max(0.02, R().hp - p); log(`${s} 체력 -${Math.round(p * 100)}%`); A.map().fx('hurt', ...R().me); sfx('hit'); A.hp(); }
   // 내가 한 칸 움직인 뒤 한 번 (야생이 움직인 다음)
   function turn() {
     const r = R(); if (r.fog > 0) r.fog--;
@@ -84,7 +88,7 @@ window.DunThings = (A) => {
     const r = R(), [x, y] = r.me, t = at(x, y), h = hot(x, y); if (h && h.s > 4) { hurt(0.1, '용암을 밟았다!'); }
     const nest = r.things.find((q) => q.k === 'nest' && !q.on && near(q, 1)); if (nest) return wake(nest);
     if (!t) return h && h.s > 4 ? 'stop' : '';
-    if (t.k === 'trap') { if (up(t, r.steps)) { hurt(0.08, '가시가 솟았다!'); return 'stop'; } return ''; }
+    if (t.k === 'trap') { if (spike(t) === 2) pierce(t); return ''; }
     if (t.k === 'key') { drop(t); r.key = 1; A.map().fx('pick', x, y, 'key'); log('낡은 열쇠를 주웠다. 어딘가에 잠긴 문이 있다.'); sfx('pick'); return 'stop'; }
     if (t.k === 'plank') { drop(t); A.map().fx('pick', x, y, 'plank'); sfx('pick'); step(1, r.quest.got + 1 < r.quest.need ? '쓸 만한 판자다. 하나 더 필요하다.' : '판자를 다 모았다. 끊어진 다리로 가자!'); return 'stop'; }
     if (t.k === 'lever' || t.k === 'beacon') { if (t.on) return ''; t.on = 1; A.map().fx('heal', x, y); sfx(t.k === 'lever' ? 'swap' : 'gauge'); step(1, t.k === 'lever' ? '철컹. 어디선가 톱니가 돌아간다.' : '봉화에 푸른 불이 붙었다.'); return 'stop'; }
@@ -131,5 +135,5 @@ window.DunThings = (A) => {
     const r = R(), s = t.s[i]; if (!s || s.x || r.coin < s.c) return ''; if ((s.k === 'berry' || s.k === 'bolt') && r.bag.length >= A.bag()) return '가방이 꽉 찼다.'; if (s.k === 'full' && r.hp > 0.99) return '체력이 이미 가득하다.';
     r.coin -= s.c; s.x = 1; sfx('pick'); if (s.k === 'full') r.hp = 1; else if (s.k === 'boon') offer(''); else r.bag.push(s.k); return '';
   }
-  return { BOON, MID, Q, QUEST, begin, fill, has, at, hot, up, solid, touch, turn, arrive, stairs, won, offer, take, battle, goal, danger, buy, near };
+  return { BOON, MID, Q, QUEST, begin, fill, has, at, hot, spike, solid, touch, turn, arrive, stairs, won, offer, take, battle, goal, danger, buy, near };
 };

@@ -39,7 +39,7 @@
   // 층마다 생기는 일 (dungeon-things.js)
   let farAt = null, pend = null;
   const TH = window.DunThings({ any: (a) => any(a), rnd: (n) => rnd(n), sfx: (n) => sfx(n), R: () => R, last: FLOORS.length, D4: { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }, far: ([x, y]) => farAt[y][x], dist: (...a) => dist(...a), foe: (x, y) => foeAt(x, y) >= 0, map: () => MAP(), look: () => look(),
-    save: () => save(), lines: () => lines(), panel: () => { save(); panel(); MAP().size(); }, bag: () => bagMax(), story: () => !!ST().host(R.maze), scene: (k) => { const id = `${R.maze}.${k}`; if (ST().host(R.maze) && ST().once(id)) pend = () => tell(id, () => {}); }, pickMon: (g) => pickMon(g || any(floorOf().g), R.maze) });
+    free: () => !locked() && on(), hp: () => hpUi(), save: () => save(), lines: () => lines(), panel: () => { save(); panel(); MAP().size(); }, bag: () => bagMax(), story: () => !!ST().host(R.maze), scene: (k) => { const id = `${R.maze}.${k}`; if (ST().host(R.maze) && ST().once(id)) pend = () => tell(id, () => {}); }, pickMon: (g) => pickMon(g || any(floorOf().g), R.maze) });
   const bagMax = () => BAG + (TH.has('bag') ? 2 : 0);
   const HOME_P = 0.8;   // 야생이 그 미로의 타입일 확률
   const KEY = 'game2048.dungeon';
@@ -245,7 +245,7 @@
   }
   function rest() {
     if (locked()) return; if (!R.rests || R.hp >= 0.999) { R.log = R.rests ? '체력이 가득하다.' : '이 층에서는 더 쉴 수 없다.'; lines(); return; }
-    R.rests--; R.hp = Math.min(1, R.hp + HEAL.rest); R.log = '잠깐 앉아서 숨을 돌렸다.';
+    R.rests--; R.hp = Math.min(1, R.hp + HEAL.rest); R.log = '잠깐 앉아서 숨을 돌렸다.'; lines();
     MAP().fx('heal', ...R.me); const from = spots(), hit = foes();
     walk(from, () => { save(); panel(); if (hit >= 0) meet(hit); });
   }
@@ -347,10 +347,16 @@
     const mi = el('canvas', 'dun-mini'); mi.id = 'dunMini'; mp.appendChild(mi); const fl = el('div', 'dun-fl'); fl.id = 'dunFl'; mp.appendChild(fl); mp.appendChild(nb); const gq = el('div', 'dun-q'); gq.id = 'dunQ'; mp.appendChild(gq); const bo = el('div', 'dun-bo'); bo.id = 'dunBoons'; mp.appendChild(bo);
     const qt = btn('dun-qt', '포기', '', () => { if (locked()) return; held = ''; next = ''; glide = false; R.ask = 'quit'; save(); panel(); MAP().size(); sfx('click'); }); qt.setAttribute('aria-label', '탐험 포기'); qt.addEventListener('pointerdown', (e) => e.stopPropagation()); mp.appendChild(qt);
     const ui = el('div', 'dun-ui'); ui.id = 'dunUi'; p.appendChild(mp); p.appendChild(ui); box.appendChild(p); swipe(mp); panel(); moving = false; next = '';
-    MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
+    MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, spike: (t) => TH.spike(t), on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
     if (R.fight >= 0) { const e = R.foes[R.fight]; R.fight = -1; flee(e); save(); panel(); }   // 배틀 도중 앱이 꺼졌으면 도망친 걸로
   }
-  function lines() { const l = $('dunLog'); if (l) l.textContent = R.log || '\u00a0'; const f = $('dunFl'); if (f) f.textContent = `${R.f}층 / ${FLOORS.length}층 · 코인 ${R.coin}${R.key ? ' · 열쇠' : ''}`; const q = $('dunQ'); if (q) { const t = TH.goal(); q.hidden = !t; q.textContent = ''; q.appendChild(el('small', '', '목표')); q.appendChild(document.createTextNode(t)); q.classList.toggle('done', !!R.open); } const bo = $('dunBoons'); if (bo && bo.childNodes.length !== R.boons.length) { bo.textContent = ''; R.boons.forEach((k) => bo.appendChild(boonIc(k))); } }
+  // 체력 막대·숫자만 바로 고쳐요 (걷는 중에 다치거나 나을 때). 줄면 붉게, 늘면 초록으로 번쩍
+  function hpUi() {
+    const b = $('dunHp'), n = $('dunHpn'); if (!b || !n || !R) return; const bx = b.parentNode, was = +bx.dataset.hp, d = R.hp - was; bx.dataset.hp = R.hp;
+    b.firstChild.style.width = R.hp * 100 + '%'; b.className = 'dun-bar' + (R.hp < 0.25 ? ' lo' : R.hp < 0.5 ? ' mid' : ''); n.textContent = `${Math.max(1, Math.round(R.hp * 100))}%`;
+    if (Math.abs(d) < 0.005) return; bx.classList.remove('dun-dn', 'dun-up'); void bx.offsetWidth; bx.classList.add(d < 0 ? 'dun-dn' : 'dun-up'); const p = el('em', 'dun-hpd', `${d < 0 ? '-' : '+'}${Math.round(Math.abs(d) * 100)}%`); bx.appendChild(p); setTimeout(() => p.remove(), 900);
+  }
+  function lines() { hpUi(); const l = $('dunLog'); if (l) l.textContent = R.log || '\u00a0'; const f = $('dunFl'); if (f) f.textContent = `${R.f}층 / ${FLOORS.length}층 · 코인 ${R.coin}${R.key ? ' · 열쇠' : ''}`; const q = $('dunQ'); if (q) { const t = TH.goal(); q.hidden = !t; q.textContent = ''; q.appendChild(el('small', '', '목표')); q.appendChild(document.createTextNode(t)); q.classList.toggle('done', !!R.open); } const bo = $('dunBoons'); if (bo && bo.childNodes.length !== R.boons.length) { bo.textContent = ''; R.boons.forEach((k) => bo.appendChild(boonIc(k))); } }
   const boonIc = (k) => { const i = TH.BOON.findIndex((b) => b.k === k), e = el('i', 'dun-bi'); e.style.backgroundPosition = `${i % 4 * 100 / 3}% ${(i / 4 | 0) * 50}%`; e.title = TH.BOON[i].t; return e; };
   const typeIc = (t) => { const i = el('img'); i.src = `./images/arena/type-${t}.webp`; i.alt = AR().TYPES[t].name; return i; };
   function stageBox(tall) { const s = el('div', 'dun-st' + (tall ? ' dun-st--tall' : '')); s.style.backgroundImage = `url(${MAZES[R.maze].bg})`; return s; }
@@ -360,9 +366,9 @@
     if (R.ask === 'buddy') { askBuddy(ui, f); return; }
     const s = stageBox(), bx = el('div', 'dun-bx');
     const h = el('b'); h.appendChild(typeIc(f.type)); h.appendChild(document.createTextNode(f.name)); bx.appendChild(h);
-    const bar = el('div', 'dun-bar' + (R.hp < 0.25 ? ' lo' : R.hp < 0.5 ? ' mid' : '')), i = el('i'); i.style.width = R.hp * 100 + '%'; bar.appendChild(i); bx.appendChild(bar);
+    const bar = el('div', 'dun-bar'), i = el('i'); bar.id = 'dunHp'; i.style.width = R.hp * 100 + '%'; bar.appendChild(i); bx.appendChild(bar);
     const row = (a, b) => { const q = el('p'); q.appendChild(el('span', '', a)); q.appendChild(el('span', '', b)); bx.appendChild(q); return q; };
-    row('체력', `${Math.max(1, Math.round(R.hp * 100))}%`); const bd = row('동료', R.pals.length ? `${R.pals.length}마리` : '아직 없음'); if (R.pals.length) bd.classList.add('has'); if (R.charge) row('번개', '가득!').classList.add('has');
+    row('체력', '').lastChild.id = 'dunHpn'; bx.dataset.hp = R.hp; const bd = row('동료', R.pals.length ? `${R.pals.length}마리` : '아직 없음'); if (R.pals.length) bd.classList.add('has'); if (R.charge) row('번개', '가득!').classList.add('has');
     s.appendChild(bx); if (R.ask === 'shop') { const v = el('div', 'dun-sf'); v.id = 'dunSf'; s.appendChild(v); } else { R.pals.forEach((q, i) => s.appendChild(mon(q.id, q.st, 'idle', 'dun-mon--bd dun-mon--b' + i, 0.6))); s.appendChild(mon(R.mon, f.stage, 'idle')); } ui.appendChild(s);
     const lg = el('p', 'dun-log'); lg.id = 'dunLog'; lg.setAttribute('aria-live', 'polite'); ui.appendChild(lg); lines();
     if (R.ask === 'stairs') { askStairs(ui); return; } if (R.ask === 'quit') { askQuit(ui); return; } if (R.ask === 'home') { askHome(ui); return; } if (R.ask === 'boon') { askBoon(ui); return; } if (R.ask === 'shop') { askShop(ui); return; }
