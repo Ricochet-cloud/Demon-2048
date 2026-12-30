@@ -1,6 +1,15 @@
 {
   "alerts": [
     {
+      "id": "dungeon-open",
+      "type": "update",
+      "title": "안개 섬 미로가 열렸어요!",
+      "on": true,
+      "text": "미로 네 곳을 걸으며 야생 몬스터와 싸워요. 이기면 동료가 되고 한 마리는 집에 데려와요. 스토리를 다 깨면 전설 몬스터까지!",
+      "go": "dungeon",
+      "btn": "탐험 떠나기"
+    },
+    {
       "id": "arena-open",
       "type": "update",
       "title": "몬스터 결투장이 열렸어요!",

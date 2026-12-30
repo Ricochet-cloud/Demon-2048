@@ -104,8 +104,8 @@
   // 몬스터 결투장(js/arena.js): 1단계 챔피언 로드. 공개할 때 true 로
   const ARENA_PUBLIC = true;   // 12/15 공개
   const ARENA_OPEN = () => MON_OPEN() && !!window.AppArena && (ARENA_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
-  // 몬스터 탐험대(js/dungeon.js, 미로 탐험): 1단계는 관리자만. 공개할 때 true 로
-  const DUN_PUBLIC = false;
+  // 몬스터 탐험대(js/dungeon.js, 미로 탐험): 관리자만 볼 때는 false 로
+  const DUN_PUBLIC = true;   // 12/30 공개
   const DUN_OPEN = () => ARENA_OPEN() && !!window.AppDungeon && (DUN_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
   window.ARENA_OPEN = ARENA_OPEN;   // monster.js 광장 게시판 '⚔️ 결투왕' 탭을 보일지 볼 때
 
