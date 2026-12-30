@@ -2,17 +2,17 @@
 // - 탐험 몬스터 셋(START) 중 한 마리와 미로 5층을 직접 걸어요. 미로는 갈 때마다 새로 생기고, 내가 한 칸 움직이면 야생도 한 칸 움직여요
 // - 몬스터 그림이 정면뿐이라 지도 위 말은 늘 한 가지(나 = 빨간 두건, 야생 = 타입 색 방울). 진짜 몬스터는 아래 칸과 배틀에서만 보여요
 // - 부딪치면 결투장과 같은 타일 배틀 (arena.js AppArena.wild). 체력은 다음 배틀로 이어져요
-// - 이기면 동료(R.pals). 나 포함 네 마리까지 같이 다니며 배틀에서 한 대씩 도와요(dungeon-pals.js). 이번 주에 다 데려왔어도 같이 다닐 수는 있어요
-// - 미로를 나갈 때 한 마리를 골라 내 몬스터로 (R.buddy, 한 주 WEEK_MAX 마리). 쓰러지면 동료는 모두 떠나요
+// - 이기면 동료(R.pals). 나 포함 네 마리까지 같이 다니며 배틀에서 한 대씩 도와요(dungeon-pals.js). 오늘 이미 데려왔어도 같이 다닐 수는 있어요
+// - 미로를 나갈 때 한 마리를 골라 내 몬스터로 (R.buddy, 하루 DAY_MAX 마리). 쓰러지면 동료는 모두 떠나요
 // - 5층 주인의 등급은 출발할 때 정해 둬요 (BOSS_W, 사용자가 정한 전설 2.5%). 껐다 켜도 안 바뀌어요
 // - 탐험 도중 모습은 이 기기 localStorage 'game2048.dungeon', 받은 기록은 계정 owned
-//   'mnm:<주 번호>:<이번 주 데려온 수>:<날 번호>:<오늘 받은 경험치 ÷ 100>:<마지막 탐험 표시>' 하나 (규칙 변경 없음)
+//   'mnm:<날 번호>:<그날 데려온 수>:<날 번호>:<오늘 받은 경험치 ÷ 100>:<마지막 탐험 표시>' 하나 (규칙 변경 없음. 12/31 까지는 첫 칸이 주 번호였고, 날 번호와 안 겹쳐서 저절로 0마리로 읽혀요)
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), M = () => window.AppMonster, AR = () => window.AppArena, G = () => window.AppGold;
 
   // ============ 설정 ============
-  const WEEK_MAX = 3, XP_FLOOR = 3000, XP_DAY = 30000, BAG = 4, RESTS = 3, PALS = 3;   // PALS = 나 말고 같이 다니는 동료 수
+  const DAY_MAX = 1, XP_FLOOR = 3000, XP_DAY = 30000, BAG = 4, RESTS = 3, PALS = 3;   // PALS = 나 말고 같이 다니는 동료 수
   const BOSS_W = { r: 82.5, h: 15, l: 2.5 };
   const HEAL = { berry: 0.3, rest: 0.06, stairs: 0.1 }, RUN_COST = 0.12;   // 도망치면 최대 체력의 12%를 잃어요 (쓰러지지는 않아요)
   // 층마다: 크기 n(홀수), 야생 수, 등급 g, 단계 st, 세기 mul(내 전투력의 몇 배), 공격 간격 iv, 열매 수
@@ -66,16 +66,16 @@
   const nm = (id, st) => M().nameOf(M().monOf(id), st);
 
   // ============ 저장 ============
-  // 하루는 오전 6시, 한 주는 월요일 오전 6시(한국 시간)에 바뀌어요
-  const dayNo = () => Math.floor((Date.now() + 3 * 3600e3) / 864e5), weekNo = () => Math.floor((dayNo() + 3) / 7);
+  // 하루는 오전 6시(한국 시간)에 바뀌어요
+  const dayNo = () => Math.floor((Date.now() + 3 * 3600e3) / 864e5);
   const MNM = /^mnm:(\d{1,6}):(\d{1,3}):(\d{1,6}):(\d{1,4}):([a-z0-9]{1,6})(:g)?$/;
   function mark(owned) {
     const r = (owned || []).map((x) => MNM.exec(String(x))).find(Boolean), o = { n: 0, xp: 0, rid: '', g: '' };
-    if (r) { if (+r[1] === weekNo()) o.n = +r[2]; if (+r[3] === dayNo()) o.xp = +r[4] * 100; o.rid = r[5]; o.g = r[6] || ''; }
+    if (r) { if (+r[1] === dayNo()) o.n = +r[2]; if (+r[3] === dayNo()) o.xp = +r[4] * 100; o.rid = r[5]; o.g = r[6] || ''; }
     return o;
   }
   const owned = () => (G() ? G().ownedList() : []);
-  const left = () => Math.max(0, WEEK_MAX - mark(owned()).n);
+  const left = () => Math.max(0, DAY_MAX - mark(owned()).n);
   // 탐험 마치기: 동료·경험치를 한 번에 저장해요. 같은 탐험(rid)은 두 번 못 받아요
   async function claim(r) {
     let out = null;
@@ -92,15 +92,15 @@
         const a = M().stageOf(m, x0), b = M().stageOf(m, st.mons[to]); out.to = to; out.st = b; if (b > a) out.evo = { id: to, from: a, to: b };
       }
       if (win && r.buddy) {
-        if (k.n >= WEEK_MAX) out.full = true;
+        if (k.n >= DAY_MAX) out.full = true;
         else {
           const g = M().monOf(r.buddy).g, has = r.buddy in st.mons; k.n++;
           if (has) st.frag[g] = (st.frag[g] || 0) + 1; else st.mons[r.buddy] = 0;
           out.buddy = { id: r.buddy, g, has };
         }
       }
-      if (ST().prize(cur.owned)) { const q = ST().PRIZE, has = q in st.mons; if (has) st.frag.l = (st.frag.l || 0) + 1; else st.mons[q] = 0; out.prize = { id: q, has }; }   // 스토리를 다 깬 선물 (한 번, 주 3마리와 상관없이)
-      cur.owned = [...M().repack(cur.owned, st).filter((x) => !MNM.test(String(x))), `mnm:${weekNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${r.rid}${k.g}`]; cur.owned = ST().into(cur.owned, !!out.prize);
+      if (ST().prize(cur.owned)) { const q = ST().PRIZE, has = q in st.mons; if (has) st.frag.l = (st.frag.l || 0) + 1; else st.mons[q] = 0; out.prize = { id: q, has }; }   // 스토리를 다 깬 선물 (한 번, 하루 한 마리와 상관없이)
+      cur.owned = [...M().repack(cur.owned, st).filter((x) => !MNM.test(String(x))), `mnm:${dayNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${r.rid}${k.g}`]; cur.owned = ST().into(cur.owned, !!out.prize);
       return cur;
     });
     return out;
@@ -325,7 +325,7 @@
       const q = btn((k === 'story') === story ? 'on' : '', a, b, () => { if ((k === 'story') === story) return; try { localStorage.setItem(MODE, k); } catch (e) { /* 무시 */ } sfx('click'); const y = window.scrollY; draw(); window.scrollTo(0, y); }); q.disabled = !yes; q.setAttribute('aria-pressed', (k === 'story') === story); md.appendChild(q);
     }); w.appendChild(md);
     const od = el('p', 'dun-odds'); od.appendChild(el('span', '', '1~2층 일반')); od.appendChild(el('span', '', '3~4층 고급')); od.appendChild(el('span', 'hot', story ? '5층 주인 스토리 보스' : `5층 주인 희귀 ${BOSS_W.r}% · 영웅 ${BOSS_W.h}% · 전설 ${BOSS_W.l}%`)); w.appendChild(od);
-    w.appendChild(el('p', 'dun-left' + (n ? '' : ' none'), n ? `이번 주에 ${n}마리 더 데려올 수 있어요` : '이번 주는 다 데려왔어요. 월요일 오전 6시까지는 미로 안에서만 같이 싸워요'));
+    w.appendChild(el('p', 'dun-left' + (n ? '' : ' none'), n ? '오늘 한 마리를 데려올 수 있어요. 매일 오전 6시에 다시 채워져요' : '오늘은 이미 데려왔어요. 오전 6시가 지나면 또 데려올 수 있고, 그 전에는 미로 안에서만 같이 싸워요'));
     if (!START.includes(pick)) pick = START.includes(st.comp) ? st.comp : START[0];
     const h = el('h3', 'dun-h', '누구와 갈까요?'); h.appendChild(el('small', '', '셋 다 2단으로 누구나 함께 갈 수 있어요. 없는 몬스터로 가면 경험치는 대표 몬스터가 받아요')); w.appendChild(h);
     const gr = el('div', 'dun-gr'), go = el('div', 'dun-go');
@@ -440,7 +440,7 @@
     ui.appendChild(el('p', 'dun-log dun-log--big', full ? '이겼다! 파티가 꽉 찼어요. 누구와 바꿀까요?' : `${e.guest ? '붙잡혀 있던 ' : '이겼다! '}${jo(nm(e.id, e.st), '이', '가')} 동료가 되고 싶어 해요`));
     if (full) { R.pals.forEach((p, i) => r.appendChild(card(p.id, p.st, '눌러서 교체', 'sm', () => done(i)))); r.appendChild(card(e.id, e.st, '새 동료', 'sm on')); q.appendChild(btn('dun-b hot', '바꾸지 않고 가기', '지금 파티 그대로', () => done(-1))); }
     else { r.appendChild(card(e.id, e.st, has(e.id), 'on')); q.appendChild(btn('dun-b hot', '같이 가기', e.boss ? '집에 데려갈지는 나갈 때 골라요' : `배틀에서 도와줘요 · 파티 ${R.pals.length + 2}마리`, () => done(R.pals.length))); q.appendChild(btn('dun-b', '보내 주기', '', () => done(-1))); }
-    ui.appendChild(r); c.appendChild(q); c.appendChild(el('p', '', n ? '미로를 나갈 때 한 마리를 골라 내 몬스터로 데려가요.' : '이번 주는 다 데려와서 집에는 못 가지만, 미로에서는 같이 싸워요.')); ui.appendChild(c);
+    ui.appendChild(r); c.appendChild(q); c.appendChild(el('p', '', n ? '미로를 나갈 때 한 마리를 골라 내 몬스터로 데려가요.' : '오늘은 이미 데려와서 집에는 못 가지만, 미로에서는 같이 싸워요.')); ui.appendChild(c);
   }
   // 미로를 나갈 때: 데려갈 한 마리 고르기
   function leave() { if (R.pals.length && left()) { const st = M().parse(owned()), v = (q) => 'narhl'.indexOf(M().monOf(q.id).g) * 2 + (q.id in st.mons ? 0 : 1); R.take = R.pals.reduce((a, q, i) => (v(q) > v(R.pals[a]) ? i : a), 0); R.ask = 'home'; save(); panel(); MAP().size(); return; } go(); }
@@ -448,7 +448,7 @@
   function askHome(ui) {
     const st = M().parse(owned()), r = el('div', 'dun-2 dun-ps'), c = el('div', 'dun-ask'), q = el('div', 'dun-2'), t = R.pals[R.take] || R.pals[0]; $('dunLog').textContent = '누구를 집으로 데려갈까요?';
     R.pals.forEach((p, i) => r.appendChild(card(p.id, p.st, p.id in st.mons ? '있음 · 조각 1개' : '도감에 없음!', 'sm' + (p === t ? ' on' : ''), () => { R.take = i; save(); panel(); MAP().size(); sfx('click'); }))); ui.appendChild(r);
-    q.appendChild(btn('dun-b hot', `${jo(nm(t.id, 1), '과', '와')} 나가기`, `이번 주 ${left()}마리 남음`, () => { R.buddy = t.id; go(); })); q.appendChild(btn('dun-b', '혼자 나가기', '이번 주 수를 아껴요', () => { R.buddy = ''; go(); })); c.appendChild(q);
+    q.appendChild(btn('dun-b hot', `${jo(nm(t.id, 1), '과', '와')} 나가기`, '오늘의 한 마리', () => { R.buddy = t.id; go(); })); q.appendChild(btn('dun-b', '혼자 나가기', '오늘 몫을 아껴 둬요', () => { R.buddy = ''; go(); })); c.appendChild(q);
     c.appendChild(btn('dun-tx', '아직 안 나갈래요', '', () => { R.ask = ''; R.log = '조금 더 둘러보자.'; save(); panel(); MAP().size(); })); c.appendChild(el('p', '', '집에 오면 1단부터 키워요. 나머지 동료와는 여기서 헤어져요.')); ui.appendChild(c);
   }
   async function drawEnd(box) {
@@ -463,11 +463,11 @@
     if (out.prize) { row(out.prize.has ? '스토리 완료 선물' : '스토리 완료! 새 몬스터', out.prize.has ? '전설 조각 1개' : `${nm(out.prize.id, 1)} (전설)`, 'new'); s.appendChild(mon(out.prize.id, 1, 'happy', my.buddy ? 'dun-mon--p' : 'dun-mon--r')); sfx('win'); }
     if (out.buddy) { const g = M().gradeOf(out.buddy.g).name; row(out.buddy.has ? '이미 있는 친구' : '새 몬스터', out.buddy.has ? `${g} 조각 1개` : `${nm(out.buddy.id, 1)} (${g})`, 'new'); sfx('win'); }
     else if (my.pals.length && !win) row('동료', `${my.pals.length}마리는 ${MAZES[my.maze].bye} 돌아갔어요`);
-    else if (out.full) row('동료', '이번 주는 이미 다 데려왔어요');
+    else if (out.full) row('동료', '오늘은 이미 데려왔어요');
     if (win && bye.length) row('헤어진 동료', bye.map((q) => nm(q.id, q.st)).join(', '), 'by');
     if (out.to) row(`${nm(out.to, out.st)} 경험치`, `+${nf(out.xp)}`); if (out.to && !out.xp && my.cleared) inf.appendChild(el('small', '', '오늘 탐험 경험치를 다 받았어요. 오전 6시에 다시 채워져요.'));
     row('걸음', `${nf(my.steps)}걸음 · ${Math.min(my.f, FLOORS.length)}층까지`); if (out.again) inf.appendChild(el('small', '', '이 탐험은 이미 저장돼 있어요.'));
-    row('이번 주 남은 수', `${left()}마리`);
+    row('오늘 데려오기', left() ? '한 마리 남음' : '완료 · 오전 6시에 다시');
     w.appendChild(btn('btn', '또 탐험하기', '', () => { draw(); window.scrollTo(0, 0); })); if (out.buddy) w.appendChild(btn('btn btn--sub', '내 몬스터 보러 가기', '', () => nav('mon')));
     if (out.evo) M().evolve([out.evo]);
   }
@@ -495,5 +495,5 @@
     if (R && !START.includes(R.mon) && !Object.keys(M().parse(owned()).mons).length) { R = null; $('dunBox').textContent = ''; $('dunBox').appendChild(el('p', 'dun-none', '탐험하던 곳을 찾는 중…')); waitT = setTimeout(() => { if (on()) open(o); }, 500); return; }
     if (R && !R.end && !hero(R.mon)) { lost(); return; } draw(); if (!R && ST().fresh('open')) setTimeout(() => { if (on() && !R && !ST().on()) tell('open', draw); }, 0); }
 
-  window.AppDungeon = { open, song, fighting: () => fighting, _debug: { R: () => R, set: (r) => { R = r; save(); draw(); }, begin, floor, carve, dist, step, meet, claim, mark, FLOORS, BOSS, BOSS_W, weekNo, dayNo } };
+  window.AppDungeon = { open, song, fighting: () => fighting, _debug: { R: () => R, set: (r) => { R = r; save(); draw(); }, begin, floor, carve, dist, step, meet, claim, mark, FLOORS, BOSS, BOSS_W, dayNo } };
 })();
