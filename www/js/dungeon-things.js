@@ -16,7 +16,7 @@ window.DunThings = (A) => {
     { k: 'pals', t: '무리의 발톱', s: '동료 공격 2배' }, { k: 'chain', t: '황금 사슬', s: '배틀마다 콤보가 한 번 안 끊김' }, { k: 'slow', t: '깨진 모래시계', s: '상대 공격이 15% 느려짐' }, { k: 'leaf', t: '빛나는 잎', s: '퍼즐을 맞출 때마다 체력 2% 회복' },
     { k: 'boot', t: '바람 장화', s: '함정·용암·석상에 안 다침' }, { k: 'eye', t: '미궁의 눈', s: '층 지도가 처음부터 다 보임' }, { k: 'bag', t: '열매 주머니', s: '가방 +2칸, 열매 회복 1.5배' }, { k: 'king', t: '왕의 해골', s: '파수꾼과 주인에게 피해 +30%' }
   ];
-  const has = (k) => !!R() && (R().boons || []).includes(k), SOLID = ['gate', 'shop', 'nest', 'spore'];
+  const has = (k) => !!R() && (R().boons || []).includes(k), SOLID = ['gate', 'shop', 'nest', 'spore'];   // SOLID = 야생이 못 올라가는 칸. 나를 막는 건 잠긴 문뿐이에요 (문 안은 막다른 방)
   const at = (x, y) => R().things.find((t) => t.x === x && t.y === y), near = (t, n) => Math.max(Math.abs(t.x - R().me[0]), Math.abs(t.y - R().me[1])) <= n;
   const log = (s) => { R().log = s; };
   // 가시: 걸음과 상관없이 시간에 맞춰 움직여요. 0 들어감 4초 → 1 곧 솟음(흔들림·붉은 빛) 0.7초 → 2 솟음 0.7초
@@ -52,7 +52,7 @@ window.DunThings = (A) => {
       const l = free.filter((c) => { if (used.has(c.join())) return false; const d = deg(...c); if (d.length !== 1) return false; const n = [c[0] + d[0][0], c[1] + d[0][1]]; return !used.has(n.join()) && deg(...n).length === 2 && n.join() !== r.me.join(); });
       if (l.length) { const c = any(l), d = deg(...c)[0], n = [c[0] + d[0], c[1] + d[1]]; put('chest', c, { rich: 1 }); put('gate', n); walls.add(n.join()); walls.add(c.join()); put('key', spot(4)); }
     }
-    if (last || f === r.shopF) block('shop', (c) => deg(...c).length < 4, { s: stock() });
+    if (last || f === r.shopF) block('shop', (c) => deg(...c).length === 1, { s: stock() }) || block('shop', (c) => deg(...c).length < 4, { s: stock() });   // 되도록 막다른 곳에
     if (!last && f === r.nestF) block('nest', ([x, y]) => { let n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (open(x + a, y + b)) n++; return n >= 6 && A.far([x, y]) > 5; });
     if (!last) { for (let i = 0; i < 1 + rnd(2); i++) put('chest', spot(5)); for (let i = 0; i < 1 + (f > 2 ? 1 : 0); i++) { const c = pick(([x, y]) => !T.some((t) => t.k === 'trap' && Math.abs(t.x - x) + Math.abs(t.y - y) < 5)); if (c) put('trap', c, { o: rnd(3) }); } }
     // 장마다 다른 규칙
@@ -69,11 +69,8 @@ window.DunThings = (A) => {
   // ============ 걸을 때 ============
   const solid = (x, y) => { const t = at(x, y); return !!t && SOLID.includes(t.k); };
   function touch(x, y) {   // 막는 것에 부딪쳤을 때. true 면 더 못 가요
-    const t = at(x, y); if (!t || !SOLID.includes(t.k)) return false;
-    if (t.k === 'gate') { if (!R().key) { log('굳게 잠긴 문이다. 열쇠가 필요하다.'); A.lines(); sfx('click'); return true; } R().key = 0; drop(t); log('철컥! 문이 열렸다.'); sfx('shatter'); A.save(); A.lines(); return true; }
-    if (t.k === 'shop') { R().ask = 'shop'; A.panel(); sfx('page'); return true; }
-    if (t.k === 'nest') { log('뼈와 알이 쌓여 있다. 야생을 모두 쓰러뜨려야 열 수 있다.'); A.lines(); return true; }
-    log(t.s > 2 ? '포자를 다 뿜은 버섯이다.' : '건드리면 터질 것 같다.'); A.lines(); return true;
+    const t = at(x, y); if (!t || t.k !== 'gate') return false;
+    if (!R().key) { log('굳게 잠긴 문이다. 열쇠가 필요하다.'); A.lines(); sfx('click'); return true; } R().key = 0; drop(t); log('철컥! 문이 열렸다.'); sfx('shatter'); A.save(); A.lines(); return true;
   }
   const drop = (t) => { R().things = R().things.filter((q) => q !== t); };
   function hurt(p, s) { if (has('boot')) { log(s + ' 바람 장화 덕분에 안 다쳤다.'); return; } R().hp = Math.max(0.02, R().hp - p); log(`${s} 체력 -${Math.round(p * 100)}%`); A.map().fx('hurt', ...R().me); sfx('hit'); A.hp(); }
@@ -101,6 +98,7 @@ window.DunThings = (A) => {
     if (t.k === 'lever' || t.k === 'beacon') { if (t.on) return ''; t.on = 1; A.map().fx('heal', x, y); sfx(t.k === 'lever' ? 'swap' : 'gauge'); step(1, t.k === 'lever' ? '철컹. 어디선가 톱니가 돌아간다.' : '봉화에 푸른 불이 붙었다.'); return 'stop'; }
     if (t.k === 'scout') { if (t.on) return ''; t.on = 1; r.coin += 20; r.hp = Math.min(1, r.hp + 0.15); sfx('win'); step(1, '대원이 숨을 고른다. 코인 20개와 응급약을 건넸다.'); A.scene('scout'); return 'stop'; }
     if (t.k === 'warp') { const go = t.to; sfx('dmax'); r.me = [...go]; r.tail = r.tail.map(() => [...go]); A.map().flash(); A.map().fresh(); A.map().fx('heal', ...go); log('눈 깜짝할 사이에 다른 곳이다.'); A.look(); return 'stop'; }
+    if (t.k === 'shop') { if (t.met && !t.s.some((q) => !q.x && r.coin >= q.c)) return ''; t.met = 1; r.ask = 'shop'; sfx('page'); return 'stop'; }   // 살 게 없으면 다시 지나갈 때 안 붙잡아요
     if (t.k === 'chest') return chest(t);
     return '';
   }
