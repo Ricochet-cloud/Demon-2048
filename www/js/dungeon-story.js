@@ -251,7 +251,7 @@
     function go() {
       if (T) { show(); return; } if (asking) return;
       if (++i >= L.length) { end(true); return; }
-      const q = Array.isArray(L[i]) ? { w: L[i][0], t: L[i][1], e: L[i][2] } : L[i], w = q.w || ''; if (i) sfx('select');
+      const q = Array.isArray(L[i]) ? { w: L[i][0], t: L[i][1], e: L[i][2] } : L[i], w = q.w || ''; if (i) sfx('click');
       const b = q.bg ? BG[q.bg] : img == null ? bg : img; if (b !== img) { img = b; pic.classList.toggle('sc', /scene-/.test(b)); pic.style.setProperty('--px', q.bg === 'war' ? '66%' : '50%'); pic.style.backgroundImage = b ? `url(${b})` : 'none'; }
       clearInterval(G); num.textContent = '';
       if (q.n === 'grow' || q.n === 'top') { const Z = q.n === 'top' ? 2048 : 1024; let v = Z === 2048 ? 256 : 2; const put = () => { num.textContent = ''; num.appendChild(tile(v)); }; if (reduce()) v = Z; put(); if (v < Z) G = setInterval(() => { v *= 2; put(); if (v >= Z) clearInterval(G); }, Z === 2048 ? 420 : 190); }

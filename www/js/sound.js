@@ -243,6 +243,10 @@
       osc('sine', f * 2.6, f * 2.6, t, 0.02, 0.07, sfxBus, 0.002);
       noise(t, 0.015, 0.1, 1800, 0.7, 'lowpass');
     },
+    pick() {                                           // 물건을 줍는 "띠링" (몬스터 탐험대)
+      const t = ctx.currentTime;
+      osc('triangle', 780, 780, t, 0.09, 0.26, sfxBus, 0.003); osc('triangle', 1170, 1170, t + 0.07, 0.2, 0.26, sfxBus, 0.003);
+    },
     page() {                                           // 책장 넘기는 "사락" (챔피언 안내서, champbook.js)
       const t = ctx.currentTime;
       noise(t, 0.16, 0.16, 2600 * (0.9 + Math.random() * 0.2), 0.6, 'bandpass');

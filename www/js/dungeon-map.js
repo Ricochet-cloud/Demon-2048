@@ -138,7 +138,7 @@
       }]);
     };
     R.foes.forEach((e, k) => { const o = walk && walk.foes[k] || [e.x, e.y]; blob(e.id, o[0], o[1], e.x, e.y, { boss: e.boss, weak: e.skip > 0, face: e.face || 1, seed: k + 1, al: alerts.get(e) }); });
-    if (R.buddy && R.tail) { const o = walk && walk.tail || R.tail; blob(R.buddy, o[0], o[1], R.tail[0], R.tail[1], { love: 1, face: R.tail[0] <= R.me[0] ? 1 : -1, seed: 5, back: -0.05 }); }
+    R.pals.forEach((p, i) => { const b2 = R.tail[i], o = walk && walk.tail[i] || b2, h = i ? R.tail[i - 1] : R.me; if (b2) blob(p.id, o[0], o[1], b2[0], b2[1], { love: 1, face: b2[0] <= h[0] ? 1 : -1, seed: 5 + i, back: -0.05 - i * 0.01 }); });
     list.push([my, () => {
       const go = walk && u < 1, st = (stride + (u * 2 | 0)) % 4, row = { d: 0, u: 1, r: 2, l: 2 }[R.dir], V = walker(R.mon), S = V || (WALK.includes(R.mon) ? null : pic('hero')); if (!S) return; let [X, Y] = at(mx, my);
       if (bump) { const q = (t - bump.t0) / 150; if (q < 1) { const a = Math.sin(q * Math.PI) * 3; X = snap(X + bump.a * a); Y = snap(Y + bump.b * a); } else bump = null; }

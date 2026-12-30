@@ -6,7 +6,7 @@
 // - 피해는 내 최대 체력의 비율(hurt). 시각은 모두 B.bs 에 두고 loop 가 tick 으로 움직여요 (배틀이 멈추면 shift 로 같이 밀려요)
 window.DunBoss = (A) => {
   'use strict';
-  const { el, $ } = A, WARN = 3000, GAP = [13000, 8500], FIRST = 5000;
+  const { el, $ } = A, WARN = 3000, GAP = [11500, 7500], FIRST = 5000;
   const SPEC = {
     jewelqueen: { k: 'spore', name: '포자 폭풍', how: '포자 덮인 타일을 합치면 벗겨져요', c: '#8fe05a', t: 'grass', title: '1장 · 코어를 삼킨 숙주', line: '하나만 더… 하나만 더 삼키면.', p2: '부족해… 아직 부족해!' },
     firemonkey: { k: 'fist', name: '두 배의 주먹', how: '퍼즐을 맞추면 배수가 처음으로', c: '#ff7a2a', t: 'fire', title: '2장 · 돌아오지 못한 형', line: '도망쳐, 꼬마. …아니, 이리 와.', p2: '멈추는 법을… 잊었어!' },
@@ -41,7 +41,7 @@ window.DunBoss = (A) => {
   }
   const mood = (on, c) => { const box = $('arBattle'); if (!box) return; const o = box.querySelector('.dbs-mood'); if (!on) { if (o) o.remove(); return; } if (!o) sheet('dbs-mood', 0, 0, c); };
   function hurt(r, t, lab) {
-    const b = B(), n = Math.max(1, Math.round(b.me.max * r * (S().p2 ? 1.15 : 1))); b.me.hp = Math.max(0, b.me.hp - n); A.anim('foe', 'me', t, n, lab || '', true); A.hitMe(); A.drawBars(); A.checkEnd();
+    const b = B(), n = Math.max(1, Math.round(b.me.max * r * (S().p2 ? 1.15 : 1) * (b.wild.hurt || 1))); b.me.hp = Math.max(0, b.me.hp - n); A.anim('foe', 'me', t, n, lab || '', true); A.hitMe(); A.drawBars(); A.checkEnd();
   }
   // 화면을 덮는 폭주 기술 그림 → 맞는 순간 fn
   function blast(sk, fn) { const my = B(), f = foe(), at = A.rageFx(f, sk); A.hold(at + 300); setTimeout(() => { if (B() === my && !my.over && my.foe === f && f.hp > 0) { quake(true); fn(); } }, at); }
@@ -51,7 +51,7 @@ window.DunBoss = (A) => {
     const b = B(), s = S(), c = s.cur, now = Date.now(); s.cur = null; s.next = now + GAP[s.p2 ? 1 : 0]; meter(null); mood(false); b.hidBusy = now + 400; if (c && c.ids) A.drawBoard(false);
     { const f = $('arbFoe'); if (f) f.style.removeProperty('--grow'); }
     if (ok) {
-      b.foe.nextAt = Math.max(b.foe.nextAt, now + 3500); b.me.fx.bless = true; A.floatTxt('foe', txt || '막아 냈다!', '#fff36b', true); A.floatTxt('me', '빈틈이다! 공격 1.5배', '#ffe27a'); A.bsfx('shatter', 'foe', null, 0.4);
+      b.foe.nextAt = Math.max(b.foe.nextAt, now + 3500); b.me.fx.bless = true; A.floatTxt('foe', txt || '막아 냈다!', '#fff36b', true); A.floatTxt('me', '빈틈이다! 공격 1.5배', '#ffe27a'); A.bsfx('shatter', 'foe', null, 0.4); A.rally();   // 빈틈: 동료 모두 총공격
       const f = $('arbFoe'); if (f) { f.classList.add('dbs-stun'); setTimeout(() => f.classList.remove('dbs-stun'), 1500); }
     } else b.foe.nextAt = Math.max(b.foe.nextAt, now + 2200);
   }
@@ -75,12 +75,12 @@ window.DunBoss = (A) => {
       A.fxPlay('boom', 'me', 'foe', c.s.c); if (x > 2) sheet('dbs-flash', 420, 0, c.s.c); if (x === 8) { quake(true); A.bsfx('boom', 'me', null, 0.6); }
       hurt(0.02 * x, 'fire', `×${x}!`); if (B().over) return; if (!c.left) { end(false); return; } big('me', '×' + c.x, 'fire' + (c.x > 2 ? ' hot' : ''));
     },
-    doom(c, now) {
-      B().foe.nextAt = Math.max(B().foe.nextAt, now + 1500); const n = Math.max(0, Math.ceil((c.to - now) / 1000)); if (n !== c.sec) { c.sec = n; if (n <= 5 && n) A.sfx('heart'); } big('me', String(n), 'doom' + (n <= 5 ? ' hot' : ''));
+    doom(c, now) {   // 세는 동안에도 보통 공격은 계속해요 (전부, 내 것도)
+      const n = Math.max(0, Math.ceil((c.to - now) / 1000)); if (n !== c.sec) { c.sec = n; if (n <= 5 && n) A.sfx('heart'); } big('me', String(n), 'doom' + (n <= 5 ? ' hot' : ''));
       if (now < c.to) return; big(null); sheet('dbs-slash', 900, 0, c.s.c); A.bsfx('crit', 'me', null, 0.6); quake(true); A.fxPlay('slash', 'me', 'foe', c.s.c); hurt(0.32, 'dark', '처형!'); if (!B().over) end(false);
     },
     core(c, now) {
-      B().foe.nextAt = Math.max(B().foe.nextAt, now + 1500); if (now < c.to) return;
+      if (now < c.to) return;
       swallow(); c.v *= 2; core(c); A.bsfx('pillar', 'foe', null, 0.4); if (c.v < 2048) { span(c, c.step, now); return; }
       S().cur = null; meter(null); mood(false); S().next = Infinity; A.drawBars(); big('foe', '2048', 'core c2048'); blast(A.RAGE_SK.cosmic, () => { hurt(0.38, 'cosmic', '2048!'); if (!B().over) end(false); });
     },

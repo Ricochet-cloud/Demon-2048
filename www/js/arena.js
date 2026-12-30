@@ -673,6 +673,7 @@
     if (lv) { B.end = B.t0 + LIVE.ms; B.foe.nextAt = Infinity; }
     else if (gh) { B.g = { i: 0, rep: 0, si: 0, srep: 0, base: B.t0, sPrev: B.t0 }; ghostNext(); markPend(gh); }
     else B.foe.nextAt = B.t0 + 1500 + B.foe.bot.iv * 0.4;
+    if (wd && wd.hpx) B.foe.hp = B.foe.max = Math.round(B.foe.max * wd.hpx);   // 동료가 많을수록 주인 체력이 늘어요
     B.aceFirst = !!ace; if (wd && wd.boss) DBS.init();
     const W = !!(lv && lv.watch);   // 구경: 판이 없고 양쪽 다 소식으로 움직여요
     if (W && lv.snaps) ['me', 'foe'].forEach((s) => liveSeat(s, lv.snaps[s]));
@@ -790,7 +791,7 @@
     if (B.rec && B.rec.a.length < REC_MAX) { B.rec.a.push(Math.round((Date.now() - B.t0) / 100)); B.rec.k.push(Math.round(k * 100)); }
     drawCombo();
     const my = B;
-    flyTile().then(() => { if (B === my && !my.over) { liveEmit('a', Math.round(k * 1000), my.combo, fast ? 1 : 0, my.solved); attack(my.me, my.foe, k, { fast, combo: my.combo, basic: true }); } });
+    flyTile().then(() => { if (B === my && !my.over) { liveEmit('a', Math.round(k * 1000), my.combo, fast ? 1 : 0, my.solved); attack(my.me, my.foe, k, { fast, combo: my.combo, basic: true }); if (my.wild) PALS.help(my, my.combo); } });
     setTimeout(() => { if (B === my && !my.over) nextPuzzle(); }, 280);
   }
 
@@ -1744,6 +1745,7 @@
     const ko = b.me.hp <= 0 || b.foe.hp <= 0, quit = !win && !ko && Date.now() < b.end;
     if (!quit) koFx(b, win, ko);
     const wait = new Promise((r) => setTimeout(r, quit ? 0 : reduce() ? 700 : 1500));
+    if (b.wild && win) PALS.win();
     if (b.wild) {   // 미로의 야생 몬스터: 결과 창 없이 미로로 돌아가요 (보상은 dungeon.js)
       await wait; if (B !== b) return;
       if (!quit) bsfx(win ? 'win' : 'over', '', null, 0.7);
@@ -2003,6 +2005,7 @@
       stage.appendChild(face); stage.appendChild(bub); stage.appendChild(foe); stage.appendChild(party);
       if (window.AppRaidCall && !B.boss) stage.appendChild(window.AppRaidCall.button('arb__call'));
     } else { stage.appendChild(face); stage.appendChild(bub); stage.appendChild(me); stage.appendChild(foe); }
+    if (B.wild) PALS.build(stage);
     const fx = el('div', 'arb__fx'); fx.id = 'arbFx'; stage.appendChild(fx);
     if (!B.raid && !W && !B.wild) {
       const dm = el('button', 'arb__dmax', '🔥 폭주'); dm.type = 'button'; dm.id = 'arbDmax';
@@ -3860,7 +3863,7 @@
   }
   // 대장 레이드 (boss.js): 배틀에서 필요한 것만 넘겨요
   // 미로 5층 주인의 필살기 (dungeon-boss.js)
-  const DBS = window.DunBoss({ B: () => B, el, $, M, TYPES, RAGE_SK, rage: (t) => RAGE_SK[t] || RAGE_SK.cosmic, reduce, anim, hitMe, drawBars, checkEnd, hold, rageFx, fxPlay, boardFx, shakeBoard, drawBoard, floatTxt, bsfx, sfx, minMoves });
+  const DBS = window.DunBoss({ B: () => B, el, $, M, TYPES, RAGE_SK, rage: (t) => RAGE_SK[t] || RAGE_SK.cosmic, reduce, anim, hitMe, drawBars, checkEnd, hold, rageFx, fxPlay, boardFx, shakeBoard, drawBoard, floatTxt, bsfx, sfx, minMoves, rally: () => PALS.all() }), PALS = window.DunPals({ B: () => B, el, $, M, TYPES, typeOf, mult, reduce, fxPlay, floatTxt, bsfx, drawBars, checkEnd, botDmax });
   const BOSS = window.AppBoss({
     el, nf, $, M, G, toast, sfx, TYPES, typeOf, strongVs, typeTag, hashOf, dayOf, xman, xpBoard, cloudOn, reduce, floatTxt, say, hitMe, palHit, hitTx, present, drawBars,
     uid: myUid, B: () => B, tab: () => tab, ready: () => !!myFighter(), onScreen: () => !!document.querySelector('.screen--arena.active'),
