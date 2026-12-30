@@ -4,7 +4,7 @@
 // - 본 장면은 기기에 바로 적고(game2048.dunstory.<uid>), 탐험을 마칠 때 owned 'mni:<오프닝>:<1장>:<2장>:<3장>:<4장>' 에도 적어서 다른 기기와 이어져요
 (() => {
   'use strict';
-  const DIR = './images/monsters/dungeon/', BG = { war: DIR + 'scene-war.webp', camp: DIR + 'scene-camp.webp', graves: DIR + 'scene-graves.webp', gate: DIR + 'scene-gate.webp', sea: './images/monsters/world/maze-title.webp', ruin: './images/monsters/world/maze-moon.webp', black: '' };
+  const DIR = './images/monsters/dungeon/', BG = { war: DIR + 'scene-war.webp', camp: DIR + 'scene-camp.webp', graves: DIR + 'scene-graves.webp', gate: DIR + 'scene-gate.webp', sea: DIR + 'scene-moon.webp', ruin: DIR + 'scene-moon.webp', mushroom: DIR + 'scene-camp.webp', lava: DIR + 'scene-lava.webp', moon: DIR + 'scene-moon.webp', rainbow: DIR + 'scene-space.webp', black: '' };
   const WHO = { s: ['sunlion', '해바라기 사자'], m: ['firemonkey', '불꽃 원숭이'], f: ['droplet', '물장구 개구리'], p: ['', '1차 탐험대의 기록'], b: ['', '???'], c: ['absorber', '텅 빈 소년', 1] };
   const FACE = { s: 'lion', m: 'monkey', f: 'frog' };   // 얼굴 그림 face-<이름>.webp 표정 4칸. 사자 0 침착 1 호통 2 놀람 3 슬픔 · 원숭이 0 비웃음 1 화남 2 놀람 3 씁쓸 · 개구리 0 멍함 1 겁먹음 2 결심 3 미소(가슴 빛)
   const TEXT = {
@@ -217,7 +217,8 @@
   let box = null, close = null;
   const tile = (n) => el('i', 'dst__n dst__n--' + n, String(n));
   function play(id, bg, done) {
-    stop(); const L = (lines(id) || []).slice(); if (!L.length) { done(); return; }
+    // 배경은 모두 세로 그림 (가로 그림을 늘리면 도트가 깨져 보여요)
+    stop(); bg = BG[id.split('.')[0]] || bg; const L = (lines(id) || []).slice(); if (!L.length) { done(); return; }
     const host = document.querySelector('.screen--dungeon'); box = el('div', 'dst'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '스토리'); box.tabIndex = -1;
     const pic = el('div', 'dst__bg'), num = el('div', 'dst__num'), who = el('div', 'dst__who'), tx = el('div', 'dst__box'), nm = el('b', 'dst__nm'), p = el('p'), sk = el('button', 'dst__skip', '건너뛰기'); sk.type = 'button';
     p.setAttribute('aria-live', 'polite'); tx.appendChild(nm); tx.appendChild(p); [pic, num, who, tx, sk].forEach((e) => box.appendChild(e)); host.appendChild(box); document.documentElement.classList.add('dun-tell');
@@ -246,12 +247,12 @@
       let e = cur; if (fk !== F[0]) { if (cur) cur.remove(); e = el('div', 'dst__face' + (F[0] === 'm' ? ' r' : '')); e.style.backgroundImage = `url(${DIR}face-${FACE[F[0]]}.webp)`; box.insertBefore(e, tx); fk = F[0]; } e.style.backgroundPosition = F[1] * 100 / 3 + '% 0';
     };
     // 이 장면에 나올 그림을 미리 받아요
-    [...new Set(L.flatMap((q) => Array.isArray(q) ? [FACE[q[0]] && DIR + `face-${FACE[q[0]]}.webp`] : [BG[q.bg], q.f && DIR + `face-${FACE[q.f[0]]}.webp`]).filter(Boolean))].forEach((u) => { new Image().src = u; });
+    [bg, ...new Set(L.flatMap((q) => Array.isArray(q) ? [FACE[q[0]] && DIR + `face-${FACE[q[0]]}.webp`] : [BG[q.bg], q.f && DIR + `face-${FACE[q.f[0]]}.webp`]).filter(Boolean))].forEach((u) => { new Image().src = u; });
     function go() {
       if (T) { show(); return; } if (asking) return;
       if (++i >= L.length) { end(true); return; }
       const q = Array.isArray(L[i]) ? { w: L[i][0], t: L[i][1], e: L[i][2] } : L[i], w = q.w || ''; if (i) sfx('select');
-      const b = q.bg ? BG[q.bg] : img == null ? bg : img; if (b !== img) { img = b; pic.classList.toggle('sea', q.bg === 'sea'); pic.classList.toggle('sc', /scene-/.test(b)); pic.style.setProperty('--px', q.bg === 'war' ? '66%' : '50%'); pic.style.backgroundImage = b ? `url(${b})` : 'none'; }
+      const b = q.bg ? BG[q.bg] : img == null ? bg : img; if (b !== img) { img = b; pic.classList.toggle('sc', /scene-/.test(b)); pic.style.setProperty('--px', q.bg === 'war' ? '66%' : '50%'); pic.style.backgroundImage = b ? `url(${b})` : 'none'; }
       clearInterval(G); num.textContent = '';
       if (q.n === 'grow' || q.n === 'top') { const Z = q.n === 'top' ? 2048 : 1024; let v = Z === 2048 ? 256 : 2; const put = () => { num.textContent = ''; num.appendChild(tile(v)); }; if (reduce()) v = Z; put(); if (v < Z) G = setInterval(() => { v *= 2; put(); if (v >= Z) clearInterval(G); }, Z === 2048 ? 420 : 190); }
       else (q.n || []).forEach((v, k) => { const t = tile(v); t.style.animationDelay = k * 90 + 'ms'; num.appendChild(t); });

@@ -1,0 +1,131 @@
+// 몬스터 탐험대 5층 주인의 보스전 (12/30 사용자 "보스전 느낌 나게", 표 그대로 확정). 배틀 엔진은 arena.js 이고, 여기는 예고 → 필살기 → 막기만 맡아요
+// - 등장(arena.js aceShow) → 필살기 → 체력 절반에서 대사 + 폭주(끝까지 안 풀림) → 필살기가 더 자주
+// - 모든 필살기: 3초 예고(WARN). 그 안에 퍼즐을 맞추면 한결 약해지고, 막는 법대로 하면 빈틈이 생겨서 그 공격이 1.5배(bless)
+//   spore 포자 폭풍: 타일을 가려요 → 합치면 벗겨짐. 끝날 때 남은 포자만큼 피해 · fist 두 배의 주먹: ×1 2 4 8 → 맞추면 ×1 로
+//   doom 처형 선고: 13초 셈 → 두 번 때리면 취소 · core 전부, 내 것: 타일을 삼키며 256 → 2048 → 때리면 한 단계 내려감 · orb: 나머지 주인, 타입별 폭주 기술 → 한 번 맞추면 절반, 두 번이면 막음
+// - 피해는 내 최대 체력의 비율(hurt). 시각은 모두 B.bs 에 두고 loop 가 tick 으로 움직여요 (배틀이 멈추면 shift 로 같이 밀려요)
+window.DunBoss = (A) => {
+  'use strict';
+  const { el, $ } = A, WARN = 3000, GAP = [13000, 8500], FIRST = 5000;
+  const SPEC = {
+    jewelqueen: { k: 'spore', name: '포자 폭풍', how: '포자 덮인 타일을 합치면 벗겨져요', c: '#8fe05a', t: 'grass', title: '1장 · 코어를 삼킨 숙주', line: '하나만 더… 하나만 더 삼키면.', p2: '부족해… 아직 부족해!' },
+    firemonkey: { k: 'fist', name: '두 배의 주먹', how: '퍼즐을 맞추면 배수가 처음으로', c: '#ff7a2a', t: 'fire', title: '2장 · 돌아오지 못한 형', line: '도망쳐, 꼬마. …아니, 이리 와.', p2: '멈추는 법을… 잊었어!' },
+    dullahan: { k: 'doom', name: '처형 선고', how: '숫자가 0이 되기 전에 두 번 때려요', c: '#3ff0c8', t: 'dark', title: '3장 · 목 없는 부관', line: '명령을… 수행합니다.', p2: '쉬라는 명령은… 없었습니다.' },
+    absorber: { k: 'core', name: '전부, 내 것', how: '때릴 때마다 숫자가 한 단계 내려가요', c: '#ffcf4a', t: 'cosmic', title: '4장 · 최종 보스', line: '배고파. 전부, 내 것.', p2: '2048… 조금만 더.' }
+  };
+  const info = (id, place) => SPEC[id] || { k: 'orb', title: (place || '미궁') + ' 5층의 주인', p2: '이 층은… 못 지나간다.' };
+  const say = (id) => { const s = SPEC[id], x = window.AppMonText && window.AppMonText.of(id); return s ? s.line : (x && x.say) || '…….'; };
+  const B = () => A.B(), S = () => B().bs, foe = () => B().foe, me = () => B().me, spec = () => { const i = info(foe().m.id), r = A.rage(foe().type); return i.k === 'orb' ? Object.assign({}, i, { name: r.name, how: '한 번 맞추면 절반, 두 번이면 막아요', c: A.TYPES[foe().type].c, t: foe().type }) : i; };
+
+  // ============ 보이는 것 ============
+  function meter(c) {   // 무대 위쪽 줄: 필살기 이름·막는 법·남은 시간
+    const st = $('arbStage'); if (!st) return; let m = st.querySelector('.dbs'); if (!c) { if (m) m.remove(); big(null); return; }
+    if (!m) { m = el('div', 'dbs'); m.appendChild(el('b')); m.appendChild(el('small')); m.appendChild(el('i')); st.appendChild(m); }
+    m.style.setProperty('--tc', c.s.c); m.firstChild.textContent = c.s.name; m.children[1].textContent = c.warn ? '온다! 지금 맞추면 약해져요' : c.s.how; m.classList.toggle('warn', !!c.warn);
+    m.lastChild.style.setProperty('--p', Math.max(0, Math.min(1, (c.to - Date.now()) / c.ms)).toFixed(3));
+  }
+  function big(side, t, cls) {   // 머리 위 큰 숫자
+    const st = $('arbStage'); if (!st) return; let b = st.querySelector('.dbs-n'); if (!side) { if (b) b.remove(); return; }
+    if (!b) { b = el('b', 'dbs-n'); st.appendChild(b); } b.className = 'dbs-n dbs-n--' + side + ' ' + (cls || ''); if (b.textContent !== t) { b.textContent = t; if (!A.reduce()) { b.classList.remove('pop'); void b.offsetWidth; } b.classList.add('pop'); }
+  }
+  function banner(s, small, name, em) {
+    const box = $('arBattle'); if (!box) return; const rm = A.reduce(), b = el('div', 'arhid dbs-band' + (rm ? ' arhid--rm' : '')); b.style.setProperty('--tc', s.c || A.TYPES[foe().type].c);
+    const ic = el('div', 'dbs-band__m'); ic.appendChild(A.M().sprite(foe().m, foe().stage, 0.8, 'idle')); b.appendChild(ic);
+    const t = el('div', 'arhid__t'); t.appendChild(el('small', '', small)); t.appendChild(el('b', '', name)); if (em) t.appendChild(el('em', '', em)); b.appendChild(t); if (!rm) b.appendChild(el('i', 'arhid__shine')); box.appendChild(b); setTimeout(() => b.remove(), 2300); quake();
+  }
+  const quake = (hard) => { const st = $('arbStage'); if (!st || A.reduce()) return; st.classList.remove('shake', 'shake--big'); void st.offsetWidth; st.classList.add(hard ? 'shake--big' : 'shake'); };
+  function sheet(cls, ms, kids, c) {   // 배틀 화면 전체 위 효과 한 장
+    const box = $('arBattle'); if (!box) return null; const o = el('div', 'dbs-fx ' + cls + (A.reduce() ? ' rm' : '')); if (c) o.style.setProperty('--tc', c);
+    for (let k = 0; k < (A.reduce() ? 0 : kids || 0); k++) { const i = el('i'); i.style.setProperty('--x', Math.round(Math.random() * 100) + '%'); i.style.setProperty('--d', Math.round(Math.random() * 700) + 'ms'); i.style.setProperty('--z', (0.5 + Math.random()).toFixed(2)); o.appendChild(i); }
+    box.appendChild(o); if (ms) setTimeout(() => o.remove(), ms); return o;
+  }
+  const mood = (on, c) => { const box = $('arBattle'); if (!box) return; const o = box.querySelector('.dbs-mood'); if (!on) { if (o) o.remove(); return; } if (!o) sheet('dbs-mood', 0, 0, c); };
+  function hurt(r, t, lab) {
+    const b = B(), n = Math.max(1, Math.round(b.me.max * r * (S().p2 ? 1.15 : 1))); b.me.hp = Math.max(0, b.me.hp - n); A.anim('foe', 'me', t, n, lab || '', true); A.hitMe(); A.drawBars(); A.checkEnd();
+  }
+  // 화면을 덮는 폭주 기술 그림 → 맞는 순간 fn
+  function blast(sk, fn) { const my = B(), f = foe(), at = A.rageFx(f, sk); A.hold(at + 300); setTimeout(() => { if (B() === my && !my.over && my.foe === f && f.hp > 0) { quake(true); fn(); } }, at); }
+
+  // ============ 흐름 ============
+  function end(ok, txt) {
+    const b = B(), s = S(), c = s.cur, now = Date.now(); s.cur = null; s.next = now + GAP[s.p2 ? 1 : 0]; meter(null); mood(false); b.hidBusy = now + 400; if (c && c.ids) A.drawBoard(false);
+    { const f = $('arbFoe'); if (f) f.style.removeProperty('--grow'); }
+    if (ok) {
+      b.foe.nextAt = Math.max(b.foe.nextAt, now + 3500); b.me.fx.bless = true; A.floatTxt('foe', txt || '막아 냈다!', '#fff36b', true); A.floatTxt('me', '빈틈이다! 공격 1.5배', '#ffe27a'); A.bsfx('shatter', 'foe', null, 0.4);
+      const f = $('arbFoe'); if (f) { f.classList.add('dbs-stun'); setTimeout(() => f.classList.remove('dbs-stun'), 1500); }
+    } else b.foe.nextAt = Math.max(b.foe.nextAt, now + 2200);
+  }
+  const span = (c, ms, now) => { c.ms = ms; c.to = now + ms; };
+  const GO = {
+    spore(c, now) {
+      c.n = (c.pre ? 2 : 4) + (S().p2 ? 1 : 0); c.ids = new Set(); span(c, 13000, now); sheet('dbs-spore', 1900, 26, c.s.c); A.boardFx('arhx--ink dbs-puff', 1100, 7); cover(c); A.drawBoard(false); A.shakeBoard(); A.bsfx('skill', 'foe', 'grass', 0.5); A.floatTxt('me', '타일이 포자에 덮였다!', '#c8ff9a', true);
+    },
+    fist(c, now) { c.x = 1; c.left = c.pre ? 3 : 4; c.at = now + 300; span(c, c.left * 2600, now); mood(true, c.s.c); big('me', '×1', 'fire'); },
+    doom(c, now) { c.need = c.pre ? 1 : 2; span(c, S().p2 ? 11000 : 13000, now); mood(true, c.s.c); A.bsfx('gong', '', null, 0.5); },
+    core(c, now) { c.v = S().p2 ? 512 : 256; c.step = S().p2 ? 4600 : 5200; span(c, c.step + (c.pre ? 4000 : 0), now); mood(true, c.s.c); core(c); },
+    orb(c, now) { c.hit = c.pre ? 1 : 0; span(c, 4500, now); orb(c); }
+  };
+  const TICK = {
+    spore(c, now) {
+      if (now < c.to) return; const n = c.ids ? B().board.filter((t) => t && c.ids.has(t.id)).length : 0; if (!n) { end(true, '포자를 다 털었다!'); return; }
+      A.fxPlay('boom', 'me', 'foe', c.s.c); sheet('dbs-flash', 500, 0, c.s.c); hurt(0.05 * n, 'grass', `포자 ${n}개 폭발!`); if (!B().over) end(false);
+    },
+    fist(c, now) {
+      B().foe.nextAt = Math.max(B().foe.nextAt, now + 1500); if (now < c.at) return; const x = c.x; c.at = now + 2600; c.left--; c.x = Math.min(8, x * 2);
+      A.fxPlay('boom', 'me', 'foe', c.s.c); if (x > 2) sheet('dbs-flash', 420, 0, c.s.c); if (x === 8) { quake(true); A.bsfx('boom', 'me', null, 0.6); }
+      hurt(0.02 * x, 'fire', `×${x}!`); if (B().over) return; if (!c.left) { end(false); return; } big('me', '×' + c.x, 'fire' + (c.x > 2 ? ' hot' : ''));
+    },
+    doom(c, now) {
+      B().foe.nextAt = Math.max(B().foe.nextAt, now + 1500); const n = Math.max(0, Math.ceil((c.to - now) / 1000)); if (n !== c.sec) { c.sec = n; if (n <= 5 && n) A.sfx('heart'); } big('me', String(n), 'doom' + (n <= 5 ? ' hot' : ''));
+      if (now < c.to) return; big(null); sheet('dbs-slash', 900, 0, c.s.c); A.bsfx('crit', 'me', null, 0.6); quake(true); A.fxPlay('slash', 'me', 'foe', c.s.c); hurt(0.32, 'dark', '처형!'); if (!B().over) end(false);
+    },
+    core(c, now) {
+      B().foe.nextAt = Math.max(B().foe.nextAt, now + 1500); if (now < c.to) return;
+      swallow(); c.v *= 2; core(c); A.bsfx('pillar', 'foe', null, 0.4); if (c.v < 2048) { span(c, c.step, now); return; }
+      S().cur = null; meter(null); mood(false); S().next = Infinity; A.drawBars(); big('foe', '2048', 'core c2048'); blast(A.RAGE_SK.cosmic, () => { hurt(0.38, 'cosmic', '2048!'); if (!B().over) end(false); });
+    },
+    orb(c, now) {
+      B().foe.nextAt = Math.max(B().foe.nextAt, now + 1500); if (now < c.to) return; const h = c.hit; S().cur = null; meter(null); S().next = Infinity; const o = $('arbStage') && $('arbStage').querySelector('.dbs-orb'); if (o) o.remove();
+      blast(A.rage(B().foe.type), () => { hurt(h ? 0.12 : 0.24, B().foe.type, h ? '반은 막았다!' : c.s.name + '!'); if (!B().over) end(false); });
+    }
+  };
+  const HIT = {   // 퍼즐을 맞춘 순간
+    spore() { end(true, '포자를 털어 냈다!'); },
+    fist(c, now) { c.x = 1; c.at = Math.max(c.at, now + 1400); big('me', '×1', 'fire'); A.floatTxt('me', '배수가 끊겼다!', '#ffe27a', true); B().me.fx.bless = true; },
+    doom(c) { if (--c.need > 0) { A.floatTxt('foe', '한 번 더!', '#a8fff0', true); return; } big(null); end(true, '처형이 취소됐다!'); },
+    core(c, now) { c.v /= 2; if (c.v < 256) { end(true, '코어가 깨졌다!'); return; } core(c); span(c, c.step, now); A.floatTxt('foe', c.v + '로 떨어졌다!', '#ffe27a', true); },
+    orb(c) { if (++c.hit < 2) { A.floatTxt('foe', '힘이 흩어진다!', '#fff36b', true); orb(c); return; } const o = $('arbStage').querySelector('.dbs-orb'); if (o) o.remove(); end(true, '기술을 막아 냈다!'); }
+  };
+  function cover(c) { const b = B(), l = b.board.filter((t) => t && !t.rock && t.v !== b.pz.T).sort(() => Math.random() - 0.5).slice(0, c.n); c.ids = new Set(l.map((t) => t.id)); }
+  function core(c) { big('foe', String(c.v), 'core c' + c.v); const f = $('arbFoe'); if (f) f.style.setProperty('--grow', { 256: 1, 512: 1.06, 1024: 1.13, 2048: 1.22 }[c.v] || 1); }
+  function orb(c) { const st = $('arbStage'); if (!st) return; let o = st.querySelector('.dbs-orb'); if (!o) { o = el('div', 'dbs-orb'); st.appendChild(o); } o.style.setProperty('--tc', c.s.c); o.classList.toggle('weak', c.hit > 0); }
+  function swallow() {   // 타일 하나를 삼켜요. 남은 수 안에 풀 수 있는 판이 되는 타일만
+    const b = B(), left = b.pz.limit - b.moves, v = b.board.map((t) => (t ? t.v : 0)); if (left <= 0) return;
+    const i = b.board.map((t, k) => (t ? k : -1)).filter((k) => k >= 0).sort(() => Math.random() - 0.5).find((k) => { const w = v.slice(); w[k] = 0; return w.some(Boolean) && A.minMoves(w, b.pz.T, left) > 0; }); if (i == null) return;
+    const t = b.board[i], e = document.querySelector(`#arbBoard .arpz__t[data-id="${t.id}"]`), f = $('arbFoe'), box = $('arBattle');
+    if (e && f && box && !A.reduce()) { const r = e.getBoundingClientRect(), q = f.getBoundingClientRect(), o = box.getBoundingClientRect(), d = el('div', 'dbs-eat', String(t.v)); d.style.cssText = `left:${r.left - o.left}px;top:${r.top - o.top}px;width:${r.width}px;height:${r.height}px;--dx:${q.left + q.width / 2 - r.left - r.width / 2}px;--dy:${q.top + q.height / 2 - r.top - r.height / 2}px`; box.appendChild(d); setTimeout(() => d.remove(), 650); }
+    b.board[i] = null; A.drawBoard(false); A.floatTxt('me', t.v + '을 삼켰다!', '#ffcf4a');
+  }
+  return {
+    info, say,
+    init() { const b = B(); b.bs = { next: b.goAt + FIRST, cur: null, p2: false }; },
+    tick(now) {
+      const b = B(), s = b.bs; if (!s || b.foe.hp <= 0 || b.me.hp <= 0) return; let c = s.cur;
+      if (!c) {
+        if (b.dmaxPend || now < s.next) return; const q = spec(); c = s.cur = { s: q, warn: true, pre: 0 }; span(c, WARN, now); b.foe.nextAt = Math.max(b.foe.nextAt, now + WARN + 900); banner(q, b.foe.name + '의 필살기', q.name + '!', q.how); A.sfx('gauge', null, { pan: 0.45, wet: 0.3, duck: 0.3 });
+      }
+      b.hidBusy = now + 500;   // 필살기 도중에는 폭주(2페이즈)가 기다려요
+      if (c.warn) { if (now >= c.to) { c.warn = false; GO[c.s.k](c, now); } } else TICK[c.s.k](c, now);
+      if (B() === b && !b.over && s.cur) meter(s.cur);
+    },
+    busy: () => !!(B() && B().bs && B().bs.cur),
+    solved() { const s = B() && B().bs, c = s && s.cur; if (!c) return; if (c.warn) { if (!c.pre) { c.pre = 1; A.floatTxt('foe', '자세가 흐트러졌다!', '#fff36b', true); } return; } HIT[c.s.k](c, Date.now()); if (s.cur) meter(s.cur); },
+    shift(d) { const s = B().bs, now = Date.now(); if (!s) return; s.next += d; if (s.cur) { s.cur.to += d; if (s.cur.at) s.cur.at += d; } return now; },
+    // 2페이즈: 폭주 변신이 시작될 때 대사, 포효한 뒤부터 필살기가 잦아져요
+    rage() { banner({}, B().foe.name, info(B().foe.m.id).p2, '진짜 싸움은 지금부터예요'); }, roared() { const s = S(); s.p2 = true; s.next = Date.now() + 3000; },
+    // 판 그리기: 덮인 타일인지, 합쳐진 타일은 벗기기, 새 판이면 다시 덮기
+    spore(t) { const s = B().bs, c = s && s.cur; if (!c || !c.ids) return false; if (t.merged) c.ids.delete(t.id); return c.ids.has(t.id); },
+    fresh() { const s = B().bs, c = s && s.cur; if (c && c.ids && !B().board.some((t) => t && c.ids.has(t.id))) cover(c); },
+    off() { meter(null); mood(false); const o = document.querySelector('#arbStage .dbs-orb'); if (o) o.remove(); }
+  };
+};

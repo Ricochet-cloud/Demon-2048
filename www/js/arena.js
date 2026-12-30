@@ -642,7 +642,7 @@
   // wd = 미로 탐험의 야생 몬스터 (dungeon.js, 그땐 i 는 -1): { me 내 몬스터, m, stage, pow, iv, hp 남은 체력 비율, gauge, bg 무대 그림, onEnd({ win, quit, hp }) }
   function wildFoe(w) {
     const t = typeOf(w.m.id), name = M().nameOf(w.m, w.stage);
-    return { bot: { name, iv: w.iv, pw: w.pow, wild: true, say: {} }, idx: -1, m: w.m, stage: w.stage, name, type: t, pow: w.pow, skill: w.stage >= 2 ? SKILLS[t][0] : null, skill2: botSkill2(name, w.m, t, w.stage) };
+    return { bot: { name, iv: w.iv, pw: w.pow, wild: true, say: {}, ace: w.boss ? DBS.say(w.m.id) : '' }, idx: -1, m: w.m, stage: w.stage, name, type: t, pow: w.pow, skill: w.stage >= 2 ? SKILLS[t][0] : null, skill2: botSkill2(name, w.m, t, w.stage) };
   }
   function start(i, gh, npc, lv, wd) {
     weekBots();
@@ -667,13 +667,13 @@
     // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
     const intro = reduce() ? 1500 : 3000;
     // 파트너 한 마리뿐인 챔피언(앞 자리)은 배틀 시작 전에 파트너 등장 연출부터 (끝나면 3·2·1)
-    const ace = !gh && !isNpc && !lv && !wd && ft.length === 1 ? aceMs(ft[0]) : 0;
+    const ace = !gh && !isNpc && !lv && (!wd || wd.boss) && ft.length === 1 ? aceMs(ft[0]) : 0;   // 미로 5층 주인도
     B.goAt = lv ? lv.goAt : B.t0 + ace + intro; B.t0 = B.goAt;
     B.end = B.t0 + BAL.time + TEAM_SEC * (Math.max(mt.length, ft.length) - 1);
     if (lv) { B.end = B.t0 + LIVE.ms; B.foe.nextAt = Infinity; }
     else if (gh) { B.g = { i: 0, rep: 0, si: 0, srep: 0, base: B.t0, sPrev: B.t0 }; ghostNext(); markPend(gh); }
     else B.foe.nextAt = B.t0 + 1500 + B.foe.bot.iv * 0.4;
-    B.aceFirst = !!ace;
+    B.aceFirst = !!ace; if (wd && wd.boss) DBS.init();
     const W = !!(lv && lv.watch);   // 구경: 판이 없고 양쪽 다 소식으로 움직여요
     if (W && lv.snaps) ['me', 'foe'].forEach((s) => liveSeat(s, lv.snaps[s]));
     buildBattle();
@@ -686,6 +686,7 @@
     if (B && B.live && !B.over) { B.over = true; B.live.link.quit(); }   // 실시간 배틀 도중에 화면을 나가면 포기한 걸로
     if (B && B.tick) clearInterval(B.tick);
     if (B) B.over = true;
+    if (B && B.bs) DBS.off();
     if (B && B.rvBgm) { B.rvBgm = false; bgmRate(1); }   // 레드 부활로 빨라진 배경음악 되돌리기
     document.documentElement.classList.remove('arena-lock');
   }
@@ -782,7 +783,7 @@
   }
   function solved() {
     const dt = Date.now() - B.pzAt, fast = dt <= (B.me.tr === 'puzzle' ? trv(B.me) : BAL.fast);
-    B.solved++; if (B.boss) BOSS.solved();
+    B.solved++; if (B.boss) BOSS.solved(); if (B.bs) DBS.solved();
     { const h = document.querySelector('#arbBoard .arpz__hint'); if (h) h.remove(); }
     const k = (PZ_MUL[B.pz.T] || 1) * (fast ? BAL.fastMul : 1) * (1 + BAL.combo * (B.me.tr === 'swarm' ? trv(B.me) : 1) * Math.min(B.combo, BAL.comboMax));
     B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);
@@ -965,20 +966,22 @@
     const rm = reduce(), ms = rm && !B.live ? DMX_RM_MS : DMX_MS, my = B;
     if (side === 'me') liveEmit('d');
     B.dmaxUsed[side] = true;
-    f.fx.dmaxUntil = Date.now() + DMAX.ms;
+    f.fx.dmaxUntil = side === 'foe' && B.bs ? Infinity : Date.now() + DMAX.ms;   // 미로 주인의 2페이즈는 쓰러질 때까지
     f.fx.gaugePre = f.gauge; f.gauge = 100; f.fx.rageN = 0;   // 폭주 기술 게이지 (폭주 전 게이지는 끝나면 돌려줘요)
     if (side === 'me') buildSkills();
     f.max = Math.round(f.max * DMAX.hp); f.hp = Math.round(f.hp * DMAX.hp);
     hold(ms); B.goAt = Math.max(B.goAt, Date.now() + ms);   // 배틀 중이면 goAt 이 지나 있어서 hold 만으론 판·봇이 안 멈춰요
     drawDmax(); drawBars();
     if (B.live && (side === 'foe' || B.live.watch)) liveBan(`${f.bot.name}님이 폭주!`);
+    else if (side === 'foe' && B.bs) DBS.rage();
     else if (side === 'foe' && f.bot && f.bot.say) say(f.bot.boss ? '……!!' : '이게 진짜 힘이다!');
     dmaxShow(side, f, rm, () => {
       if (B !== my || my.over) return;
       const st = $('arbStage'); if (st) st.classList.add('arb__stage--dmax');
       floatTxt(side, '폭주! 체력 ×' + DMAX.hp, '#ff7ad8', true);
       drawDmax(); drawBars();
-      if (side === 'foe' && !B.live) {   // 챔피언·고스트: 변신 뒤 조금 있다가 폭주 기술, 레드는 한 번 더
+      if (side === 'foe' && B.bs) DBS.roared();
+      else if (side === 'foe' && !B.live) {   // 챔피언·고스트: 변신 뒤 조금 있다가 폭주 기술, 레드는 한 번 더
         const go = () => { if (B === my && !my.over && B.foe === f && dmaxOn(f)) { f.gauge = 100; useRage(f); } };
         setTimeout(go, RAGE.botAt);
         if (f.bot && f.bot.boss) setTimeout(go, RAGE.boss2);
@@ -1128,7 +1131,7 @@
   // 챔피언 폭주: 마지막 몬스터가 체력 절반 아래로 (레드는 나오자마자)
   // 친구 고스트도 (12/19 사용자): 몇 번째 결투든 마지막 몬스터가 체력 절반 아래로 떨어지면 한 번
   function botDmax() {
-    if (!B || B.over || B.raid || B.dmaxUsed.foe || (!B.ghost && B.idx < DMAX.botFrom)) return;
+    if (!B || B.over || B.raid || B.dmaxUsed.foe || (!B.ghost && !B.bs && B.idx < DMAX.botFrom)) return;
     const t = B.foeTeam; if (!t || B.foeI !== t.length - 1 || B.foe.hp <= 0) return;
     if (!(B.foe.bot.boss || B.foe.hp / B.foe.max < DMAX.botAt) || B.dmaxPend || awWaits()) return;
     // 파트너 비기 예고·발동 중이면 그게 끝난 뒤에 폭주 (두 연출이 겹치지 않게)
@@ -1547,6 +1550,7 @@
     if (now < B.goAt) return;
     // 챔피언 파트너 비기: 쓸 때가 됐는지, 판 방해가 끝났는지
     if (!B.raid && !B.ghost && !B.live) hidTick(now);
+    if (B.bs) { DBS.tick(now); if (!B || B.over || now < B.goAt) return; }
     if (!B.raid) botAw(now);
     histTick(now);
     if (B.hx && now >= B.hx.until) hxEnd();
@@ -1565,7 +1569,7 @@
       hitMe();
       if (B.over) return;
       gain(B.foe, BAL.botGauge);
-      if (B.foe.gauge >= 100 && B.foe.skill) { const w = botWhich(B.foe); setTimeout(() => useSkill(B.foe, w), 600); }
+      if (B.foe.gauge >= 100 && B.foe.skill && !(B.bs && DBS.busy())) { const w = botWhich(B.foe); setTimeout(() => useSkill(B.foe, w), 600); }
       let iv = B.foe.bot.iv + (Math.random() * 1600 - 800);
       if (B.haste > 0) { iv *= 0.6; B.haste--; }
       if (hxOn('roar')) iv *= 0.5;   // 비기 관중의 함성
@@ -1981,7 +1985,7 @@
     fxWarm((B.meTeam || [B.me]).concat(B.foeTeam || [B.foe]));
     const bossBg = B.foe.bot.boss;
     box.classList.toggle('arb--boss', !!bossBg);
-    box.classList.toggle('arb--raid', !!B.raid); box.classList.toggle('arb--dj', !!B.boss); box.classList.toggle('arb--wild', !!B.wild); if (B.wild) box.style.setProperty('--wild', `url(${B.wild.bg})`);
+    box.classList.toggle('arb--raid', !!B.raid); box.classList.toggle('arb--dj', !!B.boss); box.classList.toggle('arb--wild', !!B.wild); if (B.wild) { box.style.setProperty('--wild', `url(${B.wild.bg})`); box.style.setProperty('--wildp', /scene-/.test(B.wild.bg) ? '50% 40%' : '50% 100%'); }
     box.classList.remove('arb--blood', 'arb--quake', 'arb--rvfreeze');
     const head = el('div', 'arb__head');
     head.appendChild(barEl('me')); head.appendChild(el('div', 'arb__vs', 'VS')); head.appendChild(barEl('foe'));
@@ -2155,7 +2159,7 @@
   const pos = (i) => `translate(calc(${i % 4} * (100% + var(--gap))), calc(${Math.floor(i / 4)} * (100% + var(--gap))))`;
   function drawBoard(fresh, gone) {
     const box = $('arbBoard'); if (!box) return;
-    if (fresh) { box.querySelectorAll('.arpz__t').forEach((e) => e.remove()); if (B.hx) hxBoard(false); }
+    if (fresh) { box.querySelectorAll('.arpz__t').forEach((e) => e.remove()); if (B.hx) hxBoard(false); if (B.bs) DBS.fresh(); }
     const live = new Set(), hk = B.hx && Date.now() < B.hx.until ? B.hx.k : '';
     B.board.forEach((t, i) => {
       if (!t) return;
@@ -2167,6 +2171,7 @@
       e.classList.toggle('arpz__t--goal', t.v === B.pz.T);
       // 비기 표시: 돌·먹물·수정·조명 밖
       e.classList.toggle('arpz__t--rock', !!t.rock);
+      e.classList.toggle('arpz__t--spore', !!B.bs && DBS.spore(t));
       e.classList.toggle('arpz__t--ink', hk === 'ink' && B.hx.ids.has(t.id));
       e.classList.toggle('arpz__t--crys', hk === 'crystal' && B.hx.ids.has(t.id));
       e.classList.toggle('arpz__t--dark', hk === 'spot' && ![5, 6, 9, 10].includes(i));
@@ -2630,7 +2635,7 @@
   function shiftTime(d) {
     if (!B || !d) return;
     const now = Date.now();
-    B.goAt += d; B.end += d; B.t0 += d;
+    B.goAt += d; B.end += d; B.t0 += d; if (B.bs) DBS.shift(d);
     if (B.ghost) { B.g.base += d; ghostNext(); } else if (isFinite(B.foe.nextAt)) B.foe.nextAt += d;
     if (B.lockUntil > now) B.lockUntil += d;
     if (B.vined && B.vined > now) B.vined += d;
@@ -2654,10 +2659,10 @@
     if (boss && !rm) for (let k = 0; k < 9; k++) { const st = el('i', 'arace__star'); st.style.setProperty('--x', (14 + k * 10 + Math.random() * 6).toFixed(1) + '%'); st.style.setProperty('--d', Math.round(Math.random() * 700) + 'ms'); ov.appendChild(st); }
     const mon = el('div', 'arace__mon'); mon.appendChild(M().sprite(f.m, f.stage, 1.9, 'idle')); ov.appendChild(mon);
     const plate = el('div', 'arace__plate');
-    plate.appendChild(el('small', '', `챔피언 ${bot.name}의 파트너`)); plate.appendChild(el('b', '', f.name)); plate.appendChild(typeTag(f.type, true));
+    const wb = B.wild && B.wild.boss; plate.appendChild(el('small', '', wb ? DBS.info(f.m.id, B.wild.place).title : `챔피언 ${bot.name}의 파트너`)); plate.appendChild(el('b', '', f.name)); plate.appendChild(typeTag(f.type, true));
     ov.appendChild(plate);
-    const who = el('div', 'arace__who'); who.appendChild(faceEl(bot, 'arace__face'));
-    const tx = el('div', 'arace__tx'); tx.appendChild(el('small', '', '챔피언 ' + bot.name));
+    const who = el('div', 'arace__who'); if (!wb) who.appendChild(faceEl(bot, 'arace__face'));
+    const tx = el('div', 'arace__tx'); tx.appendChild(el('small', '', wb ? f.name : '챔피언 ' + bot.name));
     const ln = el('b', 'arace__line'); tx.appendChild(ln);
     if (bot.aceAct) tx.appendChild(el('em', 'arace__act', bot.aceAct));
     who.appendChild(tx); ov.appendChild(who);
@@ -3854,6 +3859,8 @@
     document.documentElement.classList.add('arena-lock');
   }
   // 대장 레이드 (boss.js): 배틀에서 필요한 것만 넘겨요
+  // 미로 5층 주인의 필살기 (dungeon-boss.js)
+  const DBS = window.DunBoss({ B: () => B, el, $, M, TYPES, RAGE_SK, rage: (t) => RAGE_SK[t] || RAGE_SK.cosmic, reduce, anim, hitMe, drawBars, checkEnd, hold, rageFx, fxPlay, boardFx, shakeBoard, drawBoard, floatTxt, bsfx, sfx, minMoves });
   const BOSS = window.AppBoss({
     el, nf, $, M, G, toast, sfx, TYPES, typeOf, strongVs, typeTag, hashOf, dayOf, xman, xpBoard, cloudOn, reduce, floatTxt, say, hitMe, palHit, hitTx, present, drawBars,
     uid: myUid, B: () => B, tab: () => tab, ready: () => !!myFighter(), onScreen: () => !!document.querySelector('.screen--arena.active'),

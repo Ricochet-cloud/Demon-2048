@@ -22,7 +22,8 @@
     { n: 21, foes: 4, g: ['a'], st: [2], mul: 0.62, iv: 10500, berry: 2 },
     { n: 13, foes: 0, berry: 2 }
   ];
-  const BOSS = { r: { mul: 0.8, iv: 9500 }, h: { mul: 0.86, iv: 9200 }, l: { mul: 0.94, iv: 8800 } };
+  const ARENA = { mushroom: './images/monsters/dungeon/scene-camp.webp', lava: './images/monsters/dungeon/scene-lava.webp', moon: './images/monsters/dungeon/scene-graves.webp', rainbow: './images/monsters/dungeon/scene-gate.webp' };   // 5층 주인과 싸우는 무대
+  const BOSS = { r: { mul: 0.88, iv: 9000 }, h: { mul: 0.96, iv: 8600 }, l: { mul: 1.06, iv: 8200 } };
   // 미로: t = 자주 나오는 타입, p = 그 타입일 확률(1 이면 그 타입만), bg = 배틀·아래 칸 그림, bye = 쓰러졌을 때 동료가 돌아가는 곳, amb = 걷다가 나오는 글. 바닥·벽 그림은 LOOK
   const MAZES = {
     mushroom: { name: '버섯 숲 미로', t: ['grass', 'water'], bg: './images/monsters/rooms/mushroom.webp', say: '풀·물 몬스터가 많아요', bye: '숲으로', amb: ['나뭇잎이 바스락거린다.', '어디선가 버섯 냄새가 난다.'] },
@@ -246,7 +247,7 @@
       const m = M().monOf(e.id), F = floorOf(), P = e.boss ? BOSS[R.boss.g] : F;
       const box = $('arBattle'); $('dunFight').appendChild(box); bgm();
       const charge = R.charge; R.charge = false;
-      AR().wild.start({ me, m, stage: e.st, pow: Math.max(20, Math.round(me.pow * P.mul)), iv: P.iv, hp: R.hp, gauge: charge, bg: new URL(MAZES[R.maze].bg, location.href).href, onEnd: (r) => { if (R === my) after(i, r); } });
+      AR().wild.start({ me, m, stage: e.st, pow: Math.max(20, Math.round(me.pow * P.mul)), iv: P.iv, hp: R.hp, gauge: charge, bg: new URL((e.boss && ARENA[R.maze]) || MAZES[R.maze].bg, location.href).href, boss: e.boss, place: MAZES[R.maze].name, onEnd: (r) => { if (R === my) after(i, r); } });
     }, reduce() ? 60 : 680);
   }
   function giveBack() { const box = $('arBattle'), sc = document.querySelector('.screen--arena'); if (box && sc && box.parentNode !== sc) sc.insertBefore(box, $('arTut')); bgm(); }
