@@ -74,13 +74,20 @@ html.dun-lock .screen--dungeon #dunBox { flex: 1; min-height: 0; display: flex; 
 html.dun-tell, html.dun-tell body { overflow: hidden; }
 .dst { position: fixed; inset: 0; z-index: 60; background: #07040d; cursor: pointer; outline: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .dst__bg { position: absolute; inset: 0; background: 50% 50% / cover no-repeat; image-rendering: pixelated; filter: brightness(.6) saturate(.75); } .dst__bg.sc { filter: brightness(.86); background-position: var(--px, 50%) 0; image-rendering: auto; } .dst__bg.sea { background-size: auto 210%; background-position: 32% 0; } .dst::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(7, 4, 13, .55), transparent 30%, transparent 45%, rgba(7, 4, 13, .92) 88%); }
-.dst__num { position: absolute; left: 0; right: 0; top: 27%; z-index: 2; display: flex; justify-content: center; gap: 8px; }
+.dst__num { position: absolute; left: 0; right: 0; top: 13%; z-index: 2; display: flex; justify-content: center; gap: 8px; }
 .dst__n { display: grid; place-items: center; width: 76px; height: 76px; font-style: normal; font-size: 25px; color: #ffd9d2; background: #3a1420; border: 3px solid #c23a3a; box-shadow: 0 0 22px rgba(255, 50, 50, .45), inset 0 0 14px rgba(0, 0, 0, .6); animation: dstPop .28s cubic-bezier(.2, .9, .3, 1.3) both; } .dst__n--256 { width: 80px; height: 80px; color: #fff; font-size: 24px; text-shadow: 0 0 4px #000, 2px 2px 0 #2a0610, -2px 0 0 #2a0610, 0 -2px 0 #2a0610; background: url("../images/monsters/dungeon/items.webp") -320px 0 / 720px 120px; border: 0; box-shadow: none; filter: drop-shadow(0 0 14px rgba(255, 50, 50, .75)); image-rendering: pixelated; } .dst__n--1024 { width: 116px; height: 116px; font-size: 38px; box-shadow: 0 0 44px rgba(255, 40, 40, .75), inset 0 0 18px rgba(0, 0, 0, .6); }
-.dst__who { position: absolute; left: 50%; bottom: calc(172px + env(safe-area-inset-bottom)); z-index: 2; transform: translateX(-50%); }
-.dst__face { position: absolute; left: max(calc(50% - 254px), 6px); bottom: calc(152px + env(safe-area-inset-bottom)); z-index: 2; width: 212px; height: 212px; background: 0 0 / 400% 100% no-repeat; animation: dstFace .22s ease-out both; } .dst__face.r { left: auto; right: max(calc(50% - 254px), 6px); --fx: 26px; }
+.dst__who { position: absolute; left: 50%; bottom: calc(302px + env(safe-area-inset-bottom)); z-index: 1; width: min(100%, 560px); height: 0; transform: translateX(-50%); }
+.dst__a { position: absolute; left: var(--x); bottom: 0; z-index: 1; transform: translateX(-50%); transition: left .35s ease-out, filter .2s; animation: dstIn .3s ease-out both; } .dst__a::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: -5px; height: 13px; border-radius: 50%; background: rgba(6, 2, 14, .5); }
+.dst__a .mspr { position: relative; } .dst__a.off { filter: brightness(.74); } .dst__a.on { z-index: 2; } .dst__a.on .mspr { animation: dstHop .26s ease-out; }
+.dst__a--f { --x: 18%; } .dst__a--s { --x: 50%; } .dst__a--m { --x: 82%; } .duel .dst__a--f { --x: 13%; } .duel .dst__a--s { --x: 30%; bottom: 44px; z-index: 0; } .duel .dst__a--m { --x: 47%; } .duel .dst__a.on { z-index: 2; }
+.dst__a--foe { --x: 78%; } .duel .dst__a--foe .mspr { transform: scaleX(-1); } .solo .dst__a--foe { --x: 50%; }
+.dst__a.down .mspr { transform: translateY(34px) rotate(-90deg); filter: brightness(.6) saturate(.5); }
+@keyframes dstIn { from { opacity: 0; } } @keyframes dstHop { 50% { translate: 0 -9px; } }
+.dst__face { position: absolute; left: max(calc(50% - 254px), 6px); bottom: calc(152px + env(safe-area-inset-bottom)); z-index: 2; width: 168px; height: 168px; background: 0 0 / 400% 100% no-repeat; animation: dstFace .22s ease-out both; } .dst__face.r { left: auto; right: max(calc(50% - 254px), 6px); --fx: 26px; }
 @keyframes dstFace { from { transform: translateX(var(--fx, -26px)); opacity: 0; } }
+.dst__face--p { left: 50%; bottom: calc(172px + env(safe-area-inset-bottom)); width: 120px; height: 120px; margin-left: -60px; background: url("../images/monsters/dungeon/items.webp") -240px 0 / 1080px 180px; image-rendering: pixelated; filter: drop-shadow(0 4px 10px #000); } .dst__face--p.lava, .dst__face--p.moon { background-position: -360px 0; } .dst__face--p.rainbow { background-position: -600px 0; }
 .dst__face.r ~ .dst__box .dst__nm { left: auto; right: 10px; }
-.dst__who.dark { filter: brightness(.62) contrast(1.15) drop-shadow(0 0 16px rgba(255, 60, 50, .8)); }
+.dst__a.dark { filter: brightness(.62) contrast(1.15) drop-shadow(0 0 16px rgba(255, 60, 50, .8)); }
 .dst__box--b { border-color: #c23a3a; } .dst__box--b .dst__nm { color: #fff; background: #a02830; } .dst__box--b p { color: #ffc9c2; }
 .dst__box { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 3; width: min(calc(100% - 24px), 520px); min-height: 138px; padding: 20px 16px 26px; box-sizing: border-box; transform: translateX(-50%); color: #f6efff; background: rgba(16, 10, 28, .95); border: 3px solid #8b72b5; box-shadow: 0 0 0 3px #0a0612; }
 .dst__box p { margin: 0; font-size: 16px; line-height: 1.65; word-break: keep-all; } .dst__box--x { border-color: #5a4a78; } .dst__box--x p { color: #d8cbea; }
@@ -90,4 +97,4 @@ html.dun-tell, html.dun-tell body { overflow: hidden; }
 .dun-mon--p { left: 50%; right: auto; transform: translateX(-50%); z-index: 2; }
 .dst__skip { position: absolute; right: 12px; top: calc(var(--sat) + 10px); z-index: 4; min-height: 38px; padding: 6px 14px; font: inherit; font-size: 13px; color: #f6efff; background: rgba(16, 10, 28, .8); border: 2px solid #8b72b5; }
 @keyframes dstPop { from { transform: scale(.4); opacity: 0; } } @keyframes dstNx { 50% { transform: translateY(3px); } }
-html[data-rm='1'] .dst__face, html[data-rm='1'] .dst__n, html[data-rm='1'] .dst__box.on::after { animation: none; }
+html[data-rm='1'] .dst__a, html[data-rm='1'] .dst__a .mspr, html[data-rm='1'] .dst__face, html[data-rm='1'] .dst__n, html[data-rm='1'] .dst__box.on::after { animation: none; }

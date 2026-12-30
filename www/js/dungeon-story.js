@@ -1,6 +1,6 @@
 // 몬스터 탐험대 스토리 — 대사(TEXT)와 대사 화면(play), 본 장면 기록. 부르는 곳은 js/dungeon.js
 // - 배경: 같은 힘을 먹을 때마다 두 배로 커지는 '텅 빈 소년'(absorber)의 심장을 네 토막(코어 256)으로 갈라 안개 섬 미궁 넷에 봉인했다. 지금 그 봉인이 풀리고 있다
-// - 한 장면 = 줄 목록. 줄: [누구, 글, 표정] 또는 { w: 누구, t: 글, f: [누구, 표정](설명 줄에 얼굴만), n: 타일, m: [몬스터, 단계](lit 이면 밝게), nm: 다른 이름, ask: [[고르기, 이어질 줄들]…], bg: 배경 }. 누구: s 사자 · m 원숭이 · f 개구리 · '' 설명 · p 쪽지 · b 5층 주인 · c 텅 빈 소년
+// - 한 장면 = 줄 목록. 줄: [누구, 글, 표정] 또는 { w: 누구, t: 글, f: [누구, 표정](설명 줄에 얼굴만), n: 타일, m: [몬스터, 단계](lit 이면 밝게), nm: 다른 이름, ask: [[고르기, 이어질 줄들]…], bg: 배경, out: 상대 몬스터 퇴장, down: 개구리 쓰러짐 }. 누구: s 사자 · m 원숭이 · f 개구리 · '' 설명 · p 쪽지 · b 5층 주인 · c 텅 빈 소년
 // - 본 장면은 기기에 바로 적고(game2048.dunstory.<uid>), 탐험을 마칠 때 owned 'mni:<오프닝>:<1장>:<2장>:<3장>:<4장>' 에도 적어서 다른 기기와 이어져요
 (() => {
   'use strict';
@@ -12,9 +12,9 @@
       { t: '백 년 전, 가슴에 구멍이 뚫린 소년이 있었다.', bg: 'black', m: ['absorber', 1] },
       { t: '소년은 배가 고팠다. 그래서 눈에 보이는 것을 전부 삼켰다.', bg: 'black', m: ['absorber', 2] },
       { t: '같은 힘을 삼킬 때마다, 두 배로 커졌다.', bg: 'war', n: 'grow' },
-      { t: '사람들은 이름 대신 이렇게 불렀다. 만물을 삼킨 자.', bg: 'war', n: [1024] },
+      { t: '사람들은 이름 대신 이렇게 불렀다. 만물을 삼킨 자.', bg: 'war', m: ['absorber', 3], n: [1024] },
       { t: '2048에 닿는 순간 세계가 먹힌다. 토벌군은 1024에서 놈의 심장을 네 토막으로 갈랐다.', bg: 'war', n: [256, 256, 256, 256] },
-      { t: '심장 조각의 이름은 코어. 안개 섬의 미궁 넷에 하나씩 봉인했다.', bg: 'ruin' },
+      { t: '심장 조각의 이름은 코어. 안개 섬의 미궁 넷에 하나씩 봉인했다.', bg: 'ruin', n: [256, 256, 256, 256], out: 1 },
       { t: '그리고 사흘 전, 안개가 다시 움직였다.', bg: 'sea' },
       ['s', '1차 탐험대 열두 명이 연락이 끊겼다. 우리가 2차다.'],
       ['m', '보수는 선불, 섬에서 죽어도 환불 없음. 길드다운 계약서네.'],
@@ -22,7 +22,7 @@
       ['m', '쟤 원래 저래?'],
       ['s', '섬에서 혼자 살아 나온 녀석이다. 흘려듣지 마라.'],
       { t: '안개를 마시면 이성을 잃는다. 각인을 가진 셋만 빼고.' },
-      { t: '미궁은 한 번에 하나만 들여보낸다. 나머지 둘은 각인을 통해 목소리만 닿는다.' },
+      { t: '미궁은 한 번에 하나만 들여보낸다. 나머지 둘은 각인이 비추는 그림자로 곁을 따른다. 싸울 수는 없다.' },
       ['s', '누가 먼저 갈지 정해. 버섯 숲부터 뚫는다.', 1],
     ],
     mushroom: {
@@ -122,7 +122,7 @@
         { w: 'b', nm: '부관', t: '보고합니다. 길드가 저희를 이곳에 보냈습니다. 먹이로.' },
         ['s', '…알고 있다. 이제는.', 3],
         { w: 'b', nm: '부관', t: '대장님 탓이 아닙니다. 그럼, 먼저 쉬겠습니다.' },
-        { t: '사자는 한참 동안 움직이지 않았다.', f: ['s', 3] },
+        { t: '사자는 한참 동안 움직이지 않았다.', out: 1, f: ['s', 3] },
         ['m', '대장. 남은 건 하나야.', 3],
         ['s', '길드보다 먼저 간다. 레인보우 스페이스.', 1],
         ['f', '나도 가야 해. 석판에 있던 다섯 번째 조각, 그거 나야.', 2],
@@ -162,7 +162,7 @@
         { t: '어떻게 할까?', ask: [
           ['코어를 전부 부순다', [
             ['f', '괜찮아. 해.', 3],
-            { t: '코어가 하나씩 깨졌다. 마지막이 부서지는 순간, 개구리가 쓰러졌다.' },
+            { t: '코어가 하나씩 깨졌다. 마지막이 부서지는 순간, 개구리가 쓰러졌다.', down: 1 },
             ['m', '야. 야! 눈 떠!', 2],
             { t: '각인이 타올랐다. 2단에 묶여 있던 힘이 사라지려는 몸을 붙들었다.', f: ['f', 3] },
             ['f', '…목소리가 안 들려. 조용하다.', 3],
@@ -221,7 +221,19 @@
     const host = document.querySelector('.screen--dungeon'); box = el('div', 'dst'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '스토리'); box.tabIndex = -1;
     const pic = el('div', 'dst__bg'), num = el('div', 'dst__num'), who = el('div', 'dst__who'), tx = el('div', 'dst__box'), nm = el('b', 'dst__nm'), p = el('p'), sk = el('button', 'dst__skip', '건너뛰기'); sk.type = 'button';
     p.setAttribute('aria-live', 'polite'); tx.appendChild(nm); tx.appendChild(p); [pic, num, who, tx, sk].forEach((e) => box.appendChild(e)); host.appendChild(box); document.documentElement.classList.add('dun-tell');
-    let i = -1, T = 0, G = 0, full = '', last = '', img = null; const my = box;
+    let i = -1, T = 0, G = 0, full = '', img = null; const my = box;
+    // 무대: 셋이 왼쪽에 서고 상대(주인·텅 빈 소년)는 오른쪽에서 마주 봐요. 상대는 나온 뒤로 out 까지 계속 서 있어요 (12/30 사용자 "실제 몬스터가 있는 게 훨씬 좋다")
+    const cast = {}, put = (k, m, g, s) => {
+      const n = m ? m + g : ''; if ((cast[k] ? cast[k].n : '') === n) return; if (cast[k]) cast[k].e.remove(); delete cast[k]; if (!m) return;
+      const e = el('div', `dst__a dst__a--${k}`); e.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(m), g, s, 'idle')); who.appendChild(e); cast[k] = { n, e };
+    };
+    let foe = null, team = id !== 'open', down = false;
+    const stage = (q, w) => {
+      if (q.bg === 'sea') team = true; if (q.out) foe = null; const maze = id.split('.')[0]; if (w === 'b') foe = [(TEXT[maze].host || [''])[0], 3]; else if (w === 'c') foe = ['absorber', 1]; else if (q.m) foe = q.m;
+      if (q.down) down = true; else if (w === 'f' || (q.f && q.f[0] === 'f')) down = false;
+      who.className = 'dst__who ' + (!team ? 'solo' : foe ? 'duel' : 'trio'); ['f', 's', 'm'].forEach((k) => put(k, team ? WHO[k][0] : '', 2, 1.25)); put('foe', foe && foe[0], foe && foe[1], 1.7);
+      const on = w === 'b' || w === 'c' ? 'foe' : w || (q.f && q.f[0]) || (q.m ? 'foe' : ''); Object.keys(cast).forEach((k) => { const c = cast[k].e.classList; c.toggle('on', k === on); c.toggle('off', !!on && on !== 'p' && k !== on); c.toggle('dark', k === 'foe' && !!q.m && !q.lit); c.toggle('down', k === 'f' && down); });
+    };
     const end = (ok) => { clearInterval(T); clearInterval(G); my.remove(); window.removeEventListener('keydown', key2, true); if (box === my) { box = null; close = null; document.documentElement.classList.remove('dun-tell'); } if (ok) { mark(id); done(); } };
     const show = () => { clearInterval(T); T = 0; p.textContent = full; if (asking) { if (!tx.querySelector('.dst__ask')) tx.appendChild(asks(L[i].ask)); } else tx.classList.add('on'); };
     // 마지막 선택: 고른 쪽 줄들을 바로 뒤에 끼워요
@@ -230,6 +242,7 @@
     // 얼굴: 사자·개구리는 왼쪽, 원숭이는 오른쪽에서 마주 봐요. 같은 이가 이어 말하면 표정만 바꿔요
     const face = (F) => {
       const cur = box.querySelector('.dst__face'); if (!F) { if (cur) cur.remove(); fk = ''; return; }
+      if (F[0] === 'p') { if (fk !== 'p') { if (cur) cur.remove(); box.insertBefore(el('div', 'dst__face dst__face--p ' + id.split('.')[0]), tx); fk = 'p'; } return; }   // 기록: 종이·석판·무전기
       let e = cur; if (fk !== F[0]) { if (cur) cur.remove(); e = el('div', 'dst__face' + (F[0] === 'm' ? ' r' : '')); e.style.backgroundImage = `url(${DIR}face-${FACE[F[0]]}.webp)`; box.insertBefore(e, tx); fk = F[0]; } e.style.backgroundPosition = F[1] * 100 / 3 + '% 0';
     };
     // 이 장면에 나올 그림을 미리 받아요
@@ -242,9 +255,7 @@
       clearInterval(G); num.textContent = '';
       if (q.n === 'grow' || q.n === 'top') { const Z = q.n === 'top' ? 2048 : 1024; let v = Z === 2048 ? 256 : 2; const put = () => { num.textContent = ''; num.appendChild(tile(v)); }; if (reduce()) v = Z; put(); if (v < Z) G = setInterval(() => { v *= 2; put(); if (v >= Z) clearInterval(G); }, Z === 2048 ? 420 : 190); }
       else (q.n || []).forEach((v, k) => { const t = tile(v); t.style.animationDelay = k * 90 + 'ms'; num.appendChild(t); });
-      const F = q.f || (FACE[w] ? [w, q.e || 0] : null); face(F);
-      const H = F ? null : w === 'b' ? [(TEXT[id.split('.')[0]].host || [''])[0], 3] : q.m || (w && WHO[w][0] ? [WHO[w][0], WHO[w][2] || 2] : null), hk = H ? H.join() : '';
-      if (hk !== last) { who.textContent = ''; last = hk; if (H && H[0]) who.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(H[0]), H[1], 1.7, 'idle')); } who.classList.toggle('dark', !!q.m && !q.lit);
+      const F = q.f || (FACE[w] ? [w, q.e || 0] : w === 'p' ? ['p'] : null); face(F); stage(q, w);
       asking = !!q.ask; nm.textContent = q.nm || (w ? WHO[w][1] : ''); nm.hidden = !w; tx.className = 'dst__box dst__box--' + (w || 'x'); full = q.t; p.textContent = '';
       if (reduce()) { show(); return; } let c = 0; T = setInterval(() => { c++; p.textContent = full.slice(0, c); if (c >= full.length) show(); }, 26);
     }
