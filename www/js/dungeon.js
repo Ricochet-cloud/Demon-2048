@@ -42,6 +42,7 @@
   const scene = (n) => window.dispatchEvent(new CustomEvent('game2048:scene', { detail: n }));
   // 지금 어울리는 곡: 첫 화면·결과는 탐험대 곡, 미로는 미로마다 다른 곡(야생과 싸울 때도 이어져요), 5층 주인과 싸울 때만 주인 곡
   const song = () => (!R || R.end ? 'dun-title' : fighting && R.foes[R.fight] && R.foes[R.fight].boss ? 'dun-boss' : 'dun-' + R.maze), bgm = () => { if (on()) scene(song()); };
+  const ST = () => window.DunStory, tell = (id, done) => { held = ''; next = ''; glide = false; ST().play(id, MAZES[R ? R.maze : pickMz].bg, () => { if (on()) done(); }); };   // 스토리 장면 (dungeon-story.js)
   const reduce = () => document.documentElement.dataset.rm === '1';
   const rnd = (n) => Math.floor(Math.random() * n), any = (a) => a[rnd(a.length)];
   const uid = () => (window.AppCloud && window.AppCloud.uid) || 'me';
@@ -87,7 +88,7 @@
           out.buddy = { id: r.buddy, g, has };
         }
       }
-      cur.owned = [...M().repack(cur.owned, st).filter((x) => !MNM.test(String(x))), `mnm:${weekNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${r.rid}${k.g}`];
+      cur.owned = [...M().repack(cur.owned, st).filter((x) => !MNM.test(String(x))), `mnm:${weekNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${r.rid}${k.g}`]; cur.owned = ST().into(cur.owned);
       return cur;
     });
     return out;
@@ -138,7 +139,8 @@
     for (let i = 0; i < F.foes; i++) { const [x, y] = spot(6); R.foes.push({ x, y, id: pickMon(any(F.g), R.maze), st: any(F.st), skip: 0 }); }
     for (let i = 0; i < F.berry; i++) { const [x, y] = spot(4); R.items.push({ x, y, k: 'berry' }); }
     if (Math.random() < 0.6 || boss) { const [x, y] = spot(4), sk = hero(R.mon); R.items.push({ x, y, k: sk && sk.skill ? 'bolt' : 'berry' }); }
-    look(); R.log = boss ? '공기가 무겁다. 이 층 어딘가에 미로의 주인이 있다.' : f === 1 ? '미로에 들어왔다. 계단을 찾자!' : `${f}층에 내려왔다.`;
+    const note = !boss && ST().fresh(`${R.maze}.n${f}`); if (note) { const [x, y] = spot(5); R.items.push({ x, y, k: 'note' }); }   // 아직 못 본 기록이 있으면 층마다 하나
+    look(); R.log = boss ? '공기가 무겁다. 이 층 어딘가에 미로의 주인이 있다.' : f === 1 ? '미로에 들어왔다. 계단을 찾자!' : `${f}층에 내려왔다.`; if (note) R.log += ' 어딘가에 찢어진 기록이 있다.';
   }
   // 둘레 4걸음까지 가 본 길로 적어요
   function look() {
@@ -148,7 +150,7 @@
   function begin(mon, maze) {
     let r = Math.random() * 100, g = 'r'; for (const k in BOSS_W) { if (r < BOSS_W[k]) { g = k; break; } r -= BOSS_W[k]; }
     R = { v: 1, uid: uid(), rid: Math.random().toString(36).slice(2, 8) || 'a', mon, maze, hp: 1, charge: false, buddy: '', bag: ['berry'], steps: 0, cleared: 0, end: '' };
-    R.boss = { g, id: pickMon(g, maze, true) };
+    R.boss = ST().host(maze) || { g, id: pickMon(g, maze, true) };   // 스토리 중에는 그 장의 주인, 끝낸 뒤에는 랜덤
     floor(1); save(); draw(); title();
   }
 
@@ -159,7 +161,7 @@
 
   // ============ 걷기 ============
   let moving = false, held = '', next = '', glide = false, fighting = false, busy = false;
-  const locked = () => !R || R.end || R.ask || moving || fighting || busy;
+  const locked = () => !R || R.end || R.ask || moving || fighting || busy || ST().on();
   const foeAt = (x, y) => R.foes.findIndex((e) => e.x === x && e.y === y);
   function step(k) {
     if (moving) { next = k; return; }   // 걷는 중에 누르면 다음 칸으로 기억해 둬요
@@ -194,6 +196,7 @@
     const i = R.items.findIndex((q) => q.x === R.me[0] && q.y === R.me[1]);
     if (i >= 0) {
       const it = R.items[i], I = ITEM[it.k];
+      if (it.k === 'note') { R.items.splice(i, 1); R.log = '1차 탐험대의 기록을 찾았다.'; save(); lines(); sfx('page'); tell(`${R.maze}.n${R.f}`, () => { if (hit >= 0) meet(hit); }); return; }
       if (R.bag.length < BAG) { R.items.splice(i, 1); R.bag.push(it.k); MAP().fx('pick', it.x, it.y, it.k); bagUi(); R.log = `${jo(I.name, '을', '를')} 주웠다!`; sfx('select'); } else R.log = `가방이 꽉 차서 ${jo(I.name, '을', '를')} 못 넣었다.`;
       glide = false;
     }
@@ -254,7 +257,7 @@
       R.log = `이겼다! ${jo(nm(e.id, 1), '이', '가')} 동료가 되고 싶어 한다.`; R.cand = { id: e.id, st: e.st, boss: e.boss || 0 }; R.ask = 'buddy';
     } else if (r.quit) flee(e);
     else { R.hp = 0; finish('down'); return; }
-    save(); panel(); MAP().size(); MAP().iris(true, ...R.me); MAP().wake();
+    save(); panel(); MAP().size(); MAP().iris(true, ...R.me); MAP().wake(); if (r.win && e.boss && ST().fresh(R.maze + '.clear')) tell(R.maze + '.clear', () => {});
   }
   function flee(e) { R.hp = Math.max(0.02, R.hp - RUN_COST); if (e) e.skip = 5; R.log = '간신히 도망쳤다! 야생은 잠깐 숨을 고르고 있다.'; }
   function lost() { R = null; save(); toast('같이 가던 몬스터가 이제 없어서 탐험을 마쳤어요'); draw(); }
@@ -270,7 +273,7 @@
   }
   function title() {   // 층 이름
     const my = R, b = $('dunName'); if (!b) return; busy = true; b.textContent = ''; b.appendChild(el('small', '', MAZES[R.maze].name)); b.appendChild(el('b', '', R.f === FLOORS.length ? '마지막 층' : `${R.f}층`)); b.hidden = false; MAP().size(); MAP().fresh(); MAP().iris(false, ...R.me);
-    setTimeout(() => { b.hidden = true; if (R !== my) { busy = false; return; } MAP().iris(true, ...R.me, () => { busy = false; }); MAP().wake(); if (!on()) busy = false; }, reduce() ? 500 : 950);
+    setTimeout(() => { b.hidden = true; if (R !== my) { busy = false; return; } MAP().iris(true, ...R.me, () => { busy = false; if (R === my && on() && R.f === FLOORS.length && !R.open && ST().fresh(R.maze + '.boss')) tell(R.maze + '.boss', () => {}); }); MAP().wake(); if (!on()) busy = false; }, reduce() ? 500 : 950);
   }
 
   // ============ 화면 ============
@@ -287,13 +290,14 @@
     const w = el('div', 'wrap'); box.appendChild(w); const st = M().parse(owned()), n = left();
     const tt = el('div', 'dun-tt'); tt.appendChild(el('small', '', '안개 섬')); tt.appendChild(el('b', '', '몬스터 탐험대')); w.appendChild(tt);
     const how = el('div', 'dun-how'); [['걷기', '방향키나 화면을 밀어서 미로를 직접 걸어요'], ['배틀', '야생과 부딪치면 결투장과 같은 타일 배틀!'], ['동료', '이기면 동료가 돼요. 미로 밖까지 데려가면 내 몬스터']].forEach(([a, b]) => { const p = el('p'); p.appendChild(el('b', '', a)); p.appendChild(document.createTextNode(b)); how.appendChild(p); }); if (!mark(owned()).rid || mark(owned()).rid === '0') w.appendChild(how);   // 한 번 다녀오면 설명은 접어요
+    w.appendChild(storyCard());
     const mz = MAZES[pickMz], h0 = el('h3', 'dun-h', '어디로 갈까요?'), ms = el('div', 'dun-mzs'); w.appendChild(h0); w.appendChild(ms);
     Object.keys(MAZES).forEach((k) => {
       const q = MAZES[k], c = el('button', 'dun-mz' + (k === pickMz ? ' on' : '')); c.type = 'button'; c.setAttribute('aria-pressed', k === pickMz); c.style.backgroundImage = `url(${q.bg})`;
       const ct = el('div'), nb = el('b'); q.t.forEach((t) => nb.appendChild(typeIc(t))); nb.appendChild(document.createTextNode(q.name)); ct.appendChild(nb); ct.appendChild(el('small', '', q.say)); c.appendChild(ct);
       c.addEventListener('click', () => { if (k === pickMz) return; pickMz = k; sfx('click'); const y = window.scrollY; draw(); window.scrollTo(0, y); }); ms.appendChild(c);
     });
-    const od = el('p', 'dun-odds'); od.appendChild(el('span', '', '1~2층 일반')); od.appendChild(el('span', '', '3~4층 고급')); od.appendChild(el('span', 'hot', `5층 주인 희귀 ${BOSS_W.r}% · 영웅 ${BOSS_W.h}% · 전설 ${BOSS_W.l}%`)); w.appendChild(od);
+    const od = el('p', 'dun-odds'); od.appendChild(el('span', '', '1~2층 일반')); od.appendChild(el('span', '', '3~4층 고급')); od.appendChild(el('span', 'hot', ST().host(pickMz) ? `5층 주인 스토리 보스 · ${ST().TEXT[pickMz].no}장을 끝내면 랜덤` : `5층 주인 희귀 ${BOSS_W.r}% · 영웅 ${BOSS_W.h}% · 전설 ${BOSS_W.l}%`)); w.appendChild(od);
     w.appendChild(el('p', 'dun-left' + (n ? '' : ' none'), n ? `이번 주에 ${n}마리 더 데려올 수 있어요` : '이번 주는 다 데려왔어요. 월요일 오전 6시까지는 경험치만 얻어요'));
     if (!START.includes(pick)) pick = START.includes(st.comp) ? st.comp : START[0];
     const h = el('h3', 'dun-h', '누구와 갈까요?'); h.appendChild(el('small', '', '셋 다 2단으로 누구나 함께 갈 수 있어요. 없는 몬스터로 가면 경험치는 대표 몬스터가 받아요')); w.appendChild(h);
@@ -305,8 +309,18 @@
       b.appendChild(el('span', '', nm(id, 2))); b.appendChild(el('small', '', `2단 · ${AR().TYPES[t].name}`)); b.addEventListener('click', () => { pick = id; gr.querySelectorAll('.on').forEach((q) => q.classList.remove('on')); b.classList.add('on'); label(); sfx('click'); }); gr.appendChild(b);
     });
     w.appendChild(gr);
-    const g = btn('btn dun-start', '', '', () => { if (g.disabled) return; g.disabled = true; begin(pick, pickMz); });
+    const g = btn('btn dun-start', '', '', () => { if (g.disabled) return; g.disabled = true; const go2 = () => begin(pick, pickMz), id = pickMz + '.intro'; if (ST().fresh(id)) tell(id, go2); else go2(); });
     const label = () => { g.firstChild.textContent = `${jo(nm(pick, 2), '과', '와')} 탐험 떠나기`; }; label(); go.appendChild(g); w.appendChild(go);
+  }
+  // 스토리: 본 장면은 다시 볼 수 있어요
+  function storyCard() {
+    const S = ST(), c = el('div', 'dun-sc'), chip = (t, id) => { const ok = S.seen(id), b = el('button', '', ok ? t : '???'); b.type = 'button'; b.disabled = !ok; b.addEventListener('click', () => { sfx('page'); tell(id, () => {}); }); return b; };
+    const h = el('div', 'dun-sc__h'); h.appendChild(el('b', '', '스토리')); h.appendChild(chip('오프닝', 'open')); c.appendChild(h);
+    S.ORDER.forEach((k) => {
+      const q = S.TEXT[k]; if (!q) return; const got = [1, 2, 3, 4].filter((n) => S.seen(`${k}.n${n}`)).length, t = el('p'); t.appendChild(el('b', '', `${q.no}장 「${q.name}」`)); t.appendChild(el('small', '', S.seen(k + '.clear') ? `완료 · 기록 ${got}/4` : `${MAZES[k].name} · 기록 ${got}/4`)); c.appendChild(t);
+      const r = el('div', 'dun-sc__r'); [['시작', 'intro'], ['기록 1', 'n1'], ['기록 2', 'n2'], ['기록 3', 'n3'], ['기록 4', 'n4'], ['주인', 'boss'], ['결말', 'clear']].forEach(([a, b]) => r.appendChild(chip(a, `${k}.${b}`))); c.appendChild(r);
+    });
+    return c;
   }
   function drawPlay(box) {
     const p = el('div', 'dun-play'), mp = el('div', 'dun-map'), cv = el('canvas'); cv.id = 'dunMap'; mp.appendChild(cv); const nb = el('div', 'dun-name'); nb.id = 'dunName'; nb.hidden = true;
@@ -389,14 +403,14 @@
     box.addEventListener('pointermove', (e) => { if (!dn) return; const x = e.clientX - sx, y = e.clientY - sy; if (Math.max(Math.abs(x), Math.abs(y)) < 22) return; dn = false; if (locked()) return; glide = true; step(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : y > 0 ? 'd' : 'u'); });
     ['pointerup', 'pointercancel'].forEach((n) => box.addEventListener(n, () => { dn = false; }));
   }
-  document.addEventListener('keydown', (e) => { const k = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key]; if (!k || !on() || !R || R.end || fighting) return; e.preventDefault(); if (e.repeat) return; glide = false; held = k; step(k); });
+  document.addEventListener('keydown', (e) => { const k = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key]; if (!k || !on() || !R || R.end || fighting || ST().on()) return; e.preventDefault(); if (e.repeat) return; glide = false; held = k; step(k); });
   document.addEventListener('keyup', () => { held = ''; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) MAP().wake(); });
   document.addEventListener('touchmove', (e) => { if (document.documentElement.classList.contains('dun-lock') && e.cancelable) e.preventDefault(); }, { passive: false });
   window.addEventListener('resize', () => { if (on() && R && !R.end) MAP().size(); });
   window.addEventListener('blur', () => { held = ''; });
   window.addEventListener('screenchange', (e) => {
-    if (e.detail === 'dungeon') return; held = ''; next = ''; glide = false; if (moving) { MAP().stop(); moving = false; } document.documentElement.classList.remove('dun-lock');
+    if (e.detail === 'dungeon') return; held = ''; next = ''; glide = false; ST().stop(); if (moving) { MAP().stop(); moving = false; } document.documentElement.classList.remove('dun-lock');
     if (fighting) { fighting = false; AR().wild.stop(); giveBack(); }   // R.fight 가 남아 있어서 다시 오면 도망친 걸로 해요
   });
   let waitT = 0;
@@ -404,7 +418,7 @@
     clearTimeout(waitT); R = load();
     // 앱을 막 켜서 내 몬스터를 아직 못 불러왔으면 기다려요 (이때 '몬스터가 없다'고 보고 탐험을 지우면 안 돼요)
     if (R && !START.includes(R.mon) && !Object.keys(M().parse(owned()).mons).length) { R = null; $('dunBox').textContent = ''; $('dunBox').appendChild(el('p', 'dun-none', '탐험하던 곳을 찾는 중…')); waitT = setTimeout(() => { if (on()) open(o); }, 500); return; }
-    if (R && !R.end && !hero(R.mon)) { lost(); return; } draw(); }
+    if (R && !R.end && !hero(R.mon)) { lost(); return; } draw(); if (!R && ST().fresh('open')) setTimeout(() => { if (on() && !R && !ST().on()) tell('open', draw); }, 0); }
 
   window.AppDungeon = { open, song, fighting: () => fighting, _debug: { R: () => R, set: (r) => { R = r; save(); draw(); }, begin, floor, carve, dist, step, meet, claim, mark, FLOORS, BOSS, BOSS_W, weekNo, dayNo } };
 })();

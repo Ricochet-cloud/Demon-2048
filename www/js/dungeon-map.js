@@ -120,7 +120,7 @@
     }
     // 뒤에 있는 것부터
     const list = [];
-    R.items.forEach((i) => list.push([i.y - 0.1, () => { if (!IT) return; const [X, Y] = at(i.x, i.y), f = reduce() ? 0 : Math.sin(t / 380 + i.x) * 1.6; shade(g, X + 12, Y + 20, 6 - f * 0.5, 2.2); g.drawImage(IT, i.k === 'bolt' ? 16 : 0, 0, 16, 16, X + 4, snap(Y + 2 + f), 16, 16); const s = (t / 1500 + i.x * 0.37) % 1; if (s < 0.22) { const q = s < 0.11 ? 2 : 1; g.fillStyle = '#ffffff'; g.fillRect(X + 15 - q, Y + 6, q * 2 + 1, 1); g.fillRect(X + 15, Y + 6 - q, 1, q * 2 + 1); } }]));
+    R.items.forEach((i) => list.push([i.y - 0.1, () => { if (!IT) return; const [X, Y] = at(i.x, i.y), f = reduce() ? 0 : Math.sin(t / 380 + i.x) * 1.6; shade(g, X + 12, Y + 20, 6 - f * 0.5, 2.2); if (i.k === 'note') pxs(g, X + 6, snap(Y + 4 + f), ['.kkkkkkkkk..', 'kwwwwwwwwkk.', 'kwbbbbbwwwk.', 'kwwwwwwwwwk.', 'kwbbbbwbbwk.', 'kwwwwwwwwwk.', 'kwbbbwwwwwk.', 'kwwwwwwrrwk.', 'kywwwwwrrwk.', 'kyywwkwwkwk.', '.kkkk.kk.k..'], { k: '#3a2418', w: '#fff3d0', b: '#a08258', r: '#c8322c', y: '#e0c890' }); else g.drawImage(IT, i.k === 'bolt' ? 16 : 0, 0, 16, 16, X + 4, snap(Y + 2 + f), 16, 16); const s = (t / 1500 + i.x * 0.37) % 1; if (s < 0.22) { const q = s < 0.11 ? 2 : 1; g.fillStyle = '#ffffff'; g.fillRect(X + 15 - q, Y + 6, q * 2 + 1, 1); g.fillRect(X + 15, Y + 6 - q, 1, q * 2 + 1); } }]));
     const blob = (id, x0, y0, x, y, o) => {
       const mv = u < 1 && (x0 !== x || y0 !== y), X0 = mv ? mix(x0, x) : x, Y0 = mv ? mix(y0, y) : y; if (!vis(X0, Y0)) return;
       const S = pic(o.boss ? 'boss' : 'wild'); if (!S) return; const w = o.boss ? 34 : 24, h = o.boss ? 38 : 28, row = TYPES.indexOf(H.typeOf(id)), ph = (t + o.seed * 777) % 2600;
@@ -173,7 +173,7 @@
     const c = H.mini, n = R.g.length; if (!c) return; if (c.width !== n) c.width = c.height = n;
     const g = c.getContext('2d'); g.clearRect(0, 0, n, n); const dot = (x, y, k) => { g.fillStyle = k; g.fillRect(x, y, 1, 1); }, seen = (x, y) => R.seen[y][x] === '1';
     R.g.forEach((r, y) => [...r].forEach((q, x) => { if (q === '.' && seen(x, y)) dot(x, y, '#a894c8'); }));
-    R.items.forEach((i) => { if (seen(i.x, i.y)) dot(i.x, i.y, '#ff9ad0'); }); if (R.open && seen(...R.stairs)) dot(...R.stairs, '#5fd4ff');
+    R.items.forEach((i) => { if (seen(i.x, i.y)) dot(i.x, i.y, i.k === 'note' ? '#fff3a0' : '#ff9ad0'); }); if (R.open && seen(...R.stairs)) dot(...R.stairs, '#5fd4ff');
     R.foes.forEach((e) => { if (Math.hypot(e.x - R.me[0], e.y - R.me[1]) < 5.3) dot(e.x, e.y, '#ff5a4a'); }); dot(...R.me, '#ffe14a');
   }
 

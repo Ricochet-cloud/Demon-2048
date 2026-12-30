@@ -64,3 +64,24 @@ html.dun-lock .screen--dungeon #dunBox { flex: 1; min-height: 0; display: flex; 
 .dun-res p { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 6px 0; } .dun-res p b { text-align: right; } .dun-res .new b { color: #ffe08a; } .dun-res small { display: block; font-size: 12px; color: #d9c8ee; } .dun-end .btn { width: 100%; margin-top: 8px; } .screen--dungeon .btn b { font-weight: inherit; }
 /* 배틀 (결투장 화면을 그대로, 무대 그림만 미로) */
 .arb--wild .arb__stage { background: var(--wild) 50% 100% / cover no-repeat; } .arb--wild .arb__face, .arb--wild .arb__say { display: none; }
+
+/* 스토리 카드 (첫 화면) */
+.dun-sc { margin-top: 10px; padding: 9px 11px 10px; background: rgba(43, 31, 61, .92); border: 2px solid var(--ln); font-size: 13px; }
+.dun-sc__h { display: flex; justify-content: space-between; align-items: center; color: var(--gold); } .dun-sc p { margin: 7px 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .dun-sc small { font-size: 11px; color: #d9c8ee; }
+.dun-sc__r { display: flex; flex-wrap: wrap; gap: 5px; } .dun-sc button { min-height: 32px; padding: 4px 9px; font: inherit; font-size: 12px; color: var(--paper); background: #4a3670; border: 1px solid var(--ln); } .dun-sc button:disabled { color: #8f7fae; background: #221833; border-style: dashed; }
+/* 스토리 장면 (js/dungeon-story.js) */
+html.dun-tell, html.dun-tell body { overflow: hidden; }
+.dst { position: fixed; inset: 0; z-index: 60; background: #07040d; cursor: pointer; outline: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.dst__bg { position: absolute; inset: 0; background: 50% 50% / cover no-repeat; image-rendering: pixelated; filter: brightness(.4) saturate(.6); } .dst__bg.sea { background-size: auto 210%; background-position: 32% 0; } .dst::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(7, 4, 13, .55), transparent 30%, transparent 45%, rgba(7, 4, 13, .92) 88%); }
+.dst__num { position: absolute; left: 0; right: 0; top: 27%; z-index: 2; display: flex; justify-content: center; gap: 8px; }
+.dst__n { display: grid; place-items: center; width: 76px; height: 76px; font-style: normal; font-size: 25px; color: #ffd9d2; background: #3a1420; border: 3px solid #c23a3a; box-shadow: 0 0 22px rgba(255, 50, 50, .45), inset 0 0 14px rgba(0, 0, 0, .6); animation: dstPop .28s cubic-bezier(.2, .9, .3, 1.3) both; } .dst__n--1024 { width: 116px; height: 116px; font-size: 38px; box-shadow: 0 0 44px rgba(255, 40, 40, .75), inset 0 0 18px rgba(0, 0, 0, .6); }
+.dst__who { position: absolute; left: 50%; bottom: calc(172px + env(safe-area-inset-bottom)); z-index: 2; transform: translateX(-50%); }
+.dst__who.dark { filter: brightness(.62) contrast(1.15) drop-shadow(0 0 16px rgba(255, 60, 50, .8)); }
+.dst__box--b { border-color: #c23a3a; } .dst__box--b .dst__nm { color: #fff; background: #a02830; } .dst__box--b p { color: #ffc9c2; }
+.dst__box { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 3; width: min(calc(100% - 24px), 520px); min-height: 138px; padding: 20px 16px 26px; box-sizing: border-box; transform: translateX(-50%); color: #f6efff; background: rgba(16, 10, 28, .95); border: 3px solid #8b72b5; box-shadow: 0 0 0 3px #0a0612; }
+.dst__box p { margin: 0; font-size: 16px; line-height: 1.65; word-break: keep-all; } .dst__box--x { border-color: #5a4a78; } .dst__box--x p { color: #d8cbea; }
+.dst__box--s { border-color: #e8b93c; } .dst__box--m { border-color: #f0733a; } .dst__box--f { border-color: #4aa3ee; } .dst__box--p { color: #3a2418; background: #efdcae; border-color: #8a6636; } .dst__nm { position: absolute; left: 10px; top: -15px; padding: 3px 10px; font-size: 13px; color: #1b1230; background: #e8b93c; } .dst__box--m .dst__nm { background: #f0733a; } .dst__box--f .dst__nm { background: #6cbcff; } .dst__box--p .dst__nm { color: #fff3d0; background: #6b4a24; }
+.dst__box.on::after { content: ''; position: absolute; right: 14px; bottom: 11px; border: 6px solid transparent; border-top-color: currentColor; border-bottom: 0; animation: dstNx .8s steps(2) infinite; }
+.dst__skip { position: absolute; right: 12px; top: calc(var(--sat) + 10px); z-index: 4; min-height: 38px; padding: 6px 14px; font: inherit; font-size: 13px; color: #f6efff; background: rgba(16, 10, 28, .8); border: 2px solid #8b72b5; }
+@keyframes dstPop { from { transform: scale(.4); opacity: 0; } } @keyframes dstNx { 50% { transform: translateY(3px); } }
+html[data-rm='1'] .dst__n, html[data-rm='1'] .dst__box.on::after { animation: none; }
