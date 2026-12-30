@@ -39,7 +39,7 @@
   // 층마다 생기는 일 (dungeon-things.js)
   let farAt = null, pend = null;
   const TH = window.DunThings({ any: (a) => any(a), rnd: (n) => rnd(n), sfx: (n) => sfx(n), R: () => R, last: FLOORS.length, D4: { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }, far: ([x, y]) => farAt[y][x], dist: (...a) => dist(...a), foe: (x, y) => foeAt(x, y) >= 0, map: () => MAP(), look: () => look(),
-    free: () => !locked() && on(), hp: () => hpUi(), save: () => save(), lines: () => lines(), panel: () => { save(); panel(); MAP().size(); }, bag: () => bagMax(), story: () => !!ST().host(R.maze), scene: (k) => { const id = `${R.maze}.${k}`; if (ST().host(R.maze) && ST().once(id)) pend = () => tell(id, () => {}); }, pickMon: (g) => pickMon(g || any(floorOf().g), R.maze) });
+    free: () => !locked() && on(), hp: () => hpUi(), save: () => save(), lines: () => lines(), panel: () => { save(); panel(); MAP().size(); }, bag: () => bagMax(), story: () => R.story, scene: (k) => { const id = `${R.maze}.${k}`; if (tale(id, 1)) pend = () => tell(id, () => {}); }, pickMon: (g) => pickMon(g || any(floorOf().g), R.maze) });
   const bagMax = () => BAG + (TH.has('bag') ? 2 : 0);
   const HOME_P = 0.8;   // 야생이 그 미로의 타입일 확률
   const KEY = 'game2048.dungeon';
@@ -51,6 +51,8 @@
   const scene = (n) => window.dispatchEvent(new CustomEvent('game2048:scene', { detail: n }));
   // 지금 어울리는 곡: 첫 화면·결과는 탐험대 곡, 미로는 미로마다 다른 곡(야생과 싸울 때도 이어져요), 5층 주인과 싸울 때만 주인 곡
   const song = () => (!R || R.end ? 'dun-title' : fighting && R.foes[R.fight] && (R.foes[R.fight].boss || R.foes[R.fight].mid) ? 'dun-boss' : 'dun-' + R.maze), bgm = () => { if (on()) scene(song()); };
+  // 스토리 탐험에서 이 장면을 지금 보여 줄까요? 처음이면 안 본 것만, 다시 즐기는 중이면 탐험마다 한 번씩. small = 기기에만 적는 작은 장면
+  const tale = (id, small) => { if (!R || !R.story) return false; if (!R.replay) return small ? ST().once(id) : ST().fresh(id); if (R.told.includes(id) || !ST().has(id)) return false; R.told.push(id); save(); return true; };
   const ST = () => window.DunStory, tell = (id, done) => { held = ''; next = ''; glide = false; ST().play(id, MAZES[R ? R.maze : pickMz].bg, () => { if (on()) done(); }); };   // 스토리 장면 (dungeon-story.js)
   const reduce = () => document.documentElement.dataset.rm === '1';
   const rnd = (n) => Math.floor(Math.random() * n), any = (a) => a[rnd(a.length)];
@@ -106,7 +108,7 @@
   let R = null;   // 지금 탐험
   const save = () => { try { if (R) localStorage.setItem(KEY, JSON.stringify(R)); else localStorage.removeItem(KEY); } catch (e) { /* 저장소가 없으면 이번에만 */ } };
   function load() {
-    try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && r.v === 1 && r.uid === uid() && MAZES[r.maze] && M().monOf(r.mon)) { r.hot = []; if (!r.pals) { r.pals = r.buddy ? [{ id: r.buddy, st: 1 }] : []; r.tail = r.pals.map(() => [...r.me]); if (!r.end) r.buddy = ''; } if (!r.things) Object.assign(r, { things: [], coin: 0, boons: [], quest: null, hot: [], fog: 0, key: 0, shopF: 3, nestF: 3 }); return r; } } catch (e) { /* 깨진 저장은 버려요 */ }
+    try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && r.v === 1 && r.uid === uid() && MAZES[r.maze] && M().monOf(r.mon)) { r.hot = []; if (r.story == null) { r.story = !!ST().host(r.maze); r.replay = false; r.told = []; } if (!r.pals) { r.pals = r.buddy ? [{ id: r.buddy, st: 1 }] : []; r.tail = r.pals.map(() => [...r.me]); if (!r.end) r.buddy = ''; } if (!r.things) Object.assign(r, { things: [], coin: 0, boons: [], quest: null, hot: [], fog: 0, key: 0, shopF: 3, nestF: 3 }); return r; } } catch (e) { /* 깨진 저장은 버려요 */ }
     return null;
   }
 
@@ -149,7 +151,7 @@
     for (let i = 0; i < F.foes; i++) { const [x, y] = spot(6); R.foes.push({ x, y, id: pickMon(any(F.g), R.maze), st: any(F.st), skip: 0 }); }
     for (let i = 0; i < F.berry; i++) { const [x, y] = spot(4); R.items.push({ x, y, k: 'berry' }); }
     if (Math.random() < 0.6 || boss) { const [x, y] = spot(4), sk = hero(R.mon); R.items.push({ x, y, k: sk && sk.skill ? 'bolt' : 'berry' }); }
-    const note = !boss && ST().fresh(`${R.maze}.n${f}`); if (note) { const [x, y] = spot(5); R.items.push({ x, y, k: 'note' }); }   // 아직 못 본 기록이 있으면 층마다 하나
+    const note = !boss && R.story && (R.replay || ST().fresh(`${R.maze}.n${f}`)); if (note) { const [x, y] = spot(5); R.items.push({ x, y, k: 'note' }); }   // 아직 못 본 기록이 있으면 층마다 하나
     farAt = d; TH.fill(spot, used);
     look(); R.log = boss ? '공기가 무겁다. 이 층 어딘가에 미로의 주인이 있다.' : f === 1 ? '미로에 들어왔다. 계단을 찾자!' : `${f}층에 내려왔다.`; if (R.foes.some((e) => e.mid)) R.log = '파수꾼이 계단을 막고 있다. 쓰러뜨려야 내려갈 수 있다.'; if (note) R.log += ' 어딘가에 찢어진 기록이 있다.';
   }
@@ -158,10 +160,10 @@
     const d = dist(R.g, R.me[0], R.me[1], 4);
     R.seen = R.seen.map((r, y) => [...r].map((c, x) => (d[y][x] >= 0 ? '1' : c)).join(''));
   }
-  function begin(mon, maze) {
+  function begin(mon, maze, story = !ST().seen(maze + '.clear')) {
     let r = Math.random() * 100, g = 'r'; for (const k in BOSS_W) { if (r < BOSS_W[k]) { g = k; break; } r -= BOSS_W[k]; }
     R = { v: 1, uid: uid(), rid: Math.random().toString(36).slice(2, 8) || 'a', mon, maze, hp: 1, charge: false, buddy: '', pals: [], bag: ['berry'], steps: 0, cleared: 0, end: '' };
-    TH.begin(); R.boss = ST().host(maze) || { g, id: pickMon(g, maze, true) };   // 스토리 중에는 그 장의 주인, 끝낸 뒤에는 랜덤
+    TH.begin(); R.story = !!(story && ST().host(maze, true)); R.replay = R.story && ST().seen(maze + '.clear'); R.told = []; R.boss = (R.story && ST().host(maze, true)) || { g, id: pickMon(g, maze, true) };   // 스토리 탐험은 그 장의 주인, 자유 탐험은 랜덤
     floor(1); save(); draw(); title();
   }
 
@@ -276,7 +278,7 @@
       R.log = `이겼다! ${jo(nm(id, 1), '이', '가')} 동료가 되고 싶어 한다.`; R.cand = { id, st: guest ? (e.mid ? 2 : 1) : e.st, boss: e.boss || 0, mid: e.mid || 0, guest: guest ? 1 : 0 }; R.ask = 'buddy';
     } else if (r.quit) flee(e);
     else { R.hp = 0; finish('down'); return; }
-    save(); panel(); MAP().size(); MAP().iris(true, ...R.me); MAP().wake(); if (r.win && e.boss && ST().fresh(R.maze + '.clear')) tell(R.maze + '.clear', () => {}); else if (r.win && e.mid && e.guest && ST().once(R.maze + '.midwin')) tell(R.maze + '.midwin', () => {});
+    save(); panel(); MAP().size(); MAP().iris(true, ...R.me); MAP().wake(); if (r.win && e.boss && tale(R.maze + '.clear')) tell(R.maze + '.clear', () => {}); else if (r.win && e.mid && e.guest && tale(R.maze + '.midwin', 1)) tell(R.maze + '.midwin', () => {});
   }
   function flee(e) { R.hp = Math.max(0.02, R.hp - RUN_COST); if (e) e.skip = 5; R.log = '간신히 도망쳤다! 야생은 잠깐 숨을 고르고 있다.'; }
   function lost() { R = null; save(); toast('같이 가던 몬스터가 이제 없어서 탐험을 마쳤어요'); draw(); }
@@ -292,12 +294,13 @@
   }
   function title() {   // 층 이름
     const my = R, b = $('dunName'); if (!b) return; busy = true; b.textContent = ''; b.appendChild(el('small', '', MAZES[R.maze].name)); b.appendChild(el('b', '', R.f === FLOORS.length ? '마지막 층' : `${R.f}층`)); b.hidden = false; MAP().size(); MAP().fresh(); MAP().iris(false, ...R.me);
-    setTimeout(() => { b.hidden = true; if (R !== my) { busy = false; return; } MAP().iris(true, ...R.me, () => { busy = false; if (R === my && on() && R.foes.some((e) => e.mid && e.guest) && ST().once(R.maze + '.mid')) tell(R.maze + '.mid', () => {}); else if (R === my && on() && R.f === FLOORS.length && !R.open && ST().fresh(R.maze + '.boss')) tell(R.maze + '.boss', () => {}); }); MAP().wake(); if (!on()) busy = false; }, reduce() ? 500 : 950);
+    setTimeout(() => { b.hidden = true; if (R !== my) { busy = false; return; } MAP().iris(true, ...R.me, () => { busy = false; if (R === my && on() && R.foes.some((e) => e.mid && e.guest) && tale(R.maze + '.mid', 1)) tell(R.maze + '.mid', () => {}); else if (R === my && on() && R.f === FLOORS.length && !R.open && tale(R.maze + '.boss')) tell(R.maze + '.boss', () => {}); }); MAP().wake(); if (!on()) busy = false; }, reduce() ? 500 : 950);
   }
 
   // ============ 화면 ============
   const on = () => !!document.querySelector('.screen--dungeon.active');
   let nav = null, pick = '', pickMz = 'mushroom';
+  const MODE = 'game2048.dunmode', mode = () => { try { return localStorage.getItem(MODE) || 'free'; } catch (e) { return 'free'; } };   // 끝낸 장에서 마지막에 고른 것
   const icon = (k) => el('i', 'dun-ic dun-ic--' + k);
   function draw() {
     const box = $('dunBox'); if (!box) return; box.textContent = '';
@@ -316,7 +319,12 @@
       const ct = el('div'), nb = el('b'); q.t.forEach((t) => nb.appendChild(typeIc(t))); nb.appendChild(document.createTextNode(q.name)); ct.appendChild(nb); ct.appendChild(el('small', '', q.say)); c.appendChild(ct);
       c.addEventListener('click', () => { if (k === pickMz) return; pickMz = k; sfx('click'); const y = window.scrollY; draw(); window.scrollTo(0, y); }); ms.appendChild(c);
     });
-    const od = el('p', 'dun-odds'); od.appendChild(el('span', '', '1~2층 일반')); od.appendChild(el('span', '', '3~4층 고급')); od.appendChild(el('span', 'hot', ST().host(pickMz) ? `5층 주인 스토리 보스 · ${ST().TEXT[pickMz].no}장을 끝내면 랜덤` : `5층 주인 희귀 ${BOSS_W.r}% · 영웅 ${BOSS_W.h}% · 전설 ${BOSS_W.l}%`)); w.appendChild(od);
+    // 스토리로 할지 자유롭게 할지: 그 장을 끝내면 고를 수 있어요 (끝내기 전엔 스토리, 아직 안 열린 장은 자유)
+    const S = ST(), T = S.TEXT[pickMz], can = S.open(pickMz), done = S.seen(pickMz + '.clear'), story = can && (!done || mode() === 'story'), md = el('div', 'dun-md');
+    [['story', '스토리', can ? `${T.no}장 「${T.name}」` + (done ? ' 다시 하기' : '') : `${T.no - 1}장을 끝내면 열려요`, can], ['free', '자유 탐험', can && !done ? `${T.no}장을 끝내면 열려요` : '5층 주인이 매번 달라요', !can || done]].forEach(([k, a, b, yes]) => {
+      const q = btn((k === 'story') === story ? 'on' : '', a, b, () => { if ((k === 'story') === story) return; try { localStorage.setItem(MODE, k); } catch (e) { /* 무시 */ } sfx('click'); const y = window.scrollY; draw(); window.scrollTo(0, y); }); q.disabled = !yes; q.setAttribute('aria-pressed', (k === 'story') === story); md.appendChild(q);
+    }); w.appendChild(md);
+    const od = el('p', 'dun-odds'); od.appendChild(el('span', '', '1~2층 일반')); od.appendChild(el('span', '', '3~4층 고급')); od.appendChild(el('span', 'hot', story ? '5층 주인 스토리 보스' : `5층 주인 희귀 ${BOSS_W.r}% · 영웅 ${BOSS_W.h}% · 전설 ${BOSS_W.l}%`)); w.appendChild(od);
     w.appendChild(el('p', 'dun-left' + (n ? '' : ' none'), n ? `이번 주에 ${n}마리 더 데려올 수 있어요` : '이번 주는 다 데려왔어요. 월요일 오전 6시까지는 미로 안에서만 같이 싸워요'));
     if (!START.includes(pick)) pick = START.includes(st.comp) ? st.comp : START[0];
     const h = el('h3', 'dun-h', '누구와 갈까요?'); h.appendChild(el('small', '', '셋 다 2단으로 누구나 함께 갈 수 있어요. 없는 몬스터로 가면 경험치는 대표 몬스터가 받아요')); w.appendChild(h);
@@ -328,7 +336,7 @@
       b.appendChild(el('span', '', nm(id, 2))); b.appendChild(el('small', '', `2단 · ${AR().TYPES[t].name}`)); b.addEventListener('click', () => { pick = id; gr.querySelectorAll('.on').forEach((q) => q.classList.remove('on')); b.classList.add('on'); label(); sfx('click'); }); gr.appendChild(b);
     });
     w.appendChild(gr);
-    const g = btn('btn dun-start', '', '', () => { if (g.disabled) return; g.disabled = true; const go2 = () => begin(pick, pickMz), id = pickMz + '.intro'; if (ST().fresh(id)) tell(id, go2); else go2(); });
+    const g = btn('btn dun-start', '', '', () => { if (g.disabled) return; g.disabled = true; const go2 = () => begin(pick, pickMz, story), id = pickMz + '.intro'; if (story && (done || S.fresh(id))) tell(id, go2); else go2(); });
     const label = () => { g.firstChild.textContent = `${jo(nm(pick, 2), '과', '와')} 탐험 떠나기`; }; label(); go.appendChild(g); w.appendChild(go);
   }
   // 스토리: 본 장면은 다시 볼 수 있어요

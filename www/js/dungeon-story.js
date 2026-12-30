@@ -267,7 +267,8 @@
   const seen = (id) => { const [i, b] = at(id); return !!(state()[i] & b); };
   // 앞 장을 끝내야 다음 장이 열려요 (안 열린 미로도 탐험은 할 수 있고, 장면과 스토리 보스만 안 나와요)
   const open = (maze) => { const i = ORDER.indexOf(maze); return !!TEXT[maze] && (i < 1 || seen(ORDER[i - 1] + '.clear')); };
-  const host = (maze) => { const c = TEXT[maze]; return open(maze) && !seen(maze + '.clear') ? { id: c.host[0], g: c.host[1], guest: c.host[2] || 0 } : null; };
+  // 그 장의 주인. again = 끝낸 장을 스토리로 다시 즐길 때
+  const host = (maze, again) => { const c = TEXT[maze]; return open(maze) && (again || !seen(maze + '.clear')) ? { id: c.host[0], g: c.host[1], guest: c.host[2] || 0 } : null; };
   const fresh = (id) => !!lines(id) && !seen(id) && (id === 'open' || open(id.split('.')[0]));
   function mark(id) { const s = state(), [i, b] = at(id); s[i] |= b; mem[uid()] = s; try { localStorage.setItem(key(), 'mni:' + s.join(':')); } catch (e) { /* 무시 */ } }
   // 기록에 안 남는 작은 장면(파수꾼·구조한 대원)은 이 기기에서 한 번만
@@ -330,5 +331,5 @@
     close = () => end(false); window.addEventListener('keydown', key2, true); box.addEventListener('click', go); sk.addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); end(true); }); box.focus({ preventScroll: true }); go();
   }
   const stop = () => { if (close) close(); };   // 화면을 떠나면 안 본 걸로 두고 닫아요
-  window.DunStory = { play, stop, on: () => !!box, seen, fresh, once, open, host, prize, PRIZE, into, state, TEXT, ORDER };
+  window.DunStory = { play, stop, on: () => !!box, has: (id) => !!lines(id), seen, fresh, once, open, host, prize, PRIZE, into, state, TEXT, ORDER };
 })();

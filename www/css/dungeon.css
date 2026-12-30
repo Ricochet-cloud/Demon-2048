@@ -136,3 +136,6 @@ html[data-rm='1'] .dbs.warn, html[data-rm='1'] .dbs-n.pop, html[data-rm='1'] .db
 /* 체력이 바뀔 때 */
 .dun-dn { animation: dunDn .45s; } .dun-up { animation: dunUp .6s; } @keyframes dunDn { 0%, 40% { background: #a3262c; transform: translateX(-3px); } 20%, 60% { transform: translateX(3px); } } @keyframes dunUp { 0% { background: #2f7a3a; } }
 .dun-hpd { position: absolute; right: 8px; top: 4px; font-style: normal; font-size: 15px; font-weight: 700; color: #ff8a7a; text-shadow: 0 1px 0 #000; animation: dunHpd .9s both; pointer-events: none; } .dun-up .dun-hpd { color: #9affa0; } @keyframes dunHpd { 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } } html[data-rm='1'] :is(.dun-dn, .dun-up, .dun-hpd) { animation-name: none; }
+/* 스토리·자유 고르기 */
+.dun-md { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .dun-md button { min-width: 0; min-height: 54px; padding: 7px 8px; font: inherit; color: var(--paper); background: var(--pn); border: 2px solid var(--ln); } .dun-md b { display: block; font-size: 14px; } .dun-md small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.3; color: #e8dcf5; word-break: keep-all; }
+.dun-md .on { border-color: var(--gold); background: #5a3f86; } .dun-md .on b { color: #ffe08a; } .dun-md button:disabled { opacity: .5; border-style: dashed; }
