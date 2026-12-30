@@ -33,6 +33,7 @@ html.dun-lock .screen--dungeon #dunBox { flex: 1; min-height: 0; display: flex; 
 .dun-map { position: relative; flex: 1 1 0; min-height: 150px; overflow: hidden; background: #120c1d; touch-action: none; }
 .dun-map > canvas:first-child { position: absolute; left: 0; top: 0; }
 .dun-mini { position: absolute; right: 8px; top: 8px; width: 84px; height: 84px; image-rendering: pixelated; background: rgba(18, 12, 29, .84); border: 2px solid rgba(255, 243, 223, .7); }
+.dun-qt { position: absolute; left: 8px; top: 42px; z-index: 4; min-width: 52px; min-height: 36px; padding: 4px 10px; font: inherit; font-size: 12px; color: #ffd9e4; background: rgba(18, 12, 29, .86); border: 1px solid #ff9db0; } .dun-qt b { font-weight: 400; }
 .dun-fl { position: absolute; left: 8px; top: 8px; padding: 5px 10px; font-size: 13px; color: var(--gold); background: rgba(18, 12, 29, .86); }
 .dun-name { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; gap: 8px; text-align: center; pointer-events: none; } .dun-name[hidden] { display: none; }
 .dun-name small { font-size: 14px; color: #d9c8ee; } .dun-name b { font-size: 26px; color: var(--gold); animation: dunName .4s ease-out both; } @keyframes dunName { from { opacity: 0; transform: translateY(10px); } } html[data-rm='1'] .dun-name b { animation: none; }
@@ -67,7 +68,7 @@ html.dun-lock .screen--dungeon #dunBox { flex: 1; min-height: 0; display: flex; 
 
 /* 스토리 카드 (첫 화면) */
 .dun-sc { margin-top: 10px; padding: 9px 11px 10px; background: rgba(43, 31, 61, .92); border: 2px solid var(--ln); font-size: 13px; }
-.dun-sc__h { display: flex; justify-content: space-between; align-items: center; color: var(--gold); } .dun-sc p { margin: 7px 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .dun-sc small { font-size: 11px; color: #d9c8ee; }
+.dun-sc__h { display: flex; justify-content: space-between; align-items: center; color: var(--gold); } .dun-sc p, .dun-sc summary { margin: 7px 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; } .dun-sc summary::-webkit-details-marker { display: none; } .dun-sc summary { min-height: 26px; align-items: center; } .dun-sc p.off { margin-bottom: 0; color: #a895c6; cursor: default; } .dun-sc small { font-size: 11px; color: #d9c8ee; }
 .dun-sc__r { display: flex; flex-wrap: wrap; gap: 5px; } .dun-sc button { min-height: 32px; padding: 4px 9px; font: inherit; font-size: 12px; color: var(--paper); background: #4a3670; border: 1px solid var(--ln); } .dun-sc button:disabled { color: #8f7fae; background: #221833; border-style: dashed; }
 /* 스토리 장면 (js/dungeon-story.js) */
 html.dun-tell, html.dun-tell body { overflow: hidden; }
@@ -82,6 +83,8 @@ html.dun-tell, html.dun-tell body { overflow: hidden; }
 .dst__box p { margin: 0; font-size: 16px; line-height: 1.65; word-break: keep-all; } .dst__box--x { border-color: #5a4a78; } .dst__box--x p { color: #d8cbea; }
 .dst__box--s { border-color: #e8b93c; } .dst__box--m { border-color: #f0733a; } .dst__box--f { border-color: #4aa3ee; } .dst__box--p { color: #3a2418; background: #efdcae; border-color: #8a6636; } .dst__nm { position: absolute; left: 10px; top: -15px; padding: 3px 10px; font-size: 13px; color: #1b1230; background: #e8b93c; } .dst__box--m .dst__nm { background: #f0733a; } .dst__box--f .dst__nm { background: #6cbcff; } .dst__box--p .dst__nm { color: #fff3d0; background: #6b4a24; }
 .dst__box.on::after { content: ''; position: absolute; right: 14px; bottom: 11px; border: 6px solid transparent; border-top-color: currentColor; border-bottom: 0; animation: dstNx .8s steps(2) infinite; }
+.dst__ask { display: grid; gap: 8px; margin-top: 12px; } .dst__ask button { min-height: 46px; padding: 8px 12px; font: inherit; font-size: 15px; color: #f6efff; background: #4a3670; border: 2px solid #b79be0; } .dst__box--c { border-color: #d8b45a; } .dst__box--c .dst__nm { background: #d8b45a; } .dst__n--2048 { width: 132px; height: 132px; font-size: 42px; color: #fff; background: #7a0f18; border-color: #ff5a4a; box-shadow: 0 0 60px rgba(255, 40, 40, .95), inset 0 0 18px rgba(0, 0, 0, .5); }
+.dun-mon--p { left: 50%; right: auto; transform: translateX(-50%); z-index: 2; }
 .dst__skip { position: absolute; right: 12px; top: calc(var(--sat) + 10px); z-index: 4; min-height: 38px; padding: 6px 14px; font: inherit; font-size: 13px; color: #f6efff; background: rgba(16, 10, 28, .8); border: 2px solid #8b72b5; }
 @keyframes dstPop { from { transform: scale(.4); opacity: 0; } } @keyframes dstNx { 50% { transform: translateY(3px); } }
 html[data-rm='1'] .dst__n, html[data-rm='1'] .dst__box.on::after { animation: none; }

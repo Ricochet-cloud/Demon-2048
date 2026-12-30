@@ -1,11 +1,11 @@
 // 몬스터 탐험대 스토리 — 대사(TEXT)와 대사 화면(play), 본 장면 기록. 부르는 곳은 js/dungeon.js
 // - 배경: 같은 힘을 먹을 때마다 두 배로 커지는 '텅 빈 소년'(absorber)의 심장을 네 토막(코어 256)으로 갈라 안개 섬 미궁 넷에 봉인했다. 지금 그 봉인이 풀리고 있다
-// - 한 장면 = 줄 목록. 줄: [누구, 글] 또는 { w: 누구, t: 글, n: 타일, m: [몬스터, 단계], bg: 배경 }. 누구: s 사자 · m 원숭이 · f 개구리 · '' 설명 · p 쪽지 · b 5층 주인
+// - 한 장면 = 줄 목록. 줄: [누구, 글] 또는 { w: 누구, t: 글, n: 타일, m: [몬스터, 단계](lit 이면 밝게), nm: 다른 이름, ask: [[고르기, 이어질 줄들]…], bg: 배경 }. 누구: s 사자 · m 원숭이 · f 개구리 · '' 설명 · p 쪽지 · b 5층 주인 · c 텅 빈 소년
 // - 본 장면은 기기에 바로 적고(game2048.dunstory.<uid>), 탐험을 마칠 때 owned 'mni:<오프닝>:<1장>:<2장>:<3장>:<4장>' 에도 적어서 다른 기기와 이어져요
 (() => {
   'use strict';
   const BG = { sea: './images/monsters/world/maze-title.webp', ruin: './images/monsters/world/maze-moon.webp', black: '' };
-  const WHO = { s: ['sunlion', '해바라기 사자'], m: ['firemonkey', '불꽃 원숭이'], f: ['droplet', '물장구 개구리'], p: ['', '1차 탐험대의 기록'], b: ['', '???'] };
+  const WHO = { s: ['sunlion', '해바라기 사자'], m: ['firemonkey', '불꽃 원숭이'], f: ['droplet', '물장구 개구리'], p: ['', '1차 탐험대의 기록'], b: ['', '???'], c: ['absorber', '텅 빈 소년', 1] };
   const TEXT = {
     open: [
       { t: '백 년 전, 가슴에 구멍이 뚫린 소년이 있었다.', bg: 'black', m: ['absorber', 1] },
@@ -25,7 +25,7 @@
       ['s', '누가 먼저 갈지 정해. 버섯 숲부터 뚫는다.'],
     ],
     mushroom: {
-      no: 1, name: '포자 경보', host: ['jewelqueen', 'r'],   // host: 이 장을 끝낼 때까지 5층 주인은 늘 이 몬스터 (끝내면 랜덤)
+      no: 1, name: '포자 경보', host: ['jewelqueen', 'r'],   // host: 이 장을 끝낼 때까지 5층 주인은 늘 이 몬스터 [id, 세기, 1 = 동료로는 안 옴] (끝내면 랜덤)
       intro: [
         ['s', '입구 표식이 전부 안쪽을 가리킨다. 나온 흔적은 없다.'],
         ['f', '길이 바뀌었어. 방금. 우리가 들어와서.'],
@@ -59,6 +59,131 @@
         { t: '1장 「포자 경보」 끝. 코어 1 / 4', n: [256] },
       ],
     },
+    lava: {
+      no: 2, name: '식지 않는 전장', host: ['firemonkey', 'r', 1],
+      intro: [
+        ['m', '덥다. 딱 고향 냄새네.'],
+        ['s', '여기 출신이었나.'],
+        ['m', '광산 마을이 있었어. 다 떠나고 형이랑 나만 남았지. 나중엔 나만.'],
+        ['f', '벽이 뛰어. 심장처럼.'],
+        { t: '바위에 누군가 손톱으로 글을 새겨 놓았다. 아직 뜨겁다.' },
+      ],
+      notes: [
+        [{ w: 'p', nm: '벽에 새긴 글', t: '꼬마에게. 길드 일은 받지 마라. 이미 받았다면 지금 돌아가라.' }, ['m', '늦었어, 이 양반아.']],
+        [{ w: 'p', nm: '벽에 새긴 글', t: '1차 놈들을 여기까지 끌고 왔다. 넷 중 셋은 눈이 변했다. 내 눈도 곧 그렇게 될 거다.' }, ['s', '마지막까지 대원을 챙겼군.']],
+        [{ w: 'p', nm: '벽에 새긴 글', t: '코어는 힘을 준다. 때릴 때마다 두 배. 멈추는 법은 안 가르쳐 준다.' }, ['f', '배가 고픈 거야. 그 애도 그랬어.'], ['m', '그 애가 누군데.'], ['f', '…몰라.']],
+        [{ w: 'p', nm: '벽에 새긴 글', t: '길드 놈들이 내려왔다. 코어를 꺼내러 온 게 아니다. 먹이를 주러 왔다. 나를.' }, ['s', '먹이라고?'], ['m', '…내려간다. 말리지 마.']],
+      ],
+      boss: [
+        { t: '용암 한가운데에 녀석이 서 있었다. 꼬리의 불이 천장까지 닿는다.', m: ['firemonkey', 3] },
+        ['m', '형.'],
+        { w: 'b', t: '꼬마? …오지 마. 지금은 전부, 먹을 걸로 보이니까.' },
+        ['m', '맞고 정신 차려. 어릴 때 형이 나한테 그랬잖아.'],
+        ['s', '코어만 떼어 낸다. 실수하지 마라.'],
+      ],
+      clear: [
+        { t: '불길이 가라앉고 두 번째 코어가 굴러떨어졌다.', n: [256, 256] },
+        { w: 'b', nm: '원숭이의 형', t: '…많이 컸네, 꼬마.' },
+        ['m', '형은 늙었네.'],
+        { w: 'b', nm: '원숭이의 형', t: '잘 들어. 길드는 봉인을 지키려는 게 아니다. 코어 네 개를 다시 붙이려는 거야.' },
+        ['s', '증거는.'],
+        { w: 'b', nm: '원숭이의 형', t: '달빛 유적. 백 년 전 기록이 거기 있다. 대장, 당신 부대가 왜 죽었는지도.' },
+        ['s', '…….'],
+        { w: 'b', nm: '원숭이의 형', t: '나는 여기서 길을 막는다. 위에서 또 내려올 거다. 가라.' },
+        ['m', '…죽지 마. 이번엔 내가 데리러 온다.'],
+        { t: '2장 「식지 않는 전장」 끝. 코어 2 / 4', n: [256, 256] },
+      ],
+    },
+    moon: {
+      no: 3, name: '지워진 기록', host: ['dullahan', 'h', 1],
+      intro: [
+        ['s', '여기서부터는 내가 안내한다. 길은 바뀌었어도 쇠 냄새는 그대로군.'],
+        ['f', '대장, 손 떨려.'],
+        ['s', '추워서다.'],
+        ['m', '…그런 걸로 해 줄게.'],
+        { t: '석판의 글자가 군데군데 깎여 있다. 누군가 일부러 지웠다. 전부 지우지는 못했다.' },
+      ],
+      notes: [
+        [{ w: 'p', nm: '백 년 전의 석판', t: '토벌 37일째. 소년을 붙잡았다. 가슴의 구멍은 태어날 때부터 있던 게 아니었다.' }, ['m', '그럼 누가 뚫었는데?']],
+        [{ w: 'p', nm: '백 년 전의 석판', t: '실험 12호. 심장을 꺼낸 자리에 힘을 담았다. 같은 힘을 넣으면 두 배가 된다. 성공. 기록자, 길드.' }, ['s', '만든 게 그놈들이었나.']],
+        [{ w: 'p', nm: '백 년 전의 석판', t: '12호가 1024에서 멈췄다. 더 먹지 않겠다며 운다. 토막 내서 보관한다. 백 년쯤 굶기면 다시 먹을 것이다.' }, ['f', '…기억나. 추웠어. 어두웠고.'], ['m', '너 대체 뭐야.']],
+        [{ w: 'p', nm: '백 년 전의 석판', t: '다섯 번째 조각이 사라졌다. 아주 작다. 울던 부분이다. 개울로 떨어진 듯하다.' }, { t: '개구리는 아무 말도 하지 않았다. 가슴께가 희미하게 빛났다.', m: ['droplet', 2], lit: 1 }],
+      ],
+      boss: [
+        { t: '묘비 열한 개가 줄지어 서 있다. 머리 없는 기사가 그 앞을 지키고 있다.', m: ['dullahan', 3] },
+        ['s', '부관.'],
+        { w: 'b', nm: '부관이었던 것', t: '대장님. 늦으셨습니다. …명령대로, 전부 삼키고 있었습니다.' },
+        ['s', '그런 명령은 내린 적 없다.'],
+        ['s', '마지막 명령이다. 이제 쉬어라.'],
+      ],
+      clear: [
+        { t: '투구가 떨어지고, 그 안에서 세 번째 코어가 나왔다.', n: [256, 256, 256] },
+        { w: 'b', nm: '부관', t: '보고합니다. 길드가 저희를 이곳에 보냈습니다. 먹이로.' },
+        ['s', '…알고 있다. 이제는.'],
+        { w: 'b', nm: '부관', t: '대장님 탓이 아닙니다. 그럼, 먼저 쉬겠습니다.' },
+        { t: '사자는 한참 동안 움직이지 않았다.', m: ['sunlion', 2] },
+        ['m', '대장. 남은 건 하나야.'],
+        ['s', '길드보다 먼저 간다. 레인보우 스페이스.'],
+        ['f', '나도 가야 해. 석판에 있던 다섯 번째 조각, 그거 나야.'],
+        { t: '3장 「지워진 기록」 끝. 코어 3 / 4', n: [256, 256, 256] },
+      ],
+    },
+    rainbow: {
+      no: 4, name: '끝의 문', host: ['absorber', 'l', 1],
+      intro: [
+        { t: '하늘이 갈라져 있었다. 틈에서 무지개가 길처럼 흘러내린다.' },
+        ['f', '문이야. 그 애가 저 끝에 있어.'],
+        ['m', '길드 놈들 장비가 널려 있네. 사람은 없고.'],
+        ['s', '먼저 왔다가 먹힌 거다.'],
+        ['m', '우리 코어 세 개는 어쩌고? 가까이 가면 뺏길 텐데.'],
+        ['s', '두고 가면 길드가 줍는다. 들고 간다.'],
+      ],
+      notes: [
+        [{ w: 'p', nm: '길드장의 무전', t: '2차 탐험대, 수고했다. 코어를 문 앞에 두고 철수해라. 보수는 두 배로 주지.' }, ['m', '두 배. 그 말 참 좋아하네.']],
+        [{ w: 'p', nm: '길드장의 무전', t: '너희는 이해 못 한다. 2048이 되면 아무도 굶지 않는다. 하나가 전부를 먹으니까.' }, ['s', '미쳤군.']],
+        [{ w: 'p', nm: '길드장의 무전', t: '문이 열렸다! 네 번째 코어가 뛰고 있다! …잠깐. 왜 이쪽을 보지.' }, ['f', '배가 고프니까.']],
+        [{ w: 'p', nm: '길드장의 무전', t: '(잡음) …살려…. (잡음)' }, ['m', '끊겼다.'], ['s', '이제 길드는 없다. 남은 건 저 녀석뿐이다.']],
+      ],
+      boss: [
+        { t: '코어 세 개가 손을 떠나 떠올랐다. 네 번째가 그 사이로 끼어든다.', n: [256, 256, 256, 256] },
+        { t: '1024. 백 년 만에 심장이 다시 뛴다.', n: [1024], m: ['absorber', 3] },
+        { w: 'b', nm: '만물을 삼킨 자', t: '배고파. …너희도 맛있어 보여.' },
+        ['f', '나야. 나 기억해?'],
+        { w: 'b', nm: '만물을 삼킨 자', t: '몰라. 전부, 내 것.' },
+        ['s', '전원 준비. 여기서 끝낸다.'],
+      ],
+      clear: [
+        { t: '만물을 삼킨 자가 무너졌다. 그 자리에 소년이 앉아 있었다.', m: ['absorber', 1], lit: 1 },
+        { w: 'c', t: '…더 먹어도 똑같아. 계속 비어 있어.' },
+        ['f', '내가 네 심장이야. 제일 작은 조각.'],
+        { t: '흩어진 코어 네 개와 개구리의 가슴이 같은 박자로 뛰고 있다.', n: [256, 256, 256, 256] },
+        ['s', '코어를 부수면 끝난다. 하지만 저 녀석도 조각이다. …네가 골라라.'],
+        { t: '어떻게 할까?', ask: [
+          ['코어를 전부 부순다', [
+            ['f', '괜찮아. 해.'],
+            { t: '코어가 하나씩 깨졌다. 마지막이 부서지는 순간, 개구리가 쓰러졌다.' },
+            ['m', '야. 야! 눈 떠!'],
+            { t: '각인이 타올랐다. 2단에 묶여 있던 힘이 사라지려는 몸을 붙들었다.', m: ['droplet', 2], lit: 1 },
+            ['f', '…목소리가 안 들려. 조용하다.'],
+            { w: 'c', t: '나도. …이제 배 안 고파.' },
+          ]],
+          ['소년에게 심장을 돌려준다', [
+            { t: '코어가 소년의 가슴으로 돌아간다. 숫자가 치솟는다.', n: 'top' },
+            ['m', '미쳤어? 2048이잖아!'],
+            ['f', '괜찮아. 이번엔 혼자가 아니니까.'],
+            { t: '숫자가 떨어졌다. 1024, 256, 2. 그리고 아무것도 남지 않았다.', n: [2] },
+            { w: 'c', t: '…뛰어. 여기, 뛰고 있어.' },
+            ['f', '나도 아직 여기 있네.'],
+          ]],
+        ] },
+        ['s', '임무 끝이다. 돌아간다.'],
+        ['m', '보수 줄 길드가 없어졌는데?'],
+        { w: 'c', t: '…나도 가도 돼?' },
+        ['s', '밥값은 해라.'],
+        { t: '텅 빈 소년이 따라온다. 미궁을 나가면 내 몬스터가 된다.', m: ['absorber', 1], lit: 1 },
+        { t: '4장 「끝의 문」 끝. 안개 섬에는 아직 길 잃은 몬스터가 많다.' },
+      ],
+    },
   };
 
   // ============ 본 장면 기록 ============
@@ -75,11 +200,15 @@
   const at = (id) => { if (id === 'open') return [0, 1]; const [m, k] = id.split('.'); return [ORDER.indexOf(m) + 1, 1 << BIT[k]]; };
   const lines = (id) => { if (id === 'open') return TEXT.open; const [m, k] = id.split('.'), c = TEXT[m]; return !c ? null : k[0] === 'n' ? c.notes[k[1] - 1] : c[k]; };
   const seen = (id) => { const [i, b] = at(id); return !!(state()[i] & b); };
-  const host = (maze) => { const c = TEXT[maze]; return c && c.host && !seen(maze + '.clear') ? { id: c.host[0], g: c.host[1] } : null; };
-  const fresh = (id) => !!lines(id) && !seen(id);
+  // 앞 장을 끝내야 다음 장이 열려요 (안 열린 미로도 탐험은 할 수 있고, 장면과 스토리 보스만 안 나와요)
+  const open = (maze) => { const i = ORDER.indexOf(maze); return !!TEXT[maze] && (i < 1 || seen(ORDER[i - 1] + '.clear')); };
+  const host = (maze) => { const c = TEXT[maze]; return open(maze) && !seen(maze + '.clear') ? { id: c.host[0], g: c.host[1], guest: c.host[2] || 0 } : null; };
+  const fresh = (id) => !!lines(id) && !seen(id) && (id === 'open' || open(id.split('.')[0]));
   function mark(id) { const s = state(), [i, b] = at(id); s[i] |= b; mem[uid()] = s; try { localStorage.setItem(key(), 'mni:' + s.join(':')); } catch (e) { /* 무시 */ } }
+  // 다 깬 선물(텅 빈 소년): 4장 끝을 보고 아직 안 받았으면 true. 받은 표시는 4장 칸의 128
+  const PRIZE = 'absorber', prize = (owned) => { const v = state(owned)[4]; return !!(v & 64) && !(v & 128); };
   // 탐험을 마칠 때 같이 저장할 owned (dungeon.js claim)
-  const into = (owned) => { const s = state(owned); return s.some(Boolean) ? [...owned.filter((x) => !RE.test(String(x))), 'mni:' + s.join(':')] : owned; };
+  const into = (owned, got) => { const s = state(owned); if (got) s[4] |= 128; return s.some(Boolean) ? [...owned.filter((x) => !RE.test(String(x))), 'mni:' + s.join(':')] : owned; };
 
   // ============ 대사 화면 ============
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -87,29 +216,32 @@
   let box = null, close = null;
   const tile = (n) => el('i', 'dst__n dst__n--' + n, String(n));
   function play(id, bg, done) {
-    stop(); const L = lines(id); if (!L) { done(); return; }
+    stop(); const L = (lines(id) || []).slice(); if (!L.length) { done(); return; }
     const host = document.querySelector('.screen--dungeon'); box = el('div', 'dst'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '스토리'); box.tabIndex = -1;
     const pic = el('div', 'dst__bg'), num = el('div', 'dst__num'), who = el('div', 'dst__who'), tx = el('div', 'dst__box'), nm = el('b', 'dst__nm'), p = el('p'), sk = el('button', 'dst__skip', '건너뛰기'); sk.type = 'button';
     p.setAttribute('aria-live', 'polite'); tx.appendChild(nm); tx.appendChild(p); [pic, num, who, tx, sk].forEach((e) => box.appendChild(e)); host.appendChild(box); document.documentElement.classList.add('dun-tell');
     let i = -1, T = 0, G = 0, full = '', last = '', img = null; const my = box;
     const end = (ok) => { clearInterval(T); clearInterval(G); my.remove(); window.removeEventListener('keydown', key2, true); if (box === my) { box = null; close = null; document.documentElement.classList.remove('dun-tell'); } if (ok) { mark(id); done(); } };
-    const show = () => { clearInterval(T); T = 0; p.textContent = full; tx.classList.add('on'); };
+    const show = () => { clearInterval(T); T = 0; p.textContent = full; if (asking) { if (!tx.querySelector('.dst__ask')) tx.appendChild(asks(L[i].ask)); } else tx.classList.add('on'); };
+    // 마지막 선택: 고른 쪽 줄들을 바로 뒤에 끼워요
+    const asks = (l) => { const d = el('div', 'dst__ask'); l.forEach(([t, more]) => { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); if (!asking) return; asking = false; d.remove(); L.splice(i + 1, 0, ...more); go(); }); d.appendChild(b); }); return d; };
+    let asking = false;
     function go() {
-      if (T) { show(); return; }
+      if (T) { show(); return; } if (asking) return;
       if (++i >= L.length) { end(true); return; }
       const q = Array.isArray(L[i]) ? { w: L[i][0], t: L[i][1] } : L[i], w = q.w || ''; if (i) sfx('select');
       const b = q.bg ? BG[q.bg] : img == null ? bg : img; if (b !== img) { img = b; pic.classList.toggle('sea', q.bg === 'sea'); pic.style.backgroundImage = b ? `url(${b})` : 'none'; }
       clearInterval(G); num.textContent = '';
-      if (q.n === 'grow') { let v = 2; const put = () => { num.textContent = ''; num.appendChild(tile(v)); }; if (reduce()) v = 1024; put(); if (v < 1024) G = setInterval(() => { v *= 2; put(); if (v >= 1024) clearInterval(G); }, 190); }
+      if (q.n === 'grow' || q.n === 'top') { const Z = q.n === 'top' ? 2048 : 1024; let v = Z === 2048 ? 256 : 2; const put = () => { num.textContent = ''; num.appendChild(tile(v)); }; if (reduce()) v = Z; put(); if (v < Z) G = setInterval(() => { v *= 2; put(); if (v >= Z) clearInterval(G); }, Z === 2048 ? 420 : 190); }
       else (q.n || []).forEach((v, k) => { const t = tile(v); t.style.animationDelay = k * 90 + 'ms'; num.appendChild(t); });
-      const H = w === 'b' ? [(TEXT[id.split('.')[0]].host || [''])[0], 3] : q.m || (w && WHO[w][0] ? [WHO[w][0], 2] : null), hk = H ? H.join() : '';
-      if (hk !== last) { who.textContent = ''; last = hk; if (H && H[0]) who.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(H[0]), H[1], 1.7, 'idle')); } who.classList.toggle('dark', !!q.m && b === '');
-      nm.textContent = w ? WHO[w][1] : ''; nm.hidden = !w; tx.className = 'dst__box dst__box--' + (w || 'x'); full = q.t; p.textContent = '';
+      const H = w === 'b' ? [(TEXT[id.split('.')[0]].host || [''])[0], 3] : q.m || (w && WHO[w][0] ? [WHO[w][0], WHO[w][2] || 2] : null), hk = H ? H.join() : '';
+      if (hk !== last) { who.textContent = ''; last = hk; if (H && H[0]) who.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(H[0]), H[1], 1.7, 'idle')); } who.classList.toggle('dark', !!q.m && !q.lit);
+      asking = !!q.ask; nm.textContent = q.nm || (w ? WHO[w][1] : ''); nm.hidden = !w; tx.className = 'dst__box dst__box--' + (w || 'x'); full = q.t; p.textContent = '';
       if (reduce()) { show(); return; } let c = 0; T = setInterval(() => { c++; p.textContent = full.slice(0, c); if (c >= full.length) show(); }, 26);
     }
     const key2 = (e) => { if (!document.querySelector('.screen--dungeon.active')) return; if (['Enter', ' ', 'ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')) go(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(true); } };
     close = () => end(false); window.addEventListener('keydown', key2, true); box.addEventListener('click', go); sk.addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); end(true); }); box.focus({ preventScroll: true }); go();
   }
   const stop = () => { if (close) close(); };   // 화면을 떠나면 안 본 걸로 두고 닫아요
-  window.DunStory = { play, stop, on: () => !!box, seen, fresh, host, into, state, TEXT, ORDER };
+  window.DunStory = { play, stop, on: () => !!box, seen, fresh, open, host, prize, PRIZE, into, state, TEXT, ORDER };
 })();

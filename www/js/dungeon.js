@@ -88,7 +88,8 @@
           out.buddy = { id: r.buddy, g, has };
         }
       }
-      cur.owned = [...M().repack(cur.owned, st).filter((x) => !MNM.test(String(x))), `mnm:${weekNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${r.rid}${k.g}`]; cur.owned = ST().into(cur.owned);
+      if (ST().prize(cur.owned)) { const q = ST().PRIZE, has = q in st.mons; if (has) st.frag.l = (st.frag.l || 0) + 1; else st.mons[q] = 0; out.prize = { id: q, has }; }   // 스토리를 다 깬 선물 (한 번, 주 3마리와 상관없이)
+      cur.owned = [...M().repack(cur.owned, st).filter((x) => !MNM.test(String(x))), `mnm:${weekNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${r.rid}${k.g}`]; cur.owned = ST().into(cur.owned, !!out.prize);
       return cur;
     });
     return out;
@@ -196,7 +197,7 @@
     const i = R.items.findIndex((q) => q.x === R.me[0] && q.y === R.me[1]);
     if (i >= 0) {
       const it = R.items[i], I = ITEM[it.k];
-      if (it.k === 'note') { R.items.splice(i, 1); R.log = '1차 탐험대의 기록을 찾았다.'; save(); lines(); sfx('page'); tell(`${R.maze}.n${R.f}`, () => { if (hit >= 0) meet(hit); }); return; }
+      if (it.k === 'note') { R.items.splice(i, 1); R.log = '찢어진 기록을 찾았다.'; save(); lines(); sfx('page'); tell(`${R.maze}.n${R.f}`, () => { if (hit >= 0) meet(hit); }); return; }
       if (R.bag.length < BAG) { R.items.splice(i, 1); R.bag.push(it.k); MAP().fx('pick', it.x, it.y, it.k); bagUi(); R.log = `${jo(I.name, '을', '를')} 주웠다!`; sfx('select'); } else R.log = `가방이 꽉 차서 ${jo(I.name, '을', '를')} 못 넣었다.`;
       glide = false;
     }
@@ -254,7 +255,8 @@
     if (r.win) {
       R.foes.splice(i, 1);
       if (e.boss) { R.open = true; R.cleared = FLOORS.length; }
-      R.log = `이겼다! ${jo(nm(e.id, 1), '이', '가')} 동료가 되고 싶어 한다.`; R.cand = { id: e.id, st: e.st, boss: e.boss || 0 }; R.ask = 'buddy';
+      const guest = e.boss && R.boss.guest, id = guest ? pickMon('r', R.maze, true) : e.id;   // 스토리 인물은 동료로 안 오고, 주인에게 잡혀 있던 희귀 몬스터가 와요
+      R.log = `이겼다! ${jo(nm(id, 1), '이', '가')} 동료가 되고 싶어 한다.`; R.cand = { id, st: guest ? 1 : e.st, boss: e.boss || 0, guest: guest ? 1 : 0 }; R.ask = 'buddy';
     } else if (r.quit) flee(e);
     else { R.hp = 0; finish('down'); return; }
     save(); panel(); MAP().size(); MAP().iris(true, ...R.me); MAP().wake(); if (r.win && e.boss && ST().fresh(R.maze + '.clear')) tell(R.maze + '.clear', () => {});
@@ -316,15 +318,17 @@
   function storyCard() {
     const S = ST(), c = el('div', 'dun-sc'), chip = (t, id) => { const ok = S.seen(id), b = el('button', '', ok ? t : '???'); b.type = 'button'; b.disabled = !ok; b.addEventListener('click', () => { sfx('page'); tell(id, () => {}); }); return b; };
     const h = el('div', 'dun-sc__h'); h.appendChild(el('b', '', '스토리')); h.appendChild(chip('오프닝', 'open')); c.appendChild(h);
-    S.ORDER.forEach((k) => {
-      const q = S.TEXT[k]; if (!q) return; const got = [1, 2, 3, 4].filter((n) => S.seen(`${k}.n${n}`)).length, t = el('p'); t.appendChild(el('b', '', `${q.no}장 「${q.name}」`)); t.appendChild(el('small', '', S.seen(k + '.clear') ? `완료 · 기록 ${got}/4` : `${MAZES[k].name} · 기록 ${got}/4`)); c.appendChild(t);
-      const r = el('div', 'dun-sc__r'); [['시작', 'intro'], ['기록 1', 'n1'], ['기록 2', 'n2'], ['기록 3', 'n3'], ['기록 4', 'n4'], ['주인', 'boss'], ['결말', 'clear']].forEach(([a, b]) => r.appendChild(chip(a, `${k}.${b}`))); c.appendChild(r);
-    });
+    for (const k of S.ORDER) {   // 끝낸 장은 접고, 지금 장만 펼쳐요. 안 열린 장은 다음 것 하나만 살짝
+      const q = S.TEXT[k], end = S.seen(k + '.clear'); if (!S.open(k)) { const t = el('p', 'off'); t.appendChild(el('b', '', `${q.no}장 「???」`)); t.appendChild(el('small', '', `${q.no - 1}장을 끝내면 열려요`)); c.appendChild(t); break; }
+      const got = [1, 2, 3, 4].filter((n) => S.seen(`${k}.n${n}`)).length, d = el('details'), t = el('summary'); d.open = !end; t.appendChild(el('b', '', `${q.no}장 「${q.name}」`)); t.appendChild(el('small', '', `${end ? '완료' : MAZES[k].name} · 기록 ${got}/4`)); d.appendChild(t);
+      const r = el('div', 'dun-sc__r'); [['시작', 'intro'], ['기록 1', 'n1'], ['기록 2', 'n2'], ['기록 3', 'n3'], ['기록 4', 'n4'], ['주인', 'boss'], ['결말', 'clear']].forEach(([a, b]) => r.appendChild(chip(a, `${k}.${b}`))); d.appendChild(r); c.appendChild(d);
+    }
     return c;
   }
   function drawPlay(box) {
     const p = el('div', 'dun-play'), mp = el('div', 'dun-map'), cv = el('canvas'); cv.id = 'dunMap'; mp.appendChild(cv); const nb = el('div', 'dun-name'); nb.id = 'dunName'; nb.hidden = true;
     const mi = el('canvas', 'dun-mini'); mi.id = 'dunMini'; mp.appendChild(mi); const fl = el('div', 'dun-fl'); fl.id = 'dunFl'; mp.appendChild(fl); mp.appendChild(nb);
+    const qt = btn('dun-qt', '포기', '', () => { if (locked()) return; held = ''; next = ''; glide = false; R.ask = 'quit'; save(); panel(); MAP().size(); sfx('click'); }); qt.setAttribute('aria-label', '탐험 포기'); qt.addEventListener('pointerdown', (e) => e.stopPropagation()); mp.appendChild(qt);
     const ui = el('div', 'dun-ui'); ui.id = 'dunUi'; p.appendChild(mp); p.appendChild(ui); box.appendChild(p); swipe(mp); panel(); moving = false; next = '';
     MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
     if (R.fight >= 0) { const e = R.foes[R.fight]; R.fight = -1; flee(e); save(); panel(); }   // 배틀 도중 앱이 꺼졌으면 도망친 걸로
@@ -343,7 +347,7 @@
     row('체력', `${Math.max(1, Math.round(R.hp * 100))}%`); const bd = row('동료', R.buddy ? nm(R.buddy, 1) : '아직 없음'); if (R.buddy) bd.classList.add('has'); if (R.charge) row('번개', '가득!').classList.add('has');
     s.appendChild(bx); if (R.buddy) s.appendChild(mon(R.buddy, 1, 'idle', 'dun-mon--bd')); s.appendChild(mon(R.mon, f.stage, 'idle')); ui.appendChild(s);
     const lg = el('p', 'dun-log'); lg.id = 'dunLog'; lg.setAttribute('aria-live', 'polite'); ui.appendChild(lg); lines();
-    if (R.ask === 'stairs') { askStairs(ui); return; }
+    if (R.ask === 'stairs') { askStairs(ui); return; } if (R.ask === 'quit') { askQuit(ui); return; }
     const c = el('div', 'dun-ct'), dp = el('div', 'dun-dp');
     [['u', '위로'], ['r', '오른쪽으로'], ['d', '아래로'], ['l', '왼쪽으로']].forEach(([k, t]) => {
       const b = el('button', 'dun-k dun-k--' + k); b.type = 'button'; b.setAttribute('aria-label', t);
@@ -367,11 +371,17 @@
     c.appendChild(r); if (!last) c.appendChild(btn('dun-tx', '이 층을 더 둘러볼래요', '', () => { R.ask = ''; R.log = '계단은 여기 있으니 다시 오면 된다.'; save(); panel(); }));
     c.appendChild(el('p', '', last ? '수고했어요!' : '쓰러지면 동료를 놓치고 경험치는 절반만 받아요.')); ui.appendChild(c);
   }
+  // 탐험 포기: 쓰러졌을 때와 같아요 (동료는 놓치고 경험치는 절반)
+  function askQuit(ui) {
+    const back = () => { R.ask = ''; save(); panel(); MAP().size(); }, c = el('div', 'dun-ask'), r = el('div', 'dun-2'), n = R.cleared * XP_FLOOR; $('dunLog').textContent = '탐험을 포기할까요?';
+    r.appendChild(btn('dun-b hot', '계속 탐험하기', '', back)); r.appendChild(btn('dun-b', '포기하고 나가기', '', () => finish('quit'))); c.appendChild(r);
+    c.appendChild(el('p', '', `${R.buddy ? `${jo(nm(R.buddy, 1), '을', '를')} 놓치고, ` : ''}${n ? '내려온 층 경험치는 절반만 받아요.' : '아직 끝낸 층이 없어서 경험치는 없어요.'} 계단에서 돌아가면 전부 챙길 수 있어요.`)); ui.appendChild(c);
+  }
   function askBuddy(ui) {
     const e = R.cand, m = M().monOf(e.id), st = M().parse(owned()), n = left(), done = (take) => { if (take) { R.buddy = e.id; R.tail = [...R.me]; sfx('hatch'); } R.log = take ? `${jo(nm(e.id, 1), '이', '가')} 뒤를 졸졸 따라온다.` : '손을 흔들며 헤어졌다.'; R.ask = ''; R.cand = null; if (e.boss) R.log += ' 빛나는 출구가 열렸다!'; save(); panel(); MAP().size(); if (e.boss && R.me[0] === R.stairs[0] && R.me[1] === R.stairs[1]) { R.ask = 'stairs'; panel(); } };
     const has = (id) => (id in st.mons ? '이미 있음 · 조각 1개' : '도감에 없음!');
     const card = (id, t) => { const q = M().monOf(id), c = el('div', 'dun-p mg-' + q.g + (t === '새 친구' ? ' on' : '')); c.appendChild(M().gradeBar(q)); c.appendChild(M().sprite(q, 1, 1, t === '새 친구' ? 'happy' : 'idle')); c.appendChild(el('b', '', nm(id, 1))); c.appendChild(el('small', id in st.mons ? '' : 'new', `${t} · ${has(id)}`)); return c; };
-    ui.appendChild(el('p', 'dun-log dun-log--big', n ? R.buddy ? '이겼다! 누구를 데리고 갈까?' : `이겼다! ${jo(nm(e.id, 1), '이', '가')} 동료가 되고 싶어 해요` : '이겼다! 이번 주는 다 데려와서 인사만 했어요'));
+    ui.appendChild(el('p', 'dun-log dun-log--big', n ? R.buddy ? '이겼다! 누구를 데리고 갈까?' : `${e.guest ? '붙잡혀 있던 ' : '이겼다! '}${jo(nm(e.id, 1), '이', '가')} 동료가 되고 싶어 해요` : '이겼다! 이번 주는 다 데려와서 인사만 했어요'));
     const r = el('div', 'dun-2 dun-ps'); if (R.buddy) r.appendChild(card(R.buddy, '지금 동료')); r.appendChild(card(e.id, '새 친구')); ui.appendChild(r);
     const c = el('div', 'dun-ask'), q = el('div', 'dun-2');
     if (!n) q.appendChild(btn('dun-b hot', '계속 걷기', '', () => done(false)));
@@ -380,13 +390,14 @@
   }
   async function drawEnd(box) {
     const my = R, w = el('div', 'wrap dun-end'), win = R.end === 'home'; box.appendChild(w);
-    w.appendChild(el('h2', '', win ? (R.cleared >= FLOORS.length ? '미로를 끝까지 탐험했어요!' : '무사히 돌아왔어요!') : '쓰러지고 말았어요…'));
+    w.appendChild(el('h2', '', win ? (R.cleared >= FLOORS.length ? '미로를 끝까지 탐험했어요!' : '무사히 돌아왔어요!') : R.end === 'quit' ? '탐험을 포기했어요' : '쓰러지고 말았어요…'));
     const s = stageBox(true); w.appendChild(s); const f = hero(R.mon); if (f) s.appendChild(mon(R.mon, f.stage, win ? 'happy' : 'sleep', R.buddy && win ? 'dun-mon--l' : 'dun-mon--c'));
     if (win && R.buddy) s.appendChild(mon(R.buddy, 1, 'happy', 'dun-mon--r'));
     const inf = el('div', 'dun-res'); inf.textContent = '저장하는 중…'; w.appendChild(inf); busy = true; let out;
     try { out = await claim(my); } catch (e) { busy = false; if (R !== my) return; inf.textContent = e && e.user ? e.message : '저장하지 못했어요. 인터넷 연결을 확인해 주세요.'; w.appendChild(btn('btn', '다시 저장하기', '', draw)); return; }
     busy = false; if (R !== my) return; R = null; save(); inf.textContent = '';
     const row = (a, b, c) => { const p = el('p', c || ''); p.appendChild(el('span', '', a)); p.appendChild(el('b', '', b)); inf.appendChild(p); };
+    if (out.prize) { row(out.prize.has ? '스토리 완료 선물' : '스토리 완료! 새 몬스터', out.prize.has ? '전설 조각 1개' : `${nm(out.prize.id, 1)} (전설)`, 'new'); s.appendChild(mon(out.prize.id, 1, 'happy', my.buddy ? 'dun-mon--p' : 'dun-mon--r')); sfx('win'); }
     if (out.buddy) { const g = M().gradeOf(out.buddy.g).name; row(out.buddy.has ? '이미 있는 친구' : '새 몬스터', out.buddy.has ? `${g} 조각 1개` : `${nm(out.buddy.id, 1)} (${g})`, 'new'); sfx('win'); }
     else if (my.buddy && !win) row('동료', `${jo(nm(my.buddy, 1), '은', '는')} ${MAZES[my.maze].bye} 돌아갔어요`);
     else if (out.full) row('동료', '이번 주는 이미 다 데려왔어요');
