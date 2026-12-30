@@ -663,7 +663,7 @@
     if (!lv) mt.forEach((f) => { f.aw = awOf(f.m.id); });   // 실시간 배틀은 양쪽 다 파티 글에 적혀 있어요
     if (gh) B.plan = { m: gh.def.plan, f: ft.find((f) => f.awT) || null };
     else if (!isNpc && B.foe.bot.aw && i >= DMAX.botFrom) { const f = ft[ft.length - 1]; f.aw = awDef(f.m.id); B.plan = { m: 'w', f }; }
-    if (wd) { B.me.hp = Math.max(1, Math.min(B.me.max, Math.round(B.me.max * wd.hp))); if (wd.gauge && B.me.skill) B.me.gauge = 100; }   // 미로에서는 체력이 다음 배틀로 이어져요
+    if (wd) { B.me.hp = Math.max(1, Math.min(B.me.max, Math.round(B.me.max * wd.hp))); if (wd.gauge && B.me.skill) B.me.gauge = Math.min(100, +wd.gauge || 100); B.me.atk *= wd.atk || 1; B.foe.atk *= wd.def || 1; }   // 미로에서는 체력이 다음 배틀로 이어져요
     // 시작 신호(3·2·1 FIGHT!) 동안은 시계·봇이 멈춰 있고 판도 못 움직여요
     const intro = reduce() ? 1500 : 3000;
     // 파트너 한 마리뿐인 챔피언(앞 자리)은 배틀 시작 전에 파트너 등장 연출부터 (끝나면 3·2·1)
@@ -735,7 +735,8 @@
     h.dataset.dir = dir; h.firstChild.textContent = ['←', '→', '↑', '↓'][dir];
   }
   function resetPuzzle(auto) {
-    B.combo = 0; B.fails = (B.fails || 0) + 1;
+    if (B.wild && B.wild.guard && B.combo) { B.wild.guard = 0; floatTxt('me', '황금 사슬! 콤보 유지', '#ffe27a'); } else B.combo = 0;
+    B.fails = (B.fails || 0) + 1;
     B.board = B.start.map((v) => (v ? { id: ++tileSeq, v } : null)); B.moves = 0;
     B.lockUntil = Math.max(B.lockUntil, Date.now() + BAL.resetMs); B.lockWhy = auto ? '수를 다 썼어요' : '처음부터 다시';
     drawBoard(true); drawGoal(); drawLock(Date.now()); drawHint();
@@ -784,7 +785,7 @@
   }
   function solved() {
     const dt = Date.now() - B.pzAt, fast = dt <= (B.me.tr === 'puzzle' ? trv(B.me) : BAL.fast);
-    B.solved++; if (B.boss) BOSS.solved(); if (B.bs) DBS.solved();
+    B.solved++; if (B.boss) BOSS.solved(); if (B.bs) DBS.solved(); if (B.wild && B.wild.leaf) heal(B.me, Math.round(B.me.max * B.wild.leaf));
     { const h = document.querySelector('#arbBoard .arpz__hint'); if (h) h.remove(); }
     const k = (PZ_MUL[B.pz.T] || 1) * (fast ? BAL.fastMul : 1) * (1 + BAL.combo * (B.me.tr === 'swarm' ? trv(B.me) : 1) * Math.min(B.combo, BAL.comboMax));
     B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);

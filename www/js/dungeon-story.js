@@ -40,6 +40,24 @@
         [['p', '2일째 밤. 대원 열하나. 통신병이 잠을 안 자고 같은 숫자를 적는다. 2, 4, 8, 16, 32…'], ['f', '…나도 알아, 그 숫자. 끝까지 세면 안 돼.', 1]],
         [['p', '3일째. 남은 대원 넷. 길드에 철수를 요청했다. 답신은 한 줄. "코어를 확보할 때까지 철수는 없다."'], ['m', '잠깐. 길드는 코어가 깨어난 걸 알고 있었다는 거잖아.', 1], ['s', '…내려가서 확인한다.']],
       ],
+      scout: [
+        { t: '돌무더기 뒤에 녹색 두건이 웅크리고 있다. 1차 탐험대의 표식이다.' },
+        { w: 'b', nm: '1차 탐험대원', t: '…사람 말을 하네. 오랜만이다.' },
+        ['s', '걸을 수 있나. 나머지는.'],
+        { w: 'b', nm: '1차 탐험대원', t: '3층은 조심해. 정찰병이 아직 거기 서 있어. 우리를 못 알아봐.' },
+        ['m', '못 알아보면 알아보게 해 줘야지.', 1],
+      ],
+      mid: [
+        { t: '계단 앞에 이끼 덮인 기사가 서 있다. 가슴에 1차 탐험대의 표식이 남아 있다.', m: ['mossknight', 3] },
+        ['f', '숨은 쉬어. 그런데 대답이 없어.', 1],
+        { w: 'b', nm: '정찰병', t: '…통행… 금지. …명령….' },
+        ['s', '포자가 머리까지 찼다. 눕혀서 깨운다.', 1],
+      ],
+      midwin: [
+        { w: 'b', nm: '정찰병', t: '…여기가 어디지. 내가, 뭘 막고 있었지?', m: ['mossknight', 3], lit: 1 },
+        ['s', '근무는 끝났다. 위로 올라가라.'],
+        { w: 'b', nm: '정찰병', t: '아래에 여왕이 있다. 알을 품듯이 검은 돌을 품고 있어. …조심해라.' },
+      ],
       boss: [
         ['f', '여기야. 목소리가 이 층에서 나.', 1],
         { t: '야영지였다. 천막 열두 개. 전부 안쪽에서 찢겨 있다.', bg: 'camp' },
@@ -74,6 +92,23 @@
         [{ w: 'p', nm: '벽에 새긴 글', t: '1차 놈들을 여기까지 끌고 왔다. 넷 중 셋은 눈이 변했다. 내 눈도 곧 그렇게 될 거다.' }, ['s', '마지막까지 대원을 챙겼군.', 3]],
         [{ w: 'p', nm: '벽에 새긴 글', t: '코어는 힘을 준다. 때릴 때마다 두 배. 멈추는 법은 안 가르쳐 준다.' }, ['f', '배가 고픈 거야. 그 애도 그랬어.'], ['m', '그 애가 누군데.', 1], ['f', '…몰라.']],
         [{ w: 'p', nm: '벽에 새긴 글', t: '길드 놈들이 내려왔다. 코어를 꺼내러 온 게 아니다. 먹이를 주러 왔다. 나를.' }, ['s', '먹이라고?', 2], ['m', '…내려간다. 말리지 마.', 1]],
+      ],
+      scout: [
+        { t: '무너진 갱도 옆에 대원 하나가 기대 있다. 손에 곡괭이 자루만 남았다.' },
+        { w: 'b', nm: '1차 탐험대원', t: '불꼬리가 우리를 여기까지 업고 왔다. 그리고 자기는 더 내려갔어.' },
+        ['m', '…바보 같은 짓은 여전하네.', 3],
+        { w: 'b', nm: '1차 탐험대원', t: '너, 그 녀석이 말하던 꼬마구나.' },
+      ],
+      mid: [
+        { t: '쇠사슬이 끊긴 자국. 그 끝에 용암을 뒤집어쓴 짐승이 서 있다. 목에 길드의 인식표가 걸려 있다.', m: ['lavadino', 3] },
+        ['m', '길드가 여기서 개를 키우네.', 1],
+        ['s', '우리보다 먼저 내려보낸 거다. 뒤처리용으로.'],
+        ['f', '저것도 배가 고파.', 1],
+      ],
+      midwin: [
+        { t: '인식표가 떨어졌다. 뒷면에 글자가 새겨져 있다. "회수 대상: 코어. 폐기 대상: 탐험대."' },
+        ['m', '폐기.', 2],
+        ['s', '이걸로 길드와는 끝이다. 계속 내려간다.', 1],
       ],
       boss: [
         { t: '용암 한가운데에 녀석이 서 있었다. 꼬리의 불이 천장까지 닿는다.', m: ['firemonkey', 3] },
@@ -110,6 +145,24 @@
         [{ w: 'p', nm: '백 년 전의 석판', t: '12호가 1024에서 멈췄다. 더 먹지 않겠다며 운다. 토막 내서 보관한다. 백 년쯤 굶기면 다시 먹을 것이다.' }, ['f', '…기억나. 추웠어. 어두웠고.', 1], ['m', '너 대체 뭐야.', 2]],
         [{ w: 'p', nm: '백 년 전의 석판', t: '다섯 번째 조각이 사라졌다. 아주 작다. 울던 부분이다. 개울로 떨어진 듯하다.' }, { t: '개구리는 아무 말도 하지 않았다. 가슴께가 희미하게 빛났다.', f: ['f', 3] }],
       ],
+      scout: [
+        { t: '무너진 기둥 아래에서 대원이 석판 조각을 끌어안고 있다.' },
+        { w: 'b', nm: '1차 탐험대원', t: '이걸 지우라고 했다. 우리 진짜 임무가 그거였어. 나는 못 하겠더라.' },
+        ['s', '잘했다. 그 석판은 내가 가져간다.'],
+        { w: 'b', nm: '1차 탐험대원', t: '…당신 이름도 여기 있어. 11번 부대. 전원 투입, 회수 계획 없음.' },
+        ['s', '…….', 3],
+      ],
+      mid: [
+        { t: '벽마다 탈이 걸려 있다. 하나씩 입을 연다. 전부 사자가 아는 목소리다.', m: ['talmask', 3] },
+        { w: 'b', nm: '백 개의 탈', t: '대장님. 왜 혼자 돌아가셨습니까.' },
+        ['m', '대장, 저거 가짜야. 듣지 마.', 2],
+        ['s', '안다. …그래서 더 못 봐주겠군.', 1],
+      ],
+      midwin: [
+        { t: '탈이 모두 깨졌다. 마지막 하나가 바닥에서 중얼거린다.' },
+        { w: 'b', nm: '깨진 탈', t: '…부관이 아래에서 기다린다. 아직도 명령을 지키면서.' },
+        ['s', '…내려간다.', 3],
+      ],
       boss: [
         { t: '묘비 열한 개가 줄지어 서 있다. 머리 없는 기사가 그 앞을 지키고 있다.', bg: 'graves', m: ['dullahan', 3] },
         ['s', '부관.', 2],
@@ -144,6 +197,17 @@
         [{ w: 'p', nm: '길드장의 무전', t: '너희는 이해 못 한다. 2048이 되면 아무도 굶지 않는다. 하나가 전부를 먹으니까.' }, ['s', '미쳤군.', 1]],
         [{ w: 'p', nm: '길드장의 무전', t: '문이 열렸다! 네 번째 코어가 뛰고 있다! …잠깐. 왜 이쪽을 보지.' }, ['f', '배가 고프니까.']],
         [{ w: 'p', nm: '길드장의 무전', t: '(잡음) …살려…. (잡음)' }, ['m', '끊겼다.', 2], ['s', '이제 길드는 없다. 남은 건 저 녀석뿐이다.']],
+      ],
+      mid: [
+        { t: '걸어온 길이 접혔다. 벽과 바닥이 눈을 뜬다. 미궁이 스스로 일어섰다.', m: ['maze', 3] },
+        ['f', '길이 바뀐 게 아니었어. 얘가 움직인 거야. 처음부터.', 2],
+        { w: 'b', nm: '살아있는 미궁', t: '백 년 동안 가뒀다. 내보낼 수 없다. 너희도, 그 아이도.' },
+        ['m', '문지기 노릇은 오늘까지야.', 1],
+      ],
+      midwin: [
+        { w: 'b', nm: '살아있는 미궁', t: '…나는 가두는 법만 배웠다. 꺼내는 법은, 아무도 안 가르쳐 줬다.', m: ['maze', 3], lit: 1 },
+        ['f', '그럼 우리가 할게.', 3],
+        { t: '벽이 물러나고 아래로 가는 길이 곧게 펴졌다.' },
       ],
       boss: [
         { t: '코어 세 개가 손을 떠나 떠올랐다. 네 번째가 그 사이로 끼어든다.', bg: 'gate', n: [256, 256, 256, 256] },
@@ -206,6 +270,8 @@
   const host = (maze) => { const c = TEXT[maze]; return open(maze) && !seen(maze + '.clear') ? { id: c.host[0], g: c.host[1], guest: c.host[2] || 0 } : null; };
   const fresh = (id) => !!lines(id) && !seen(id) && (id === 'open' || open(id.split('.')[0]));
   function mark(id) { const s = state(), [i, b] = at(id); s[i] |= b; mem[uid()] = s; try { localStorage.setItem(key(), 'mni:' + s.join(':')); } catch (e) { /* 무시 */ } }
+  // 기록에 안 남는 작은 장면(파수꾼·구조한 대원)은 이 기기에서 한 번만
+  function once(id) { if (!lines(id)) return false; const k = 'game2048.dunonce.' + uid(); try { const l = JSON.parse(localStorage.getItem(k) || '[]'); if (l.includes(id)) return false; localStorage.setItem(k, JSON.stringify([...l, id])); } catch (e) { /* 무시 */ } return true; }
   // 다 깬 선물(텅 빈 소년): 4장 끝을 보고 아직 안 받았으면 true. 받은 표시는 4장 칸의 128
   const PRIZE = 'absorber', prize = (owned) => { const v = state(owned)[4]; return !!(v & 64) && !(v & 128); };
   // 탐험을 마칠 때 같이 저장할 owned (dungeon.js claim)
@@ -235,7 +301,7 @@
       who.className = 'dst__who ' + (!team ? 'solo' : foe ? 'duel' : 'trio'); ['f', 's', 'm'].forEach((k) => put(k, team ? WHO[k][0] : '', 2, 1.25)); put('foe', foe && foe[0], foe && foe[1], 1.7);
       const on = w === 'b' || w === 'c' ? 'foe' : w || (q.f && q.f[0]) || (q.m ? 'foe' : ''); Object.keys(cast).forEach((k) => { const c = cast[k].e.classList; c.toggle('on', k === on); c.toggle('off', !!on && on !== 'p' && k !== on); c.toggle('dark', k === 'foe' && !!q.m && !q.lit); c.toggle('down', k === 'f' && down); });
     };
-    const end = (ok) => { clearInterval(T); clearInterval(G); my.remove(); window.removeEventListener('keydown', key2, true); if (box === my) { box = null; close = null; document.documentElement.classList.remove('dun-tell'); } if (ok) { mark(id); done(); } };
+    const end = (ok) => { clearInterval(T); clearInterval(G); my.remove(); window.removeEventListener('keydown', key2, true); if (box === my) { box = null; close = null; document.documentElement.classList.remove('dun-tell'); } if (ok) { if (id === 'open' || id.split('.')[1] in BIT) mark(id); done(); } };
     const show = () => { clearInterval(T); T = 0; p.textContent = full; if (asking) { if (!tx.querySelector('.dst__ask')) tx.appendChild(asks(L[i].ask)); } else tx.classList.add('on'); };
     // 마지막 선택: 고른 쪽 줄들을 바로 뒤에 끼워요
     const asks = (l) => { const d = el('div', 'dst__ask'); l.forEach(([t, more]) => { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); if (!asking) return; asking = false; d.remove(); L.splice(i + 1, 0, ...more); go(); }); d.appendChild(b); }); return d; };
@@ -264,5 +330,5 @@
     close = () => end(false); window.addEventListener('keydown', key2, true); box.addEventListener('click', go); sk.addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); end(true); }); box.focus({ preventScroll: true }); go();
   }
   const stop = () => { if (close) close(); };   // 화면을 떠나면 안 본 걸로 두고 닫아요
-  window.DunStory = { play, stop, on: () => !!box, seen, fresh, open, host, prize, PRIZE, into, state, TEXT, ORDER };
+  window.DunStory = { play, stop, on: () => !!box, seen, fresh, once, open, host, prize, PRIZE, into, state, TEXT, ORDER };
 })();

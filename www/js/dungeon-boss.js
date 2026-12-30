@@ -13,7 +13,7 @@ window.DunBoss = (A) => {
     dullahan: { k: 'doom', name: '처형 선고', how: '숫자가 0이 되기 전에 두 번 때려요', c: '#3ff0c8', t: 'dark', title: '3장 · 목 없는 부관', line: '명령을… 수행합니다.', p2: '쉬라는 명령은… 없었습니다.' },
     absorber: { k: 'core', name: '전부, 내 것', how: '때릴 때마다 숫자가 한 단계 내려가요', c: '#ffcf4a', t: 'cosmic', title: '4장 · 최종 보스', line: '배고파. 전부, 내 것.', p2: '2048… 조금만 더.' }
   };
-  const info = (id, place) => SPEC[id] || { k: 'orb', title: (place || '미궁') + ' 5층의 주인', p2: '이 층은… 못 지나간다.' };
+  const info = (id, place) => SPEC[id] || { k: 'orb', title: (B() && B().wild && B().wild.title) || (place || '미궁') + ' 5층의 주인', p2: '이 층은… 못 지나간다.' };
   const say = (id) => { const s = SPEC[id], x = window.AppMonText && window.AppMonText.of(id); return s ? s.line : (x && x.say) || '…….'; };
   const B = () => A.B(), S = () => B().bs, foe = () => B().foe, me = () => B().me, spec = () => { const i = info(foe().m.id), r = A.rage(foe().type); return i.k === 'orb' ? Object.assign({}, i, { name: r.name, how: '한 번 맞추면 절반, 두 번이면 막아요', c: A.TYPES[foe().type].c, t: foe().type }) : i; };
 
@@ -77,7 +77,7 @@ window.DunBoss = (A) => {
     },
     doom(c, now) {   // 세는 동안에도 보통 공격은 계속해요 (전부, 내 것도)
       const n = Math.max(0, Math.ceil((c.to - now) / 1000)); if (n !== c.sec) { c.sec = n; if (n <= 5 && n) A.sfx('heart'); } big('me', String(n), 'doom' + (n <= 5 ? ' hot' : ''));
-      if (now < c.to) return; big(null); sheet('dbs-slash', 900, 0, c.s.c); A.bsfx('crit', 'me', null, 0.6); quake(true); A.fxPlay('slash', 'me', 'foe', c.s.c); hurt(0.32, 'dark', '처형!'); if (!B().over) end(false);
+      if (now < c.to) return; big(null); sheet('dbs-slash', 900, 0, c.s.c); A.bsfx('crit', 'me', null, 0.6); quake(true); A.fxPlay('slash', 'me', 'foe', c.s.c); hurt(0.28, 'dark', '처형!'); if (!B().over) end(false);
     },
     core(c, now) {
       if (now < c.to) return;

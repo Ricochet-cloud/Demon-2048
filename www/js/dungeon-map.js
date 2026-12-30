@@ -27,6 +27,9 @@
   // items.webp: 작은 칸 20도트 여섯(열매·번개·쪽지·석판·코어·무전기) + 큰 칸 30도트 둘(계단·출구). 쪽지는 미로마다 달라요
   const NOTE = { mushroom: 2, lava: 3, moon: 3, rainbow: 5 }, cell = (k, maze) => k === 'bolt' ? 1 : k === 'note' ? NOTE[maze] : 0;
   const item = (g, S, i, x, y) => g.drawImage(S, i * 20 * K, 0, 20 * K, 20 * K, x, y, 20, 20);
+  // things.webp: 56도트 칸 8×3 (상자 닫힘·열림·가시 숨음·솟음·문·열쇠·상인·소굴 / 버섯·터진 버섯·금 간 바닥·용암·석상·깬 석상·발판·켜진 발판 / 대원·일어선 대원·끊긴 다리·고친 다리·레버·당긴 레버·봉화·켜진 봉화)
+  const CELL = { chest: 0, trap: 2, gate: 4, key: 5, shop: 6, nest: 7, spore: 8, crack: 10, lava: 11, statue: 12, warp: 15, scout: 16, bridge: 18, plank: 19, lever: 20, beacon: 22 };
+  const thing = (g, S, i, x, y, w) => g.drawImage(S, i % 8 * 28 * K, (i >> 3) * 28 * K, 28 * K, 28 * K, x, y, w || 28, w || 28);
   let H = null;   // { cv, mini, R(), typeOf(id), last }
   let key = '', base = null, lights = [], raf = 0, t0 = 0, K = 4, cam = null, walk = null, stride = 0, bump = null, fx = [], air = [], iris = null, flash = 0;
   const alerts = new WeakMap(), glows = {};
@@ -111,11 +114,14 @@
     const ox = snap((cam[0] + 0.5) * T - W / 2), oy = snap((cam[1] + 0.5) * T - HH / 2);
     g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = L.dark; g.fillRect(0, 0, W, HH);
     const b = ground(R); if (b) g.drawImage(b, -ox - P * T, -oy - P * T);
-    const at = (x, y) => [snap(x * T - ox), snap(y * T - oy)], vis = (x, y) => Math.hypot(x - mx, y - my) < 5.6, beat = reduce() ? 0 : Math.sin(t / 260), IT = fine('items');
+    const at = (x, y) => [snap(x * T - ox), snap(y * T - oy)], vis = (x, y) => Math.hypot(x - mx, y - my) < 5.6 - (R.fog ? 3 : 0), beat = reduce() ? 0 : Math.sin(t / 260), IT = fine('items'), TG = fine('things'), dim = R.fog ? Math.min(1, R.fog / 3) : 0;
     // 장식 불빛 (촛불·용암·수정)
     g.globalCompositeOperation = 'lighter';
     lights.forEach((q) => { const [X, Y] = at(q.x, q.y); if (X < -40 || Y < -40 || X > W + 40 || Y > HH + 40) return; const z = 46 + (reduce() ? 0 : Math.sin(t / 170 + q.s) * 3 + Math.sin(t / 71 + q.s * 2) * 1.5); g.globalAlpha = 0.8; g.drawImage(glow(q.c), X - z / 2, Y - z / 2, z, z); });
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    // 용암: 금이 간 바닥 → 녹은 바닥
+    if (TG) (R.hot || []).forEach((h) => { const [X, Y] = at(h.x, h.y), m = h.s > 4; thing(g, TG, m ? 11 : 10, X, Y, 24); if (m) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + beat * 0.15; g.drawImage(glow('255,120,40'), X - 10, Y - 10, 44, 44); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } });
+    if (TG && !R.open && R.quest && R.f !== H.last) { const [X, Y] = at(...R.stairs), br = R.quest.k === 'bridge'; if (br) thing(g, TG, 18, X - 2, Y - 3); else if (IT) { g.globalAlpha = 0.45; g.drawImage(IT, 120 * K, 0, 30 * K, 30 * K, X - 3, Y - 7, 30, 30); g.globalAlpha = 1; pxs(g, X + 8, Y + 4, ['.kkkk.', 'k....k', 'k....k', 'yyyyyy', 'yykkyy', 'yyyyyy'], { k: '#d8d0e8', y: '#ffd95a' }); } }
     if (R.open && IT) {
       const [X, Y] = at(...R.stairs), out = R.f === H.last; g.drawImage(IT, (120 + (out ? 30 : 0)) * K, 0, 30 * K, 30 * K, X - 3, Y - 7, 30, 30);
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55 + beat * 0.12; g.drawImage(glow(out ? '255,226,120' : L.lit), X - 16, Y - 16, 56, 56);
@@ -126,6 +132,16 @@
     // 뒤에 있는 것부터
     const list = [];
     R.items.forEach((i) => list.push([i.y - 0.1, () => { if (!IT) return; const [X, Y] = at(i.x, i.y), f = reduce() ? 0 : Math.sin(t / 380 + i.x) * 1.6; shade(g, X + 12, Y + 20, 6 - f * 0.5, 2.2); item(g, IT, cell(i.k, R.maze), X + 2, snap(Y + f)); const s = (t / 1500 + i.x * 0.37) % 1; if (s < 0.22) { const q = s < 0.11 ? 2 : 1; g.fillStyle = '#ffffff'; g.fillRect(X + 15 - q, Y + 6, q * 2 + 1, 1); g.fillRect(X + 15, Y + 6 - q, 1, q * 2 + 1); } }]));
+    if (TG) R.things.forEach((q) => {
+      const p = walk && q.k === 'statue' && q.p || [q.x, q.y], x = mix(p[0], q.x), y = mix(p[1], q.y), [X, Y] = at(x, y); if (X < -40 || Y < -40 || X > W + 40 || Y > HH + 40) return;
+      let i = CELL[q.k], flat = q.k === 'trap' || q.k === 'warp', dx = 0; const f = reduce() ? 0 : Math.sin(t / 380 + q.x) * 1.4, small = q.k === 'key' || q.k === 'plank';
+      if (q.k === 'chest' && q.open) i = 1; if (q.k === 'trap') { if ((R.steps + q.o) % 3 === 0) i = 3; else if ((R.steps + 1 + q.o) % 3 === 0 && !reduce()) dx = Math.sin(t / 28) * 0.8; } if (q.k === 'spore' && q.s) i = q.s > 2 ? 8 : 9; if ((q.k === 'statue' || q.k === 'scout' || q.k === 'lever' || q.k === 'beacon') && q.on) i++;
+      list.push([flat ? -99 : q.y - 0.02, () => {
+        if (!flat) shade(g, X + 12, Y + 21, small ? 6 : 10, 3); g.globalAlpha = q.k === 'spore' && q.s > 2 ? 0.5 : 1; if (small) thing(g, TG, i, X - 2, snap(Y + f - (i === 19 ? 10 : 5))); else { const sw = q.k === 'spore' && q.s && q.s < 3 && !reduce() ? 1 + Math.sin(t / 60) * 0.06 : 1, w = 28 * sw; thing(g, TG, i, snap(X + 12 - w / 2 + dx), snap(Y + (flat ? 12 - w / 2 : 25 - w)), w); } g.globalAlpha = 1;
+        const c = { chest: q.open ? '' : q.rich ? '255,226,120' : '', shop: '255,190,90', warp: '200,160,255', beacon: q.on ? '110,190,255' : '', lever: q.on ? '130,255,150' : '', statue: q.on ? '90,240,255' : '', nest: '255,90,90', key: '255,226,120' }[q.k]; if (c) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45 + beat * 0.15; g.drawImage(glow(c), X - 10, Y - 12, 44, 44); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+        if (q.q && !q.on) pxs(g, X + 9, snap(Y - 14 + beat * 1.5), ['kkkkkkk', 'kyyyyyk', '.kyyyk.', '..kyk..', '...k...'], { k: '#3a1c10', y: '#ffe27a' });
+      }]);
+    });
     const blob = (id, x0, y0, x, y, o) => {
       const mv = u < 1 && (x0 !== x || y0 !== y), X0 = mv ? mix(x0, x) : x, Y0 = mv ? mix(y0, y) : y; if (!vis(X0, Y0)) return;
       const S = fine(o.boss ? 'boss' : 'wild'); if (!S) return; const w = o.boss ? 46 : 34, row = o.boss ? 0 : Math.max(0, TYPES.indexOf(H.typeOf(id))), ph = (t + o.seed * 777) % 2600;   // 칸: 가로 눈 뜸·감음, 세로 타입
@@ -137,7 +153,7 @@
         const al = o.al && t - o.al; if (al && al < 900) { const j = al < 120 ? al / 120 : 1, yy = snap(Y - (o.boss ? 32 : 20) - j * 5 + (al < 260 ? Math.sin(al / 26) : 0)); pxs(g, X + 8, yy, ['.kkkkk.', 'kwwwwwk', 'kwwrwwk', 'kwwrwwk', 'kwwrwwk', 'kwwwwwk', 'kwwrwwk', 'kwwwwwk', '.kkwkk.', '...k...'], { k: '#2a1220', w: '#fff8ea', r: '#e8382c' }); }
       }]);
     };
-    R.foes.forEach((e, k) => { const o = walk && walk.foes[k] || [e.x, e.y]; blob(e.id, o[0], o[1], e.x, e.y, { boss: e.boss, weak: e.skip > 0, face: e.face || 1, seed: k + 1, al: alerts.get(e) }); });
+    R.foes.forEach((e, k) => { const o = walk && walk.foes[k] || [e.x, e.y]; blob(e.id, o[0], o[1], e.x, e.y, { boss: e.boss || e.mid, weak: e.skip > 0, face: e.face || 1, seed: k + 1, al: alerts.get(e) }); });
     R.pals.forEach((p, i) => { const b2 = R.tail[i], o = walk && walk.tail[i] || b2, h = i ? R.tail[i - 1] : R.me; if (b2) blob(p.id, o[0], o[1], b2[0], b2[1], { love: 1, face: b2[0] <= h[0] ? 1 : -1, seed: 5 + i, back: -0.05 - i * 0.01 }); });
     list.push([my, () => {
       const go = walk && u < 1, st = (stride + (u * 2 | 0)) % 4, row = { d: 0, u: 1, r: 2, l: 2 }[R.dir], V = walker(R.mon), S = V || (WALK.includes(R.mon) ? null : pic('hero')); if (!S) return; let [X, Y] = at(mx, my);
@@ -154,7 +170,7 @@
     const fg = fogCv.getContext('2d'), D = fg.createImageData(fw, fh), seen = (x, y) => R.seen[y] && R.seen[y][x] === '1', breathe = reduce() ? 0 : Math.sin(t / 900) * 0.08;
     for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) {
       const x = x0 + i, y = y0 + j, d = Math.hypot(x - mx, y - my) + breathe; let s = 0; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) if (seen(x + a, y + c)) s++;
-      const a = smooth(2.4, 6, d) * (s ? 0.66 : 0.94), q = (j * fw + i) * 4; D.data[q] = L.fog[0]; D.data[q + 1] = L.fog[1]; D.data[q + 2] = L.fog[2]; D.data[q + 3] = a * 255;
+      const a = smooth(2.4 - dim * 1.2, 6 - dim * 3.1, d) * (s ? 0.66 + dim * 0.3 : 0.94 + dim * 0.05), q = (j * fw + i) * 4; D.data[q] = L.fog[0]; D.data[q + 1] = L.fog[1]; D.data[q + 2] = L.fog[2]; D.data[q + 3] = a * 255;
     }
     fg.putImageData(D, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(fogCv, x0 * T - ox, y0 * T - oy, fw * T, fh * T);
     { const [X, Y] = at(mx, my); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3; g.drawImage(glow(L.lit), X + 12 - 78, Y + 8 - 78, 156, 156); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -162,7 +178,9 @@
     fx = fx.filter((q) => {
       const v = (t - q.t0) / q.ms; if (v >= 1) return false; if (v < 0) return true; const [X, Y] = at(q.x, q.y);
       if (q.k === 'dust') { g.globalAlpha = (1 - v) * 0.7; g.fillStyle = q.c; [[-4, 0], [0, -1], [4, 0]].forEach(([a, b2], i) => { const z = 2 + Math.round(v * 2) - (i === 1 ? 1 : 0); g.fillRect(snap(X + 12 + a * (0.5 + v) - z / 2), snap(Y + 21 + b2 - v * 4 - z / 2), z, z); }); }
-      else { g.globalAlpha = 1 - v * v; if (q.k === 'pick' && IT) item(g, IT, cell(q.i, R.maze), X + 2, snap(Y - 8 - v * 16)); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.4, z = 6 + v * 15; if (q.k === 'heal') { g.fillStyle = i % 2 ? '#a8ffb0' : '#ffffff'; const hx = snap(X + 3 + i * 3), hy = snap(Y + 16 - v * 24 - (i * 5) % 9); g.fillRect(hx - 1, hy, 3, 1); g.fillRect(hx, hy - 1, 1, 3); } else { g.fillStyle = i % 2 ? '#fff6b0' : '#ffffff'; g.fillRect(snap(X + 12 + Math.cos(a) * z), snap(Y + 4 + Math.sin(a) * z * 0.8), v < 0.5 ? 2 : 1, v < 0.5 ? 2 : 1); } } }
+      else if (q.k === 'spore') { for (let i = 0; i < 22; i++) { const a = i * 2.4, z = (8 + (i * 7) % 34) * Math.sqrt(v), s = 5 - (i % 3); g.globalAlpha = (1 - v) * 0.6; g.fillStyle = i % 2 ? '#b8e86a' : '#e6f7b0'; g.fillRect(snap(X + 12 + Math.cos(a) * z), snap(Y + 10 + Math.sin(a) * z * 0.8), s, s); } }
+      else if (q.k === 'hurt') { g.globalAlpha = (1 - v) * 0.4; g.fillStyle = '#ff2a2a'; g.fillRect(0, 0, W, HH); g.globalAlpha = 1 - v; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, z = 5 + v * 16; g.fillStyle = i % 2 ? '#ff6a4a' : '#ffe0c0'; g.fillRect(snap(X + 12 + Math.cos(a) * z), snap(Y + 8 + Math.sin(a) * z), 2, 2); } }
+      else { g.globalAlpha = 1 - v * v; if (q.k === 'pick' && TG && CELL[q.i] != null) thing(g, TG, q.i === 'chest' ? 1 : CELL[q.i], X + 1, snap(Y - 8 - v * 16), 22); else if (q.k === 'pick' && IT) item(g, IT, cell(q.i, R.maze), X + 2, snap(Y - 8 - v * 16)); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.4, z = 6 + v * 15; if (q.k === 'heal') { g.fillStyle = i % 2 ? '#a8ffb0' : '#ffffff'; const hx = snap(X + 3 + i * 3), hy = snap(Y + 16 - v * 24 - (i * 5) % 9); g.fillRect(hx - 1, hy, 3, 1); g.fillRect(hx, hy - 1, 1, 3); } else { g.fillStyle = i % 2 ? '#fff6b0' : '#ffffff'; g.fillRect(snap(X + 12 + Math.cos(a) * z), snap(Y + 4 + Math.sin(a) * z * 0.8), v < 0.5 ? 2 : 1, v < 0.5 ? 2 : 1); } } }
       g.globalAlpha = 1; return true;
     });
     if (flash) { const v = (t - flash) / 260; if (v < 1) { g.fillStyle = `rgba(255,255,255,${Math.sin(v * Math.PI) * 0.6})`; g.fillRect(0, 0, W, HH); } else flash = 0; }
@@ -172,14 +190,15 @@
       if (v >= 1) { const c = iris.cb; if (iris.open) iris = null; else iris.t0 = Infinity, iris.shut = 1; if (c) { if (iris) iris.cb = null; c(); } }
       if (iris && iris.shut) { g.fillStyle = '#120c1d'; g.fillRect(0, 0, W, HH); }
     }
-    const S0 = R.steps + '|' + R.f + '|' + R.foes.length + '|' + R.items.length + '|' + R.open; if (S0 !== H.mk) { H.mk = S0; mini(R); }
+    const S0 = R.steps + '|' + R.f + '|' + R.foes.length + '|' + R.items.length + '|' + R.open + '|' + R.things.length + '|' + (R.quest ? R.quest.got : 0) + '|' + (R.seen[0] || '').length; if (S0 !== H.mk) { H.mk = S0; mini(R); }
   }
   function mini(R) {
     const c = H.mini, n = R.g.length; if (!c) return; if (c.width !== n) c.width = c.height = n;
     const g = c.getContext('2d'); g.clearRect(0, 0, n, n); const dot = (x, y, k) => { g.fillStyle = k; g.fillRect(x, y, 1, 1); }, seen = (x, y) => R.seen[y][x] === '1';
     R.g.forEach((r, y) => [...r].forEach((q, x) => { if (q === '.' && seen(x, y)) dot(x, y, '#a894c8'); }));
     R.items.forEach((i) => { if (seen(i.x, i.y)) dot(i.x, i.y, i.k === 'note' ? '#fff3a0' : '#ff9ad0'); }); if (R.open && seen(...R.stairs)) dot(...R.stairs, '#5fd4ff');
-    R.foes.forEach((e) => { if (Math.hypot(e.x - R.me[0], e.y - R.me[1]) < 5.3) dot(e.x, e.y, '#ff5a4a'); }); dot(...R.me, '#ffe14a');
+    R.things.forEach((q) => { if (q.q && !q.on) { dot(q.x, q.y, '#ffe14a'); return; } if (!seen(q.x, q.y)) return; const c = { gate: '#ff9a4a', key: '#ffe9a0', shop: '#7affa0', nest: '#ff5a4a', warp: '#c79aff' }[q.k] || (q.k === 'chest' && !q.open && '#ffc23a'); if (c) dot(q.x, q.y, c); });
+    if (!R.fog) R.foes.forEach((e) => { if (e.mid || Math.hypot(e.x - R.me[0], e.y - R.me[1]) < 5.3) dot(e.x, e.y, '#ff5a4a'); }); dot(...R.me, '#ffe14a');
   }
 
   // ============ 돌리기 ============
@@ -194,7 +213,7 @@
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
   const api = {
     // o = { cv, mini, R: 지금 탐험, typeOf, last: 마지막 층, on: 그려도 되는지 }
-    attach(o) { H = o; cam = null; walk = null; iris = null; fx = []; key = ''; [WALK.includes(o.R().mon) ? 'walk-' + o.R().mon : 'hero', 'wild', 'boss', 'items', o.R().maze].forEach(pic); api.size(); kick(); },
+    attach(o) { H = o; cam = null; walk = null; iris = null; fx = []; key = ''; [WALK.includes(o.R().mon) ? 'walk-' + o.R().mon : 'hero', 'wild', 'boss', 'items', 'things', o.R().maze].forEach(pic); api.size(); kick(); },
     size() {
       if (!H) return; const cv = H.cv, w = cv.parentNode.clientWidth, h = cv.parentNode.clientHeight, dpr = window.devicePixelRatio || 1; if (!w || !h) return;
       K = Math.max(1, Math.round(5 / 3 * dpr)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; paint(now(), 0);
@@ -202,7 +221,7 @@
     move(from, done) { const t = now(); walk = Object.assign({ t0: carry && t - carry < 80 ? carry : t, ms: reduce() ? 1 : 155, done }, from); kick(); },
     moving: () => !!walk, stop() { walk = null; },
     bump(a, b) { bump = { a, b, t0: now() }; }, alert(e) { alerts.set(e, now()); },
-    fx(k, x, y, i) { const R = H && H.R(); if (k === 'dust' && reduce()) return; fx.push({ k, x, y, i, t0: now(), ms: { dust: 380, pick: 620, heal: 800 }[k], c: R ? { mushroom: '#e8d0a0', lava: '#b89098', moon: '#d8d0f0', rainbow: '#ffffff' }[R.maze] : '#fff' }); },
+    fx(k, x, y, i) { const R = H && H.R(); if (k === 'dust' && reduce()) return; fx.push({ k, x, y, i, t0: now(), ms: { dust: 380, pick: 620, heal: 800, spore: 900, hurt: 420 }[k], c: R ? { mushroom: '#e8d0a0', lava: '#b89098', moon: '#d8d0f0', rainbow: '#ffffff' }[R.maze] : '#fff' }); },
     iris(open, x, y, cb) { iris = { open, x, y, cb, t0: now(), ms: reduce() ? 1 : open ? 480 : 380 }; kick(); }, flash() { if (!reduce()) flash = now(); },
     wake: kick, pic, fresh() { cam = null; }
   };

@@ -10,7 +10,7 @@ window.DunPals = (A) => {
     const f = b.foe, t = A.typeOf(p.id), mu = A.mult(t, f.type), now = Date.now(); if (!live(b)) return;
     A.fxPlay(FX[t], 'foe', 'me', A.TYPES[t].c); const e = $('arbFoe'); if (e && !A.reduce()) { e.classList.remove('hit-ow'); void e.offsetWidth; e.classList.add('hit-ow'); }
     if ((f.fx.veilUntil || 0) > now) { A.floatTxt('foe', '장막!', '#9fe6ff', true); return; }
-    let n = b.me.atk * (GR[A.M().monOf(p.id).g] || GR.n) * (ST[p.st] || 1) * mu; if ((f.fx.absUntil || 0) > now) { f.fx.absSum = (f.fx.absSum || 0) + n; n *= 0.6; }
+    let n = b.me.atk * (GR[A.M().monOf(p.id).g] || GR.n) * (ST[p.st] || 1) * mu * (b.wild.palx || 1); if ((f.fx.absUntil || 0) > now) { f.fx.absSum = (f.fx.absSum || 0) + n; n *= 0.6; }
     n = Math.max(1, Math.round(n)); f.hp = Math.max(0, f.hp - n); if (f.hp <= 0 && f.tr === 'guts' && !f.fx.gutsUsed) { f.fx.gutsUsed = true; f.hp = 1; A.floatTxt('foe', '근성으로 버텼다!', '#ffcf4a'); }
     A.floatTxt('foe', '-' + n, A.TYPES[t].c, true); A.bsfx(mu > 1 ? 'hitHeavy' : 'hit', 'foe', null, mu > 1 ? 0.3 : 0); A.drawBars(); A.checkEnd(); if (!b.over) A.botDmax();
   }
