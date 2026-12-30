@@ -11,6 +11,8 @@
   // 화면 전용 곡: 이 화면에 있는 동안은 커피바에서 고른 곡 대신 이 곡을 한 곡 반복해요 (나오면 고른 곡으로 돌아가요)
   const SCENE_OF = { pyramid: 'pyramid', pyrplay: 'pyramid', arena: 'arena' };
   const SCENES = { pyramid: { file: './audio/pyramid.mp3', name: '무한의 피라미드' }, arena: { file: './audio/arena.mp3', name: '몬스터 결투장' } };   // arena: 사용자가 준 곡(4:48, 96kbps·음량 맞춤)
+  // 몬스터 탐험대 (사용자가 만든 6곡): loop = 되풀이하는 길이(초). 파일 앞뒤에 0.15초씩 이어지는 소리가 더 있어서 0.1초부터 loop 초를 돌리면 이음새가 없어요
+  Object.entries({ title: 110.76923, mushroom: 49.99993, lava: 48.81347, moon: 50.52624, rainbow: 52.36317, boss: 48 }).forEach(([k, loop]) => { SCENES['dun-' + k] = { file: `./audio/maze-${k}.mp3`, name: '몬스터 탐험대', loop }; });
   let scene = '';
   const MODES = ['one', 'all', 'shuffle'];          // 한 곡 반복 · 전체 반복 · 섞어서
   const XF = 3;                                      // 곡 사이 겹치는 시간(초)
@@ -111,6 +113,7 @@
     const src = ctx.createBufferSource();
     if (typeof i === 'string' && rate !== 1) src.playbackRate.value = rate;   // 화면 전용 곡만 빠르기를 바꿔요 (결투장 레드 부활)
     src.buffer = buf; src.loop = (s.mode === 'one' || typeof i === 'string');   // 이음새를 맞춰 둔 곡이라 한 곡 반복은 끊김 없이 돌아요
+    const lp = typeof i === 'string' && SCENES[i].loop; if (lp && buf.duration >= lp + 0.1) { src.loopStart = 0.1; src.loopEnd = 0.1 + lp; }
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + rise);
     src.connect(g); g.connect(musicBus);
@@ -176,7 +179,7 @@
   }
 
   window.addEventListener('game2048:scene', (e) => { scene = SCENES[e.detail] ? e.detail : ''; if (scene !== 'arena') setRate(1); syncMusic(); });   // 한 화면 안에서 곡 바꾸기 (미로 탐험의 배틀, dungeon.js)
-  window.addEventListener('screenchange', (e) => { scene = SCENE_OF[e.detail] || ''; if (scene !== 'arena') setRate(1); syncMusic(); });
+  window.addEventListener('screenchange', (e) => { scene = e.detail === 'dungeon' && window.AppDungeon ? window.AppDungeon.song() : SCENE_OF[e.detail] || ''; if (scene !== 'arena') setRate(1); syncMusic(); });
   // 화면 전용 곡 빠르기: 0.6초 동안 부드럽게 바꿔요 (재생 빠르기라 음도 조금 높아져요)
   function setRate(r) {
     rate = Math.min(1.5, Math.max(0.5, Number(r) || 1));

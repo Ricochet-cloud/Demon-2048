@@ -40,6 +40,8 @@
   const btn = (cls, text, sub, fn) => { const b = el('button', cls); b.type = 'button'; b.appendChild(el('b', '', text)); if (sub) b.appendChild(el('small', '', sub)); b.addEventListener('click', fn); return b; };
   const sfx = (n) => { try { if (window.AppSound) window.AppSound.play(n); } catch (e) { /* 소리는 없어도 돼요 */ } };
   const scene = (n) => window.dispatchEvent(new CustomEvent('game2048:scene', { detail: n }));
+  // 지금 어울리는 곡: 첫 화면·결과는 탐험대 곡, 미로는 미로마다 다른 곡(야생과 싸울 때도 이어져요), 5층 주인과 싸울 때만 주인 곡
+  const song = () => (!R || R.end ? 'dun-title' : fighting && R.foes[R.fight] && R.foes[R.fight].boss ? 'dun-boss' : 'dun-' + R.maze), bgm = () => { if (on()) scene(song()); };
   const reduce = () => document.documentElement.dataset.rm === '1';
   const rnd = (n) => Math.floor(Math.random() * n), any = (a) => a[rnd(a.length)];
   const uid = () => (window.AppCloud && window.AppCloud.uid) || 'me';
@@ -238,12 +240,12 @@
     setTimeout(() => {
       if (R !== my || !fighting || !on()) return;
       const m = M().monOf(e.id), F = floorOf(), P = e.boss ? BOSS[R.boss.g] : F;
-      const box = $('arBattle'); $('dunFight').appendChild(box); scene('arena');
+      const box = $('arBattle'); $('dunFight').appendChild(box); bgm();
       const charge = R.charge; R.charge = false;
       AR().wild.start({ me, m, stage: e.st, pow: Math.max(20, Math.round(me.pow * P.mul)), iv: P.iv, hp: R.hp, gauge: charge, bg: new URL(MAZES[R.maze].bg, location.href).href, onEnd: (r) => { if (R === my) after(i, r); } });
     }, reduce() ? 60 : 680);
   }
-  function giveBack() { const box = $('arBattle'), sc = document.querySelector('.screen--arena'); if (box && sc && box.parentNode !== sc) sc.insertBefore(box, $('arTut')); scene(''); }
+  function giveBack() { const box = $('arBattle'), sc = document.querySelector('.screen--arena'); if (box && sc && box.parentNode !== sc) sc.insertBefore(box, $('arTut')); bgm(); }
   function after(i, r) {
     fighting = false; giveBack(); const e = R.foes[i]; R.fight = -1; R.hp = r.hp;
     if (r.win) {
@@ -279,7 +281,7 @@
     const box = $('dunBox'); if (!box) return; box.textContent = '';
     document.documentElement.classList.toggle('dun-lock', on() && !!R && !R.end);
     $('dunTitle').textContent = R && !R.end ? MAZES[R.maze].name : '몬스터 탐험대';
-    if (!R) drawPrep(box); else if (R.end) drawEnd(box); else drawPlay(box);
+    bgm(); if (!R) drawPrep(box); else if (R.end) drawEnd(box); else drawPlay(box);
   }
   function drawPrep(box) {
     const w = el('div', 'wrap'); box.appendChild(w); const st = M().parse(owned()), n = left();
@@ -404,5 +406,5 @@
     if (R && !START.includes(R.mon) && !Object.keys(M().parse(owned()).mons).length) { R = null; $('dunBox').textContent = ''; $('dunBox').appendChild(el('p', 'dun-none', '탐험하던 곳을 찾는 중…')); waitT = setTimeout(() => { if (on()) open(o); }, 500); return; }
     if (R && !R.end && !hero(R.mon)) { lost(); return; } draw(); }
 
-  window.AppDungeon = { open, fighting: () => fighting, _debug: { R: () => R, set: (r) => { R = r; save(); draw(); }, begin, floor, carve, dist, step, meet, claim, mark, FLOORS, BOSS, BOSS_W, weekNo, dayNo } };
+  window.AppDungeon = { open, song, fighting: () => fighting, _debug: { R: () => R, set: (r) => { R = r; save(); draw(); }, begin, floor, carve, dist, step, meet, claim, mark, FLOORS, BOSS, BOSS_W, weekNo, dayNo } };
 })();
