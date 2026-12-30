@@ -120,7 +120,7 @@
     lights.forEach((q) => { const [X, Y] = at(q.x, q.y); if (X < -40 || Y < -40 || X > W + 40 || Y > HH + 40) return; const z = 46 + (reduce() ? 0 : Math.sin(t / 170 + q.s) * 3 + Math.sin(t / 71 + q.s * 2) * 1.5); g.globalAlpha = 0.8; g.drawImage(glow(q.c), X - z / 2, Y - z / 2, z, z); });
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     // 용암: 금이 간 바닥 → 녹은 바닥
-    if (TG) (R.hot || []).forEach((h) => { const [X, Y] = at(h.x, h.y), m = h.s > 4; thing(g, TG, m ? 11 : 10, X, Y, 24); if (m) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + beat * 0.15; g.drawImage(glow('255,120,40'), X - 10, Y - 10, 44, 44); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } });
+    if (TG) (R.hot || []).forEach((h) => { const z = H.heat(h); if (!z) return; const [X, Y] = at(h.x, h.y), m = z === 2; thing(g, TG, m ? 11 : 10, X, Y, 24); if (m) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + beat * 0.15; g.drawImage(glow('255,120,40'), X - 10, Y - 10, 44, 44); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } });
     if (TG && !R.open && R.quest && R.f !== H.last) { const [X, Y] = at(...R.stairs), br = R.quest.k === 'bridge'; if (br) thing(g, TG, 18, X - 2, Y - 3); else if (IT) { g.globalAlpha = 0.45; g.drawImage(IT, 120 * K, 0, 30 * K, 30 * K, X - 3, Y - 7, 30, 30); g.globalAlpha = 1; pxs(g, X + 8, Y + 4, ['.kkkk.', 'k....k', 'k....k', 'yyyyyy', 'yykkyy', 'yyyyyy'], { k: '#d8d0e8', y: '#ffd95a' }); } }
     if (R.open && IT) {
       const [X, Y] = at(...R.stairs), out = R.f === H.last; g.drawImage(IT, (120 + (out ? 30 : 0)) * K, 0, 30 * K, 30 * K, X - 3, Y - 7, 30, 30);

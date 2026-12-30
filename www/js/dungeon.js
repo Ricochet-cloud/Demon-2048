@@ -106,7 +106,7 @@
   let R = null;   // 지금 탐험
   const save = () => { try { if (R) localStorage.setItem(KEY, JSON.stringify(R)); else localStorage.removeItem(KEY); } catch (e) { /* 저장소가 없으면 이번에만 */ } };
   function load() {
-    try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && r.v === 1 && r.uid === uid() && MAZES[r.maze] && M().monOf(r.mon)) { if (!r.pals) { r.pals = r.buddy ? [{ id: r.buddy, st: 1 }] : []; r.tail = r.pals.map(() => [...r.me]); if (!r.end) r.buddy = ''; } if (!r.things) Object.assign(r, { things: [], coin: 0, boons: [], quest: null, hot: [], fog: 0, key: 0, shopF: 3, nestF: 3 }); return r; } } catch (e) { /* 깨진 저장은 버려요 */ }
+    try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && r.v === 1 && r.uid === uid() && MAZES[r.maze] && M().monOf(r.mon)) { r.hot = []; if (!r.pals) { r.pals = r.buddy ? [{ id: r.buddy, st: 1 }] : []; r.tail = r.pals.map(() => [...r.me]); if (!r.end) r.buddy = ''; } if (!r.things) Object.assign(r, { things: [], coin: 0, boons: [], quest: null, hot: [], fog: 0, key: 0, shopF: 3, nestF: 3 }); return r; } } catch (e) { /* 깨진 저장은 버려요 */ }
     return null;
   }
 
@@ -347,7 +347,7 @@
     const mi = el('canvas', 'dun-mini'); mi.id = 'dunMini'; mp.appendChild(mi); const fl = el('div', 'dun-fl'); fl.id = 'dunFl'; mp.appendChild(fl); mp.appendChild(nb); const gq = el('div', 'dun-q'); gq.id = 'dunQ'; mp.appendChild(gq); const bo = el('div', 'dun-bo'); bo.id = 'dunBoons'; mp.appendChild(bo);
     const qt = btn('dun-qt', '포기', '', () => { if (locked()) return; held = ''; next = ''; glide = false; R.ask = 'quit'; save(); panel(); MAP().size(); sfx('click'); }); qt.setAttribute('aria-label', '탐험 포기'); qt.addEventListener('pointerdown', (e) => e.stopPropagation()); mp.appendChild(qt);
     const ui = el('div', 'dun-ui'); ui.id = 'dunUi'; p.appendChild(mp); p.appendChild(ui); box.appendChild(p); swipe(mp); panel(); moving = false; next = '';
-    MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, spike: (t) => TH.spike(t), on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
+    MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, spike: (t) => TH.spike(t), heat: (h) => TH.heat(h), on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
     if (R.fight >= 0) { const e = R.foes[R.fight]; R.fight = -1; flee(e); save(); panel(); }   // 배틀 도중 앱이 꺼졌으면 도망친 걸로
   }
   // 체력 막대·숫자만 바로 고쳐요 (걷는 중에 다치거나 나을 때). 줄면 붉게, 늘면 초록으로 번쩍

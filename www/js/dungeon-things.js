@@ -23,7 +23,16 @@ window.DunThings = (A) => {
   const TRAP = [4000, 4700, 5400], spike = (t) => { const v = (performance.now() + (t.o || 0) * 1800) % TRAP[2]; return v < TRAP[0] ? 0 : v < TRAP[1] ? 1 : 2; };
   let stab = 0;   // 한 번 솟을 때 한 번만 아파요
   function pierce(t) { const n = performance.now(); if (n - stab < 900) return false; stab = n; hurt(0.05, '가시가 솟았다!'); return true; }
-  setInterval(() => { if (!A.free()) return; const t = at(...R().me); if (t && t.k === 'trap' && spike(t) === 2 && pierce(t)) { A.save(); A.lines(); } }, 90);   // 판 위에 서 있을 때
+  // 용암: 걸음과 상관없이 시간으로. 12초마다 근처 두 칸에 금이 가고(1.8초 경고) → 1.8초만 녹았다가 → 식어서 다시 지나가요
+  const LAVA = [1800, 3600], heat = (h) => { const v = performance.now() - h.b; return v < 0 || v >= LAVA[1] ? 0 : v < LAVA[0] ? 1 : 2; };
+  let flow = 0;
+  function burn(h) { if (heat(h) !== 2 || h.hit) return false; h.hit = 1; hurt(0.05, '용암에 데었다!'); return true; }
+  function lava() {
+    const r = R(), n = performance.now(); if (r.hot.length) r.hot = r.hot.filter((h) => heat(h)); if (n < flow) return; flow = n + 12000;
+    const d = A.dist(r.g, r.me[0], r.me[1], 5), l = []; d.forEach((q, y) => q.forEach((v, x) => { if (v > 1 && !at(x, y) && !(x === r.stairs[0] && y === r.stairs[1])) l.push([x, y]); }));
+    for (let i = 0; i < 2 && l.length; i++) { const [c] = l.splice(rnd(l.length), 1); if (r.hot.some((h) => Math.abs(h.x - c[0]) + Math.abs(h.y - c[1]) < 4)) { i--; continue; } r.hot.push({ x: c[0], y: c[1], b: n }); }
+  }
+  setInterval(() => { if (!A.free()) return; const r = R(); if (r.maze === 'lava' && r.f < A.last) { lava(); const h = hot(...r.me); if (h && burn(h)) { A.save(); A.lines(); } } const t = at(...R().me); if (t && t.k === 'trap' && spike(t) === 2 && pierce(t)) { A.save(); A.lines(); } }, 90);   // 판 위에 서 있을 때
   const hot = (x, y) => (R().hot || []).find((h) => h.x === x && h.y === y);
 
   // ============ 층 채우기 ============
@@ -47,9 +56,11 @@ window.DunThings = (A) => {
     if (!last && f === r.nestF) block('nest', ([x, y]) => { let n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (open(x + a, y + b)) n++; return n >= 6 && A.far([x, y]) > 5; });
     if (!last) { for (let i = 0; i < 1 + rnd(2); i++) put('chest', spot(5)); for (let i = 0; i < 1 + (f > 2 ? 1 : 0); i++) { const c = pick(([x, y]) => !T.some((t) => t.k === 'trap' && Math.abs(t.x - x) + Math.abs(t.y - y) < 5)); if (c) put('trap', c, { o: rnd(3) }); } }
     // 장마다 다른 규칙
-    if (r.maze === 'mushroom') for (let i = 0; i < (last ? 1 : 3); i++) block('spore', () => true, { s: 0 });
-    if (r.maze === 'moon' && !last) for (let i = 0; i < (f > 2 ? 3 : 2); i++) put('statue', spot(6));
-    if (r.maze === 'rainbow' && !last) for (let i = 0; i < 2; i++) { const a = spot(3), b = spot(9); put('warp', a, { to: b }); put('warp', b, { to: a }); }
+    if (r.maze === 'mushroom') for (let i = 0; i < (f > 2 && !last ? 2 : 1); i++) block('spore', () => true, { s: 0 });
+    if (r.maze === 'moon' && !last) for (let i = 0; i < (f > 2 ? 2 : 1); i++) put('statue', spot(6));
+    if (r.maze === 'rainbow' && !last) {   // 밟으면 꼭 옮겨지니 다른 길로 돌아갈 수 있는 칸에만 놓아요
+      const a = block('warp', () => true, {}), b = a && block('warp', (c) => A.far(c) >= 8 && Math.abs(c[0] - a.x) + Math.abs(c[1] - a.y) > 5, {}); if (b) { a.to = [b.x, b.y]; b.to = [a.x, a.y]; } else if (a) T.splice(T.indexOf(a), 1);
+    }
     if (has('eye')) r.seen = g.map((q) => '1'.repeat(q.length));
   }
   const begin = () => Object.assign(R(), { things: [], coin: 0, boons: [], quest: null, hot: [], fog: 0, key: 0, shopF: 2 + rnd(2), nestF: 2 + rnd(3) });
@@ -68,26 +79,22 @@ window.DunThings = (A) => {
   function hurt(p, s) { if (has('boot')) { log(s + ' 바람 장화 덕분에 안 다쳤다.'); return; } R().hp = Math.max(0.02, R().hp - p); log(`${s} 체력 -${Math.round(p * 100)}%`); A.map().fx('hurt', ...R().me); sfx('hit'); A.hp(); }
   // 내가 한 칸 움직인 뒤 한 번 (야생이 움직인 다음)
   function turn() {
-    const r = R(); if (r.fog > 0) r.fog--;
+    const r = R(); if (r.fog > 0) r.fog--; const bump = r.things.find((t) => t.k === 'statue' && t.x === r.me[0] && t.y === r.me[1]); if (bump) { drop(bump); A.map().fx('spore', bump.x, bump.y); log('굳어 있는 석상을 부수고 지나갔다.'); sfx('shatter'); }   // 보면서 부딪치면 안 다쳐요
     r.things.forEach((t) => {
-      if (t.k === 'spore') { if (!t.s && near(t, 1)) { t.s = 1; log('버섯이 부풀어 오른다. 멀리 떨어지자!'); } else if (t.s && t.s < 3) { t.s++; if (t.s === 3) { A.map().fx('spore', t.x, t.y); if (near(t, 2)) { r.fog = 16; log('포자가 터졌다! 앞이 잘 안 보인다.'); sfx('gauge'); } } } }
+      if (t.k === 'spore') { if (!t.s && near(t, 1)) { t.s = 1; log('버섯이 부풀어 오른다. 멀리 떨어지자!'); } else if (t.s && t.s < 3) { t.s++; if (t.s === 3) { A.map().fx('spore', t.x, t.y); if (near(t, 2)) { r.fog = 8; log('포자가 터졌다! 앞이 잘 안 보인다.'); sfx('gauge'); } } } }
       if (t.k === 'statue') {   // 내가 보는 쪽 앞에 있으면 멈추고, 안 보면 한 칸씩 다가와요
         t.p = [t.x, t.y]; const d = A.dist(r.g, r.me[0], r.me[1], 8), n = d[t.y][t.x], [a, b] = A.D4[r.dir], ax = (t.x - r.me[0]) * a + (t.y - r.me[1]) * b, side = Math.abs((t.x - r.me[0]) * b) + Math.abs((t.y - r.me[1]) * a);
-        t.on = n > 0 && !(ax > 0 && side <= ax); if (!t.on) return; if (!t.told) { t.told = 1; log('등 뒤에서 돌 끄는 소리가 난다. 돌아보면 멈춘다.'); }
+        t.on = n > 0 && !(ax > 0 && side <= ax); if (!t.on) return; if (!t.told) { t.told = 1; log('등 뒤에서 돌 끄는 소리가 난다. 돌아보면 멈춘다.'); } if ((t.z = !t.z)) return;   // 두 걸음에 한 칸
         const c = Object.values(A.D4).map(([p, q]) => [t.x + p, t.y + q]).filter(([x, y]) => d[y] && d[y][x] >= 0 && d[y][x] < n && !A.foe(x, y) && !(at(x, y) && at(x, y) !== t)); if (c.length) [t.x, t.y] = c[0];
       }
     });
-    const s = r.things.find((t) => t.k === 'statue' && t.x === r.me[0] && t.y === r.me[1]); if (s) { drop(s); A.map().fx('spore', s.x, s.y); hurt(0.15, '석상이 덮쳤다!'); }
-    if (r.maze === 'lava' && r.f < A.last) {   // 용암: 금이 간 바닥(4걸음) → 용암(12걸음) → 식음
-      r.hot.forEach((h) => { h.s++; if (h.s === 5 && h.x === r.me[0] && h.y === r.me[1]) hurt(0.1, '발밑이 녹아내렸다!'); }); r.hot = r.hot.filter((h) => h.s < 17);
-      if (r.steps % 15 === 9) { const d = A.dist(r.g, r.me[0], r.me[1], 7), l = []; d.forEach((q, y) => q.forEach((v, x) => { if (v > 1 && !at(x, y) && !hot(x, y) && !(x === r.stairs[0] && y === r.stairs[1])) l.push([x, y]); })); for (let i = 0; i < 6 && l.length; i++) { const [c] = l.splice(rnd(l.length), 1); r.hot.push({ x: c[0], y: c[1], s: 1 }); } if (!r.log) log('땅이 흔들린다. 금이 간 바닥을 피하자!'); }
-    }
+    const s = r.things.find((t) => t.k === 'statue' && t.x === r.me[0] && t.y === r.me[1]); if (s) { drop(s); A.map().fx('spore', s.x, s.y); hurt(0.1, '석상이 덮쳤다!'); }
   }
   // 밟은 칸. 'stop' 이면 dungeon.js 는 더 안 걸어요
   function arrive() {
-    const r = R(), [x, y] = r.me, t = at(x, y), h = hot(x, y); if (h && h.s > 4) { hurt(0.1, '용암을 밟았다!'); }
+    const r = R(), [x, y] = r.me, t = at(x, y), h = hot(x, y); if (h) burn(h);
     const nest = r.things.find((q) => q.k === 'nest' && !q.on && near(q, 1)); if (nest) return wake(nest);
-    if (!t) return h && h.s > 4 ? 'stop' : '';
+    if (!t) return '';
     if (t.k === 'trap') { if (spike(t) === 2) pierce(t); return ''; }
     if (t.k === 'key') { drop(t); r.key = 1; A.map().fx('pick', x, y, 'key'); log('낡은 열쇠를 주웠다. 어딘가에 잠긴 문이 있다.'); sfx('pick'); return 'stop'; }
     if (t.k === 'plank') { drop(t); A.map().fx('pick', x, y, 'plank'); sfx('pick'); step(1, r.quest.got + 1 < r.quest.need ? '쓸 만한 판자다. 하나 더 필요하다.' : '판자를 다 모았다. 끊어진 다리로 가자!'); return 'stop'; }
@@ -130,10 +137,10 @@ window.DunThings = (A) => {
   const battle = (e) => ({ atk: (has('atk') ? 1.2 : 1) * (has('king') && (e.boss || e.mid) ? 1.3 : 1), def: has('def') ? 0.85 : 1, half: has('gauge'), palx: has('pals') ? 2 : 1, guard: has('chain') ? 1 : 0, slow: has('slow') ? 1.15 : 1, leaf: has('leaf') ? 0.02 : 0 });
   const goal = () => { const q = R().quest; return !q ? '' : R().open ? (R().f === A.last ? '출구로 나가기' : '계단으로 내려가기') : Q[q.k].t + (q.need > 1 ? ` ${q.got}/${q.need}` : ''); };
   // 밀어서 쭉 걸을 때 바로 앞이 위험하면 멈춰요
-  const danger = (x, y) => { const t = at(x, y); return !!hot(x, y) || !!t && t.k !== 'warp' && !(t.k === 'chest' && t.open) && !t.on; };
+  const danger = (x, y) => { const t = at(x, y); const h = hot(x, y); return !!h && heat(h) === 2 || !!t && t.k !== 'warp' && !(t.k === 'chest' && t.open) && !t.on; };
   function buy(t, i) {
     const r = R(), s = t.s[i]; if (!s || s.x || r.coin < s.c) return ''; if ((s.k === 'berry' || s.k === 'bolt') && r.bag.length >= A.bag()) return '가방이 꽉 찼다.'; if (s.k === 'full' && r.hp > 0.99) return '체력이 이미 가득하다.';
     r.coin -= s.c; s.x = 1; sfx('pick'); if (s.k === 'full') r.hp = 1; else if (s.k === 'boon') offer(''); else r.bag.push(s.k); return '';
   }
-  return { BOON, MID, Q, QUEST, begin, fill, has, at, hot, spike, solid, touch, turn, arrive, stairs, won, offer, take, battle, goal, danger, buy, near };
+  return { BOON, MID, Q, QUEST, begin, fill, has, at, hot, heat, spike, solid, touch, turn, arrive, stairs, won, offer, take, battle, goal, danger, buy, near };
 };
