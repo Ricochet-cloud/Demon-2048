@@ -1,5 +1,5 @@
 // 몬스터 탐험대 지도 그리기 (12/30, 사용자 "움직임·그림 더 퀄리티 좋게"). 탐험 규칙은 dungeon.js, 여기는 보여 주기만 해요
-// - 그림은 images/monsters/dungeon/*.webp (만드는 파일 /mnt/project-files/monster/dungeon/art/art.py). 한 칸 24도트
+// - 그림은 images/monsters/dungeon/*.webp (만드는 파일 /mnt/project-files/monster/dungeon/art/ art.py·walk.py·story_art.py). 한 칸 24도트
 // - 화면이 켜져 있는 동안 계속 그려요(걷기·숨쉬기·날리는 것). 배틀 중이거나 다른 화면이면 멈춰요
 // - 도트는 화면 점의 정수배로 키우고, 움직임은 화면 점 단위로 옮겨서 부드러워요. 빛은 네모 칸이 아니라 둥글게 번져요
 (() => {
@@ -17,11 +17,16 @@
   function pic(n) { if (!img[n]) { const i = img[n] = new Image(); i.onload = () => { i.ok = true; key = ''; }; i.src = DIR + n + '.webp'; } return img[n].ok ? img[n] : null; }
   // 탐험 몬스터 걷는 그림 (walk-<id>.webp: 96×88 칸 4개 × 앞·뒤·옆, 지도 도트의 절반 크기). 화면 배율에 맞춰 한 번 바꿔 두고 써요
   const WALK = ['sunlion', 'firemonkey', 'droplet'], sheets = {};
-  function walker(id) {
-    if (!WALK.includes(id)) return null; const S = pic('walk-' + id); if (!S) return null; const k = id + K; if (sheets[k]) return sheets[k];
+  function walker(id) { return WALK.includes(id) ? fine('walk-' + id) : null; }
+  // 지도 도트의 절반 크기로 그린 그림(걷는 그림·줍는 물건·야생)은 화면 배율에 맞춰 한 번 바꿔 두고 써요. 그릴 때 칸 자리·크기에 K 를 곱해요
+  function fine(n) {
+    const S = pic(n); if (!S) return null; const k = n + K; if (sheets[k]) return sheets[k];
     const a = document.createElement('canvas'), b = sheets[k] = document.createElement('canvas'); a.width = S.width * K; a.height = S.height * K; b.width = a.width / 2; b.height = a.height / 2;
     const g = a.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(S, 0, 0, a.width, a.height); const q = b.getContext('2d'); q.imageSmoothingEnabled = true; q.drawImage(a, 0, 0, b.width, b.height); return b;
   }
+  // items.webp: 작은 칸 20도트 여섯(열매·번개·쪽지·석판·코어·무전기) + 큰 칸 30도트 둘(계단·출구). 쪽지는 미로마다 달라요
+  const NOTE = { mushroom: 2, lava: 3, moon: 3, rainbow: 5 }, cell = (k, maze) => k === 'bolt' ? 1 : k === 'note' ? NOTE[maze] : 0;
+  const item = (g, S, i, x, y) => g.drawImage(S, i * 20 * K, 0, 20 * K, 20 * K, x, y, 20, 20);
   let H = null;   // { cv, mini, R(), typeOf(id), last }
   let key = '', base = null, lights = [], raf = 0, t0 = 0, K = 4, cam = null, walk = null, stride = 0, bump = null, fx = [], air = [], iris = null, flash = 0;
   const alerts = new WeakMap(), glows = {};
@@ -106,30 +111,30 @@
     const ox = snap((cam[0] + 0.5) * T - W / 2), oy = snap((cam[1] + 0.5) * T - HH / 2);
     g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = L.dark; g.fillRect(0, 0, W, HH);
     const b = ground(R); if (b) g.drawImage(b, -ox - P * T, -oy - P * T);
-    const at = (x, y) => [snap(x * T - ox), snap(y * T - oy)], vis = (x, y) => Math.hypot(x - mx, y - my) < 5.6, beat = reduce() ? 0 : Math.sin(t / 260), IT = pic('items');
+    const at = (x, y) => [snap(x * T - ox), snap(y * T - oy)], vis = (x, y) => Math.hypot(x - mx, y - my) < 5.6, beat = reduce() ? 0 : Math.sin(t / 260), IT = fine('items');
     // 장식 불빛 (촛불·용암·수정)
     g.globalCompositeOperation = 'lighter';
     lights.forEach((q) => { const [X, Y] = at(q.x, q.y); if (X < -40 || Y < -40 || X > W + 40 || Y > HH + 40) return; const z = 46 + (reduce() ? 0 : Math.sin(t / 170 + q.s) * 3 + Math.sin(t / 71 + q.s * 2) * 1.5); g.globalAlpha = 0.8; g.drawImage(glow(q.c), X - z / 2, Y - z / 2, z, z); });
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     if (R.open && IT) {
-      const [X, Y] = at(...R.stairs), out = R.f === H.last; g.drawImage(IT, 32 + (out ? T : 0), 0, T, T, X, Y, T, T);
+      const [X, Y] = at(...R.stairs), out = R.f === H.last; g.drawImage(IT, (120 + (out ? 30 : 0)) * K, 0, 30 * K, 30 * K, X - 3, Y - 7, 30, 30);
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55 + beat * 0.12; g.drawImage(glow(out ? '255,226,120' : L.lit), X - 16, Y - 16, 56, 56);
       if (out) { const p = g.createLinearGradient(0, Y - 40, 0, Y + 16); p.addColorStop(0, 'rgba(255,240,170,0)'); p.addColorStop(1, 'rgba(255,240,170,.55)'); g.globalAlpha = 0.8 + beat * 0.15; g.fillStyle = p; g.fillRect(X + 4, Y - 40, 16, 56); }
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-      if (vis(...R.stairs) && (R.me[0] !== R.stairs[0] || R.me[1] !== R.stairs[1])) pxs(g, X + 8, snap(Y - 11 + beat * 1.5), out ? ['...k...', '..kyk..', '.kyyyk.', 'kyyyyyk', 'kkkkkkk'] : ['kkkkkkk', 'kyyyyyk', '.kyyyk.', '..kyk..', '...k...'], { k: '#3a1c10', y: '#ffe27a' });
+      if (vis(...R.stairs) && (R.me[0] !== R.stairs[0] || R.me[1] !== R.stairs[1])) pxs(g, X + 8, snap(Y - 15 + beat * 1.5), out ? ['...k...', '..kyk..', '.kyyyk.', 'kyyyyyk', 'kkkkkkk'] : ['kkkkkkk', 'kyyyyyk', '.kyyyk.', '..kyk..', '...k...'], { k: '#3a1c10', y: '#ffe27a' });
     }
     // 뒤에 있는 것부터
     const list = [];
-    R.items.forEach((i) => list.push([i.y - 0.1, () => { if (!IT) return; const [X, Y] = at(i.x, i.y), f = reduce() ? 0 : Math.sin(t / 380 + i.x) * 1.6; shade(g, X + 12, Y + 20, 6 - f * 0.5, 2.2); if (i.k === 'note') pxs(g, X + 6, snap(Y + 4 + f), ['.kkkkkkkkk..', 'kwwwwwwwwkk.', 'kwbbbbbwwwk.', 'kwwwwwwwwwk.', 'kwbbbbwbbwk.', 'kwwwwwwwwwk.', 'kwbbbwwwwwk.', 'kwwwwwwrrwk.', 'kywwwwwrrwk.', 'kyywwkwwkwk.', '.kkkk.kk.k..'], { k: '#3a2418', w: '#fff3d0', b: '#a08258', r: '#c8322c', y: '#e0c890' }); else g.drawImage(IT, i.k === 'bolt' ? 16 : 0, 0, 16, 16, X + 4, snap(Y + 2 + f), 16, 16); const s = (t / 1500 + i.x * 0.37) % 1; if (s < 0.22) { const q = s < 0.11 ? 2 : 1; g.fillStyle = '#ffffff'; g.fillRect(X + 15 - q, Y + 6, q * 2 + 1, 1); g.fillRect(X + 15, Y + 6 - q, 1, q * 2 + 1); } }]));
+    R.items.forEach((i) => list.push([i.y - 0.1, () => { if (!IT) return; const [X, Y] = at(i.x, i.y), f = reduce() ? 0 : Math.sin(t / 380 + i.x) * 1.6; shade(g, X + 12, Y + 20, 6 - f * 0.5, 2.2); item(g, IT, cell(i.k, R.maze), X + 2, snap(Y + f)); const s = (t / 1500 + i.x * 0.37) % 1; if (s < 0.22) { const q = s < 0.11 ? 2 : 1; g.fillStyle = '#ffffff'; g.fillRect(X + 15 - q, Y + 6, q * 2 + 1, 1); g.fillRect(X + 15, Y + 6 - q, 1, q * 2 + 1); } }]));
     const blob = (id, x0, y0, x, y, o) => {
       const mv = u < 1 && (x0 !== x || y0 !== y), X0 = mv ? mix(x0, x) : x, Y0 = mv ? mix(y0, y) : y; if (!vis(X0, Y0)) return;
-      const S = pic(o.boss ? 'boss' : 'wild'); if (!S) return; const w = o.boss ? 34 : 24, h = o.boss ? 38 : 28, row = TYPES.indexOf(H.typeOf(id)), ph = (t + o.seed * 777) % 2600;
-      const f = reduce() ? 0 : mv ? (u < 0.2 || u > 0.85 ? 1 : 2) : ph < 140 ? 3 : (ph % 760) > 560 ? 1 : 0, hop = mv && !reduce() ? Math.sin(u * Math.PI) * 6 : 0, [X, Y] = at(X0, Y0);
+      const S = fine(o.boss ? 'boss' : 'wild'); if (!S) return; const w = o.boss ? 46 : 34, row = o.boss ? 0 : Math.max(0, TYPES.indexOf(H.typeOf(id))), ph = (t + o.seed * 777) % 2600;   // 칸: 가로 눈 뜸·감음, 세로 타입
+      const f = !reduce() && !mv && ph < 140 ? 1 : 0, sq = reduce() ? 0 : mv ? Math.sin(u * Math.PI) * 0.09 - 0.04 : Math.sin(t / 330 + o.seed * 2) * 0.035, hop = mv && !reduce() ? Math.sin(u * Math.PI) * 6 : 0, [X, Y] = at(X0, Y0);
       list.push([Y0 + (o.back || 0), () => {
         shade(g, X + 12, Y + 21, (o.boss ? 13 : 9) - hop * 0.5, o.boss ? 4 : 3); if (o.boss && !reduce()) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + beat * 0.2; g.drawImage(glow('255,90,90'), X - 14, Y - 20, 52, 52); g.globalCompositeOperation = 'source-over'; }
-        g.globalAlpha = o.weak ? 0.55 : 1; g.save(); g.translate(X + 12, snap(Y + 23 - h - hop)); if (o.face < 0) g.scale(-1, 1); g.drawImage(S, f * w, Math.max(0, row) * h, w, h, -w / 2, 0, w, h); g.restore(); g.globalAlpha = 1;
-        if (o.love) pxs(g, X + 9, snap(Y - 9 - hop + beat), ['.kk.kk.', 'kppkppk', 'kpppppk', '.kpppk.', '..kpk..', '...k...'], { k: '#5a1430', p: '#ff7aa8' });
-        const al = o.al && t - o.al; if (al && al < 900) { const j = al < 120 ? al / 120 : 1, yy = snap(Y - (o.boss ? 22 : 14) - j * 5 + (al < 260 ? Math.sin(al / 26) : 0)); pxs(g, X + 8, yy, ['.kkkkk.', 'kwwwwwk', 'kwwrwwk', 'kwwrwwk', 'kwwrwwk', 'kwwwwwk', 'kwwrwwk', 'kwwwwwk', '.kkwkk.', '...k...'], { k: '#2a1220', w: '#fff8ea', r: '#e8382c' }); }
+        g.globalAlpha = o.weak ? 0.55 : 1; g.save(); g.translate(X + 12, snap(Y + 23 - hop)); g.scale((o.face < 0 ? -1 : 1) * (1 - sq), 1 + sq); g.drawImage(S, f * w * K, row * w * K, w * K, w * K, -w / 2, -w, w, w); g.restore(); g.globalAlpha = 1;
+        if (o.love) pxs(g, X + 9, snap(Y - 17 - hop + beat), ['.kk.kk.', 'kppkppk', 'kpppppk', '.kpppk.', '..kpk..', '...k...'], { k: '#5a1430', p: '#ff7aa8' });
+        const al = o.al && t - o.al; if (al && al < 900) { const j = al < 120 ? al / 120 : 1, yy = snap(Y - (o.boss ? 32 : 20) - j * 5 + (al < 260 ? Math.sin(al / 26) : 0)); pxs(g, X + 8, yy, ['.kkkkk.', 'kwwwwwk', 'kwwrwwk', 'kwwrwwk', 'kwwrwwk', 'kwwwwwk', 'kwwrwwk', 'kwwwwwk', '.kkwkk.', '...k...'], { k: '#2a1220', w: '#fff8ea', r: '#e8382c' }); }
       }]);
     };
     R.foes.forEach((e, k) => { const o = walk && walk.foes[k] || [e.x, e.y]; blob(e.id, o[0], o[1], e.x, e.y, { boss: e.boss, weak: e.skip > 0, face: e.face || 1, seed: k + 1, al: alerts.get(e) }); });
@@ -157,7 +162,7 @@
     fx = fx.filter((q) => {
       const v = (t - q.t0) / q.ms; if (v >= 1) return false; if (v < 0) return true; const [X, Y] = at(q.x, q.y);
       if (q.k === 'dust') { g.globalAlpha = (1 - v) * 0.7; g.fillStyle = q.c; [[-4, 0], [0, -1], [4, 0]].forEach(([a, b2], i) => { const z = 2 + Math.round(v * 2) - (i === 1 ? 1 : 0); g.fillRect(snap(X + 12 + a * (0.5 + v) - z / 2), snap(Y + 21 + b2 - v * 4 - z / 2), z, z); }); }
-      else { g.globalAlpha = 1 - v * v; if (q.k === 'pick' && IT) g.drawImage(IT, q.i === 'bolt' ? 16 : 0, 0, 16, 16, X + 4, snap(Y - 6 - v * 16), 16, 16); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.4, z = 6 + v * 15; if (q.k === 'heal') { g.fillStyle = i % 2 ? '#a8ffb0' : '#ffffff'; const hx = snap(X + 3 + i * 3), hy = snap(Y + 16 - v * 24 - (i * 5) % 9); g.fillRect(hx - 1, hy, 3, 1); g.fillRect(hx, hy - 1, 1, 3); } else { g.fillStyle = i % 2 ? '#fff6b0' : '#ffffff'; g.fillRect(snap(X + 12 + Math.cos(a) * z), snap(Y + 4 + Math.sin(a) * z * 0.8), v < 0.5 ? 2 : 1, v < 0.5 ? 2 : 1); } } }
+      else { g.globalAlpha = 1 - v * v; if (q.k === 'pick' && IT) item(g, IT, cell(q.i, R.maze), X + 2, snap(Y - 8 - v * 16)); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.4, z = 6 + v * 15; if (q.k === 'heal') { g.fillStyle = i % 2 ? '#a8ffb0' : '#ffffff'; const hx = snap(X + 3 + i * 3), hy = snap(Y + 16 - v * 24 - (i * 5) % 9); g.fillRect(hx - 1, hy, 3, 1); g.fillRect(hx, hy - 1, 1, 3); } else { g.fillStyle = i % 2 ? '#fff6b0' : '#ffffff'; g.fillRect(snap(X + 12 + Math.cos(a) * z), snap(Y + 4 + Math.sin(a) * z * 0.8), v < 0.5 ? 2 : 1, v < 0.5 ? 2 : 1); } } }
       g.globalAlpha = 1; return true;
     });
     if (flash) { const v = (t - flash) / 260; if (v < 1) { g.fillStyle = `rgba(255,255,255,${Math.sin(v * Math.PI) * 0.6})`; g.fillRect(0, 0, W, HH); } else flash = 0; }
