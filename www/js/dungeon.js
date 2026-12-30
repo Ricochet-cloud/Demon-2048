@@ -23,7 +23,13 @@
     { n: 13, foes: 0, berry: 2 }
   ];
   const BOSS = { r: { mul: 0.8, iv: 9500 }, h: { mul: 0.86, iv: 9200 }, l: { mul: 0.94, iv: 8800 } };
-  const MAZES = { mushroom: { name: '버섯 숲 미로', t: ['grass', 'water'], bg: './images/monsters/rooms/mushroom.webp', say: '풀과 물 몬스터가 많아요' } };
+  // 미로: t = 자주 나오는 타입, p = 그 타입일 확률(1 이면 그 타입만), bg = 배틀·아래 칸 그림, bye = 쓰러졌을 때 동료가 돌아가는 곳, amb = 걷다가 나오는 글. 바닥·벽 그림은 LOOK
+  const MAZES = {
+    mushroom: { name: '버섯 숲 미로', t: ['grass', 'water'], bg: './images/monsters/rooms/mushroom.webp', say: '풀·물 몬스터가 많아요', bye: '숲으로', amb: ['나뭇잎이 바스락거린다.', '어디선가 버섯 냄새가 난다.'] },
+    lava: { name: '용암 동굴', t: ['fire', 'elec'], bg: './images/monsters/rooms/lava.webp', say: '불·번개 몬스터가 많아요', bye: '동굴로', amb: ['발밑이 뜨끈뜨끈하다.', '멀리서 용암이 부글거린다.'] },
+    moon: { name: '달빛 유적', t: ['dark'], bg: './images/monsters/rooms/ruins.webp', say: '어둠 몬스터가 많아요', bye: '유적으로', amb: ['오래된 석판이 희미하게 빛난다.', '등 뒤에서 누가 쳐다보는 것 같다.'] },
+    rainbow: { name: '레인보우 스페이스', t: ['light', 'cosmic'], p: 1, bg: './images/monsters/world/maze-rainbow.webp', say: '빛·코스믹 몬스터만 나와요', bye: '별나라로', amb: ['별똥별이 발밑으로 지나간다.', '한 발 디딜 때마다 길이 반짝인다.'] }
+  };
   const HOME_P = 0.8;   // 야생이 그 미로의 타입일 확률
   const KEY = 'game2048.dungeon';
 
@@ -108,8 +114,9 @@
     for (let k = 0; k < Math.floor(n / 6); k++) { const x = 1 + 2 * rnd((n - 3) / 2), y = 1 + 2 * rnd((n - 3) / 2); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) g[y + j][x + i] = '.'; }
     return g.map((r) => r.join(''));
   }
-  function pickMon(g, maze) {
-    const home = Math.random() < HOME_P, all = M().MONS.filter((m) => m.art && m.g === g), l = all.filter((m) => MAZES[maze].t.includes(AR().typeOf(m.id)) === home);
+  // 그 미로의 타입 가운데 하나를 먼저 고르고(타입마다 같은 확률), 그 타입에서 한 마리. home 이 아니면 다른 타입에서
+  function pickMon(g, maze, boss) {
+    const Z = MAZES[maze], home = boss || Math.random() < (Z.p || HOME_P), t = any(Z.t), all = M().MONS.filter((m) => m.art && m.g === g), ty = (m) => AR().typeOf(m.id), l = all.filter((m) => (home ? ty(m) === t : !Z.t.includes(ty(m))));
     return any(l.length ? l : all).id;
   }
   function floor(f) {
@@ -135,14 +142,23 @@
   function begin(mon, maze) {
     let r = Math.random() * 100, g = 'r'; for (const k in BOSS_W) { if (r < BOSS_W[k]) { g = k; break; } r -= BOSS_W[k]; }
     R = { v: 1, uid: uid(), rid: Math.random().toString(36).slice(2, 8) || 'a', mon, maze, hp: 1, charge: false, buddy: '', bag: ['berry'], steps: 0, cleared: 0, end: '' };
-    const pool = M().MONS.filter((m) => m.art && m.g === g), home = pool.filter((m) => MAZES[maze].t.includes(AR().typeOf(m.id)));
-    R.boss = { g, id: any(home.length ? home : pool).id };
+    R.boss = { g, id: pickMon(g, maze, true) };
     floor(1); save(); draw();
   }
 
   // ============ 지도 그리기 ============
   const T = 16;
-  const FL = ['#c9a66b', '#bf9a5e', '#d6b57c'], TOP = ['#2f7a3d', '#3f9950', '#235e30'], FACE = ['#5b3d24', '#472e1a'], DARK = '#132a1a';
+  // 미로마다 다른 색: dark 바깥, fl 바닥 [두 칸 번갈아, 얼룩], top 벽 윗면 [바탕, 밝은 무늬, 어두운 무늬], face 벽 앞면
+  const LOOK = {
+    mushroom: { dark: '#132a1a', fl: ['#c9a66b', '#bf9a5e', '#d6b57c'], top: ['#2f7a3d', '#3f9950', '#235e30'], face: ['#5b3d24', '#472e1a'],
+      deco: [[['.g.g.g', 'gggggg', '.gGg..'], { g: '#6fae4a', G: '#4c8a38' }, 0.13], [['.rrr.', 'rwrrr', '.fff.', '.fff.'], { r: '#d8483a', w: '#fff', f: '#ffe8cc' }, 0.05]] },
+    lava: { dark: '#1c0d10', fl: ['#6d5358', '#64494f', '#7f6367'], top: ['#3a2029', '#54303a', '#28141c'], face: ['#e2571f', '#ffb13d'],
+      deco: [[['o...o.', '.oyo..', '..oyoo', '...o..'], { o: '#e2571f', y: '#ffc24a' }, 0.13], [['..p..', '.pPp.', '.pPd.', 'pPpd.'], { p: '#9a5bd0', P: '#d9a6ff', d: '#5e3490' }, 0.05]] },
+    moon: { dark: '#14132b', fl: ['#a99fc0', '#9d92b6', '#bbb2d0'], top: ['#4a4478', '#625b98', '#36315c'], face: ['#2f2a52', '#6f64ad'],
+      deco: [[['.cc.', 'c..c', 'c..c', '.cc.'], { c: '#7fd6e8' }, 0.07], [['..y..', '..o..', '.www.', '.www.'], { y: '#fff2ae', o: '#ffae3d', w: '#efe6d8' }, 0.05]] },
+    rainbow: { dark: '#0f0a26', stars: true, bow: ['#ff7f94', '#ffb066', '#ffe57a', '#7fe6a0', '#76c4ff', '#9d97ff', '#e08dff'], face: ['#8f6be0', '#c9b0ff'],
+      deco: [[['..w..', '.www.', 'wwwww', '.www.', '..w..'], { w: 'rgba(255,255,255,.8)' }, 0.1]] }
+  };
   const TC = { grass: ['#58b84d', '#9be27c', '#2f7a36'], fire: ['#ee6a3a', '#ffb169', '#a83a1c'], water: ['#4b9be8', '#9fd4ff', '#2a5fa8'], elec: ['#f0a92e', '#ffe07a', '#a8651a'], dark: ['#7a55b8', '#b391e8', '#4a3080'], light: ['#f3e08a', '#fffbd8', '#b59a3c'], cosmic: ['#d765c4', '#ffb3ee', '#86307c'] };
   const ME = {   // 내 말 (늘 이 모양 하나): 앞 · 뒤 · 옆(오른쪽)
     d: ['.....kkkkkk.....', '...kkrrrrrrkk...', '..krrRRRRrrrrk..', '..krRRRrrrrrrk..', '.krrrrrrrrrrrdk.', '.krrkkkkkkkkrdk.', '.krkffffffffkdk.', '.krkfkffffkfkdk.', '.krkfkffffkfkdk.', '..kkffffffffkk..', '..kyyyyyyyyyyk..', '.kbkrrrrrrddkbk.', '.kbkrrryyrddkbk.', '..kkrrrrrrddkk..', '...kbbkkkkbbk...', '....kk....kk....'],
@@ -163,22 +179,32 @@
   // 바닥·벽은 층마다 한 번만 그려 두고 옮겨 그려요
   let base = null, baseKey = '';
   function ground() {
-    const n = R.g.length, P = 6, key = R.rid + R.f; if (base && baseKey === key) return base;
+    const n = R.g.length, P = 6, key = R.rid + R.f, L = LOOK[R.maze]; if (base && baseKey === key) return base;
     baseKey = key; base = document.createElement('canvas'); base.width = base.height = (n + P * 2) * T; base._p = P;
-    const g = base.getContext('2d'), h = hash; g.fillStyle = DARK; g.fillRect(0, 0, base.width, base.height);
+    const g = base.getContext('2d'), h = hash; g.fillStyle = L.dark; g.fillRect(0, 0, base.width, base.height);
     for (let y = -P; y < n + P; y++) for (let x = -P; x < n + P; x++) {
       const X = (x + P) * T, Y = (y + P) * T;
       if (!wall(x, y)) {
-        g.fillStyle = FL[(x + y) % 2]; g.fillRect(X, Y, T, T);
-        for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? FL[2] : 'rgba(0,0,0,.11)'; g.fillRect(X + (h(x, y, k) * 14 | 0), Y + (h(x, y, k + 20) * 15 | 0), 2, 1); }
-        if (wall(x, y - 1)) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(X, Y, T, 4); }
-        if (h(x, y, 5) < 0.13) px(g, X + 3, Y + 5, ['.g.g.g', 'gggggg', '.gGg..'], { g: '#6fae4a', G: '#4c8a38' });
-        else if (h(x, y, 6) < 0.05) px(g, X + 8, Y + 8, ['.rrr.', 'rwrrr', '.fff.', '.fff.'], { r: '#d8483a', w: '#fff', f: '#ffe8cc' });
+        if (L.bow) {   // 무지개 길: 비스듬한 색 띠 + 유리 타일 테두리
+          for (let j = 0; j < T; j += 2) for (let i = 0; i < T; i += 2) { g.fillStyle = L.bow[Math.floor(((x * T + i) + (y * T + j)) / 10 + 700) % 7]; g.fillRect(X + i, Y + j, 2, 2); }
+          g.fillStyle = 'rgba(255,255,255,.38)'; g.fillRect(X, Y, T, 1); g.fillRect(X, Y, 1, T); g.fillStyle = 'rgba(60,20,110,.2)'; g.fillRect(X, Y + T - 1, T, 1); g.fillRect(X + T - 1, Y, 1, T);
+        } else {
+          g.fillStyle = L.fl[(x + y) % 2]; g.fillRect(X, Y, T, T);
+          for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? L.fl[2] : 'rgba(0,0,0,.11)'; g.fillRect(X + (h(x, y, k) * 14 | 0), Y + (h(x, y, k + 20) * 15 | 0), 2, 1); }
+          if (wall(x, y - 1)) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(X, Y, T, 4); }
+        }
+        let u = h(x, y, 5); for (const [art, pal, q] of L.deco) { if (u < q) { px(g, X + 3 + (h(x, y, 7) * 5 | 0), Y + 5 + (h(x, y, 8) * 4 | 0), art, pal); break; } u -= q; }
         continue;
       }
-      g.fillStyle = TOP[0]; g.fillRect(X, Y, T, T);
-      for (let k = 0; k < 5; k++) { const a = h(x, y, k) * 11 | 0, b = h(x, y, k + 9) * 11 | 0; g.fillStyle = TOP[2]; g.fillRect(X + a, Y + b + 3, 5, 1); g.fillStyle = TOP[1]; g.fillRect(X + a, Y + b, 4, 2); g.fillRect(X + a + 1, Y + Math.max(0, b - 1), 2, 1); }
-      if (!wall(x, y + 1)) { g.fillStyle = FACE[0]; g.fillRect(X, Y + 9, T, 7); g.fillStyle = FACE[1]; for (let k = 0; k < 4; k++) g.fillRect(X + k * 4 + 1, Y + 10, 2, 6); g.fillStyle = TOP[2]; for (let k = 0; k < 4; k++) g.fillRect(X + k * 4, Y + 8 + (k % 2), 4, 2); }
+      if (L.stars) {   // 벽 대신 우주: 별, 가끔 작은 행성. 길 아래쪽은 유리 두께
+        for (let k = 0; k < 4; k++) { const v = h(x, y, k), a = h(x, y, k + 9) * 15 | 0, b = h(x, y, k + 15) * 15 | 0; g.fillStyle = v < 0.3 ? '#fff' : v < 0.6 ? '#8f7ad8' : '#3a2a78'; g.fillRect(X + a, Y + b, 1, 1); if (v < 0.07) { g.fillRect(X + a - 1, Y + b, 3, 1); g.fillRect(X + a, Y + b - 1, 1, 3); } }
+        if (h(x, y, 30) < 0.05 && wall(x, y - 1)) { const c = L.bow[h(x, y, 31) * 7 | 0]; px(g, X + 5, Y + 6, ['.ccc.', 'cwccc', 'rrrrr', 'ccccd', '.cdd.'], { c, w: '#fff', r: '#ffe9c4', d: '#4a2f86' }); }
+        if (!wall(x, y - 1)) { g.fillStyle = L.face[1]; g.fillRect(X, Y, T, 1); g.fillStyle = L.face[0]; g.fillRect(X, Y + 1, T, 3); g.fillStyle = 'rgba(143,107,224,.35)'; g.fillRect(X, Y + 4, T, 2); }
+        continue;
+      }
+      g.fillStyle = L.top[0]; g.fillRect(X, Y, T, T);
+      for (let k = 0; k < 5; k++) { const a = h(x, y, k) * 11 | 0, b = h(x, y, k + 9) * 11 | 0; g.fillStyle = L.top[2]; g.fillRect(X + a, Y + b + 3, 5, 1); g.fillStyle = L.top[1]; g.fillRect(X + a, Y + b, 4, 2); g.fillRect(X + a + 1, Y + Math.max(0, b - 1), 2, 1); }
+      if (!wall(x, y + 1)) { g.fillStyle = L.face[0]; g.fillRect(X, Y + 9, T, 7); g.fillStyle = L.face[1]; for (let k = 0; k < 4; k++) g.fillRect(X + k * 4 + 1, Y + 10, 2, 6); g.fillStyle = L.top[2]; for (let k = 0; k < 4; k++) g.fillRect(X + k * 4, Y + 8 + (k % 2), 4, 2); }
     }
     return base;
   }
@@ -189,7 +215,7 @@
     const W = cv.width, H = cv.height, g = cv.getContext('2d'), n = R.g.length, mix = (a, b) => (from && t < 1 ? a + (b - a) * t : b);
     const mx = mix(from ? from.me[0] : 0, R.me[0]), my = mix(from ? from.me[1] : 0, R.me[1]);
     const ox = Math.round(mx * T + 8 - W / 2), oy = Math.round(my * T + 8 - H / 2);
-    const b = ground(), P = b._p * T; g.fillStyle = DARK; g.fillRect(0, 0, W, H); g.drawImage(b, -ox - P, -oy - P);
+    const b = ground(), P = b._p * T; g.fillStyle = LOOK[R.maze].dark; g.fillRect(0, 0, W, H); g.drawImage(b, -ox - P, -oy - P);
     const at = (x, y) => [Math.round(x * T - ox), Math.round(y * T - oy)], near = (x, y) => Math.hypot(x - mx, y - my) < 5.3;
     if (R.open) { const [X, Y] = at(...R.stairs); g.fillStyle = '#1a1018'; g.fillRect(X + 1, Y + 1, 14, 14); (R.f === FLOORS.length ? ['#fff6c8', '#ffe27a', '#f0b95a', '#c8862a'] : ['#e9dcc4', '#b9a88c', '#8a7a64', '#5a4c40']).forEach((c, k) => { g.fillStyle = c; g.fillRect(X + 2 + k, Y + 2 + k * 3, 12 - k * 2, 2); }); }
     R.items.forEach((i) => { const [X, Y] = at(i.x, i.y); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X + 4, Y + 12, 8, 2); px(g, X + 4, Y + 4, ...ICON[i.k]); });
@@ -284,7 +310,7 @@
   // 가까운 야생이 누구인지 미리 알려 줘요 (피할지 싸울지 고르게)
   function nearTxt() {
     const d = dist(R.g, R.me[0], R.me[1], 3), e = R.foes.filter((q) => d[q.y][q.x] > 0).sort((p, q) => d[p.y][p.x] - d[q.y][q.x])[0];
-    if (!e) return any(['', '', '', '나뭇잎이 바스락거린다.', '어디선가 버섯 냄새가 난다.']);
+    if (!e) return any(['', '', '', ...MAZES[R.maze].amb]);
     const m = M().monOf(e.id), g = M().gradeOf(m.g).name;
     return e.boss ? `미로의 주인! ${nm(e.id, e.st)} (${g})` : `가까이에 ${nm(e.id, e.st)} (${g})${e.id in M().parse(owned()).mons ? '' : ' · 도감에 없음!'}`;
   }
@@ -340,7 +366,7 @@
 
   // ============ 화면 ============
   const on = () => !!document.querySelector('.screen--dungeon.active');
-  let nav = null, pick = '';
+  let nav = null, pick = '', pickMz = 'mushroom';
   const icon = (k) => { const c = el('canvas', 'dun-ic'); c.width = c.height = 8; px(c.getContext('2d'), 0, 0, ...ICON[k]); return c; };
   function draw() {
     const box = $('dunBox'); if (!box) return; box.textContent = '';
@@ -350,8 +376,13 @@
   }
   function drawPrep(box) {
     const w = el('div', 'wrap'); box.appendChild(w); const st = M().parse(owned()), n = left();
-    const how = el('div', 'dun-how'); [['걷기', '방향키나 화면을 밀어서 미로를 직접 걸어요'], ['배틀', '야생과 부딪치면 결투장과 같은 타일 배틀!'], ['동료', '이기면 동료가 돼요. 미로 밖까지 데려가면 내 몬스터']].forEach(([a, b]) => { const p = el('p'); p.appendChild(el('b', '', a)); p.appendChild(document.createTextNode(b)); how.appendChild(p); }); w.appendChild(how);
-    const mz = MAZES.mushroom, c = el('div', 'dun-mz'); c.style.backgroundImage = `url(${mz.bg})`; const ct = el('div'); ct.appendChild(el('b', '', mz.name)); ct.appendChild(el('small', '', `${mz.say} · ${FLOORS.length}층`)); c.appendChild(ct); w.appendChild(c);
+    const how = el('div', 'dun-how'); [['걷기', '방향키나 화면을 밀어서 미로를 직접 걸어요'], ['배틀', '야생과 부딪치면 결투장과 같은 타일 배틀!'], ['동료', '이기면 동료가 돼요. 미로 밖까지 데려가면 내 몬스터']].forEach(([a, b]) => { const p = el('p'); p.appendChild(el('b', '', a)); p.appendChild(document.createTextNode(b)); how.appendChild(p); }); if (!mark(owned()).rid) w.appendChild(how);   // 한 번 다녀오면 설명은 접어요
+    const mz = MAZES[pickMz], h0 = el('h3', 'dun-h', '어디로 갈까요?'), ms = el('div', 'dun-mzs'); w.appendChild(h0); w.appendChild(ms);
+    Object.keys(MAZES).forEach((k) => {
+      const q = MAZES[k], c = el('button', 'dun-mz' + (k === pickMz ? ' on' : '')); c.type = 'button'; c.setAttribute('aria-pressed', k === pickMz); c.style.backgroundImage = `url(${q.bg})`;
+      const ct = el('div'), nb = el('b'); q.t.forEach((t) => nb.appendChild(typeIc(t))); nb.appendChild(document.createTextNode(q.name)); ct.appendChild(nb); ct.appendChild(el('small', '', q.say)); c.appendChild(ct);
+      c.addEventListener('click', () => { if (k === pickMz) return; pickMz = k; sfx('click'); const y = window.scrollY; draw(); window.scrollTo(0, y); }); ms.appendChild(c);
+    });
     const od = el('p', 'dun-odds'); od.appendChild(el('span', '', '1~2층 일반')); od.appendChild(el('span', '', '3~4층 고급')); od.appendChild(el('span', 'hot', `5층 주인 희귀 ${BOSS_W.r}% · 영웅 ${BOSS_W.h}% · 전설 ${BOSS_W.l}%`)); w.appendChild(od);
     w.appendChild(el('p', 'dun-left' + (n ? '' : ' none'), n ? `이번 주에 ${n}마리 더 데려올 수 있어요` : '이번 주는 다 데려왔어요. 월요일 오전 6시까지는 경험치만 얻어요'));
     const free = Object.keys(st.mons).filter((id) => M().monOf(id) && !(id in st.away) && !Object.values(st.care).some((q) => q.id === id)).map((id) => ({ id, f: AR().wild.fighter(id) }));
@@ -366,7 +397,7 @@
       const ti = el('img', 'dun-c__t'); ti.src = `./images/arena/type-${f.type}.webp`; ti.alt = AR().TYPES[f.type].name; b.appendChild(ti); if (good(f.type)) b.appendChild(el('i', 'dun-c__up', '유리'));
       b.appendChild(el('span', '', f.name)); b.addEventListener('click', () => { pick = id; gr.querySelectorAll('.on').forEach((q) => q.classList.remove('on')); b.classList.add('on'); label(); sfx('click'); }); gr.appendChild(b);
     });
-    w.appendChild(gr); const g = btn('btn dun-start', '', '', () => { begin(pick, 'mushroom'); }); const label = () => { g.firstChild.textContent = `${jo(AR().wild.fighter(pick).name, '과', '와')} 탐험 떠나기`; }; label(); go.appendChild(g); w.appendChild(go);
+    w.appendChild(gr); const g = btn('btn dun-start', '', '', () => { begin(pick, pickMz); }); const label = () => { g.firstChild.textContent = `${jo(AR().wild.fighter(pick).name, '과', '와')} 탐험 떠나기`; }; label(); go.appendChild(g); w.appendChild(go);
   }
   function drawPlay(box) {
     const p = el('div', 'dun-play'), mp = el('div', 'dun-map'), cv = el('canvas'); cv.id = 'dunMap'; mp.appendChild(cv);
@@ -430,7 +461,7 @@
     busy = false; if (R !== my) return; R = null; save(); inf.textContent = '';
     const row = (a, b, c) => { const p = el('p', c || ''); p.appendChild(el('span', '', a)); p.appendChild(el('b', '', b)); inf.appendChild(p); };
     if (out.buddy) { const g = M().gradeOf(out.buddy.g).name; row(out.buddy.has ? '이미 있는 친구' : '새 몬스터', out.buddy.has ? `${g} 조각 1개` : `${nm(out.buddy.id, 1)} (${g})`, 'new'); sfx('win'); }
-    else if (my.buddy && !win) row('동료', `${jo(nm(my.buddy, 1), '은', '는')} 숲으로 돌아갔어요`);
+    else if (my.buddy && !win) row('동료', `${jo(nm(my.buddy, 1), '은', '는')} ${MAZES[my.maze].bye} 돌아갔어요`);
     else if (out.full) row('동료', '이번 주는 이미 다 데려왔어요');
     if (!out.again) row(`${nm(my.mon, f ? f.stage : 1)} 경험치`, `+${nf(out.xp)}`); if (!out.again && !out.xp && my.cleared) inf.appendChild(el('small', '', '오늘 탐험 경험치를 다 받았어요. 오전 6시에 다시 채워져요.'));
     row('걸음', `${nf(my.steps)}걸음 · ${Math.min(my.f, FLOORS.length)}층까지`); if (out.again) inf.appendChild(el('small', '', '이 탐험은 이미 저장돼 있어요.'));
