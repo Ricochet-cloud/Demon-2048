@@ -394,6 +394,8 @@
 
   const CELL = 112;
   const ART_V = 6;   // 몬스터 그림을 고치면 올리기 (아이폰 앱이 옛 그림을 계속 쓰지 않게)
+  const ART_FIX = { 'wildboy-3': 'b' };   // 한두 장만 고쳤을 때: 그 그림 번호 뒤에만 글자를 붙여 그것만 새로 받게 (12/31 들꼬마 3단 머리끝까지 나온 그림)
+  const artV = (v, m, stage) => v + (ART_FIX[m.art + '-' + stage] || '');
   const ROWS = { idle: [0, 6, 170], walk: [1, 8, 100], happy: [2, 8, 90], sleep: [3, 4, 380] };
   // 서 있는 동작만 따로 구운 그림 (12/23, 부위마다 따로 숨 쉬고 흔들려요): images/monsters/live/<그림>-<단계>.webp, 칸 128 × 24장.
   //   이 단계의 그림만 있어요. 화면에 보일 때 받아 오고, 받기 전이나 못 받으면 예전 그림 그대로
@@ -735,10 +737,10 @@
     const i = el('div', 'mspr__img');
     actImg(i, a);
     box.appendChild(i);
-    const src = `./images/monsters/${m.art}-${stage}.webp?v=${ART_V}`;
+    const src = `./images/monsters/${m.art}-${stage}.webp?v=${artV(ART_V, m, stage)}`;
     const show = () => {
       i.style.backgroundImage = `url(${src})`;
-      if (LIVE.includes(stage)) { i._lv = `./images/monsters/live/${m.art}-${stage}.webp?v=${LIVE_V}`; if (liveOn[i._lv]) liveSet(i); else if (liveIO) liveIO.observe(i); else liveLoad(i); }
+      if (LIVE.includes(stage)) { i._lv = `./images/monsters/live/${m.art}-${stage}.webp?v=${artV(LIVE_V, m, stage)}`; if (liveOn[i._lv]) liveSet(i); else if (liveIO) liveIO.observe(i); else liveLoad(i); }
     };
     if (lazy && nearIO) { if (near.has(src)) show(); else i._show = show; i._src = src; nearIO.observe(i); }   // 방금까지 보이던 그림은 바로 (목록을 다시 그릴 때 깜빡이지 않게)
     else show();
