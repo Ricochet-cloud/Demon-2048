@@ -1658,8 +1658,13 @@
     if (now >= B.end) { if (B.live) { liveWait('시간 끝! 결과를 맞춰 보는 중…'); B.live.link.timeUp(); return; } finish(teamR(B, 'me') > teamR(B, 'foe')); return; }
     drawTime();
   }
+  // 미로 배틀 도중 내 몬스터를 sg단으로 (7장 최종전). 세기는 부르는 쪽이 정해요
+  function growMe(sg) {
+    const f = B && B.me, w = f && window.AppArena.wild.fighter(f.m.id, sg); if (!w) return; Object.assign(f, { stage: sg, name: w.name, skill: w.skill, skill2: w.skill2 });
+    const box = $('arbMe'), old = box && box.querySelector('.mspr'), sp = M().sprite(f.m, sg, 1.05, 'idle'); if (old) old.replaceWith(sp); const nm = $('arbNm-me'); if (nm) nm.textContent = f.name; buildSkills(); drawBars();
+  }
   function checkEnd() {
-    if (!B || B.over || (B.raid && !B.boss)) return;
+    if (!B || B.over || (B.raid && !B.boss)) return; if (B.bs && DBS.stay()) return;
     if (B.boss && B.me.hp > 0) return;   // 대장 체력은 공유 문서가 정해요 (boss.js)
     if (B.rvUntil) { if (B.foe.hp <= 0) B.foe.hp = 0; return; }   // 레드 부활 연출 중엔 승부를 미뤄요 (끝나면 다시 봐요)
     if (B.live && B.live.watch && B.me.hp <= 0) B.me.hp = 1;
@@ -3880,7 +3885,7 @@
   }
   // 대장 레이드 (boss.js): 배틀에서 필요한 것만 넘겨요
   // 미로 5층 주인의 필살기 (dungeon-boss.js)
-  const DBS = window.DunBoss({ B: () => B, el, $, M, TYPES, RAGE_SK, rage: (t) => RAGE_SK[t] || RAGE_SK.cosmic, reduce, anim, hitMe, drawBars, checkEnd, hold, rageFx, fxPlay, boardFx, shakeBoard, drawBoard, floatTxt, bsfx, sfx, minMoves, typeIc: drawTypeIc, rally: () => PALS.all() }), PALS = window.DunPals({ B: () => B, el, $, M, TYPES, typeOf, mult, reduce, fxPlay, floatTxt, bsfx, drawBars, checkEnd, botDmax });
+  const DBS = window.DunBoss({ B: () => B, el, $, M, TYPES, RAGE_SK, rage: (t) => RAGE_SK[t] || RAGE_SK.cosmic, reduce, anim, hitMe, drawBars, checkEnd, hold, rageFx, fxPlay, boardFx, shakeBoard, drawBoard, floatTxt, bsfx, sfx, minMoves, typeIc: drawTypeIc, typeOf, botDmax, grow: growMe, rally: () => PALS.all() }), PALS = window.DunPals({ B: () => B, el, $, M, TYPES, typeOf, mult, reduce, fxPlay, floatTxt, bsfx, drawBars, checkEnd, botDmax });
   const BOSS = window.AppBoss({
     el, nf, $, M, G, toast, sfx, TYPES, typeOf, strongVs, typeTag, hashOf, dayOf, xman, xpBoard, cloudOn, reduce, floatTxt, say, hitMe, palHit, hitTx, present, drawBars,
     uid: myUid, B: () => B, tab: () => tab, ready: () => !!myFighter(), onScreen: () => !!document.querySelector('.screen--arena.active'),

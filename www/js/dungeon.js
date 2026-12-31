@@ -23,7 +23,7 @@
     { n: 21, foes: 4, g: ['a'], st: [2], mul: 0.62, iv: 10500, berry: 2 },
     { n: 13, foes: 0, berry: 2 }
   ];
-  const ARENA = { mushroom: './images/monsters/dungeon/scene-camp.webp', lava: './images/monsters/dungeon/scene-lava.webp', moon: './images/monsters/dungeon/scene-graves.webp', rainbow: './images/monsters/dungeon/scene-gate.webp' };   // 5층 주인과 싸우는 무대
+  const ARENA = { mushroom: './images/monsters/dungeon/scene-camp.webp', lava: './images/monsters/dungeon/scene-lava.webp', moon: './images/monsters/dungeon/scene-graves.webp', rainbow: './images/monsters/dungeon/scene-gate.webp', summit: './images/monsters/dungeon/scene-throne.webp' };   // 5층 주인과 싸우는 무대
   const BOSS = { r: { mul: 1, iv: 8400 }, h: { mul: 1.08, iv: 8000 }, l: { mul: 1.18, iv: 7600 } };
   const MID = { mul: 0.72, iv: 9200 };   // 3층 파수꾼
   const BOSS_HP = [1.15, 0.11], BOSS_HURT = 1.2;   // 주인 체력 = 기본 배수 + 동료 한 마리마다, 필살기 피해 배수
@@ -34,18 +34,19 @@
     moon: { name: '달빛 유적', t: ['dark'], bg: './images/monsters/world/maze-moon.webp', say: '어둠 몬스터가 많아요', bye: '유적으로', amb: ['오래된 석판이 희미하게 빛난다.', '등 뒤에서 누가 쳐다보는 것 같다.'] },
     rainbow: { name: '레인보우 스페이스', t: ['light', 'cosmic'], p: 1, bg: './images/monsters/world/maze-space.webp', say: '빛·코스믹 몬스터만 나와요', bye: '별나라로', amb: ['별똥별이 발밑으로 지나간다.', '한 발 디딜 때마다 길이 반짝인다.'] },
     // 2부. up = 아래가 아니라 위로 올라가요
-    sky: { name: '하늘섬', t: ['water', 'elec'], up: 1, bg: './images/monsters/trip/skyisle.webp', say: '물·번개 몬스터가 많아요', bye: '구름 속으로', amb: ['발밑으로 구름이 흘러간다.', '멀리서 낮은 숨소리가 들린다.', '바위에 거대한 발톱 자국이 있다.'] },
-    fortress: { name: '회색 요새', t: ['elec', 'dark'], up: 1, bg: './images/monsters/dungeon/bg-fortress.webp', say: '번개·어둠 몬스터가 많아요', bye: '요새 틈으로', amb: ['빗방울이 바닥에서 하늘로 올라간다.', '철벽 너머에서 쇠사슬 끄는 소리가 난다.', '여기서는 그림자에도 색이 없다.'] }
+    sky: { name: '하늘섬', t: ['water', 'elec'], up: 1, bg: './images/monsters/dungeon/bg-sky.webp', say: '물·번개 몬스터가 많아요', bye: '구름 속으로', amb: ['발밑으로 구름이 흘러간다.', '멀리서 낮은 숨소리가 들린다.', '바위에 거대한 발톱 자국이 있다.'] },
+    fortress: { name: '회색 요새', t: ['elec', 'dark'], up: 1, bg: './images/monsters/dungeon/bg-fortress.webp', say: '번개·어둠 몬스터가 많아요', bye: '요새 틈으로', amb: ['빗방울이 바닥에서 하늘로 올라간다.', '철벽 너머에서 쇠사슬 끄는 소리가 난다.', '여기서는 그림자에도 색이 없다.'] },
+    summit: { name: '하늘 꼭대기', t: ['fire', 'water', 'grass', 'elec', 'light', 'dark', 'cosmic'], up: 1, bg: './images/monsters/dungeon/bg-summit.webp', say: '모든 타입의 몬스터가 나와요', bye: '섬으로', amb: ['몬스터들이 한 방향으로 엎드려 있다.', '깨진 하늘 틈으로 다른 계절이 보인다.', '발밑의 돌이 낮게 떨린다.'] }
   };
   // 1부·2부는 화면(#dungeon·#dungeon2)만 다르고 나머지는 같이 써요. 2부에는 텅 빈 소년도 같이 가요
-  const PARTS = { 1: ['mushroom', 'lava', 'moon', 'rainbow'], 2: ['sky', 'fortress'] }, partOf = (mz) => (PARTS[2].includes(mz) ? 2 : 1), PICK = { 1: 'mushroom', 2: 'sky' }, LAST2 = 7;
+  const PARTS = { 1: ['mushroom', 'lava', 'moon', 'rainbow'], 2: ['sky', 'fortress', 'summit'] }, partOf = (mz) => (PARTS[2].includes(mz) ? 2 : 1), PICK = { 1: 'mushroom', 2: 'sky' }, LAST2 = 7;
   const up = () => !!R && !!MAZES[R.maze].up, heroes = () => (part === 2 ? [...START, BOY] : START), BOY = 'absorber';
   const START = ['sunlion', 'firemonkey', 'droplet'];   // 탐험 몬스터 셋 (12/30 사용자 "스타팅 포켓몬 3명처럼"): 이 셋만 미로에 가요. 가진 것과 상관없이 누구나, 늘 2단
   const hero = (id) => { const f = AR().wild.fighter(id, START.includes(id) || id === BOY ? 2 : 0); return f && id === BOY ? Object.assign(f, { stage: 1, name: nm(id, 1) }) : f; };   // 소년은 힘을 빼앗긴 뒤라 세기만 2단, 모습은 1단
   // 층마다 생기는 일 (dungeon-things.js)
   let farAt = null, pend = null;
   const TH = window.DunThings({ any: (a) => any(a), rnd: (n) => rnd(n), sfx: (n) => sfx(n), R: () => R, last: FLOORS.length, D4: { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }, far: ([x, y]) => farAt[y][x], dist: (...a) => dist(...a), foe: (x, y) => foeAt(x, y) >= 0, map: () => MAP(), look: () => look(),
-    free: () => !locked() && on(), live: () => !!R && !R.end && !R.ask && !fighting && !busy && !ST().on() && on() && !document.hidden, up: () => up(), slide: (k, n) => slide(k, n, 0), hp: () => hpUi(), save: () => save(), lines: () => lines(), panel: () => { save(); panel(); MAP().size(); }, bag: () => bagMax(), story: () => R.story, scene: (k) => { const id = `${R.maze}.${k}`; if (tale(id, 1)) pend = () => tell(id, () => {}); }, pickMon: (g) => pickMon(g || any(floorOf().g), R.maze) });
+    free: () => !locked() && on(), live: () => !!R && !R.end && !R.ask && !fighting && !busy && !ST().on() && on() && !document.hidden, up: () => up(), slide: (k, n) => slide(k, n, 0), halt: () => { held = ''; next = ''; glide = false; }, hp: () => hpUi(), save: () => save(), lines: () => lines(), panel: () => { save(); panel(); MAP().size(); }, bag: () => bagMax(), story: () => R.story, scene: (k) => { const id = `${R.maze}.${k}`; if (tale(id, 1)) pend = () => tell(id, () => {}); }, pickMon: (g) => pickMon(g || any(floorOf().g), R.maze) });
   const bagMax = () => BAG + (TH.has('bag') ? 2 : 0);
   const HOME_P = 0.8;   // 야생이 그 미로의 타입일 확률
   const KEY = 'game2048.dungeon';
@@ -56,7 +57,7 @@
   const sfx = (n) => { try { if (window.AppSound) window.AppSound.play(n); } catch (e) { /* 소리는 없어도 돼요 */ } };
   const scene = (n) => window.dispatchEvent(new CustomEvent('game2048:scene', { detail: n }));
   // 지금 어울리는 곡: 첫 화면·결과는 탐험대 곡, 미로는 미로마다 다른 곡(야생과 싸울 때도 이어져요), 5층 주인과 싸울 때만 주인 곡
-  const song = () => (!R || R.end ? 'dun-title' : fighting && R.foes[R.fight] && (R.foes[R.fight].boss || R.foes[R.fight].mid) ? 'dun-boss' : 'dun-' + ({ sky: 'rainbow', fortress: 'moon' }[R.maze] || R.maze)), bgm = () => { if (on()) scene(song()); };
+  const song = () => (!R || R.end ? 'dun-title' : fighting && R.foes[R.fight] && (R.foes[R.fight].boss || R.foes[R.fight].mid) ? (R.maze === 'summit' && R.foes[R.fight].boss ? 'dun-king' : 'dun-boss') : 'dun-' + R.maze), bgm = () => { if (on()) scene(song()); };
   // 스토리 탐험에서 이 장면을 지금 보여 줄까요? 처음이면 안 본 것만, 다시 즐기는 중이면 탐험마다 한 번씩. small = 기기에만 적는 작은 장면
   const tale = (id, small) => { if (!R || !R.story) return false; if (!R.replay) return small ? ST().once(id) : ST().fresh(id); if (R.told.includes(id) || !ST().has(id)) return false; R.told.push(id); save(); return true; };
   const ST = () => window.DunStory, tell = (id, done) => { held = ''; next = ''; glide = false; ST().play(id, MAZES[R ? R.maze : pickMz].bg, () => { if (on()) done(); }); };   // 스토리 장면 (dungeon-story.js)
@@ -105,8 +106,8 @@
           out.buddy = { id: r.buddy, g, has };
         }
       }
-      if (ST().prize(cur.owned)) { const q = ST().PRIZE, has = q in st.mons; if (has) st.frag.l = (st.frag.l || 0) + 1; else st.mons[q] = 0; out.prize = { id: q, has }; }   // 스토리를 다 깬 선물 (한 번, 하루 한 마리와 상관없이)
-      cur.owned = [...M().repack(cur.owned, st).filter((x) => !MNM.test(String(x))), `mnm:${dayNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${r.rid}${k.g}`]; cur.owned = ST().into(cur.owned, !!out.prize);
+      const gifts = ST().prize(cur.owned); out.prize = gifts.map(([, q]) => { const has = q in st.mons; if (has) st.frag.l = (st.frag.l || 0) + 1; else st.mons[q] = 0; return { id: q, has }; });   // 스토리를 다 깬 선물 (한 번, 하루 한 마리와 상관없이)
+      cur.owned = [...M().repack(cur.owned, st).filter((x) => !MNM.test(String(x))), `mnm:${dayNo()}:${k.n}:${dayNo()}:${Math.floor(k.xp / 100)}:${r.rid}${k.g}`]; cur.owned = ST().into(cur.owned, gifts.map((q) => q[0]));
       return cur;
     });
     return out;
@@ -159,7 +160,7 @@
     if (Math.random() < 0.6 || boss) { const [x, y] = spot(4), sk = hero(R.mon); R.items.push({ x, y, k: sk && sk.skill ? 'bolt' : 'berry' }); }
     const note = !boss && R.story && (R.replay || ST().fresh(`${R.maze}.n${f}`)); if (note) { const [x, y] = spot(5); R.items.push({ x, y, k: 'note' }); }   // 아직 못 본 기록이 있으면 층마다 하나
     farAt = d; TH.fill(spot, used);
-    look(); R.log = boss ? '공기가 무겁다. 이 층 어딘가에 미로의 주인이 있다.' : f === 1 ? `미로에 들어왔다. ${up() ? '위로 가는 사다리를' : '계단을'} 찾자!` : `${f}층${up() ? '으로 올라왔다' : '에 내려왔다'}.`; if (R.foes.some((e) => e.mid)) R.log = `파수꾼이 ${up() ? '사다리를' : '계단을'} 막고 있다. 쓰러뜨려야 지나갈 수 있다.`; if (note) R.log += ' 어딘가에 찢어진 기록이 있다.';
+    look(); R.log = boss ? '공기가 무겁다. 이 층 어딘가에 미로의 주인이 있다.' : f === 1 ? `미로에 들어왔다. ${up() ? '위로 가는 사다리를' : '계단을'} 찾자!` : `${f}층${up() ? '으로 올라왔다' : '에 내려왔다'}.`; if (R.foes.some((e) => e.mid)) R.log = `파수꾼이 ${up() ? '사다리를' : '계단을'} 막고 있다. 쓰러뜨려야 지나갈 수 있다.`; if (note) R.log += R.maze === 'summit' ? ' 어디선가 무전기가 지직거린다.' : ' 어딘가에 찢어진 기록이 있다.';
   }
   // 둘레 4걸음까지 가 본 길로 적어요
   function look() {
@@ -207,7 +208,7 @@
   // 야생이 한 칸씩 움직여요. 나에게 부딪치면 그 번호
   function foes() {
     const d = dist(R.g, R.me[0], R.me[1]); let hit = -1;
-    if (TH.asleep()) return hit;   // 밤에는 야생이 자요
+    if (TH.asleep() || TH.gaze()) return hit;   // 밤에는 야생이 자고, 왕이 볼 때는 엎드려요
     R.foes.forEach((e, i) => {
       if (e.boss || e.mid) return; if (e.skip > 0) { e.skip--; return; }
       const n = DIRS.map(([a, b]) => [e.x + a, e.y + b]).filter(([x, y]) => !wall(x, y) && foeAt(x, y) < 0 && !TH.solid(x, y) && !(x === R.stairs[0] && y === R.stairs[1]));
@@ -227,7 +228,7 @@
     const i = R.items.findIndex((q) => q.x === R.me[0] && q.y === R.me[1]);
     if (i >= 0) {
       const it = R.items[i], I = ITEM[it.k];
-      if (it.k === 'note') { R.items.splice(i, 1); R.log = '찢어진 기록을 찾았다.'; save(); lines(); sfx('page'); tell(`${R.maze}.n${R.f}`, () => { if (hit >= 0) meet(hit); }); return; }
+      if (it.k === 'note') { R.items.splice(i, 1); R.log = R.maze === 'summit' ? '무전기에서 낯익은 목소리가 들린다.' : '찢어진 기록을 찾았다.'; save(); lines(); sfx('page'); tell(`${R.maze}.n${R.f}`, () => { if (hit >= 0) meet(hit); }); return; }
       if (R.bag.length < bagMax()) { R.items.splice(i, 1); R.bag.push(it.k); MAP().fx('pick', it.x, it.y, it.k); bagUi(); R.log = `${jo(I.name, '을', '를')} 주웠다!`; sfx('pick'); } else R.log = `가방이 꽉 차서 ${jo(I.name, '을', '를')} 못 넣었다.`;
       glide = false;
     }
@@ -282,7 +283,7 @@
       const m = M().monOf(e.id), F = floorOf(), P = e.boss ? BOSS[R.boss.g] : e.mid ? MID : F, big = e.boss || e.mid, T = TH.battle(e);
       const box = $('arBattle'); $('dunFight').appendChild(box); bgm();
       const charge = R.charge; R.charge = false;
-      AR().wild.start({ me, m, stage: e.st, pow: Math.max(20, Math.round(me.pow * P.mul)), iv: Math.round(P.iv * T.slow), hp: R.hp, gauge: charge ? 100 : T.half ? 50 : 0, bg: new URL((big && ARENA[R.maze]) || MAZES[R.maze].bg, location.href).href, boss: big ? 1 : 0, title: e.title, atk: T.atk, def: T.def, palx: T.palx, guard: T.guard, leaf: T.leaf, pals: R.pals.map((q) => ({ ...q })), hpx: e.boss ? BOSS_HP[0] + BOSS_HP[1] * R.pals.length : e.mid ? 1 + BOSS_HP[1] * R.pals.length : 1, hurt: BOSS_HURT * (e.mid ? 0.7 : 1) * T.def, place: MAZES[R.maze].name, onEnd: (r) => { if (R === my) after(i, r); } });
+      AR().wild.start({ me, m, stage: e.st, pow: Math.max(20, Math.round(me.pow * P.mul)), iv: Math.round(P.iv * T.slow), hp: R.hp, gauge: charge ? 100 : T.half ? 50 : 0, bg: new URL((big && ARENA[R.maze]) || MAZES[R.maze].bg, location.href).href, boss: big ? 1 : 0, title: e.title, atk: T.atk, def: T.def, palx: T.palx, guard: T.guard, leaf: T.leaf, pals: R.pals.map((q) => ({ ...q })), hpx: e.boss ? BOSS_HP[0] + BOSS_HP[1] * R.pals.length : e.mid ? 1 + BOSS_HP[1] * R.pals.length : 1, hurt: BOSS_HURT * (e.mid ? 0.7 : 1) * T.def, place: MAZES[R.maze].name, saga: R.story && e.boss && R.maze === 'summit' ? (k, done) => tell('summit.' + k, () => done(ST().picked() || { sunlion: 's', firemonkey: 'm', droplet: 'f' }[R.mon] || 'c')) : null, onEnd: (r) => { if (R === my) after(i, r); } });
     }, reduce() ? 60 : 680);
   }
   function giveBack() { const box = $('arBattle'), sc = document.querySelector('.screen--arena'); if (box && sc && box.parentNode !== sc) sc.insertBefore(box, $('arTut')); bgm(); }
@@ -379,7 +380,7 @@
     const mi = el('canvas', 'dun-mini'); mi.id = 'dunMini'; mp.appendChild(mi); const fl = el('div', 'dun-fl'); fl.id = 'dunFl'; mp.appendChild(fl); mp.appendChild(nb); const gq = el('div', 'dun-q'); gq.id = 'dunQ'; mp.appendChild(gq); const bo = el('div', 'dun-bo'); bo.id = 'dunBoons'; mp.appendChild(bo);
     const qt = btn('dun-qt', '포기', '', () => { if (locked()) return; held = ''; next = ''; glide = false; R.ask = 'quit'; save(); panel(); MAP().size(); sfx('click'); }); qt.setAttribute('aria-label', '탐험 포기'); qt.addEventListener('pointerdown', (e) => e.stopPropagation()); mp.appendChild(qt);
     const ui = el('div', 'dun-ui'); ui.id = 'dunUi'; p.appendChild(mp); p.appendChild(ui); box.appendChild(p); swipe(mp); panel(); moving = false; next = '';
-    MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, spike: (t) => TH.spike(t), heat: (h) => TH.heat(h), wind: () => TH.wind(), night: () => TH.night(), on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
+    MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, spike: (t) => TH.spike(t), heat: (h) => TH.heat(h), wind: () => TH.wind(), night: () => TH.night(), eye: () => TH.eye(), on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
     if (R.fight >= 0) { const e = R.foes[R.fight]; R.fight = -1; flee(e); save(); panel(); }   // 배틀 도중 앱이 꺼졌으면 도망친 걸로
   }
   // 체력 막대·숫자만 바로 고쳐요 (걷는 중에 다치거나 나을 때). 줄면 붉게, 늘면 초록으로 번쩍
@@ -484,7 +485,7 @@
     try { out = await claim(my); } catch (e) { busy = false; if (R !== my) return; inf.textContent = e && e.user ? e.message : '저장하지 못했어요. 인터넷 연결을 확인해 주세요.'; w.appendChild(btn('btn', '다시 저장하기', '', draw)); return; }
     busy = false; if (R !== my) return; R = null; save(); inf.textContent = '';
     const row = (a, b, c) => { const p = el('p', c || ''); p.appendChild(el('span', '', a)); p.appendChild(el('b', '', b)); inf.appendChild(p); };
-    if (out.prize) { row(out.prize.has ? '스토리 완료 선물' : '스토리 완료! 새 몬스터', out.prize.has ? '전설 조각 1개' : `${nm(out.prize.id, 1)} (전설)`, 'new'); s.appendChild(mon(out.prize.id, 1, 'happy', my.buddy ? 'dun-mon--p' : 'dun-mon--r')); sfx('win'); }
+    (out.prize || []).forEach((q) => { row(q.has ? '스토리 완료 선물' : '스토리 완료! 새 몬스터', q.has ? '전설 조각 1개' : `${nm(q.id, 1)} (전설)`, 'new'); s.appendChild(mon(q.id, 1, 'happy', my.buddy ? 'dun-mon--p' : 'dun-mon--r')); sfx('win'); });
     if (out.buddy) { const g = M().gradeOf(out.buddy.g).name; row(out.buddy.has ? '이미 있는 친구' : '새 몬스터', out.buddy.has ? `${g} 조각 1개` : `${nm(out.buddy.id, 1)} (${g})`, 'new'); sfx('win'); }
     else if (my.pals.length && !win) row('동료', `${my.pals.length}마리는 ${MAZES[my.maze].bye} 돌아갔어요`);
     else if (out.full) row('동료', '오늘은 이미 데려왔어요');
