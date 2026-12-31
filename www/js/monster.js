@@ -458,7 +458,7 @@
     });
     Object.keys(out.care).forEach((k) => { if (!(out.care[k].id in out.mons) || (k === '2' && out.careN < 2)) delete out.care[k]; });
     went.forEach(([k, id]) => { if (out.trips[k] && id in out.mons && !(id in out.away)) { out.trips[k].ids.push(id); out.away[id] = k; } });
-    const caring = [...Object.values(out.care).map((c) => c.id), ...Object.keys(out.away)];
+    const caring = Object.values(out.care).map((c) => c.id);   // 파견 간 몬스터는 파티·대표로 같이 쓸 수 있어요 (12/31 사용자 결정)
     [slots[1], slots[2], slots[3], slots[4]].forEach((id) => { if (id && id in out.mons && !out.party.includes(id) && !caring.includes(id)) out.party.push(id); });
     out.comp = lead in out.mons && !caring.includes(lead) ? lead : out.party[0] || '';
     return out;
@@ -658,8 +658,7 @@
   // ---- 키우미집 ----
   const nowMin = () => Math.floor(Date.now() / 60000);
   const careXp = (c) => Math.floor(Math.min(CARE.max * 60, Math.max(0, nowMin() - c.t)) / 60 * CARE.perH);
-  const AWAY_MSG = '파견 간 몬스터예요. 돌아오면 할 수 있어요.';
-  const noTrip = (id) => { if (id in mine().away) throw monErr(AWAY_MSG); };
+  const AWAY_MSG = '파견 간 몬스터예요. 돌아오면 맡길 수 있어요.';
   const monErr = (msg) => Object.assign(new Error(msg), { user: true });
   async function careTx(fn) {
     let out = null;
@@ -700,13 +699,12 @@
   const setComp = (id) => careTx((st) => {
     if (!(id in st.mons)) throw monErr('아직 없는 몬스터예요.');
     if (Object.values(st.care).some((c) => c.id === id)) throw monErr('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.');
-    if (id in st.away) throw monErr(AWAY_MSG);
     if (window.AppTrade && window.AppTrade.posted(id)) throw monErr('교환소에 올려 둔 몬스터예요. 교환 글을 먼저 내려 주세요.');
     st.comp = id;
   });
   const partyAdd = (id) => partyTx(id, (p) => {
     if (p.includes(id)) return p;
-    if (Object.values(mine().care).some((c) => c.id === id)) throw Object.assign(new Error('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.'), { user: true }); noTrip(id);
+    if (Object.values(mine().care).some((c) => c.id === id)) throw Object.assign(new Error('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.'), { user: true });
     if (p.length >= PARTY) throw Object.assign(new Error('파티가 꽉 찼어요. 먼저 한 마리를 빼 주세요.'), { user: true });
     return [...p, id];
   });
@@ -716,7 +714,7 @@
   });
   // i 번 칸에 id 넣기 (파티에 이미 있으면 두 칸 자리 바꾸기, 빈 칸이면 맨 뒤에)
   const partySet = (i, id) => partyTx(id, (p) => {
-    if (Object.values(mine().care).some((c) => c.id === id)) throw Object.assign(new Error('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.'), { user: true }); noTrip(id);
+    if (Object.values(mine().care).some((c) => c.id === id)) throw Object.assign(new Error('키우미집에 맡긴 몬스터예요. 먼저 데려와 주세요.'), { user: true });
     const j = p.indexOf(id);
     if (j >= 0) { if (i < p.length) { p[j] = p[i]; p[i] = id; } return p; }
     if (i < p.length) p[i] = id; else p.push(id);
@@ -1132,13 +1130,13 @@
     }
     box.appendChild(hint);
     // 파티 궁합 (mon-bond.js): 켜진 것 + 한 마리만 더 있으면 되는 것 (누르면 아래 목록이 그 무리만 보여요)
-    const BD = window.AppBond, caringIds = [...Object.values(st.care).map((c) => c.id), ...Object.keys(st.away)];
+    const BD = window.AppBond, caringIds = Object.values(st.care).map((c) => c.id);
     if (BD) box.appendChild(BD.panel({
       ids: st.party, have: Object.keys(st.mons).filter((id) => monOf(id) && !caringIds.includes(id)), sel: ed.bf || '',
       pick: (id) => { ed.bf = id; ed.tf = ''; drawSlot(); }, face: (id) => sprite(monOf(id), stageOf(monOf(id), st.mons[id]), .3, 'idle')
     }));
     // 타입 거르기
-    const caring = [...Object.values(st.care).map((c) => c.id), ...Object.keys(st.away)];
+    const caring = Object.values(st.care).map((c) => c.id);
     const all = Object.keys(st.mons).map(monOf).filter((m) => m && !caring.includes(m.id));
     const have = new Set(all.map(typeOfM));
     const chips = el('div', 'mped__chips');
@@ -1154,7 +1152,7 @@
     list.forEach((m) => {
       const sg = stageOf(m, st.mons[m.id]), at = st.party.indexOf(m.id), b = el('button', 'mdex mdex--got mdex--gb mg-' + m.g + (at >= 0 ? ' mped__in' : '')); b.type = 'button';
       b.appendChild(gradeBar(m));
-      b.appendChild(sprite(m, sg, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(el('em', 'mped__pw', `${sg}단 ⚔️${nf(bPow(m, st.mons[m.id]))}`)); b.appendChild(typeIc(m, 'mtyic--corner'));
+      b.appendChild(sprite(m, sg, 1, 'idle', true)); b.appendChild(el('small', '', nameOf(m, sg))); b.appendChild(el('em', 'mped__pw', `${m.id in st.away ? '🎒' : ''}${sg}단 ⚔️${nf(bPow(m, st.mons[m.id]))}`)); b.appendChild(typeIc(m, 'mtyic--corner'));
       if (at >= 0) b.appendChild(el('span', 'mdex__tag mdex__tag--on', `✓${at + 1}번`));
       const vt = vsTag(m); if (vt) b.appendChild(vt);
       b.addEventListener('click', () => {
@@ -1180,7 +1178,7 @@
     const ov = el('div', 'mslot'), box = el('div', 'mslot__box mped'), close = () => ov.remove();
     ov.id = 'monLead'; ov.addEventListener('click', (e) => { if (e.target === ov) close(); }); ov.appendChild(box);
     const paint = () => {
-      const st = mine(), out = [...Object.values(st.care).map((c) => c.id), ...Object.keys(st.away)], keep = box.scrollTop;
+      const st = mine(), out = Object.values(st.care).map((c) => c.id), keep = box.scrollTop;
       const all = Object.keys(st.mons).map(monOf).filter((m) => m && !out.includes(m.id)), have = new Set(all.map(typeOfM));
       box.textContent = '';
       const head = el('div', 'mslot__head'); head.appendChild(el('b', '', '👑 대표 바꾸기'));
@@ -1293,7 +1291,7 @@
       b.appendChild(el('b', '', nameOf(m, s)));
       b.appendChild(el('small', '', got ? '●'.repeat(s) + '○'.repeat(3 - s) : '못 만남'));
       if (got && !own) b.appendChild(el('span', 'mbk__tag mbk__tag--met', '보냄'));
-      if (inP || st.comp === m.id) b.appendChild(el('span', 'mbk__tag', st.comp === m.id ? '대표' : '파티'));
+      if (inP || st.comp === m.id) b.appendChild(el('span', 'mbk__tag', (st.comp === m.id ? '대표' : '파티') + (m.id in st.away ? ' 🎒' : '')));
       else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mbk__tag mbk__tag--care', '🏡'));
       else if (m.id in st.away) b.appendChild(el('span', 'mbk__tag', '파견'));
       b.addEventListener('click', () => openBook(m.id));
@@ -1334,7 +1332,7 @@
       b.appendChild(sprite(m, s, 1, 'idle', true));
       b.appendChild(el('small', '', nameOf(m, s)));
       b.appendChild(typeIc(m, 'mtyic--corner'));
-      if (inP || m.id === st.comp) b.appendChild(el('span', 'mdex__tag', m.id === st.comp ? '대표' : '파티'));
+      if (inP || m.id === st.comp) b.appendChild(el('span', 'mdex__tag', (m.id === st.comp ? '대표' : '파티') + (m.id in st.away ? ' 🎒' : '')));
       else if (Object.values(st.care).some((c) => c.id === m.id)) b.appendChild(el('span', 'mdex__tag mdex__tag--care', '🏡'));
       else if (m.id in st.away) b.appendChild(el('span', 'mdex__tag', '파견'));
       b.addEventListener('click', () => openPick(m.id));
@@ -1438,8 +1436,8 @@
     const nm = nameOf(m, s), careK = Object.keys(st.care).find((k) => st.care[k].id === m.id);
     if (careK) {
       box.appendChild(el('p', 'mdet__on', `🏡 키우미집 ${careK}번 칸에 맡겼어요 · 쌓인 경험치 +${nf(careXp(st.care[careK]))}`));
-    } else if (m.id in st.away) box.appendChild(el('p', 'mdet__on', '🎒 지금 파견 가 있어요. 돌아오면 파티에 넣을 수 있어요'));
-    else {
+    } else {
+      if (m.id in st.away) box.appendChild(el('p', 'mdet__on', '🎒 파견 가 있어요. 그동안에도 결투와 레이드에 쓸 수 있어요'));
       const lead = m.id === st.comp, where = [lead ? '👑 지금 대표예요' : '', at >= 0 ? `결투 파티 ${at + 1}번 칸이에요` : ''].filter(Boolean).join(' · ');
       if (where) box.appendChild(el('p', 'mdet__on', where));
       if (!lead) act('👑 대표로', setComp, `${josa(nm, '이', '가')} 대표가 됐어요!`);

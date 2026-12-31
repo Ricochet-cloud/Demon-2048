@@ -92,7 +92,7 @@
       out = { xp: 0, buddy: null };
       const win = r.end === 'home', full = r.cleared * XP_FLOOR;
       // 경험치는 같이 간 몬스터가, 없거나 자리를 비웠으면 대표 몬스터가 받아요
-      const out0 = (id) => id in st.away || Object.values(st.care).some((q) => q.id === id), to = r.mon in st.mons && !out0(r.mon) ? r.mon : st.comp in st.mons ? st.comp : '';
+      const out0 = (id) => Object.values(st.care).some((q) => q.id === id), to = r.mon in st.mons && !out0(r.mon) ? r.mon : st.comp in st.mons ? st.comp : '';
       if (to) {
         const m = M().monOf(to), x0 = st.mons[to], add = Math.min(Math.max(0, XP_DAY - k.xp), win ? full : Math.floor(full / 2));
         st.mons[to] = Math.min(999999999, x0 + add); out.xp = add; k.xp += add;

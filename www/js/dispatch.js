@@ -1,9 +1,9 @@
 // 몬스터 파견 (12/24) — 화면 #dispatch, 모양은 css/dispatch.css
-// - 파티에 없는 몬스터 1~3마리를 2·4·8시간 여행 보내고 보상(경험치·조각·골드, 대성공이면 가끔 고급~전설 알·영약)을 받아요. 실패는 없고 '대성공' 확률만 있어요
+// - 몬스터 1~3마리를 2·4·8시간 여행 보내고 보상(경험치·조각·골드, 대성공이면 가끔 고급~전설 알·영약)을 받아요. 실패는 없고 '대성공' 확률만 있어요
 // - 저장 (규칙 변경 없음, owned 안 표시. 읽기는 monster.js parse 의 trips·away·tripN, 쓰기는 여기):
 //     'mnj:<칸 1~3>:<파견지>:<시간>:<떠난 분>:<대성공 %>'  'mnh:<칸>:<몬스터>'  'mno:3' 3번 칸 열림  'mny:<YYYYMMDD>:<횟수>' 오늘 보낸 횟수
 //     대성공 확률은 떠날 때 정해서 적어 둬요 (그 뒤에 조건이 바뀌어도 그대로)
-// - 파견 간 몬스터는 파티(monster.js)·키우미집·교환소(trade.js, functions/logic.js monBusy)에 못 넣어요
+// - 파견 간 몬스터도 파티·대표로 쓸 수 있고, 파티·대표 몬스터도 보낼 수 있어요 (12/31 사용자 결정). 키우미집·교환소(trade.js, functions/logic.js monBusy)에만 못 넣어요
 // - 돌아온 알림은 서버 함수 g2048TripPush (10분마다)
 // - 새 파견지: images/monsters/trip/<id>.webp(960×640, 아래 1/3 이 바닥)를 넣고 PLACES 에 한 줄 (id 는 소문자·숫자 9자까지)
 (() => {
@@ -150,9 +150,9 @@
   const bonusIc = (id) => { if (!bonusImg(id)) return el('i', 'dpbi', id === 'x' ? '🧪' : '🧩'); const i = el('img', 'dpbi'); i.src = bonusImg(id); i.alt = ''; return i; };
   const bonusCls = (id) => 'mg-' + ({ e: 'n', fh: 'h', fl: 'l', x: 'a' }[id] || id);
   // 왜 못 보내는지 ('' = 보낼 수 있음)
-  const whyNot = (st, id) => (id in st.away ? '파견 중' : id === st.comp ? '대표' : st.party.includes(id) ? '파티' : Object.values(st.care).some((c) => c.id === id) ? '키우미집' : window.AppTrade && window.AppTrade.posted(id) ? '교환소' : '');
+  const whyNot = (st, id) => (id in st.away ? '파견 중' : Object.values(st.care).some((c) => c.id === id) ? '키우미집' : window.AppTrade && window.AppTrade.posted(id) ? '교환소' : '');
 
-  const WHY = { '파견 중': '이미 파견 가 있어서', 대표: '대표 몬스터라서', 파티: '파티에 있어서', 키우미집: '키우미집에 있어서', 교환소: '교환소에 올려 둬서' };
+  const WHY = { '파견 중': '이미 파견 가 있어서', 키우미집: '키우미집에 있어서', 교환소: '교환소에 올려 둬서' };
 
   // 추천 팀: 지금 보낼 수 있는 몬스터로 대성공 확률이 가장 높은 1~3마리. 같으면 여럿 → 아직 덜 큰 몬스터 먼저
   const bestMemo = {};
@@ -312,10 +312,10 @@
   const guideOff = () => { try { return localStorage.getItem(GUIDE) === 'off'; } catch (e) { return false; } };
   function guide(st) {
     const g = el('div', 'dpguide'); g.appendChild(el('h3', '', '몬스터 파견이 뭐예요?'));
-    g.appendChild(el('p', '', '쉬고 있는 몬스터를 여행 보내면 보상을 가지고 돌아와요. 실패는 없어요!'));
+    g.appendChild(el('p', '', '몬스터를 여행 보내면 보상을 가지고 돌아와요. 실패는 없고, 가 있는 동안에도 결투와 레이드에 쓸 수 있어요!'));
     const s = el('div', 'dpguide__st'), me = teamOf(st, Object.keys(st.mons)).sort((a, b) => b.s - a.s)[0];
     const step = (n, pics, t, sub) => { const c = el('div'); const i = el('div', 'dpguide__pic'); i.appendChild(pics); c.appendChild(i); c.appendChild(el('b', '', `${n}. ${t}`)); c.appendChild(el('small', '', sub)); s.appendChild(c); };
-    step(1, prop('bag'), '보내기', '파티에 없는 몬스터 1~3마리'); step(2, me ? M().sprite(me.m, me.s, 0.55, 'walk') : prop('diary'), '기다리기', '2·4·8시간, 앱을 꺼도 돼요'); step(3, prop('open'), '보상 받기', '돌아오면 상자를 열어요'); g.appendChild(s);
+    step(1, prop('bag'), '보내기', '내 몬스터 1~3마리'); step(2, me ? M().sprite(me.m, me.s, 0.55, 'walk') : prop('diary'), '기다리기', '2·4·8시간, 앱을 꺼도 돼요'); step(3, prop('open'), '보상 받기', '돌아오면 상자를 열어요'); g.appendChild(s);
     const u = el('ul', 'dpguide__get');
     [[ICON.xp, '경험치', '몬스터가 자라고 진화해요'], [ICON.frag, '조각', '모으면 더 높은 등급 알로 바꿔요'], [ICON.gold, '골드', '알 뽑기와 상점에서 써요'], ['egg', '알', '대성공이면 고급부터 전설 알까지 나올 수 있어요']].forEach(([i, t, w]) => {
       const l = el('li'), ic = el('i', '', i === 'egg' ? null : i); if (i === 'egg') { const e = el('img'); e.src = bonusImg('l'); e.alt = ''; ic.appendChild(e); }
@@ -362,11 +362,11 @@
       const f = el('div', 'dpcard__ft'), i = el('div', 'dpcard__in'); i.appendChild(el('p', '', x.p.say)); const cs = el('div', 'dpcard__cs'); cs.appendChild(el('small', '', '조건')); x.conds.forEach((q) => cs.appendChild(condEl(q, q.ok(team)))); i.appendChild(cs); f.appendChild(i); f.appendChild(el('span', 'dpcard__btn', '보내기')); c.appendChild(f);
       box.appendChild(c);
     });
-    box.appendChild(el('p', 'dpnote', '조건을 맞추면 대성공 확률이 올라가요. 대성공이면 보상을 더 많이 받아요. 파견 간 몬스터는 돌아올 때까지 파티, 키우미집, 교환소에 넣을 수 없어요.'));
+    box.appendChild(el('p', 'dpnote', '조건을 맞추면 대성공 확률이 올라가요. 대성공이면 보상을 더 많이 받아요. 파견 간 몬스터도 결투와 레이드에 그대로 쓸 수 있어요. 키우미집과 교환소에는 돌아온 뒤에 넣을 수 있어요.'));
   }
   function partyHint() {
-    const n = el('div', 'dpnone'); n.appendChild(el('p', '', '보낼 수 있는 몬스터가 없어요. 파티에서 한 마리를 빼거나 알을 뽑아 보세요.'));
-    n.appendChild(btn('btn btn--sub', '파티 바꾸기', () => M().openParty({ onClose: () => { if (on()) draw(); } }))); return n;
+    const n = el('div', 'dpnone'); n.appendChild(el('p', '', '보낼 수 있는 몬스터가 없어요. 키우미집에서 데려오거나 알을 뽑아 보세요.'));
+    const b = btn('btn btn--sub', '내 몬스터 보기'); b.dataset.go = 'mon'; n.appendChild(b); return n;
   }
 
   function drawPick(box, st) {
@@ -390,7 +390,7 @@
     all.forEach((x) => {
       const at = sel.includes(x.id), b = btn(`dpm mg-${x.m.g}${at ? ' on' : ''}${x.why ? ' off' : ''}`, null, () => {
         if (busy) return;
-        if (x.why) return toast(x.why === '파티' ? '파티 몬스터는 못 보내요. 파티에서 먼저 빼 주세요.' : `${WHY[x.why]} 지금은 못 보내요.`);
+        if (x.why) return toast(`${WHY[x.why]} 지금은 못 보내요.`);
         if (at) sel = sel.filter((q) => q !== x.id); else if (sel.length >= TEAM) return toast(`한 번에 ${TEAM}마리까지 보낼 수 있어요`); else sel.push(x.id);
         sfx('click'); draw();
       });

@@ -1851,10 +1851,10 @@
     for (let i = 0; i < lg.length; i++) { const m = lg[(n + i) % lg.length]; if (!out.includes(m)) { out.unshift(m); break; } }
     return out;
   }
-  // 픽창에서 고를 수 있는 내 몬스터 모두 (같은 글로). 파티 → 오늘의 무료 → 센 순서. 키우미집·파견 간 몬스터는 빼요
+  // 픽창에서 고를 수 있는 내 몬스터 모두 (같은 글로). 파티 → 오늘의 무료 → 센 순서. 키우미집에 맡긴 몬스터만 빼요 (파견 간 몬스터는 쓸 수 있어요)
   //   무료 몬스터는 3단에 전투력은 내 파티 평균. 내가 가진 몬스터면 더 센 쪽으로
   function livePool() {
-    const A = M(), st = A.parse(G().ownedList()), pt = myTeam(), out = new Set([...pt.map((f) => f.m.id), ...Object.values(st.care).map((c) => c.id), ...Object.keys(st.away)]);
+    const A = M(), st = A.parse(G().ownedList()), pt = myTeam(), out = new Set([...pt.map((f) => f.m.id), ...Object.values(st.care).map((c) => c.id)]);
     const rest = Object.keys(st.mons).filter((id) => !out.has(id)).map((id) => { const m = A.monOf(id); return fighterOf({ m, stage: A.stageOf(m, st.mons[id]), xp: st.mons[id] }); });
     const avg = pt.length ? pt.reduce((n, f) => n + f.pow, 0) / pt.length : 100, fr = freeToday(), lend = (m) => ({ m, stage: 3, type: typeOf(m.id), pow: avg });
     const up = (f) => (fr.includes(f.m) && (f.stage < 3 || f.pow < avg) ? lend(f.m) : f), mine = rest.map(up), free = fr.filter((m) => !pt.some((f) => f.m === m)).map((m) => mine.find((f) => f.m === m) || lend(m));
