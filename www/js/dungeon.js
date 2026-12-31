@@ -34,10 +34,11 @@
     moon: { name: '달빛 유적', t: ['dark'], bg: './images/monsters/world/maze-moon.webp', say: '어둠 몬스터가 많아요', bye: '유적으로', amb: ['오래된 석판이 희미하게 빛난다.', '등 뒤에서 누가 쳐다보는 것 같다.'] },
     rainbow: { name: '레인보우 스페이스', t: ['light', 'cosmic'], p: 1, bg: './images/monsters/world/maze-space.webp', say: '빛·코스믹 몬스터만 나와요', bye: '별나라로', amb: ['별똥별이 발밑으로 지나간다.', '한 발 디딜 때마다 길이 반짝인다.'] },
     // 2부. up = 아래가 아니라 위로 올라가요
-    sky: { name: '하늘섬', t: ['water', 'elec'], up: 1, bg: './images/monsters/trip/skyisle.webp', say: '물·번개 몬스터가 많아요', bye: '구름 속으로', amb: ['발밑으로 구름이 흘러간다.', '멀리서 낮은 숨소리가 들린다.', '바위에 거대한 발톱 자국이 있다.'] }
+    sky: { name: '하늘섬', t: ['water', 'elec'], up: 1, bg: './images/monsters/trip/skyisle.webp', say: '물·번개 몬스터가 많아요', bye: '구름 속으로', amb: ['발밑으로 구름이 흘러간다.', '멀리서 낮은 숨소리가 들린다.', '바위에 거대한 발톱 자국이 있다.'] },
+    fortress: { name: '회색 요새', t: ['elec', 'dark'], up: 1, bg: './images/monsters/dungeon/bg-fortress.webp', say: '번개·어둠 몬스터가 많아요', bye: '요새 틈으로', amb: ['빗방울이 바닥에서 하늘로 올라간다.', '철벽 너머에서 쇠사슬 끄는 소리가 난다.', '여기서는 그림자에도 색이 없다.'] }
   };
   // 1부·2부는 화면(#dungeon·#dungeon2)만 다르고 나머지는 같이 써요. 2부에는 텅 빈 소년도 같이 가요
-  const PARTS = { 1: ['mushroom', 'lava', 'moon', 'rainbow'], 2: ['sky'] }, partOf = (mz) => (PARTS[2].includes(mz) ? 2 : 1), PICK = { 1: 'mushroom', 2: 'sky' }, LAST2 = 7;
+  const PARTS = { 1: ['mushroom', 'lava', 'moon', 'rainbow'], 2: ['sky', 'fortress'] }, partOf = (mz) => (PARTS[2].includes(mz) ? 2 : 1), PICK = { 1: 'mushroom', 2: 'sky' }, LAST2 = 7;
   const up = () => !!R && !!MAZES[R.maze].up, heroes = () => (part === 2 ? [...START, BOY] : START), BOY = 'absorber';
   const START = ['sunlion', 'firemonkey', 'droplet'];   // 탐험 몬스터 셋 (12/30 사용자 "스타팅 포켓몬 3명처럼"): 이 셋만 미로에 가요. 가진 것과 상관없이 누구나, 늘 2단
   const hero = (id) => { const f = AR().wild.fighter(id, START.includes(id) || id === BOY ? 2 : 0); return f && id === BOY ? Object.assign(f, { stage: 1, name: nm(id, 1) }) : f; };   // 소년은 힘을 빼앗긴 뒤라 세기만 2단, 모습은 1단
@@ -55,7 +56,7 @@
   const sfx = (n) => { try { if (window.AppSound) window.AppSound.play(n); } catch (e) { /* 소리는 없어도 돼요 */ } };
   const scene = (n) => window.dispatchEvent(new CustomEvent('game2048:scene', { detail: n }));
   // 지금 어울리는 곡: 첫 화면·결과는 탐험대 곡, 미로는 미로마다 다른 곡(야생과 싸울 때도 이어져요), 5층 주인과 싸울 때만 주인 곡
-  const song = () => (!R || R.end ? 'dun-title' : fighting && R.foes[R.fight] && (R.foes[R.fight].boss || R.foes[R.fight].mid) ? 'dun-boss' : 'dun-' + (R.maze === 'sky' ? 'rainbow' : R.maze)), bgm = () => { if (on()) scene(song()); };
+  const song = () => (!R || R.end ? 'dun-title' : fighting && R.foes[R.fight] && (R.foes[R.fight].boss || R.foes[R.fight].mid) ? 'dun-boss' : 'dun-' + ({ sky: 'rainbow', fortress: 'moon' }[R.maze] || R.maze)), bgm = () => { if (on()) scene(song()); };
   // 스토리 탐험에서 이 장면을 지금 보여 줄까요? 처음이면 안 본 것만, 다시 즐기는 중이면 탐험마다 한 번씩. small = 기기에만 적는 작은 장면
   const tale = (id, small) => { if (!R || !R.story) return false; if (!R.replay) return small ? ST().once(id) : ST().fresh(id); if (R.told.includes(id) || !ST().has(id)) return false; R.told.push(id); save(); return true; };
   const ST = () => window.DunStory, tell = (id, done) => { held = ''; next = ''; glide = false; ST().play(id, MAZES[R ? R.maze : pickMz].bg, () => { if (on()) done(); }); };   // 스토리 장면 (dungeon-story.js)
@@ -206,6 +207,7 @@
   // 야생이 한 칸씩 움직여요. 나에게 부딪치면 그 번호
   function foes() {
     const d = dist(R.g, R.me[0], R.me[1]); let hit = -1;
+    if (TH.asleep()) return hit;   // 밤에는 야생이 자요
     R.foes.forEach((e, i) => {
       if (e.boss || e.mid) return; if (e.skip > 0) { e.skip--; return; }
       const n = DIRS.map(([a, b]) => [e.x + a, e.y + b]).filter(([x, y]) => !wall(x, y) && foeAt(x, y) < 0 && !TH.solid(x, y) && !(x === R.stairs[0] && y === R.stairs[1]));
@@ -329,11 +331,13 @@
     const how = el('div', 'dun-how'); [['걷기', '방향키나 화면을 밀어서 미로를 직접 걸어요'], ['배틀', '야생과 부딪치면 결투장과 같은 타일 배틀!'], ['동료', '이기면 동료가 돼요. 세 마리까지 같이 다니며 싸우고, 나갈 때 한 마리를 내 몬스터로!']].forEach(([a, b]) => { const p = el('p'); p.appendChild(el('b', '', a)); p.appendChild(document.createTextNode(b)); how.appendChild(p); }); if (!mark(owned()).rid || mark(owned()).rid === '0') w.appendChild(how);   // 한 번 다녀오면 설명은 접어요
     w.appendChild(storyCard());
     const mz = MAZES[pickMz], h0 = el('h3', 'dun-h', '어디로 갈까요?'), ms = el('div', 'dun-mzs'); w.appendChild(h0); w.appendChild(ms);
+    const shut = (k, t) => { const c = el('div', 'dun-mz dun-mz--no'), ct = el('div'); ct.appendChild(el('b', '', `${k}장 · ???`)); ct.appendChild(el('small', '', t)); c.appendChild(ct); ms.appendChild(c); };
     PARTS[part].forEach((k) => {
+      if (part === 2 && !ST().open(k)) { shut(ST().TEXT[k].no, `${ST().TEXT[k].no - 1}장을 끝내면 열려요`); return; }   // 2부는 차례대로만
       const q = MAZES[k], c = el('button', 'dun-mz' + (k === pickMz ? ' on' : '')); c.type = 'button'; c.setAttribute('aria-pressed', k === pickMz); c.style.backgroundImage = `url(${q.bg})`;
       const ct = el('div'), nb = el('b'); q.t.forEach((t) => nb.appendChild(typeIc(t))); nb.appendChild(document.createTextNode(part === 2 ? `${ST().TEXT[k].no}장 · ${q.name}` : q.name)); ct.appendChild(nb); ct.appendChild(el('small', '', q.say)); c.appendChild(ct);
       c.addEventListener('click', () => { if (k === pickMz) return; pickMz = k; sfx('click'); const y = window.scrollY; draw(); window.scrollTo(0, y); }); ms.appendChild(c);
-    }); if (part === 2) for (let k = 5 + PARTS[2].length; k <= LAST2; k++) { const c = el('div', 'dun-mz dun-mz--no'), ct = el('div'); ct.appendChild(el('b', '', `${k}장 · ???`)); ct.appendChild(el('small', '', '아직 갈 수 없는 곳이에요')); c.appendChild(ct); ms.appendChild(c); }
+    }); if (part === 2) for (let k = 5 + PARTS[2].length; k <= LAST2; k++) shut(k, '아직 갈 수 없는 곳이에요');
     // 스토리로 할지 자유롭게 할지: 그 장을 끝내면 고를 수 있어요 (끝내기 전엔 스토리, 아직 안 열린 장은 자유)
     const S = ST(), T = S.TEXT[pickMz], can = S.open(pickMz), done = S.seen(pickMz + '.clear'), story = can && (!done || mode() === 'story'), md = el('div', 'dun-md');
     [['story', '스토리', can ? `${T.no}장 「${T.name}」` + (done ? ' 다시 하기' : '') : `${T.no - 1}장을 끝내면 열려요`, can], ['free', '자유 탐험', can && !done ? `${T.no}장을 끝내면 열려요` : '5층 주인이 매번 달라요', !can || done]].forEach(([k, a, b, yes]) => {
@@ -375,7 +379,7 @@
     const mi = el('canvas', 'dun-mini'); mi.id = 'dunMini'; mp.appendChild(mi); const fl = el('div', 'dun-fl'); fl.id = 'dunFl'; mp.appendChild(fl); mp.appendChild(nb); const gq = el('div', 'dun-q'); gq.id = 'dunQ'; mp.appendChild(gq); const bo = el('div', 'dun-bo'); bo.id = 'dunBoons'; mp.appendChild(bo);
     const qt = btn('dun-qt', '포기', '', () => { if (locked()) return; held = ''; next = ''; glide = false; R.ask = 'quit'; save(); panel(); MAP().size(); sfx('click'); }); qt.setAttribute('aria-label', '탐험 포기'); qt.addEventListener('pointerdown', (e) => e.stopPropagation()); mp.appendChild(qt);
     const ui = el('div', 'dun-ui'); ui.id = 'dunUi'; p.appendChild(mp); p.appendChild(ui); box.appendChild(p); swipe(mp); panel(); moving = false; next = '';
-    MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, spike: (t) => TH.spike(t), heat: (h) => TH.heat(h), wind: () => TH.wind(), on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
+    MAP().attach({ cv, mini: mi, R: () => R, typeOf: (id) => AR().typeOf(id), last: FLOORS.length, spike: (t) => TH.spike(t), heat: (h) => TH.heat(h), wind: () => TH.wind(), night: () => TH.night(), on: () => on() && !(fighting && AR().wild.on()) && !document.hidden });
     if (R.fight >= 0) { const e = R.foes[R.fight]; R.fight = -1; flee(e); save(); panel(); }   // 배틀 도중 앱이 꺼졌으면 도망친 걸로
   }
   // 체력 막대·숫자만 바로 고쳐요 (걷는 중에 다치거나 나을 때). 줄면 붉게, 늘면 초록으로 번쩍
@@ -509,7 +513,7 @@
     if (fighting) { fighting = false; AR().wild.stop(); giveBack(); }   // R.fight 가 남아 있어서 다시 오면 도망친 걸로 해요
   });
   let waitT = 0;
-  function open(o) { nav = o.go; if (busy || fighting) return; const p2 = o.part === 2 ? 2 : 1; if (p2 !== part) { ST().stop(); part = p2; pickMz = PICK[part]; pick = ''; }
+  function open(o) { nav = o.go; if (busy || fighting) return; const p2 = o.part === 2 ? 2 : 1; if (p2 !== part) { ST().stop(); part = p2; pickMz = part === 2 && PARTS[2].filter((k) => ST().open(k)).pop() || PICK[part]; pick = ''; }
     clearTimeout(waitT); R = load();
     // 앱을 막 켜서 내 몬스터를 아직 못 불러왔으면 기다려요 (이때 '몬스터가 없다'고 보고 탐험을 지우면 안 돼요)
     if (R && !START.includes(R.mon) && R.mon !== BOY && !Object.keys(M().parse(owned()).mons).length) { R = null; $('dunBox').textContent = ''; $('dunBox').appendChild(el('p', 'dun-none', '탐험하던 곳을 찾는 중…')); waitT = setTimeout(() => { if (on()) open(o); }, 500); return; }

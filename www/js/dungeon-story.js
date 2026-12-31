@@ -5,7 +5,8 @@
 (() => {
   'use strict';
   const DIR = './images/monsters/dungeon/', BG = { war: DIR + 'scene-war.webp', camp: DIR + 'scene-camp.webp', graves: DIR + 'scene-graves.webp', gate: DIR + 'scene-gate.webp', sea: DIR + 'scene-moon.webp', ruin: DIR + 'scene-moon.webp', mushroom: DIR + 'scene-camp.webp', lava: DIR + 'scene-lava.webp', moon: DIR + 'scene-moon.webp', rainbow: DIR + 'scene-space.webp', black: '',
-    sky: DIR + 'scene-gate.webp', cliff: DIR + 'scene-gate.webp', nest: DIR + 'scene-moon.webp', fall: DIR + 'scene-gate.webp' };   // 2부 (전용 그림이 오면 이름만 바꿔요)
+    sky: DIR + 'scene-gate.webp', cliff: DIR + 'scene-gate.webp', nest: DIR + 'scene-moon.webp', fall: DIR + 'scene-gate.webp',
+    fortress: DIR + 'scene-gate.webp#g', greysky: DIR + 'scene-gate.webp#g', chained: DIR + 'scene-moon.webp#g', stone: DIR + 'scene-moon.webp#g', peak: DIR + 'scene-gate.webp#g' };   // '#g' = 색을 뺀 채로 보여 줘요   // 2부 (전용 그림이 오면 이름만 바꿔요)
   const WHO = { s: ['sunlion', '해바라기 사자'], m: ['firemonkey', '불꽃 원숭이'], f: ['droplet', '물장구 개구리'], p: ['', '1차 탐험대의 기록'], b: ['', '???'], c: ['absorber', '텅 빈 소년', 1] };
   const FACE = { s: 'lion', m: 'monkey', f: 'frog' };   // 얼굴 그림 face-<이름>.webp 표정 4칸. 사자 0 침착 1 호통 2 놀람 3 슬픔 · 원숭이 0 비웃음 1 화남 2 놀람 3 씁쓸 · 개구리 0 멍함 1 겁먹음 2 결심 3 미소(가슴 빛)
   const TEXT = {
@@ -324,10 +325,70 @@
         { t: '5장 「잠든 용의 둥지」 끝' },
       ],
     },
+    // look: 용의 모습 ctl 지배당함 · stone 돌 · '' 원래대로 (바꿀 때까지 이어져요), grow: 소년이 2단으로 자람, inv: 화면 색이 잠깐 뒤집힘
+    fortress: {
+      no: 6, part: 2, name: '삼켜진 하늘', host: ['gemdragon', 'r', 1],
+      intro: [
+        { t: '하늘이 회색이다. 용이 머리 위를 지나갈 때마다 물이 거꾸로 흐르고, 낮이 밤이 된다.', bg: 'greysky' },
+        { t: '둥지 둘레에는 검은 철벽이 서 있었다. 하룻밤 사이에 세운 것이 아니다.', bg: 'greysky' },
+        ['s', '길드의 요새다. 처음부터 여기를 노렸군.'],
+        ['m', '저걸 이기라고?', 2],
+        ['s', '이기는 게 아니다. 이마의 코어까지만 간다.', 1],
+        ['f', '용의 목소리가 안 들려. 배고프다는 소리만 들려.', 1],
+        ['c', '그건 내 목소리야.'],
+      ],
+      notes: [
+        [{ w: 'p', nm: '길드장의 장부', t: '소년. 구입가: 토벌대 한 부대. 백 년 사용. 뽑을 것은 다 뽑음. 폐기.' }, ['c', '나, 폐기래.'], ['m', '밑에 한 줄 써 놔. 폐기한 게 지금 올라간다고.', 1]],
+        [{ w: 'p', nm: '길드장의 장부', t: '백 년간 소년의 힘을 조금씩 마셔 수명을 유지함. 늙음도 삼켜지더군.' }, ['s', '백 년 전 석판의 길드장도 저놈이었나.', 2]],
+        [{ w: 'p', nm: '길드장의 장부', t: '목줄 지급 명단. 11번 부대장, 불꼬리 동생, 개울의 개구리. 재료: 소년의 힘 한 방울. 효과: 안개가 건드리지 않음. 부작용: 자라는 힘도 삼켜짐. 부작용 쪽이 마음에 든다.' }, ['m', '각인이 아니라 개목걸이였네. 떼는 법은 안 적혀 있어?', 1], ['s', '다음 장이 뜯겨 있다.']],
+        [{ w: 'p', nm: '길드장의 장부', t: '용의 의지는 삼켰으나 일곱 빛은 뽑히지 않음. 용이 지칠 때까지 싸워 줄 상대가 필요하다. 그런 상대는 세상에 없다. …아니, 있군.' }, ['f', '이거, 우리 얘기야?', 1], ['s', '함정이다. 알고도 가야 하는 함정이다.', 1]],
+      ],
+      mid: [
+        { t: '철문 앞에 주황빛 눈 하나가 켜졌다. 몸의 절반이 기계다. 갑옷마다 길드의 번호가 찍혀 있다.', m: ['deathknight', 3] },
+        { w: 'b', nm: '사이보그 나이트', t: '침입자 넷. 그중 하나는 전직 부대장. 확인.', m: ['deathknight', 3] },
+        ['s', '비켜라. 저 용이 풀리든 묶이든, 이 요새는 오늘 무너진다.', 1],
+        { w: 'b', nm: '사이보그 나이트', t: '알고 있다. 그래도 나는 고철이 되기 싫다.', m: ['deathknight', 3] },
+      ],
+      midwin: [
+        { w: 'b', nm: '사이보그 나이트', t: '…가라. 못 본 걸로 하겠다.', m: ['deathknight', 3] },
+        { w: 'b', nm: '사이보그 나이트', t: '어차피 나도 곧 장부에서 지워진다.', m: ['deathknight', 3] },
+      ],
+      boss: [
+        { t: '무너진 둥지. 용이 날개를 편다. 하늘이 전부 가려진다.', bg: 'chained', m: ['gemdragon', 3], look: 'ctl' },
+        { t: '일곱 보석이 검은 테두리를 두르고 타오른다. 이마에는 검은 코어가 박혀 있다.', bg: 'chained', m: ['gemdragon', 3] },
+        ['s', '용이여. 길을 열어 다오. 그대를 묶은 것을 끊으러 왔다.'],
+        { w: 'b', nm: '일곱 빛깔 용', t: '…………명령. 대로. 전부, 삼킨다.', bg: 'chained', m: ['gemdragon', 3] },
+        ['c', '그 말, 내가 하던 말이야.'],
+        ['m', '전설이랑 정면으로 붙네. 형, 나 죽으면 바나나는 같이 묻어 줘.', 3],
+        ['s', '전원, 살아서 저 이마까지 간다!', 1],
+      ],
+      clear: [
+        { t: '용의 머리가 처음으로 땅에 닿았다. 소년이 이마로 뛰어올라 검은 코어에 손을 얹는다.', bg: 'chained', m: ['gemdragon', 3], look: 'ctl', f: ['c'] },
+        ['c', '돌아와. 거기 네 자리 아니야.'],
+        { t: '검은 힘이 소년에게 빨려 들어간다. 소년의 몸이 자란다. 손끝이 떨린다.', bg: 'chained', grow: 1, f: ['c'] },
+        ['f', '멈출 수 있어?', 1],
+        ['c', '…응. 이제는 멈추는 법 알아.'],
+        { t: '용의 눈에 일곱 빛이 돌아온다. 그 눈이 소년을 내려다본다.', bg: 'chained', m: ['gemdragon', 3], look: '', lit: 1 },
+        { w: 'b', nm: '일곱 빛깔 용', t: '네 허기였나. 백 년을 이런 것과 살았단 말이냐.', bg: 'chained', m: ['gemdragon', 3] },
+        { t: '짝, 짝, 짝. 박수 소리.', bg: 'chained', m: ['blacklion', 2], lit: 1 },
+        { w: 'b', nm: '길드장', t: '수고했다. 용을 여기까지 지치게 할 수 있는 건 너희뿐이었지.', bg: 'chained', m: ['blacklion', 2] },
+        { w: 'b', nm: '일곱 빛깔 용', t: '벌레가.', bg: 'chained', m: ['gemdragon', 3] },
+        { w: 'b', nm: '길드장', t: '그 벌레 안에도 백 년 치 허기가 있다.', bg: 'chained', m: ['blacklion', 2] },
+        { t: '검은 발톱이 허공을 그었다. 일곱 빛이 용의 몸에서 뜯겨 나간다. 은빛 비늘이 끝에서부터 돌로 굳는다.', bg: 'chained', m: ['gemdragon', 3], look: 'ctl', lit: 1 },
+        ['c', '안 돼!'],
+        { t: '길드장이 남은 손을 탐험대에게 뻗는다. 검은 불꽃이 쏟아진다. 돌이 되어 가는 날개가 그 앞을 막아섰다.', bg: 'stone', m: ['gemdragon', 3], lit: 1 },
+        { w: 'b', nm: '일곱 빛깔 용', t: '착각하지 마라. 빚을 지기 싫을 뿐이다. …가라, 땅의 것들아. 내 하늘을 되찾아 와라.', bg: 'stone', m: ['gemdragon', 3] },
+        { t: '용이 완전히 돌이 되었다. 날개를 편 채로. 불꽃은 단 하나도 그 뒤로 넘어오지 못했다.', bg: 'stone', m: ['gemdragon', 3], look: 'stone', lit: 1 },
+        { t: '하늘 꼭대기. 맑던 일곱 빛이 검은 갈기에 닿는 순간 검게 물든다. 세상의 색이 한순간 뒤집힌다.', bg: 'peak', m: ['blacklion', 3], lit: 1, inv: 1 },
+        { w: 'b', nm: '길드장', t: '물. 불. 풀. 번개. 빛. 어둠. 별.', bg: 'peak', m: ['blacklion', 3] },
+        { w: 'b', nm: '길드장', t: '…좋군. 이제 전부 내 것이다.', bg: 'peak', m: ['blacklion', 3] },
+        { t: '6장 「삼켜진 하늘」 끝' },
+      ],
+    },
   };
 
   // ============ 본 장면 기록 ============
-  const RE = /^mni:([01]):(\d{1,3}):(\d{1,3}):(\d{1,3}):(\d{1,3})$/, ORDER = ['mushroom', 'lava', 'moon', 'rainbow', 'sky'], N1 = 5;
+  const RE = /^mni:([01]):(\d{1,3}):(\d{1,3}):(\d{1,3}):(\d{1,3})$/, ORDER = ['mushroom', 'lava', 'moon', 'rainbow', 'sky', 'fortress'], N1 = 5;
   // 2부(5장~7장)는 'mnn:<5장>:<6장>:<7장>' 에 따로 (1부 기록 모양은 그대로). 순서는 ORDER, 아직 없는 장은 0
   const RE2 = /^mnn:(\d{1,3}):(\d{1,3}):(\d{1,3})$/, ZERO = [0, 0, 0, 0, 0, 0, 0, 0], PART = (maze) => (TEXT[maze] && TEXT[maze].part) || 1;
   const uid = () => (window.AppCloud && window.AppCloud.uid) || 'me', key = () => 'game2048.dunstory.' + uid();
@@ -372,12 +433,13 @@
       const n = m ? m + g : ''; if ((cast[k] ? cast[k].n : '') === n) return; if (cast[k]) cast[k].e.remove(); delete cast[k]; if (!m) return;
       const e = el('div', `dst__a dst__a--${k}`); e.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(m), g, s, 'idle')); who.appendChild(e); cast[k] = { n, e };
     };
-    let foe = null, team = id !== 'open', down = false; const two = PART(id.split('.')[0]) === 2, crew = two ? ['f', 's', 'm', 'c'] : ['f', 's', 'm'];
+    let foe = null, team = id !== 'open', down = false, grown = 0, look = ''; const two = PART(id.split('.')[0]) === 2, crew = two ? ['f', 's', 'm', 'c'] : ['f', 's', 'm'];
     const stage = (q, w) => {
+      if (q.grow) grown = 1; if (q.look != null) look = q.look; if (q.inv && !reduce()) { my.classList.add('inv'); setTimeout(() => my.classList.remove('inv'), 900); }
       if (q.bg === 'sea') team = true; if (q.out) foe = null; const maze = id.split('.')[0]; if (w === 'b') foe = q.m || foe || (id.endsWith('.scout') ? null : [(TEXT[maze].host || [''])[0], 3]); else if (w === 'c' && !two) foe = ['absorber', 1]; else if (q.m) foe = q.m;   // 말하는 이가 이미 서 있으면 그대로
       if (q.down) down = true; else if (w === 'f' || (q.f && q.f[0] === 'f')) down = false;
-      who.className = 'dst__who ' + (two ? 'four ' : '') + (!team ? 'solo' : foe ? 'duel' : 'trio'); crew.forEach((k) => put(k, team ? WHO[k][0] : '', k === 'c' ? 1 : 2, k === 'c' ? 2 : 1.25)); const huge = !!foe && foe[0] === 'gemdragon'; put('foe', foe && foe[0], foe && foe[1], huge ? 2.9 : 1.7); if (huge) cast.foe.e.classList.add('huge');   // 전설의 용은 뒤에서 모두를 내려다봐요
-      const on = w === 'b' || (w === 'c' && !two) ? 'foe' : w || (q.f && q.f[0]) || (q.m ? 'foe' : ''); Object.keys(cast).forEach((k) => { const c = cast[k].e.classList; c.toggle('on', k === on); c.toggle('off', !!on && on !== 'p' && k !== on); c.toggle('dark', k === 'foe' && !!q.m && !q.lit && !w); c.toggle('down', k === 'f' && down); });
+      who.className = 'dst__who ' + (two ? 'four ' : '') + (!team ? 'solo' : foe ? 'duel' : 'trio'); crew.forEach((k) => put(k, team ? WHO[k][0] : '', k === 'c' ? 1 + grown : 2, k === 'c' ? 2 - grown * 0.6 : 1.25)); const huge = !!foe && foe[0] === 'gemdragon'; put('foe', foe && foe[0], foe && foe[1], huge ? 2.9 : 1.7); if (huge) { const c = cast.foe.e.classList; c.add('huge'); c.toggle('ctl', look === 'ctl'); c.toggle('stone', look === 'stone'); }   // 전설의 용은 뒤에서 모두를 내려다봐요
+      const on = w === 'b' || (w === 'c' && !two) ? 'foe' : w || (q.f && q.f[0]) || (q.m ? 'foe' : ''); Object.keys(cast).forEach((k) => { const c = cast[k].e.classList; c.toggle('on', k === on); c.toggle('off', !!on && on !== 'p' && k !== on); c.toggle('dark', k === 'foe' && !!q.m && !q.lit && !w && !look); c.toggle('down', k === 'f' && down); });
     };
     const end = (ok) => { clearInterval(T); clearInterval(G); my.remove(); window.removeEventListener('keydown', key2, true); if (box === my) { box = null; close = null; document.documentElement.classList.remove('dun-tell'); } if (ok) { if (id === 'open' || id.split('.')[1] in BIT) mark(id); done(); } };
     const show = () => { clearInterval(T); T = 0; p.textContent = full; if (asking) { if (!tx.querySelector('.dst__ask')) tx.appendChild(asks(L[i].ask)); } else tx.classList.add('on'); };
@@ -396,7 +458,7 @@
       if (T) { show(); return; } if (asking) return;
       if (++i >= L.length) { end(true); return; }
       const q = Array.isArray(L[i]) ? { w: L[i][0], t: L[i][1], e: L[i][2] } : L[i], w = q.w || ''; if (i) sfx('click');
-      const b = q.bg ? BG[q.bg] : img == null ? bg : img; if (b !== img) { img = b; pic.classList.toggle('sc', /scene-/.test(b)); pic.style.setProperty('--px', q.bg === 'war' ? '66%' : '50%'); pic.style.backgroundImage = b ? `url(${b})` : 'none'; }
+      const b = q.bg ? BG[q.bg] : img == null ? bg : img; if (b !== img) { img = b; pic.classList.toggle('sc', /scene-/.test(b)); pic.classList.toggle('grey', /#g$/.test(b)); pic.style.setProperty('--px', q.bg === 'war' ? '66%' : '50%'); pic.style.backgroundImage = b ? `url(${b})` : 'none'; }
       clearInterval(G); num.textContent = '';
       if (q.n === 'grow' || q.n === 'top') { const Z = q.n === 'top' ? 2048 : 1024; let v = Z === 2048 ? 256 : 2; const put = () => { num.textContent = ''; num.appendChild(tile(v)); }; if (reduce()) v = Z; put(); if (v < Z) G = setInterval(() => { v *= 2; put(); if (v >= Z) clearInterval(G); }, Z === 2048 ? 420 : 190); }
       else (q.n || []).forEach((v, k) => { const t = tile(v); t.style.animationDelay = k * 90 + 'ms'; num.appendChild(t); });

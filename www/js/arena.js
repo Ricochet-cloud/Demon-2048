@@ -643,7 +643,7 @@
   // wd = 미로 탐험의 야생 몬스터 (dungeon.js, 그땐 i 는 -1): { me 내 몬스터, m, stage, pow, iv, hp 남은 체력 비율, gauge, bg 무대 그림, onEnd({ win, quit, hp }) }
   function wildFoe(w) {
     const t = typeOf(w.m.id), name = M().nameOf(w.m, w.stage);
-    return { bot: { name, iv: w.iv, pw: w.pow, wild: true, say: {}, ace: w.boss ? DBS.say(w.m.id) : '' }, idx: -1, m: w.m, stage: w.stage, name, type: t, pow: w.pow, skill: w.stage >= 2 ? SKILLS[t][0] : null, skill2: botSkill2(name, w.m, t, w.stage) };
+    return { bot: { name, iv: w.iv, pw: w.pow, wild: true, say: {}, ace: w.boss ? DBS.say(w.m.id, w.place) : '' }, idx: -1, m: w.m, stage: w.stage, name, type: t, pow: w.pow, skill: w.stage >= 2 ? SKILLS[t][0] : null, skill2: botSkill2(name, w.m, t, w.stage) };
   }
   function start(i, gh, npc, lv, wd) {
     weekBots();
@@ -3880,7 +3880,7 @@
   }
   // 대장 레이드 (boss.js): 배틀에서 필요한 것만 넘겨요
   // 미로 5층 주인의 필살기 (dungeon-boss.js)
-  const DBS = window.DunBoss({ B: () => B, el, $, M, TYPES, RAGE_SK, rage: (t) => RAGE_SK[t] || RAGE_SK.cosmic, reduce, anim, hitMe, drawBars, checkEnd, hold, rageFx, fxPlay, boardFx, shakeBoard, drawBoard, floatTxt, bsfx, sfx, minMoves, rally: () => PALS.all() }), PALS = window.DunPals({ B: () => B, el, $, M, TYPES, typeOf, mult, reduce, fxPlay, floatTxt, bsfx, drawBars, checkEnd, botDmax });
+  const DBS = window.DunBoss({ B: () => B, el, $, M, TYPES, RAGE_SK, rage: (t) => RAGE_SK[t] || RAGE_SK.cosmic, reduce, anim, hitMe, drawBars, checkEnd, hold, rageFx, fxPlay, boardFx, shakeBoard, drawBoard, floatTxt, bsfx, sfx, minMoves, typeIc: drawTypeIc, rally: () => PALS.all() }), PALS = window.DunPals({ B: () => B, el, $, M, TYPES, typeOf, mult, reduce, fxPlay, floatTxt, bsfx, drawBars, checkEnd, botDmax });
   const BOSS = window.AppBoss({
     el, nf, $, M, G, toast, sfx, TYPES, typeOf, strongVs, typeTag, hashOf, dayOf, xman, xpBoard, cloudOn, reduce, floatTxt, say, hitMe, palHit, hitTx, present, drawBars,
     uid: myUid, B: () => B, tab: () => tab, ready: () => !!myFighter(), onScreen: () => !!document.querySelector('.screen--arena.active'),

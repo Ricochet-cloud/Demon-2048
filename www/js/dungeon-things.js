@@ -1,16 +1,16 @@
 // 몬스터 탐험대: 층마다 생기는 일 (12/30 사용자 "분량이 빈약" → 네 가지 모두 확정). 걷기·배틀은 dungeon.js, 그리기는 dungeon-map.js
 // - 목표(QUEST): 1~4층은 목표를 이뤄야 계단이 열려요. 3층은 파수꾼(중간 보스). 위치는 작은 지도에 노란 점으로 늘 보여요
 // - 사건: 보물상자(가끔 미믹)·가시 함정·잠긴 문과 열쇠(안에 강화 상자)·떠돌이 상인·몬스터 소굴(다가가면 야생이 우르르, 다 이기면 강화 상자)
-// - 장마다 규칙: 버섯 숲 포자 버섯(시야가 좁아짐)·용암 동굴 차오르는 용암·달빛 유적 안 볼 때 다가오는 석상·레인보우 스페이스 순간이동 발판·하늘섬 용의 숨결(바람)
+// - 장마다 규칙: 버섯 숲 포자 버섯(시야가 좁아짐)·용암 동굴 차오르는 용암·달빛 유적 안 볼 때 다가오는 석상·레인보우 스페이스 순간이동 발판·하늘섬 용의 숨결(바람)·회색 요새 뒤집히는 낮밤
 // - 강화(BOON): 층을 내려갈 때마다 셋 중 하나. 이번 탐험 동안만. 코인도 이번 탐험에서만 써요
 // - 모두 R(지금 탐험)에 적어서 껐다 켜도 이어져요: things·coin·boons·quest·fog·hot·key
 window.DunThings = (A) => {
   'use strict';
   const { any, rnd, sfx } = A, R = () => A.R();
-  const QUEST = { mushroom: ['scout', 'lever', 'mid', 'beacon'], lava: ['lever', 'bridge', 'mid', 'scout'], moon: ['beacon', 'scout', 'mid', 'lever'], rainbow: ['lever', 'beacon', 'mid', 'bridge'], sky: ['beacon', 'bridge', 'mid', 'lever'] };
-  const Q = { scout: { n: 1, t: '실종된 대원 찾기' }, lever: { n: 2, t: '레버 당기기' }, beacon: { n: 3, t: '봉화 켜기' }, bridge: { n: 2, t: '판자를 모아 다리 고치기' }, mid: { n: 1, t: '파수꾼 쓰러뜨리기' }, boss: { n: 1, t: '미로의 주인 쓰러뜨리기' } };
+  const QUEST = { mushroom: ['scout', 'lever', 'mid', 'beacon'], lava: ['lever', 'bridge', 'mid', 'scout'], moon: ['beacon', 'scout', 'mid', 'lever'], rainbow: ['lever', 'beacon', 'mid', 'bridge'], sky: ['beacon', 'bridge', 'mid', 'lever'], fortress: ['chain', 'lever', 'mid', 'beacon'] };
+  const Q = { scout: { n: 1, t: '실종된 대원 찾기' }, lever: { n: 2, t: '레버 당기기' }, beacon: { n: 3, t: '봉화 켜기' }, chain: { n: 3, t: '용을 묶은 쇠사슬 끊기' }, bridge: { n: 2, t: '판자를 모아 다리 고치기' }, mid: { n: 1, t: '파수꾼 쓰러뜨리기' }, boss: { n: 1, t: '미로의 주인 쓰러뜨리기' } };
   // 3층 파수꾼 [몬스터, 이름, 단계(없으면 3)]: 그 장을 끝낼 때까지는 정해진 몬스터 (동료로는 다른 고급 몬스터가 와요)
-  const MID = { mushroom: ['mossknight', '포자를 뒤집어쓴 정찰병'], lava: ['lavadino', '길드가 풀어 둔 사냥개'], moon: ['talmask', '죽은 부대의 목소리'], rainbow: ['maze', '눈을 뜬 미궁'], sky: ['hyena', '길드의 회수꾼', 2] };
+  const MID = { mushroom: ['mossknight', '포자를 뒤집어쓴 정찰병'], lava: ['lavadino', '길드가 풀어 둔 사냥개'], moon: ['talmask', '죽은 부대의 목소리'], rainbow: ['maze', '눈을 뜬 미궁'], sky: ['hyena', '길드의 회수꾼', 2], fortress: ['deathknight', '요새 경비대장'] };
   const BOON = [
     { k: 'atk', t: '타오르는 검', s: '내 공격 +20%' }, { k: 'blood', t: '붉은 심장', s: '배틀에서 이기면 체력 8% 회복' }, { k: 'def', t: '푸른 방패', s: '받는 피해 -15%' }, { k: 'gauge', t: '번개 각인', s: '배틀을 기술 게이지 50%로 시작' },
     { k: 'pals', t: '무리의 발톱', s: '동료 공격 2배' }, { k: 'chain', t: '황금 사슬', s: '배틀마다 콤보가 한 번 안 끊김' }, { k: 'slow', t: '깨진 모래시계', s: '상대 공격이 15% 느려짐' }, { k: 'leaf', t: '빛나는 잎', s: '퍼즐을 맞출 때마다 체력 2% 회복' },
@@ -43,7 +43,15 @@ window.DunThings = (A) => {
     else if (W.s === 2 && W.t > BLOW) { W.s = 0; W.t = -rnd(3000); }
   }
   const due = () => !!wind() && W.s === 1 && W.t > WARN;   // 걷는 중이면 한 칸을 마치고 멈춰서 바람을 맞아요
-  setInterval(() => { gale(); if (!A.free()) return; const r = R(); if (r.maze === 'lava' && r.f < A.last) { lava(); const h = hot(...r.me); if (h && burn(h)) { A.save(); A.lines(); } } const t = at(...R().me); if (t && t.k === 'trap' && spike(t) === 2 && pierce(t)) { A.save(); A.lines(); } }, 90);   // 판 위에 서 있을 때
+  // 뒤집히는 낮밤(회색 요새): 16초 낮 → 용이 머리 위를 지나감(2.4초) → 7초 밤. 밤에는 앞이 좁아지지만 야생이 잠들어서 안 움직이고, 덮치면 게이지 절반으로 시작해요
+  const DAY = [16000, 2400, 7000]; let N = null, nt = 0;
+  const night = () => (!N || !R() || R().maze !== 'fortress' || R().f === A.last || N.f !== R().rid + R().f ? null : { s: N.s, p: N.t / DAY[N.s], v: N.s === 1 ? Math.max(0, N.t / DAY[1] * 2 - 1) : N.s === 2 ? Math.min(1, (DAY[2] - N.t) / 700) : 0 });
+  const asleep = () => { const n = night(); return !!n && n.s === 2; };
+  function turnSky() {
+    const r = R(), n = performance.now(), dt = Math.min(200, n - nt); nt = n; if (!r || r.maze !== 'fortress' || r.f === A.last || !A.live()) return; if (!N || N.f !== r.rid + r.f) N = { f: r.rid + r.f, s: 0, t: 4000 }; N.t += dt; if (N.t < DAY[N.s]) return;
+    N.s = (N.s + 1) % 3; N.t = 0; log(['다시 낮이다. 야생이 눈을 떴다.', '용이 머리 위를 지나간다. 낮이 밤으로 뒤집힌다!', '밤이다. 야생이 잠들었다. 지금 덮치면 기술 게이지가 절반 찬 채로 싸운다.'][N.s]); A.lines(); if (N.s === 1) sfx('dmax');
+  }
+  setInterval(() => { gale(); turnSky(); if (!A.free()) return; const r = R(); if (r.maze === 'lava' && r.f < A.last) { lava(); const h = hot(...r.me); if (h && burn(h)) { A.save(); A.lines(); } } const t = at(...R().me); if (t && t.k === 'trap' && spike(t) === 2 && pierce(t)) { A.save(); A.lines(); } }, 90);   // 판 위에 서 있을 때
   const hot = (x, y) => (R().hot || []).find((h) => h.x === x && h.y === y);
 
   // ============ 층 채우기 ============
@@ -106,6 +114,7 @@ window.DunThings = (A) => {
     if (t.k === 'trap') { if (spike(t) === 2) pierce(t); return ''; }
     if (t.k === 'key') { drop(t); r.key = 1; A.map().fx('pick', x, y, 'key'); log('낡은 열쇠를 주웠다. 어딘가에 잠긴 문이 있다.'); sfx('pick'); return 'stop'; }
     if (t.k === 'plank') { drop(t); A.map().fx('pick', x, y, 'plank'); sfx('pick'); step(1, r.quest.got + 1 < r.quest.need ? '쓸 만한 판자다. 하나 더 필요하다.' : '판자를 다 모았다. 끊어진 다리로 가자!'); return 'stop'; }
+    if (t.k === 'chain') { if (t.on) return ''; t.on = 1; A.map().fx('spore', x, y); sfx('shatter'); step(1, ['', '쇠사슬을 끊었다. 머리 위에서 낮은 울음이 들린다.', '두 번째 쇠사슬이 풀렸다. 용이 잠시 숨을 고른다.', '마지막 쇠사슬이 끊어졌다.'][r.quest.got + 1] || '쇠사슬을 끊었다.'); return 'stop'; }
     if (t.k === 'lever' || t.k === 'beacon') { if (t.on) return ''; t.on = 1; A.map().fx('heal', x, y); sfx(t.k === 'lever' ? 'swap' : 'gauge'); step(1, t.k === 'lever' ? '철컹. 어디선가 톱니가 돌아간다.' : '봉화에 푸른 불이 붙었다.'); return 'stop'; }
     if (t.k === 'scout') { if (t.on) return ''; t.on = 1; r.coin += 20; r.hp = Math.min(1, r.hp + 0.15); sfx('win'); step(1, '대원이 숨을 고른다. 코인 20개와 응급약을 건넸다.'); A.scene('scout'); return 'stop'; }
     if (t.k === 'warp') { const go = t.to; sfx('dmax'); r.me = [...go]; r.tail = r.tail.map(() => [...go]); A.map().flash(); A.map().fresh(); A.map().fx('heal', ...go); log('눈 깜짝할 사이에 다른 곳이다.'); A.look(); return 'stop'; }
@@ -143,7 +152,7 @@ window.DunThings = (A) => {
   function offer(next) { const r = R(), l = BOON.map((_, i) => i).filter((i) => !has(BOON[i].k)); r.offer = []; while (r.offer.length < 3 && l.length) r.offer.push(l.splice(rnd(l.length), 1)[0]); r.next = next; r.ask = 'boon'; }
   function take(i) { const r = R(), b = BOON[i]; r.boons.push(b.k); r.offer = null; r.ask = ''; log(`「${b.t}」 ${b.s}`); if (b.k === 'eye') r.seen = r.g.map((q) => '1'.repeat(q.length)); sfx('win'); return r.next; }
   // 배틀에 넘길 것 (arena.js wild)
-  const battle = (e) => ({ atk: (has('atk') ? 1.2 : 1) * (has('king') && (e.boss || e.mid) ? 1.3 : 1), def: has('def') ? 0.85 : 1, half: has('gauge'), palx: has('pals') ? 2 : 1, guard: has('chain') ? 1 : 0, slow: has('slow') ? 1.15 : 1, leaf: has('leaf') ? 0.02 : 0 });
+  const battle = (e) => ({ atk: (has('atk') ? 1.2 : 1) * (has('king') && (e.boss || e.mid) ? 1.3 : 1), def: has('def') ? 0.85 : 1, half: has('gauge') || (asleep() && !e.boss && !e.mid), palx: has('pals') ? 2 : 1, guard: has('chain') ? 1 : 0, slow: has('slow') ? 1.15 : 1, leaf: has('leaf') ? 0.02 : 0 });
   const goal = () => { const q = R().quest; return !q ? '' : R().open ? (R().f === A.last ? '출구로 나가기' : A.up() ? '사다리로 올라가기' : '계단으로 내려가기') : Q[q.k].t + (q.need > 1 ? ` ${q.got}/${q.need}` : ''); };
   // 밀어서 쭉 걸을 때 바로 앞이 위험하면 멈춰요
   const danger = (x, y) => { if (wind() && W.s === 1) return true; const t = at(x, y); const h = hot(x, y); return !!h && heat(h) === 2 || !!t && t.k !== 'warp' && !(t.k === 'chest' && t.open) && !t.on; };
@@ -151,5 +160,5 @@ window.DunThings = (A) => {
     const r = R(), s = t.s[i]; if (!s || s.x || r.coin < s.c) return ''; if ((s.k === 'berry' || s.k === 'bolt') && r.bag.length >= A.bag()) return '가방이 꽉 찼다.'; if (s.k === 'full' && r.hp > 0.99) return '체력이 이미 가득하다.';
     r.coin -= s.c; s.x = 1; sfx('pick'); if (s.k === 'full') r.hp = 1; else if (s.k === 'boon') offer(''); else r.bag.push(s.k); return '';
   }
-  return { BOON, MID, Q, QUEST, begin, fill, has, at, hot, heat, spike, solid, touch, turn, arrive, stairs, won, offer, take, battle, goal, danger, buy, near, wind, due };
+  return { BOON, MID, Q, QUEST, begin, fill, has, at, hot, heat, spike, solid, touch, turn, arrive, stairs, won, offer, take, battle, goal, danger, buy, near, wind, due, night, asleep };
 };
