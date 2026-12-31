@@ -1250,8 +1250,8 @@
     const now = Date.now(), o = f === B.me ? B.foe : B.me, side = f === B.me ? 'me' : 'foe';
     if ((f.fx.sealUntil || 0) > now) { if (f === B.me) floatTxt('me', '봉인됐어요!', '#c9a6ff'); return; }
     if (f === B.me) liveEmit('k', which === 2 ? 2 : 1);
-    f.gauge = 0;
-    if (f === B.me && B.rec && B.rec.s.length < 20) B.rec.s.push(Math.round((now - B.t0) / 100));   // 12/21: 3단 기술도 기록 (고스트가 번갈아 써요)
+    f.gauge = 0; f.skN = (f.skN || 0) + 1;   // 쓴 횟수 (봉인돼서 못 쓴 건 안 세요, botWhich)
+    if (f === B.me && B.rec && B.rec.s.length < 20) B.rec.s.push(Math.round((now - B.t0) / 100));   // 12/21: 3단 기술도 기록 (고스트가 botWhich 순서로 써요)
     cutIn(f, sk);
     if (sk.id !== 'nmimic') skillFx(f, sk);
     bsfx('skill', side, baseT(f), 0.45);
@@ -1261,13 +1261,13 @@
     if (f.tr === 'trick' && o.hp > 0) { const my = B; setTimeout(() => { if (B === my && !my.over) { slowSide(side === 'me' ? 'foe' : 'me', trv(f), '장난'); tfx('trick', side, 0, { ms: trv(f) }); } }, 500); }
     drawBars();
   }
-  // 봇·고스트가 게이지가 찼을 때 쓸 기술 (12/21): 3단 기술이 있으면 번갈아, 체력이 적으면 회복 기술 먼저
+  // 봇·고스트가 게이지가 찼을 때 쓸 기술: 체력이 적으면 회복 기술 먼저, 아니면 3단 기술부터 세 번에 두 번 (3단·3단·2단)
+  // 12/31 사용자 "3단 기술 더 자주": 예전엔 2단부터 번갈아라, 한 마리가 8번 때릴 때까지 버텨야 3단 기술이 처음 나왔어요
   function botWhich(f) {
     if (!f.skill2) return 1;
     const heals = (k) => /회복|되살림/.test(k.desc || '');
-    if (f.hp / f.max < 0.35 && !f.fx.lowPick) { f.fx.lowPick = 1; if (heals(f.skill2) && !heals(f.skill)) return 2; if (heals(f.skill)) return 1; }
-    f.skN = (f.skN || 0) + 1;
-    return f.skN % 2 === 0 ? 2 : 1;
+    if (f.hp / f.max < 0.35 && !f.fx.lowPick) { f.fx.lowPick = 1; if (heals(f.skill2)) return 2; if (heals(f.skill)) return 1; }
+    return (f.skN || 0) % 3 === 2 ? 1 : 2;
   }
   // 기술 효과 (흉내가 상대 기술을 그대로 부를 수 있게 따로 뺐어요)
   function skEffect(f, sk) {
