@@ -180,11 +180,11 @@
   const spots = () => ({ me: [...R.me], tail: R.tail.map((q) => [...q]), foes: R.foes.map((e) => [e.x, e.y]) });   // 움직이기 전 자리
 
   // ============ 걷기 ============
-  let moving = false, held = '', next = '', glide = false, fighting = false, busy = false;
+  let moving = false, held = '', next = '', glide = false, roll = false, lead = 0, fighting = false, busy = false;   // roll = 밀어서 걷는 중에 꺾기, lead = 미리 꺾고 더 걸은 칸
   const locked = () => !R || R.end || R.ask || moving || fighting || busy || ST().on();
   const foeAt = (x, y) => R.foes.findIndex((e) => e.x === x && e.y === y);
   function step(k) {
-    if (moving) { next = k; return; }   // 걷는 중에 누르면 다음 칸으로 기억해 둬요
+    if (moving) { next = k; roll = false; return; }   // 걷는 중에 누르면 다음 칸으로 기억해 둬요
     if (locked()) return;
     const [a, b] = D4[k], x = R.me[0] + a, y = R.me[1] + b; R.dir = k;
     if (wall(x, y)) { glide = false; MAP().bump(a, b); return; }
@@ -193,6 +193,11 @@
     const from = spots(); MAP().fx('dust', R.me[0], R.me[1]);
     R.tail = [[...R.me], ...R.tail].slice(0, R.pals.length); R.me = [x, y]; R.steps++; R.log = ''; const hit = foes(); TH.turn(); look();
     walk(from, () => { arrive(hit, k); });
+  }
+  // 미리 꺾기: 꺾을 쪽이 아직 벽이면 가던 쪽으로 두 칸까지 더 걸어요 (앞에 야생이나 위험한 것이 있으면 안 가요)
+  function early(k) {
+    const [x, y] = R.me, [a, b] = D4[k], [p, q] = D4[R.dir] || D4[k]; if (k === R.dir || !wall(x + a, y + b)) { lead = 0; return false; }
+    if (lead >= 2 || p === -a && q === -b || wall(x + p, y + q) || foeAt(x + p, y + q) >= 0 || TH.danger(x + p, y + q)) { lead = 0; return false; } lead++; step(R.dir); return true;
   }
   // 바람에 밀리기: 한 칸씩 최대 n칸. 낭떠러지·문·야생·물건 앞에서 멈춰요
   function slide(k, n, m) {
@@ -240,7 +245,7 @@
     if (R.open && R.me[0] === R.stairs[0] && R.me[1] === R.stairs[1]) { glide = false; held = ''; R.ask = 'stairs'; save(); panel(); sfx('page'); return; }
     if (!R.log) R.log = nearTxt();
     save(); lines(); if (TH.due()) { held = ''; next = ''; glide = false; return; }   // 바람이 불 차례
-    if (held) { next = ''; step(held); return; } if (next) { const q = next; next = ''; glide = false; step(q); return; }
+    if (held) { next = ''; if (!early(held)) step(held); return; } if (next) { const q = next, r = roll; next = ''; glide = false; if (r && early(q)) { next = q; roll = true; } else { glide = r; step(q); } return; } lead = 0;
     if (glide) {   // 화면을 밀면 갈림길이나 무언가 보일 때까지 쭉 걸어요
       const [a, b] = D4[k], [x, y] = R.me, side = DIRS.filter(([p, q]) => (p !== -a || q !== -b) && !wall(x + p, y + q));
       const see = R.foes.some((e) => Math.hypot(e.x - x, e.y - y) < 4.3);
@@ -406,11 +411,7 @@
     const lg = el('p', 'dun-log'); lg.id = 'dunLog'; lg.setAttribute('aria-live', 'polite'); ui.appendChild(lg); lines();
     if (R.ask === 'stairs') { askStairs(ui); return; } if (R.ask === 'quit') { askQuit(ui); return; } if (R.ask === 'home') { askHome(ui); return; } if (R.ask === 'boon') { askBoon(ui); return; } if (R.ask === 'shop') { askShop(ui); return; }
     const c = el('div', 'dun-ct'), dp = el('div', 'dun-dp');
-    [['u', '위로'], ['r', '오른쪽으로'], ['d', '아래로'], ['l', '왼쪽으로']].forEach(([k, t]) => {
-      const b = el('button', 'dun-k dun-k--' + k); b.type = 'button'; b.setAttribute('aria-label', t);
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } glide = false; held = k; step(k); });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => b.addEventListener(n, () => { held = ''; })); b.addEventListener('contextmenu', (e) => e.preventDefault()); dp.appendChild(b);
-    });
+    [['u', '위로'], ['r', '오른쪽으로'], ['d', '아래로'], ['l', '왼쪽으로']].forEach(([k, t]) => { const b = el('button', 'dun-k dun-k--' + k); b.type = 'button'; b.setAttribute('aria-label', t); b.addEventListener('click', (e) => { if (!e.detail) step(k); }); dp.appendChild(b); }); pad(dp);
     const rt = el('div', 'dun-rt'); rt.appendChild(btn('dun-b', '쉬기', `체력 조금 회복 · ${R.rests}번 남음`, rest));
     rt.appendChild(el('small', 'dun-bagt', '가방 (눌러서 쓰기)')); const bg = el('div', 'dun-bag'); bg.id = 'dunBag'; rt.appendChild(bg); c.appendChild(dp); c.appendChild(rt); ui.appendChild(c); bagUi();
   }
@@ -496,19 +497,38 @@
     w.appendChild(btn('btn', '또 탐험하기', '', () => { draw(); window.scrollTo(0, 0); })); if (out.buddy) w.appendChild(btn('btn btn--sub', '내 몬스터 보러 가기', '', () => nav('mon')));
     if (out.evo) M().evolve([out.evo]);
   }
-  // 지도를 밀면 그쪽으로 쭉
+  // 밀기 읽기: 손가락을 떼지 않아도 n 만큼 곧게 밀 때마다 방향을 알려 줘요
+  const flick = (n, ratio) => { let x0 = 0, y0 = 0; return { at: (e) => { x0 = e.clientX; y0 = e.clientY; }, move: (e) => {
+    const x = e.clientX - x0, y = e.clientY - y0, X = Math.abs(x), Y = Math.abs(y); if (Math.max(X, Y) < n) return ''; x0 = e.clientX; y0 = e.clientY; return X > Y * ratio ? (x > 0 ? 'r' : 'l') : Y > X * ratio ? (y > 0 ? 'd' : 'u') : ''; } }; };
+  // 십자 버튼: 전체가 조이스틱 한 개. 누른 자리에서 가장 가까운 방향으로 걷고, 댄 채로 밀면 방향이 바뀌어요
+  let padId = null, padOff = () => {};
+  function pad(dp) {
+    padOff(); let cur = '', zone = ''; const f = flick(20, 2);
+    const show = () => { dp.dataset.on = cur; };
+    const where = (e) => {   // 가운데는 비워 두고, 대각선 근처에서는 지금 방향을 지켜요
+      const r = dp.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; if (Math.hypot(x, y) < 14) return zone;
+      const side = /[lr]/.test(zone) ? 1.2 : /[ud]/.test(zone) ? 1 / 1.2 : 1; return Math.abs(x) * side > Math.abs(y) ? (x > 0 ? 'r' : 'l') : y > 0 ? 'd' : 'u';
+    };
+    const go = (k) => { if (!k || k === cur) return; cur = k; show(); glide = false; held = k; step(k); };
+    const off = () => { padId = null; if (held === cur) held = ''; cur = zone = ''; show(); };
+    dp.addEventListener('pointerdown', (e) => { if (padId !== null && dp.isConnected && cur) return; e.preventDefault(); padId = e.pointerId; padOff = off; try { dp.setPointerCapture(padId); } catch (x) { /* 무시 */ } cur = zone = ''; f.at(e); go(zone = where(e)); });
+    dp.addEventListener('pointermove', (e) => { if (e.pointerId !== padId) return; const z = where(e), k = f.move(e); if (z !== zone) { zone = z; f.at(e); go(z); } else go(k); });
+    dp.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, (e) => { if (e.pointerId === padId) padOff(); }));
+  // 지도를 밀면 그쪽으로 쭉. 떼지 않고 다른 쪽으로 밀면 이어서 꺾어요
   function swipe(box) {
-    let sx = 0, sy = 0, dn = false;
-    box.addEventListener('pointerdown', (e) => { dn = true; sx = e.clientX; sy = e.clientY; glide = false; });
-    box.addEventListener('pointermove', (e) => { if (!dn) return; const x = e.clientX - sx, y = e.clientY - sy; if (Math.max(Math.abs(x), Math.abs(y)) < 22) return; dn = false; if (locked()) return; glide = true; step(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : y > 0 ? 'd' : 'u'); });
-    ['pointerup', 'pointercancel'].forEach((n) => box.addEventListener(n, () => { dn = false; }));
+    let id = null; const f = flick(22, 1);
+    box.addEventListener('pointerdown', (e) => { if (id !== null && e.isPrimary === false) return; id = e.pointerId; f.at(e); glide = false; next = ''; });
+    box.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const k = f.move(e); if (!k || (moving && glide && k === R.dir)) return; if (moving) { next = k; roll = true; return; } if (locked()) return; glide = true; step(k); });
+    ['pointerup', 'pointercancel'].forEach((n) => box.addEventListener(n, (e) => { if (e.pointerId === id) id = null; }));
   }
   document.addEventListener('keydown', (e) => { const k = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key]; if (!k || !on() || !R || R.end || fighting || ST().on()) return; e.preventDefault(); if (e.repeat) return; glide = false; held = k; step(k); });
-  document.addEventListener('keyup', () => { held = ''; });
+  document.addEventListener('keyup', (e) => { const k = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key]; if (!k || k === held) held = ''; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) MAP().wake(); });
   document.addEventListener('touchmove', (e) => { if (document.documentElement.classList.contains('dun-lock') && e.cancelable) e.preventDefault(); }, { passive: false });
   window.addEventListener('resize', () => { if (on() && R && !R.end) MAP().size(); });
-  window.addEventListener('blur', () => { held = ''; });
+  window.addEventListener('blur', () => { padOff(); held = ''; });
   window.addEventListener('screenchange', (e) => {
     if (/^dungeon2?$/.test(e.detail)) return; held = ''; next = ''; glide = false; ST().stop(); if (moving) { MAP().stop(); moving = false; } document.documentElement.classList.remove('dun-lock');
     if (fighting) { fighting = false; AR().wild.stop(); giveBack(); }   // R.fight 가 남아 있어서 다시 오면 도망친 걸로 해요
