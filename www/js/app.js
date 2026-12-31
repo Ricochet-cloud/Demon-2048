@@ -3075,7 +3075,7 @@ function drawEvent(ev, list, ideaList) {
     const shelf = $('roomShelf'), tro = $('roomTro'); shelf.textContent = ''; tro.textContent = '';
     const best = SE.bestOf(u), big = [];
     big.push({ id: 'best', t: '시즌 최고 점수', b: best ? nfmt(best) : '-', badge: rankBadge(best), s: best && u.bestJk ? '조커 사용' : '' });
-    const ttId = G.tileThemeOf ? G.tileThemeOf(ownedOf(u)) : '', tt = ttId ? T.byId(ttId) : null, tv = tt || T.get();   // 친구가 쓰는 타일 테마 (아직 모르면 보는 사람 테마)
+    const ttId = G.tileThemeOf ? G.tileThemeOf(ownedOf(u)) : '', tt = !ttId ? null : ttId === 'mon' && window.AppMonTile ? window.AppMonTile.ofFriend(ownedOf(u)) : T.byId(ttId), tv = tt || T.get();   // 친구가 쓰는 타일 테마 (아직 모르면 보는 사람 테마)
     big.push({ id: 'tile', t: '최고 타일', node: u.bestTile ? themePreview(tv, [u.bestTile]) : el('div', 'roomplq__em', '🧩'), s: !u.bestTile ? '아직 없어요' : tv.plain ? '' : String(u.bestTile) });
     const more = ROOM_PICKS.map((f) => { try { return f(u); } catch (e) { return null; } }).filter(Boolean).sort((a, b) => b.v - a.v);
     more.slice(0, 2).forEach((p) => big.push(p));
@@ -3103,6 +3103,10 @@ function drawEvent(ev, list, ideaList) {
     box.appendChild(head);
     const pv = themePreview(tt, [2, 8, 64, 512, 2048]); pv.classList.add('roomtile__prev'); box.appendChild(pv);
     if (mine) return;
+    if (tt.mon) {   // 내 몬스터 타일은 친구마다 배치가 달라요
+      const b = el('button', 'btn btn--sub btn--wide roomtile__use', '나도 내 몬스터 타일 만들기'); b.type = 'button';
+      b.addEventListener('click', () => window.AppMonTile.open()); box.appendChild(b); return;
+    }
     if (tt.id === T.get().id) { box.appendChild(el('p', 'roomtile__same', '나랑 같은 타일을 쓰고 있어요')); return; }
     if (!ownsTheme(tt)) return;
     const b = el('button', 'btn btn--sub btn--wide roomtile__use', '나도 이 타일 쓰기'); b.type = 'button';
@@ -3341,6 +3345,8 @@ function drawEvent(ev, list, ideaList) {
   }
   function renderTilePicker() {
     const cur = T.get();
+    $('tileMon').hidden = !MON_OPEN() || !window.AppMonTile;
+    if (!$('tileMon').hidden) window.AppMonTile.entry($('tileMon'), () => refreshProfile());
     // 1) 지금 쓰는 테마
     const top = $('tileCur'); top.textContent = '';
     const info = document.createElement('div'); info.className = 'tilecur__info';

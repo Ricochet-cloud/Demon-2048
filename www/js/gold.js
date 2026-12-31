@@ -420,6 +420,8 @@
       if (!/^[a-z0-9-]{1,20}$/.test(String(id))) return;
       await update((cur) => (cur.owned.includes('pyr:' + id) ? cur : Object.assign(cur, { owned: [...cur.owned, 'pyr:' + id] })));
     },
+    // 내 몬스터 타일 배치 저장 (montile.js): fn(owned) → 새 owned
+    async saveMonTile(fn) { await update((cur) => Object.assign(cur, { owned: fn([...cur.owned]) })); },
     // 몬스터 키우기 (monster.js): fn(cur) 가 cur.gold·cur.owned 를 바꿔서 돌려줘요. 골드 빼기와 몬스터 표시를 한 번에 저장해요 (트랜잭션이 다시 돌면 fn 도 다시 불려요)
     async monTx(fn) {
       await update((cur) => {

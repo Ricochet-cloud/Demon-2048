@@ -22,7 +22,9 @@
     { id: 'plain', name: '기본 숫자', desc: '그림 없이 숫자만 보이는 깔끔한 타일이에요', cat: '기본', dir: '', full: false, plain: true, bigName: '' },
     { id: 'hanja-num', name: '한자 숫자', desc: '숫자를 한자로 써요. 二·四·八 … 二千四十八까지 읽을 수 있을까요?', cat: '기본', dir: '', full: false, plain: true, hanja: true, bigName: '' },
     // 한자 순서: 2부터 한 칸씩 一二三 … 十, 2048부터 요일 月火水木金土 (65536 = 土), 그 위는 모두 日
-    { id: 'hanja-seq', name: '한자 순서', desc: '一부터 十까지, 그다음은 月火水木金土 요일 순서로 한 글자씩 올라가요', cat: '기본', dir: '', full: false, plain: true, hanja: true, seq: '一二三四五六七八九十月火水木金土日', bigName: '' }
+    { id: 'hanja-seq', name: '한자 순서', desc: '一부터 十까지, 그다음은 月火水木金土 요일 순서로 한 글자씩 올라가요', cat: '기본', dir: '', full: false, plain: true, hanja: true, seq: '一二三四五六七八九十月火水木金土日', bigName: '' },
+    // 내 몬스터 타일 (12/31, js/montile.js): 가진 몬스터를 숫자마다 골라 넣어요. 빈칸은 기본 숫자. off = 목록에는 안 나오고 프로필 > 타일 탭 맨 위 칸에서 골라요
+    { id: 'mon', name: '내 몬스터 타일', desc: '내가 모은 몬스터가 타일에 나와요', cat: '기본', dir: '', full: false, plain: true, mon: true, off: true, bigName: '' }
   ];
   BUILTIN.forEach((b) => { if (!LIST.some((t) => t.id === b.id)) LIST.push(Object.assign({ values: [], names: {} }, b)); });
   LIST.forEach((t) => { if (t.id === 'default' && t.cat === '기본') t.cat = '귀멸'; });   // 12귀월은 그림 테마라 '귀멸' 분류로
@@ -66,6 +68,7 @@
     const t = byId(currentId), d = document.documentElement.dataset;
     d.theme = currentId; d.full = t.full ? '1' : '0';
     d.plain = t.plain ? '1' : '0';   // 그림 없는 기본 타일 색 (game.css [data-plain="1"])
+    d.mt = t.mon ? '1' : '0';        // 내 몬스터 타일 (montile.css)
     d.hz = t.hanja ? '1' : '0';      // 한자 타일 (game.css 에서 타일 폭에 맞춰 글자 크기)
   }
   apply();
@@ -90,7 +93,8 @@
     },
     // 타일 글자 쓰기: 보통은 숫자, 한자 숫자 테마면 한자 (span = 타일 안 글자 칸)
     face(span, v, theme) {
-      const t = theme || byId(currentId);
+      const t = theme || byId(currentId), mt = window.AppMonTile;
+      if (mt) { if (t.mon) { if (mt.face(span, v, t)) { span.classList.remove('hz'); span.style.removeProperty('--hzk'); return; } } else mt.clear(span); }
       if (!t.hanja) { span.textContent = v; span.classList.remove('hz'); span.style.removeProperty('--hzk'); return; }
       const k = Math.round(Math.log2(v)) - 1;   // 2 → 0, 4 → 1 …
       const lines = t.seq ? [t.seq[Math.max(0, Math.min(k, t.seq.length - 1))]] : hanjaLines(v), w = Math.max(...lines.map((l) => l.length));
