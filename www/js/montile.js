@@ -3,7 +3,7 @@
 //     'mtl:<1~3>:<12칸>'  배치. 칸은 '.' 으로 나누고 칸마다 '<몬스터 id>-<단계>' 또는 빈칸(숫자 타일). 순서 = 2·4·8 … 2048·4096 이상
 //     'mtu:<1~3>'         지금 쓰는 배치
 // - 그림: 몬스터 시트의 첫 칸(서 있는 모습)을 숫자 색 바탕에 합쳐서 여기서 바로 만들어요 (새 그림 파일 없음, 판에서는 멈춘 그림)
-// - 안 가진 몬스터(교환으로 보냄)나 아직 안 키운 단계는 그 칸만 숫자 타일로 보여요. 저장한 배치는 그대로라 되찾으면 다시 나와요
+// - 가진 몬스터면 아직 1단이어도 1·2·3단 그림을 다 쓸 수 있어요 (12/31 사용자). 안 가진 몬스터(교환으로 보냄)는 그 칸만 숫자 타일로 보여요. 저장한 배치는 그대로라 되찾으면 다시 나와요
 (() => {
   'use strict';
   const VALS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096], N = VALS.length, SLOTS = 3;   // 마지막 칸 = 4096 이상 모두
@@ -30,9 +30,9 @@
     });
     return out;
   }
-  // 가진 몬스터와 키운 단계에 맞는 칸만 남기기
+  // 가진 몬스터 칸만 남기기 (단계는 상관없어요)
   function usable(cells, mons) {
-    return cells.map((k) => { const r = KEY_RE.exec(k), m = r && M().monOf(r[1]); return m && m.art && r[1] in mons && +r[2] <= M().stageOf(m, mons[r[1]]) ? k : ''; });
+    return cells.map((k) => { const r = KEY_RE.exec(k), m = r && M().monOf(r[1]); return m && m.art && r[1] in mons ? k : ''; });
   }
   const cellsOf = (owned) => { if (!M()) return empty(); const d = read(owned); return usable(d.lay[d.use - 1], M().parse(owned).mons); };
   let mine = empty(), sig = '';
@@ -111,21 +111,19 @@
   // 가진 몬스터를 등급 낮은 순(같으면 덜 키운 순)으로
   function pool(mons) {
     const g = (m) => M().GRADES.findIndex((x) => x.id === m.g);
-    return Object.keys(mons).map((id) => { const m = M().monOf(id); return m && m.art ? { id, m, s: M().stageOf(m, mons[id]), g: g(m), xp: mons[id] } : null; })
+    return Object.keys(mons).map((id) => { const m = M().monOf(id); return m && m.art ? { id, m, g: g(m), xp: mons[id] } : null; })
       .filter(Boolean).sort((a, b) => a.g - b.g || a.xp - b.xp || (a.id < b.id ? -1 : 1));
   }
   const fill = (keys) => empty().map((_, i) => keys[i] || '');
-  const last = (x) => `${x.id}-${x.s}`;
+  const last = (x) => `${x.id}-3`;   // 한 번에 채울 때는 가장 멋진 3단으로
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // 여러 마리 중 n마리를 처음·끝이 들어가게 고르게 (일반부터 전설까지 다 나오게)
   const spread = (a, n) => (a.length <= n ? a : Array.from({ length: n }, (_, i) => a[Math.round(i * (a.length - 1) / (n - 1))]));
   const AUTO = {
-    evo(p) {   // 많이 키운 몬스터부터 1·2·3단을 이어 놓고, 남는 뒤 칸은 다음 몬스터의 마지막 모습
-      const best = [...p].sort((a, b) => b.s - a.s || b.xp - a.xp), lines = [], rest = []; let n = 0;
-      best.forEach((x) => { if (n + x.s <= N && lines.length < 4) { lines.push(x); n += x.s; } else rest.push(x); });
+    evo(p) {   // 많이 키운 몬스터부터 네 마리를 1·2·3단으로 이어 놓기
+      const best = [...p].sort((a, b) => b.xp - a.xp).slice(0, N / 3);
       const by = (a, b) => p.indexOf(a) - p.indexOf(b);
-      const keys = []; lines.sort(by).forEach((x) => { for (let s = 1; s <= x.s; s++) keys.push(`${x.id}-${s}`); });
-      return [keys.concat(rest.slice(0, N - n).sort(by).map(last)), '진화 순서대로 채웠어요'];
+      return [best.sort(by).flatMap((x) => [1, 2, 3].map((s) => `${x.id}-${s}`)), '진화 순서대로 채웠어요'];
     },
     grade: (p) => [spread(p, N).map(last), '등급 낮은 순으로 채웠어요'],
     type(p, ed) {   // 누를 때마다 다음 속성
@@ -207,22 +205,21 @@
         cells[i] = k; sfx('click'); shut(); const y = bd.scrollTop; render(); bd.scrollTop = y;
       });
       row.append(btn('btn btn--sub', '숫자로 두기', () => { cells[i] = ''; sfx('click'); shut(); const y = bd.scrollTop; render(); bd.scrollTop = y; }), ok);
-      const max = () => (list.find((q) => q.id === id) || { s: 0 }).s;
       function top() {
         head.textContent = ''; const k = id ? `${id}-${st}` : '', j = k ? at(k) : -1, t = el('div', 'mtsheet__tx');
         t.append(el('b', '', `${v} 타일에 넣을 몬스터`), el('p', '', !k ? '아래에서 골라 주세요' : j >= 0 ? `${VALS[j]} 타일에 있는 그림이에요. 넣으면 자리를 바꿔요` : nameOf(k)));
         head.append(tile(i, k), t); ok.disabled = !k; sts.textContent = '';
-        [1, 2, 3].forEach((s) => { const b = btn('chip' + (s === st ? ' on' : ''), `${s}단`, () => { st = s; sfx('click'); top(); }); b.disabled = s > max(); b.setAttribute('aria-pressed', s === st); sts.appendChild(b); });
+        [1, 2, 3].forEach((s) => { const b = btn('chip' + (s === st ? ' on' : ''), `${s}단`, () => { st = s; sfx('click'); top(); }); b.disabled = !id; b.setAttribute('aria-pressed', s === st); sts.appendChild(b); });
       }
       function body() {
         chips.textContent = ''; grid.textContent = '';
         [['', '전체'], ...M().GRADES.map((g) => [g.id, g.name])].forEach(([k, t]) => { const b = btn('chip' + (gf === k ? ' on' : ''), t, () => { gf = k; sfx('click'); body(); grid.scrollTop = 0; }); b.disabled = !!k && !list.some((q) => q.m.g === k); chips.appendChild(b); });
         [...list].reverse().filter((q) => !gf || q.m.g === gf).forEach((q) => {
           const b = btn('mtp mg-' + q.m.g + (q.id === id ? ' on' : ''), null, () => {
-            if (id !== q.id) { id = q.id; st = q.s; } sfx('click'); grid.querySelectorAll('.mtp').forEach((n) => { n.classList.toggle('on', n === b); n.setAttribute('aria-pressed', n === b); }); top();
+            if (id !== q.id) { id = q.id; st = st || 3; } sfx('click'); grid.querySelectorAll('.mtp').forEach((n) => { n.classList.toggle('on', n === b); n.setAttribute('aria-pressed', n === b); }); top();
           });
           b.setAttribute('aria-pressed', q.id === id);
-          b.append(M().gradeBar(q.m), M().sprite(q.m, q.s, 0.6, 'idle', true), el('small', '', M().nameOf(q.m, q.s)));
+          b.append(M().gradeBar(q.m), M().sprite(q.m, 3, 0.6, 'idle', true), el('small', '', M().nameOf(q.m, 3)));
           const on = cells.map((c, j) => (c.startsWith(q.id + '-') ? VALS[j] : 0)).filter(Boolean);
           if (on.length) { b.classList.add('used'); b.appendChild(el('em', '', on.length > 1 ? `${on[0]} 외 ${on.length - 1}` : String(on[0]))); }
           grid.appendChild(b);
