@@ -32,6 +32,7 @@
       { best: r.best, bestTile: r.bestTile, plays: r.plays, bestJk: !!r.bestJk, season: { k: r.season || '', pk: r.pseason || '', ps: r.pbest || 0 }, updatedAt: firebase.firestore.FieldValue.serverTimestamp() },
       extra || {}
     ), { merge: true });
+    seenAt = Date.now();
     if (extra) Object.assign(me, extra);
     allCache.t = 0;   // 내 기록이 바뀌었으니 다음에 모두를 읽을 때 새로 읽어요
   }
@@ -64,6 +65,21 @@
       (loaded ? push() : reconcile()).catch((e) => console.warn('기록 저장 실패', e));
     }, 1500);
   });
+
+  // 마지막 접속 시각(updatedAt): 기록이 안 바뀌어도 앱을 쓰는 동안 찍어요 (결투장·탐험대·커피바·듀얼만 해도, 화면에 남아 있던 앱을 다시 열기만 해도)
+  // - 화면을 만지면 5분에 한 번, 앱으로 돌아오거나 나갈 때는 1분에 한 번까지. 켜 두기만 하고 안 만지면 안 찍어요
+  // - 앱을 켤 때 인터넷이 끊겨 기록을 못 맞췄으면, 여기서 다시 맞춰요
+  const SEEN_MS = 5 * 60e3, SEEN_EDGE_MS = 60e3;
+  let seenAt = 0;   // 마지막으로 올린(올리려고 한) 때
+  function seen(gap) {
+    if (!on() || Date.now() - seenAt < gap) return;
+    if (!loaded && !failed) return;   // 켜자마자 맞추는 중이면 그때 같이 찍혀요
+    seenAt = Date.now();
+    if (failed) { start(); return; }
+    mine().update({ updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch((e) => console.warn('접속 시각 저장 실패', e));
+  }
+  ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => seen(SEEN_MS), { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => seen(SEEN_EDGE_MS));
 
   A.onChange(start);
   if (A.ready && A.user) start();
