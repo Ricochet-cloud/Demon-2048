@@ -2,6 +2,7 @@
 // - 등장(arena.js aceShow) → 필살기 → 체력 절반에서 대사 + 폭주(끝까지 안 풀림) → 필살기가 더 자주
 // - 모든 필살기: 3초 예고(WARN). 그 안에 퍼즐을 맞추면 한결 약해지고, 막는 법대로 하면 빈틈이 생겨서 그 공격이 1.5배(bless)
 //   spore 포자 폭풍: 타일을 가려요 → 합치면 벗겨짐. 끝날 때 남은 포자만큼 피해 · fist 두 배의 주먹: ×1 2 4 8 → 맞추면 ×1 로
+//   leash 왕의 명령(2부): 밀면 안 되는 방향이 4초마다 바뀜 → 두 번 맞추면 끊어짐 · steal 전부 회수(2부 파수꾼): 기술 게이지를 훔쳐 감 → 두 번 맞추면 되찾음
 //   doom 처형 선고: 13초 셈 → 두 번 때리면 취소 · core 전부, 내 것: 타일을 삼키며 256 → 2048 → 때리면 한 단계 내려감 · orb: 나머지 주인, 타입별 폭주 기술 → 한 번 맞추면 절반, 두 번이면 막음
 // - 피해는 내 최대 체력의 비율(hurt). 시각은 모두 B.bs 에 두고 loop 가 tick 으로 움직여요 (배틀이 멈추면 shift 로 같이 밀려요)
 window.DunBoss = (A) => {
@@ -11,9 +12,12 @@ window.DunBoss = (A) => {
     jewelqueen: { k: 'spore', name: '포자 폭풍', how: '포자 덮인 타일을 합치면 벗겨져요', c: '#8fe05a', t: 'grass', title: '1장 · 코어를 삼킨 숙주', line: '하나만 더… 하나만 더 삼키면.', p2: '부족해… 아직 부족해!' },
     firemonkey: { k: 'fist', name: '두 배의 주먹', how: '퍼즐을 맞추면 배수가 처음으로', c: '#ff7a2a', t: 'fire', title: '2장 · 돌아오지 못한 형', line: '도망쳐, 꼬마. …아니, 이리 와.', p2: '멈추는 법을… 잊었어!' },
     dullahan: { k: 'doom', name: '처형 선고', how: '숫자가 0이 되기 전에 두 번 때려요', c: '#3ff0c8', t: 'dark', title: '3장 · 목 없는 부관', line: '명령을… 수행합니다.', p2: '쉬라는 명령은… 없었습니다.' },
-    absorber: { k: 'core', name: '전부, 내 것', how: '때릴 때마다 숫자가 한 단계 내려가요', c: '#ffcf4a', t: 'cosmic', title: '4장 · 최종 보스', line: '배고파. 전부, 내 것.', p2: '2048… 조금만 더.' }
+    absorber: { k: 'core', name: '전부, 내 것', how: '때릴 때마다 숫자가 한 단계 내려가요', c: '#ffcf4a', t: 'cosmic', title: '4장 · 최종 보스', line: '배고파. 전부, 내 것.', p2: '2048… 조금만 더.' },
+    // 2부. at = 이 미로에서만 title 을 써요 (다른 미로에 5층 주인으로 나오면 보통 이름표)
+    blacklion: { k: 'leash', at: '하늘섬', name: '왕의 명령', how: '사슬이 걸린 쪽으로 밀지 말고 두 번 맞춰요', c: '#b06cff', t: 'dark', title: '5장 · 죽은 줄 알았던 길드장', line: '무릎 꿇어라. 부탁이 아니다.', p2: '좋다. 명령을 바꾸지. 죽어라.' },
+    hyena: { k: 'steal', at: '하늘섬', name: '전부 회수', how: '두 번 맞추면 훔쳐 간 게이지를 되찾아요', c: '#ff9a3c', t: 'fire', title: '3층 · 길드의 회수꾼', line: '크하하! 월급만큼만 싸워 볼까.', p2: '이건 추가 수당인데!' }
   };
-  const info = (id, place) => SPEC[id] || { k: 'orb', title: (B() && B().wild && B().wild.title) || (place || '미궁') + ' 5층의 주인', p2: '이 층은… 못 지나간다.' };
+  const info = (id, place) => { const s = SPEC[id], w = B() && B().wild, o = () => (w && w.title) || (place || '미궁') + ' 5층의 주인'; return !s ? { k: 'orb', title: o(), p2: '이 층은… 못 지나간다.' } : s.at && s.at !== (place || (w && w.place)) ? Object.assign({}, s, { title: o() }) : s; };
   const say = (id) => { const s = SPEC[id], x = window.AppMonText && window.AppMonText.of(id); return s ? s.line : (x && x.say) || '…….'; };
   const B = () => A.B(), S = () => B().bs, foe = () => B().foe, me = () => B().me, spec = () => { const i = info(foe().m.id), r = A.rage(foe().type); return i.k === 'orb' ? Object.assign({}, i, { name: r.name, how: '한 번 맞추면 절반, 두 번이면 막아요', c: A.TYPES[foe().type].c, t: foe().type }) : i; };
 
@@ -48,7 +52,7 @@ window.DunBoss = (A) => {
 
   // ============ 흐름 ============
   function end(ok, txt) {
-    const b = B(), s = S(), c = s.cur, now = Date.now(); s.cur = null; s.next = now + GAP[s.p2 ? 1 : 0]; meter(null); mood(false); b.hidBusy = now + 400; if (c && c.ids) A.drawBoard(false);
+    const b = B(), s = S(), c = s.cur, now = Date.now(); s.cur = null; s.next = now + GAP[s.p2 ? 1 : 0]; meter(null); mood(false); rein(null); b.hidBusy = now + 400; if (c && c.ids) A.drawBoard(false);
     { const f = $('arbFoe'); if (f) f.style.removeProperty('--grow'); }
     if (ok) {
       b.foe.nextAt = Math.max(b.foe.nextAt, now + 3500); b.me.fx.bless = true; A.floatTxt('foe', txt || '막아 냈다!', '#fff36b', true); A.floatTxt('me', '빈틈이다! 공격 1.5배', '#ffe27a'); A.bsfx('shatter', 'foe', null, 0.4); A.rally();   // 빈틈: 동료 모두 총공격
@@ -63,6 +67,8 @@ window.DunBoss = (A) => {
     fist(c, now) { c.x = 1; c.left = c.pre ? 3 : 4; c.at = now + 300; span(c, c.left * 2600, now); mood(true, c.s.c); big('me', '×1', 'fire'); },
     doom(c, now) { c.need = c.pre ? 1 : 2; span(c, S().p2 ? 11000 : 13000, now); mood(true, c.s.c); A.bsfx('gong', '', null, 0.5); },
     core(c, now) { c.v = S().p2 ? 512 : 256; c.step = S().p2 ? 4600 : 5200; span(c, c.step + (c.pre ? 4000 : 0), now); mood(true, c.s.c); core(c); },
+    leash(c, now) { c.need = c.pre ? 1 : 2; c.gap = S().p2 ? 3200 : 4000; span(c, S().p2 ? 12000 : 14000, now); mood(true, c.s.c); turn(c, now); A.bsfx('gong', '', null, 0.5); },
+    steal(c, now) { c.need = c.pre ? 1 : 2; c.got = 0; c.at = now + 700; span(c, S().p2 ? 9000 : 10500, now); mood(true, c.s.c); },
     orb(c, now) { c.hit = c.pre ? 1 : 0; span(c, 4500, now); orb(c); }
   };
   const TICK = {
@@ -79,6 +85,14 @@ window.DunBoss = (A) => {
       const n = Math.max(0, Math.ceil((c.to - now) / 1000)); if (n !== c.sec) { c.sec = n; if (n <= 5 && n) A.sfx('heart'); } big('me', String(n), 'doom' + (n <= 5 ? ' hot' : ''));
       if (now < c.to) return; big(null); sheet('dbs-slash', 900, 0, c.s.c); A.bsfx('crit', 'me', null, 0.6); quake(true); A.fxPlay('slash', 'me', 'foe', c.s.c); hurt(0.28, 'dark', '처형!'); if (!B().over) end(false);
     },
+    leash(c, now) {
+      if (now >= c.at) turn(c, now); if (now < c.to) return; S().cur = null; meter(null); mood(false); rein(null); S().next = Infinity;
+      blast(A.RAGE_SK.dark, () => { hurt(c.need > 1 ? 0.24 : 0.1, 'dark', c.need > 1 ? '무릎 꿇어라!' : '반은 막았다!'); if (!B().over) end(false); });
+    },
+    steal(c, now) {
+      if (now >= c.at && now < c.to - 600) { c.at = now + 2400; const m = me(), n = Math.min(15, Math.floor(m.gauge)); if (n > 0) { m.gauge -= n; c.got += n; A.floatTxt('me', `게이지 -${n}`, '#ffb45a', true); A.fxPlay('slash', 'me', 'foe', c.s.c); A.sfx('swap'); A.drawBars(); } else A.floatTxt('foe', '털 게 없네?', '#ffcf8a'); }
+      if (now < c.to) return; A.fxPlay('boom', 'me', 'foe', c.s.c); sheet('dbs-flash', 420, 0, c.s.c); quake(true); hurt(c.need > 1 ? 0.14 : 0.07, 'fire', '보따리 후려치기!'); if (!B().over) end(false);
+    },
     core(c, now) {
       if (now < c.to) return;
       swallow(); c.v *= 2; core(c); A.bsfx('pillar', 'foe', null, 0.4); if (c.v < 2048) { span(c, c.step, now); return; }
@@ -93,9 +107,14 @@ window.DunBoss = (A) => {
     spore() { end(true, '포자를 털어 냈다!'); },
     fist(c, now) { c.x = 1; c.at = Math.max(c.at, now + 1400); big('me', '×1', 'fire'); A.floatTxt('me', '배수가 끊겼다!', '#ffe27a', true); B().me.fx.bless = true; },
     doom(c) { if (--c.need > 0) { A.floatTxt('foe', '한 번 더!', '#a8fff0', true); return; } big(null); end(true, '처형이 취소됐다!'); },
+    leash(c) { if (--c.need > 0) { A.floatTxt('foe', '사슬에 금이 갔다! 한 번 더!', '#e2c4ff', true); rein(c.dir, 1); return; } rein(null); end(true, '목줄을 끊었다!'); },
+    steal(c) { if (--c.need > 0) { A.floatTxt('foe', '한 번 더!', '#ffd9a0', true); return; } if (c.got) { me().gauge = Math.min(100, me().gauge + c.got); A.floatTxt('me', `게이지 +${c.got}`, '#fff36b', true); A.drawBars(); } end(true, '보따리를 되찾았다!'); },
     core(c, now) { c.v /= 2; if (c.v < 256) { end(true, '코어가 깨졌다!'); return; } core(c); span(c, c.step, now); A.floatTxt('foe', c.v + '로 떨어졌다!', '#ffe27a', true); },
     orb(c) { if (++c.hit < 2) { A.floatTxt('foe', '힘이 흩어진다!', '#fff36b', true); orb(c); return; } const o = $('arbStage').querySelector('.dbs-orb'); if (o) o.remove(); end(true, '기술을 막아 냈다!'); }
   };
+  // 왕의 명령: 막힌 방향(0 왼 1 오른 2 위 3 아래)에 사슬을 걸어요
+  function rein(d, crack) { const bd = $('arbBoard'); if (!bd) return; let r = bd.querySelector('.dbs-rein'); if (d == null) { if (r) r.remove(); return; } if (!r) { r = el('div'); r.appendChild(el('b', '', '금지')); bd.appendChild(r); } r.className = `dbs-rein d${d}` + (crack || r.dataset.c ? ' crack' : ''); if (crack) r.dataset.c = 1; }
+  function turn(c, now) { const l = [0, 1, 2, 3].filter((d) => d !== c.dir); c.dir = l[Math.floor(Math.random() * l.length)]; c.at = now + c.gap; rein(c.dir); A.sfx('click'); }
   function cover(c) { const b = B(), l = b.board.filter((t) => t && !t.rock && t.v !== b.pz.T).sort(() => Math.random() - 0.5).slice(0, c.n); c.ids = new Set(l.map((t) => t.id)); }
   function core(c) { big('foe', String(c.v), 'core c' + c.v); const f = $('arbFoe'); if (f) f.style.setProperty('--grow', { 256: 1, 512: 1.06, 1024: 1.13, 2048: 1.22 }[c.v] || 1); }
   function orb(c) { const st = $('arbStage'); if (!st) return; let o = st.querySelector('.dbs-orb'); if (!o) { o = el('div', 'dbs-orb'); st.appendChild(o); } o.style.setProperty('--tc', c.s.c); o.classList.toggle('weak', c.hit > 0); }
@@ -118,6 +137,7 @@ window.DunBoss = (A) => {
       if (c.warn) { if (now >= c.to) { c.warn = false; GO[c.s.k](c, now); } } else TICK[c.s.k](c, now);
       if (B() === b && !b.over && s.cur) meter(s.cur);
     },
+    move(dir) { const s = B() && B().bs, c = s && s.cur; if (!c || c.warn || c.s.k !== 'leash' || c.dir !== dir) return; hurt(0.04, 'dark', '명령 위반!'); A.shakeBoard(); },
     busy: () => !!(B() && B().bs && B().bs.cur),
     solved() { const s = B() && B().bs, c = s && s.cur; if (!c) return; if (c.warn) { if (!c.pre) { c.pre = 1; A.floatTxt('foe', '자세가 흐트러졌다!', '#fff36b', true); } return; } HIT[c.s.k](c, Date.now()); if (s.cur) meter(s.cur); },
     shift(d) { const s = B().bs, now = Date.now(); if (!s) return; s.next += d; if (s.cur) { s.cur.to += d; if (s.cur.at) s.cur.at += d; } return now; },
@@ -126,6 +146,6 @@ window.DunBoss = (A) => {
     // 판 그리기: 덮인 타일인지, 합쳐진 타일은 벗기기, 새 판이면 다시 덮기
     spore(t) { const s = B().bs, c = s && s.cur; if (!c || !c.ids) return false; if (t.merged) c.ids.delete(t.id); return c.ids.has(t.id); },
     fresh() { const s = B().bs, c = s && s.cur; if (c && c.ids && !B().board.some((t) => t && c.ids.has(t.id))) cover(c); },
-    off() { meter(null); mood(false); const o = document.querySelector('#arbStage .dbs-orb'); if (o) o.remove(); }
+    off() { meter(null); mood(false); rein(null); const o = document.querySelector('#arbStage .dbs-orb'); if (o) o.remove(); }
   };
 };

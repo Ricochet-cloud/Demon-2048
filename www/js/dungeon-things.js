@@ -1,20 +1,20 @@
 // 몬스터 탐험대: 층마다 생기는 일 (12/30 사용자 "분량이 빈약" → 네 가지 모두 확정). 걷기·배틀은 dungeon.js, 그리기는 dungeon-map.js
 // - 목표(QUEST): 1~4층은 목표를 이뤄야 계단이 열려요. 3층은 파수꾼(중간 보스). 위치는 작은 지도에 노란 점으로 늘 보여요
 // - 사건: 보물상자(가끔 미믹)·가시 함정·잠긴 문과 열쇠(안에 강화 상자)·떠돌이 상인·몬스터 소굴(다가가면 야생이 우르르, 다 이기면 강화 상자)
-// - 장마다 규칙: 버섯 숲 포자 버섯(시야가 좁아짐)·용암 동굴 차오르는 용암·달빛 유적 안 볼 때 다가오는 석상·레인보우 스페이스 순간이동 발판
+// - 장마다 규칙: 버섯 숲 포자 버섯(시야가 좁아짐)·용암 동굴 차오르는 용암·달빛 유적 안 볼 때 다가오는 석상·레인보우 스페이스 순간이동 발판·하늘섬 용의 숨결(바람)
 // - 강화(BOON): 층을 내려갈 때마다 셋 중 하나. 이번 탐험 동안만. 코인도 이번 탐험에서만 써요
 // - 모두 R(지금 탐험)에 적어서 껐다 켜도 이어져요: things·coin·boons·quest·fog·hot·key
 window.DunThings = (A) => {
   'use strict';
   const { any, rnd, sfx } = A, R = () => A.R();
-  const QUEST = { mushroom: ['scout', 'lever', 'mid', 'beacon'], lava: ['lever', 'bridge', 'mid', 'scout'], moon: ['beacon', 'scout', 'mid', 'lever'], rainbow: ['lever', 'beacon', 'mid', 'bridge'] };
+  const QUEST = { mushroom: ['scout', 'lever', 'mid', 'beacon'], lava: ['lever', 'bridge', 'mid', 'scout'], moon: ['beacon', 'scout', 'mid', 'lever'], rainbow: ['lever', 'beacon', 'mid', 'bridge'], sky: ['beacon', 'bridge', 'mid', 'lever'] };
   const Q = { scout: { n: 1, t: '실종된 대원 찾기' }, lever: { n: 2, t: '레버 당기기' }, beacon: { n: 3, t: '봉화 켜기' }, bridge: { n: 2, t: '판자를 모아 다리 고치기' }, mid: { n: 1, t: '파수꾼 쓰러뜨리기' }, boss: { n: 1, t: '미로의 주인 쓰러뜨리기' } };
-  // 3층 파수꾼: 그 장을 끝낼 때까지는 정해진 몬스터 (동료로는 다른 고급 몬스터가 와요)
-  const MID = { mushroom: ['mossknight', '포자를 뒤집어쓴 정찰병'], lava: ['lavadino', '길드가 풀어 둔 사냥개'], moon: ['talmask', '죽은 부대의 목소리'], rainbow: ['maze', '눈을 뜬 미궁'] };
+  // 3층 파수꾼 [몬스터, 이름, 단계(없으면 3)]: 그 장을 끝낼 때까지는 정해진 몬스터 (동료로는 다른 고급 몬스터가 와요)
+  const MID = { mushroom: ['mossknight', '포자를 뒤집어쓴 정찰병'], lava: ['lavadino', '길드가 풀어 둔 사냥개'], moon: ['talmask', '죽은 부대의 목소리'], rainbow: ['maze', '눈을 뜬 미궁'], sky: ['hyena', '길드의 회수꾼', 2] };
   const BOON = [
     { k: 'atk', t: '타오르는 검', s: '내 공격 +20%' }, { k: 'blood', t: '붉은 심장', s: '배틀에서 이기면 체력 8% 회복' }, { k: 'def', t: '푸른 방패', s: '받는 피해 -15%' }, { k: 'gauge', t: '번개 각인', s: '배틀을 기술 게이지 50%로 시작' },
     { k: 'pals', t: '무리의 발톱', s: '동료 공격 2배' }, { k: 'chain', t: '황금 사슬', s: '배틀마다 콤보가 한 번 안 끊김' }, { k: 'slow', t: '깨진 모래시계', s: '상대 공격이 15% 느려짐' }, { k: 'leaf', t: '빛나는 잎', s: '퍼즐을 맞출 때마다 체력 2% 회복' },
-    { k: 'boot', t: '바람 장화', s: '함정·용암·석상에 안 다침' }, { k: 'eye', t: '미궁의 눈', s: '층 지도가 처음부터 다 보임' }, { k: 'bag', t: '열매 주머니', s: '가방 +2칸, 열매 회복 1.5배' }, { k: 'king', t: '왕의 해골', s: '파수꾼과 주인에게 피해 +30%' }
+    { k: 'boot', t: '바람 장화', s: '함정·용암·석상·바람에 끄떡없음' }, { k: 'eye', t: '미궁의 눈', s: '층 지도가 처음부터 다 보임' }, { k: 'bag', t: '열매 주머니', s: '가방 +2칸, 열매 회복 1.5배' }, { k: 'king', t: '왕의 해골', s: '파수꾼과 주인에게 피해 +30%' }
   ];
   const has = (k) => !!R() && (R().boons || []).includes(k), SOLID = ['gate', 'shop', 'nest', 'spore'];   // SOLID = 야생이 못 올라가는 칸. 나를 막는 건 잠긴 문뿐이에요 (문 안은 막다른 방)
   const at = (x, y) => R().things.find((t) => t.x === x && t.y === y), near = (t, n) => Math.max(Math.abs(t.x - R().me[0]), Math.abs(t.y - R().me[1])) <= n;
@@ -32,7 +32,18 @@ window.DunThings = (A) => {
     const d = A.dist(r.g, r.me[0], r.me[1], 5), l = []; d.forEach((q, y) => q.forEach((v, x) => { if (v > 1 && !at(x, y) && !(x === r.stairs[0] && y === r.stairs[1])) l.push([x, y]); }));
     for (let i = 0; i < 2 && l.length; i++) { const [c] = l.splice(rnd(l.length), 1); if (r.hot.some((h) => Math.abs(h.x - c[0]) + Math.abs(h.y - c[1]) < 4)) { i--; continue; } r.hot.push({ x: c[0], y: c[1], b: n }); }
   }
-  setInterval(() => { if (!A.free()) return; const r = R(); if (r.maze === 'lava' && r.f < A.last) { lava(); const h = hot(...r.me); if (h && burn(h)) { A.save(); A.lines(); } } const t = at(...R().me); if (t && t.k === 'trap' && spike(t) === 2 && pierce(t)) { A.save(); A.lines(); } }, 90);   // 판 위에 서 있을 때
+  // 용의 숨결(하늘섬): 11초쯤 잠잠하다가 → 2.3초 예고(방향이 보임) → 바람 부는 쪽으로 세 칸까지 밀려요. 안 다쳐요. 밀리는 쪽이 바로 낭떠러지면 가장자리를 붙잡고 버텨요
+  // 배틀·대화·고르는 동안은 안 세고, 야생·물건이 있는 칸에서 멈춰요 (dungeon.js slide)
+  const CALM = 11000, WARN = 2300, BLOW = 700; let W = null, wt = 0;
+  const wind = () => (!W || R() && (R().maze !== 'sky' || R().f === A.last) ? null : W);
+  function gale() {
+    const r = R(), n = performance.now(), dt = Math.min(200, n - wt); wt = n; if (!r || r.maze !== 'sky' || r.f === A.last || !A.live()) return; if (!W || W.f !== r.rid + r.f) W = { f: r.rid + r.f, s: 0, t: -4000, d: 'r' }; W.t += dt;
+    if (W.s === 0 && W.t > CALM) { W.s = 1; W.t = 0; W.d = any(['u', 'd', 'l', 'r']); log('용이 숨을 들이쉰다. 바람이 온다!'); A.lines(); sfx('gauge'); }
+    else if (W.s === 1 && W.t > WARN && A.free()) { W.s = 2; W.t = 0; sfx('dmax'); if (has('boot')) { log('거센 바람이 분다. 바람 장화 덕분에 끄떡없다.'); A.lines(); } else A.slide(W.d, 3); }
+    else if (W.s === 2 && W.t > BLOW) { W.s = 0; W.t = -rnd(3000); }
+  }
+  const due = () => !!wind() && W.s === 1 && W.t > WARN;   // 걷는 중이면 한 칸을 마치고 멈춰서 바람을 맞아요
+  setInterval(() => { gale(); if (!A.free()) return; const r = R(); if (r.maze === 'lava' && r.f < A.last) { lava(); const h = hot(...r.me); if (h && burn(h)) { A.save(); A.lines(); } } const t = at(...R().me); if (t && t.k === 'trap' && spike(t) === 2 && pierce(t)) { A.save(); A.lines(); } }, 90);   // 판 위에 서 있을 때
   const hot = (x, y) => (R().hot || []).find((h) => h.x === x && h.y === y);
 
   // ============ 층 채우기 ============
@@ -45,7 +56,7 @@ window.DunThings = (A) => {
     const pick = (ok) => { const l = free.filter((c) => !used.has(c.join()) && A.far(c) >= 3 && ok(c)); return l.length ? any(l) : null; }, block = (k, ok, o) => { const c = pick((q) => ok(q) && safe(q) && !T.some((t) => t.k === 'gate' && Math.abs(t.x - q[0]) + Math.abs(t.y - q[1]) === 1)); if (!c) return null; walls.add(c.join()); return put(k, c, o); };
     // 목표
     const k = last ? 'boss' : QUEST[r.maze][f - 1]; r.quest = { k, got: 0, need: Q[k].n }; r.open = false;
-    if (k === 'mid') { const c = spot(8), s = A.story() && MID[r.maze]; r.foes.push({ x: c[0], y: c[1], id: s ? s[0] : A.pickMon('a'), st: 3, mid: 1, guest: s ? 1 : 0, title: s ? `3층 · ${s[1]}` : '3층의 파수꾼', skip: 0 }); }
+    if (k === 'mid') { const c = spot(8), s = A.story() && MID[r.maze]; r.foes.push({ x: c[0], y: c[1], id: s ? s[0] : A.pickMon('a'), st: (s && s[2]) || 3, mid: 1, guest: s ? 1 : 0, title: s ? `3층 · ${s[1]}` : '3층의 파수꾼', skip: 0 }); }
     else if (k !== 'boss') for (let i = 0; i < Q[k].n; i++) put(k === 'bridge' ? 'plank' : k, spot(k === 'scout' ? 9 : 5), { q: 1 });
     // 잠긴 문: 막다른 길 앞을 막고 그 안에 강화 상자, 열쇠는 다른 곳에
     if (!last && (f % 2 === 0 || Math.random() < 0.5)) {
@@ -117,11 +128,11 @@ window.DunThings = (A) => {
   // 목표가 하나 나아갔을 때
   function step(n, s) {
     const r = R(), q = r.quest; if (!q) return; q.got = Math.min(q.need, q.got + n); if (s) log(s);
-    if (q.got >= q.need && q.k !== 'bridge' && !r.open) unlock(q.k === 'boss' ? '' : ' 계단이 열렸다!');
+    if (q.got >= q.need && q.k !== 'bridge' && !r.open) unlock(q.k === 'boss' ? '' : A.up() ? ' 올라가는 길이 열렸다!' : ' 계단이 열렸다!');
   }
   function unlock(s) { const r = R(), [x, y] = r.stairs; r.open = true; if (s) { r.log = (r.log || '') + s; sfx('pillar'); } r.seen = r.seen.map((q, j) => (j === y ? q.slice(0, x) + '1' + q.slice(x + 1) : q)); }
   // 닫힌 계단에 왔을 때
-  function stairs() { const r = R(), q = r.quest; if (r.open || !q) return ''; if (q.k === 'bridge' && q.got >= q.need) { unlock(''); log('판자를 이어 다리를 고쳤다!'); sfx('hatch'); return 'open'; } log(q.k === 'bridge' ? '다리가 끊어져 있다. 판자를 모아 오자.' : `계단이 막혀 있다. 먼저 할 일: ${Q[q.k].t}`); return 'stop'; }
+  function stairs() { const r = R(), q = r.quest; if (r.open || !q) return ''; if (q.k === 'bridge' && q.got >= q.need) { unlock(''); log('판자를 이어 다리를 고쳤다!'); sfx('hatch'); return 'open'; } log(q.k === 'bridge' ? '다리가 끊어져 있다. 판자를 모아 오자.' : `${A.up() ? '올라가는 길이' : '계단이'} 막혀 있다. 먼저 할 일: ${Q[q.k].t}`); return 'stop'; }
   // 배틀에서 이긴 뒤
   function won(e) {
     const r = R(), c = e.coin || (e.mid ? 30 : e.boss ? 0 : 4 + r.f * 2); r.coin += c; if (has('blood')) r.hp = Math.min(1, r.hp + 0.08);
@@ -133,12 +144,12 @@ window.DunThings = (A) => {
   function take(i) { const r = R(), b = BOON[i]; r.boons.push(b.k); r.offer = null; r.ask = ''; log(`「${b.t}」 ${b.s}`); if (b.k === 'eye') r.seen = r.g.map((q) => '1'.repeat(q.length)); sfx('win'); return r.next; }
   // 배틀에 넘길 것 (arena.js wild)
   const battle = (e) => ({ atk: (has('atk') ? 1.2 : 1) * (has('king') && (e.boss || e.mid) ? 1.3 : 1), def: has('def') ? 0.85 : 1, half: has('gauge'), palx: has('pals') ? 2 : 1, guard: has('chain') ? 1 : 0, slow: has('slow') ? 1.15 : 1, leaf: has('leaf') ? 0.02 : 0 });
-  const goal = () => { const q = R().quest; return !q ? '' : R().open ? (R().f === A.last ? '출구로 나가기' : '계단으로 내려가기') : Q[q.k].t + (q.need > 1 ? ` ${q.got}/${q.need}` : ''); };
+  const goal = () => { const q = R().quest; return !q ? '' : R().open ? (R().f === A.last ? '출구로 나가기' : A.up() ? '사다리로 올라가기' : '계단으로 내려가기') : Q[q.k].t + (q.need > 1 ? ` ${q.got}/${q.need}` : ''); };
   // 밀어서 쭉 걸을 때 바로 앞이 위험하면 멈춰요
-  const danger = (x, y) => { const t = at(x, y); const h = hot(x, y); return !!h && heat(h) === 2 || !!t && t.k !== 'warp' && !(t.k === 'chest' && t.open) && !t.on; };
+  const danger = (x, y) => { if (wind() && W.s === 1) return true; const t = at(x, y); const h = hot(x, y); return !!h && heat(h) === 2 || !!t && t.k !== 'warp' && !(t.k === 'chest' && t.open) && !t.on; };
   function buy(t, i) {
     const r = R(), s = t.s[i]; if (!s || s.x || r.coin < s.c) return ''; if ((s.k === 'berry' || s.k === 'bolt') && r.bag.length >= A.bag()) return '가방이 꽉 찼다.'; if (s.k === 'full' && r.hp > 0.99) return '체력이 이미 가득하다.';
     r.coin -= s.c; s.x = 1; sfx('pick'); if (s.k === 'full') r.hp = 1; else if (s.k === 'boon') offer(''); else r.bag.push(s.k); return '';
   }
-  return { BOON, MID, Q, QUEST, begin, fill, has, at, hot, heat, spike, solid, touch, turn, arrive, stairs, won, offer, take, battle, goal, danger, buy, near };
+  return { BOON, MID, Q, QUEST, begin, fill, has, at, hot, heat, spike, solid, touch, turn, arrive, stairs, won, offer, take, battle, goal, danger, buy, near, wind, due };
 };

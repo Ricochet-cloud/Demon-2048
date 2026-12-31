@@ -4,7 +4,8 @@
 // - 본 장면은 기기에 바로 적고(game2048.dunstory.<uid>), 탐험을 마칠 때 owned 'mni:<오프닝>:<1장>:<2장>:<3장>:<4장>' 에도 적어서 다른 기기와 이어져요
 (() => {
   'use strict';
-  const DIR = './images/monsters/dungeon/', BG = { war: DIR + 'scene-war.webp', camp: DIR + 'scene-camp.webp', graves: DIR + 'scene-graves.webp', gate: DIR + 'scene-gate.webp', sea: DIR + 'scene-moon.webp', ruin: DIR + 'scene-moon.webp', mushroom: DIR + 'scene-camp.webp', lava: DIR + 'scene-lava.webp', moon: DIR + 'scene-moon.webp', rainbow: DIR + 'scene-space.webp', black: '' };
+  const DIR = './images/monsters/dungeon/', BG = { war: DIR + 'scene-war.webp', camp: DIR + 'scene-camp.webp', graves: DIR + 'scene-graves.webp', gate: DIR + 'scene-gate.webp', sea: DIR + 'scene-moon.webp', ruin: DIR + 'scene-moon.webp', mushroom: DIR + 'scene-camp.webp', lava: DIR + 'scene-lava.webp', moon: DIR + 'scene-moon.webp', rainbow: DIR + 'scene-space.webp', black: '',
+    sky: DIR + 'scene-gate.webp', cliff: DIR + 'scene-gate.webp', nest: DIR + 'scene-moon.webp', fall: DIR + 'scene-gate.webp' };   // 2부 (전용 그림이 오면 이름만 바꿔요)
   const WHO = { s: ['sunlion', '해바라기 사자'], m: ['firemonkey', '불꽃 원숭이'], f: ['droplet', '물장구 개구리'], p: ['', '1차 탐험대의 기록'], b: ['', '???'], c: ['absorber', '텅 빈 소년', 1] };
   const FACE = { s: 'lion', m: 'monkey', f: 'frog' };   // 얼굴 그림 face-<이름>.webp 표정 4칸. 사자 0 침착 1 호통 2 놀람 3 슬픔 · 원숭이 0 비웃음 1 화남 2 놀람 3 씁쓸 · 개구리 0 멍함 1 겁먹음 2 결심 3 미소(가슴 빛)
   const TEXT = {
@@ -160,7 +161,7 @@
       ],
       midwin: [
         { t: '탈이 모두 깨졌다. 마지막 하나가 바닥에서 중얼거린다.' },
-        { w: 'b', nm: '깨진 탈', t: '…부관이 아래에서 기다린다. 아직도 명령을 지키면서.' },
+        { w: 'b', nm: '깨진 탈', t: '…부관이 아래에서 기다린다. 아직도 명령을 지키면서.', m: ['talmask', 3] },
         ['s', '…내려간다.', 3],
       ],
       boss: [
@@ -249,15 +250,91 @@
         { t: '4장 「끝의 문」 끝. 안개 섬에는 아직 길 잃은 몬스터가 많다.' },
       ],
     },
+    // ===== 2부 「일곱 빛깔의 왕」 (12/31 사용자 확정 스토리) =====
+    // 2부에서는 텅 빈 소년(c)도 같은 편이라 왼쪽에 같이 서요. 상대 줄은 { w: 'b', nm, m: [몬스터, 단계] } 로 누가 말하는지 바꿔요
+    sky: {
+      no: 5, part: 2, name: '잠든 용의 둥지', host: ['blacklion', 'h', 1, 2],
+      intro: [
+        { t: '사흘 뒤. 용암 동굴에는 아무도 없었다. 끌린 자국이 절벽 끝까지 이어진다. 그 끝에 부러진 이빨 하나.', bg: 'lava' },
+        ['m', '형 이빨 아니야. 형은 이렇게 누렇지 않아.', 1],
+        ['s', '맞아서 빠진 거다. 끌려가면서도 싸웠군.'],
+        { t: '절벽 위로 쇠사슬 사다리가 걸려 있다. 끝은 갈라진 하늘 속으로 사라진다.', bg: 'cliff' },
+        ['s', '길드 물건이다. 주인도 없는데 누가 걸었지.'],
+        ['m', '형 찾고, 내려온다. 다른 건 신경 꺼.', 1],
+        { t: '구름 위. 땅이 없는 곳에 섬이 떠 있다. 바위마다 거대한 발톱 자국이 있고, 자국마다 무지개가 고여 있다.', bg: 'sky' },
+        ['s', '…전원, 소리 낮춰라. 여기는 전설의 땅이다.', 2],
+        ['f', '알아?'],
+        ['s', '길드 지도에 딱 한 군데 있던 빈칸이다. 이렇게 적혀 있었다.'],
+        ['s', '"일곱 빛깔 용의 하늘. 들어간 자는 있어도 나온 자는 없음."'],
+      ],
+      notes: [
+        [{ w: 'p', nm: '하이에나의 작업 일지', t: '불꼬리가 우리가 하늘로 올라가는 걸 봤다. 못 본 걸로 하자고 했더니 때렸다. 이빨 하나 나감. 힘은 좋길래 짐꾼으로 데려감.' }, ['m', '형을 짐꾼으로 써?', 1], ['s', '살아 있다는 뜻이다. 서두르자.']],
+        [{ w: 'p', nm: '하이에나의 작업 일지', t: '무전 연기 건. 대장이 직접 하심. "살려"에서 웃음 참느라 죽는 줄. 덕분에 아무도 우리를 안 찾는다.' }, ['s', '…무전. 연기였다고.', 2], ['m', '잠깐. 그럼 여기 온 게.', 2]],
+        [{ w: 'p', nm: '하이에나의 작업 일지', t: '용이 자면서 숨 한 번 쉬었는데 앞줄 천막이 다 날아갔다. 저걸 부린다고? 대장은 된다고 한다. 대장이 된다고 하면 되는 거다. 아마도.' }, ['f', '아까부터 나던 천둥 소리. 숨소리였어.', 1]],
+        [{ w: 'p', nm: '하이에나의 작업 일지', t: '꼬맹이한테서 뽑아 둔 검은 코어를 옮김. 백 년 치라 무겁다. 뭐든 삼키는 힘이니까 용의 의지도 삼킬 거란다. 꼬맹이는 버렸고. 껍데기는 필요 없단다.' }, ['c', '껍데기. 나네.'], ['s', '네 힘으로 용을 부릴 셈이다.', 1], ['c', '그거, 배고픈 힘이야. 누구한테도 넣으면 안 돼.']],
+      ],
+      mid: [
+        { t: '사다리 앞에 누가 쪼그려 앉아 인식표를 세고 있다. 허리에서 쇳소리가 찰랑거린다.', m: ['hyena', 2] },
+        { w: 'b', nm: '하이에나', t: '어라. 크하하! 여긴 관광 코스가 아닌데.', m: ['hyena', 2] },
+        ['m', '불꼬리 어딨어.', 1],
+        { w: 'b', nm: '하이에나', t: '아, 그쪽 가족? 성질은 집안 내력이구나. 있지, 조용히 내려가면 서로 편하지 않을까? 위에 주무시는 분도 계시고.', m: ['hyena', 2] },
+        ['m', '형한테도 그렇게 말했다가 이빨 나갔지. 우리 인식표에 "폐기 대상" 새긴 것도 너냐?', 1],
+        { w: 'b', nm: '하이에나', t: '"퇴직"이 부드럽다고 건의는 했어. 기각됐지만.', m: ['hyena', 2] },
+      ],
+      midwin: [
+        { w: 'b', nm: '하이에나', t: '아야야. 항복, 항복. 나는 월급만큼만 싸우거든.', m: ['hyena', 2] },
+        { w: 'b', nm: '하이에나', t: '…근데 진짜로 하는 말인데, 올라가지 마. 저거 깨면 다 죽어.', m: ['hyena', 2] },
+        { t: '하이에나는 웃으며 구름 속으로 사라졌다.', out: 1 },
+      ],
+      boss: [
+        { t: '섬의 꼭대기. 산인 줄 알았던 것이 천천히 오르내린다.', bg: 'nest' },
+        { t: '은빛 비늘, 접힌 날개, 몸에 박힌 일곱 개의 보석. 용이 자고 있다.', bg: 'nest', m: ['gemdragon', 3], lit: 1 },
+        { t: '그 머리맡에 검은 갈기의 사자가 서 있다. 손에는 빛을 빨아들이는 검은 코어.', bg: 'nest', m: ['blacklion', 2] },
+        { w: 'b', nm: '원숭이의 형', t: '꼬마?! 여길 왜 와!', bg: 'nest', m: ['firemonkey', 3] },
+        { t: '검은 사자가 돌아섰다. 처음으로 놀란 얼굴이었다.', bg: 'nest', m: ['blacklion', 2], lit: 1 },
+        ['s', '…길드장. 살아 있었나.', 2],
+        { w: 'b', nm: '길드장', t: '불꼬리 한 마리 때문에 하늘 위까지 왔나. 계산에 없던 일이군.', bg: 'nest', m: ['blacklion', 2] },
+        ['m', '형을 계산에서 빼니까 그렇지.', 1],
+        ['c', '그거, 내 거야.'],
+        { w: 'b', nm: '길드장', t: '아직 움직이는군. 필요한 만큼 뽑았고, 껍데기는 버렸다. 네 것은 이제 없다.', bg: 'nest', m: ['blacklion', 2] },
+        ['s', '그걸로 용을 부려서 뭘 할 셈이지.', 1],
+        { w: 'b', nm: '길드장', t: '저것은 숨 한 번으로 구름을 가르고, 눈 한 번으로 계절을 바꾼다. 그런 것이 백 년째 잠만 잔다. 낭비지.', bg: 'nest', m: ['blacklion', 2] },
+        { w: 'b', nm: '길드장', t: '저 힘이 내 명령을 듣는 순간, 세상은 싸울 필요도 없이 내 것이다.', bg: 'nest', m: ['blacklion', 2] },
+        { w: 'b', nm: '길드장', t: '봤으니 돌려보낼 수는 없겠군.', bg: 'nest', m: ['blacklion', 2] },
+      ],
+      clear: [
+        { t: '길드장이 한쪽 무릎을 꿇었다. 입가의 피를 닦고, 장갑을 고쳐 낀다.', bg: 'nest', m: ['blacklion', 2], lit: 1 },
+        { w: 'b', nm: '길드장', t: '목줄을 채우고도 이 정도인가. 잘 키웠군, 내가.', bg: 'nest', m: ['blacklion', 2] },
+        ['m', '형! 업혀!', 2],
+        { t: '땅이 울린다. 산이 일어선다. 일곱 개의 보석이 차례로 켜지고, 구름이 전부 물러났다.', bg: 'nest', m: ['gemdragon', 3], lit: 1 },
+        { w: 'b', nm: '일곱 빛깔 용', t: '누가 내 하늘에 쇠 냄새를 들였나.', bg: 'nest', m: ['gemdragon', 3], lit: 1 },
+        { t: '아무도 움직이지 못한다. 목소리만으로 무릎이 꺾인다. 단 한 명, 길드장만 웃고 있다.', bg: 'nest', m: ['blacklion', 2], lit: 1 },
+        { w: 'b', nm: '길드장', t: '눈을 떠야 했다. 잠든 의지는 삼킬 수 없으니까.', bg: 'nest', m: ['blacklion', 2] },
+        { t: '검은 코어가 용의 이마에 박혔다. 하늘을 찢는 포효. 첫 번째 보석이 검게 물든다.', bg: 'nest', m: ['gemdragon', 3] },
+        ['c', '안 돼!'],
+        { w: 'b', nm: '일곱 빛깔 용', t: '이 허기는… 무엇이냐….', bg: 'nest', m: ['gemdragon', 3], lit: 1 },
+        { t: '두 번째. 세 번째. 용의 눈에서 빛이 꺼졌다.', bg: 'nest', m: ['gemdragon', 3] },
+        { w: 'b', nm: '길드장', t: '첫 명령이다. 치워라.', bg: 'nest', m: ['blacklion', 2] },
+        { t: '날갯짓 한 번. 섬 절반이 무너지고, 탐험대가 구름 아래로 쓸려 나간다.', bg: 'fall', out: 1 },
+        { w: 'b', nm: '원숭이의 형', t: '…데리러 온다더니, 진짜 왔네.', bg: 'fall', m: ['firemonkey', 3] },
+        ['m', '살 좀 빼. 무거워. 그리고 지금 감동할 때 아니야!', 3],
+        { t: '섬 끝에 매달린 채로, 모두가 위를 본다. 하늘의 색이 하나씩 사라지고 있다.', bg: 'fall', out: 1 },
+        ['c', '내 배고픔이 저 안에 있어. 내가 꺼내야 해.'],
+        ['s', '혼자는 못 보낸다. 전원, 다시 올라간다.', 1],
+        { t: '5장 「잠든 용의 둥지」 끝' },
+      ],
+    },
   };
 
   // ============ 본 장면 기록 ============
-  const RE = /^mni:([01]):(\d{1,3}):(\d{1,3}):(\d{1,3}):(\d{1,3})$/, ORDER = ['mushroom', 'lava', 'moon', 'rainbow'];
+  const RE = /^mni:([01]):(\d{1,3}):(\d{1,3}):(\d{1,3}):(\d{1,3})$/, ORDER = ['mushroom', 'lava', 'moon', 'rainbow', 'sky'], N1 = 5;
+  // 2부(5장~7장)는 'mnn:<5장>:<6장>:<7장>' 에 따로 (1부 기록 모양은 그대로). 순서는 ORDER, 아직 없는 장은 0
+  const RE2 = /^mnn:(\d{1,3}):(\d{1,3}):(\d{1,3})$/, ZERO = [0, 0, 0, 0, 0, 0, 0, 0], PART = (maze) => (TEXT[maze] && TEXT[maze].part) || 1;
   const uid = () => (window.AppCloud && window.AppCloud.uid) || 'me', key = () => 'game2048.dunstory.' + uid();
   let mem = {};   // 저장소를 못 쓰는 기기는 켜져 있는 동안만
-  const merge = (a, b) => a.map((v, i) => v | (b[i] || 0)), read = (s) => { const r = RE.exec(String(s)); return r ? r.slice(1).map(Number) : null; };
+  const merge = (a, b) => a.map((v, i) => v | (b[i] || 0)), read = (s) => { const r = RE.exec(String(s)), q = r ? null : RE2.exec(String(s)); return r ? r.slice(1).map(Number) : q ? [0, 0, 0, 0, 0, ...q.slice(1).map(Number)] : null; }, pack = (s) => ['mni:' + s.slice(0, N1).join(':'), ...(s.slice(N1).some(Boolean) ? ['mnn:' + s.slice(N1).join(':')] : [])];
   function state(owned) {
-    let s = mem[uid()] || [0, 0, 0, 0, 0]; try { s = merge(s, read(localStorage.getItem(key())) || []); } catch (e) { /* 무시 */ }
+    let s = merge(ZERO, mem[uid()] || []); try { [key(), key() + '.2'].forEach((k) => { s = merge(s, read(localStorage.getItem(k)) || []); }); } catch (e) { /* 무시 */ }
     (owned || (window.AppGold ? window.AppGold.ownedList() : [])).forEach((x) => { const r = read(x); if (r) s = merge(s, r); }); return s;
   }
   // 장면 이름: 'open' 또는 '<미로>.intro' · '<미로>.n1'~'n4' · '<미로>.boss' · '<미로>.clear'
@@ -268,15 +345,15 @@
   // 앞 장을 끝내야 다음 장이 열려요 (안 열린 미로도 탐험은 할 수 있고, 장면과 스토리 보스만 안 나와요)
   const open = (maze) => { const i = ORDER.indexOf(maze); return !!TEXT[maze] && (i < 1 || seen(ORDER[i - 1] + '.clear')); };
   // 그 장의 주인. again = 끝낸 장을 스토리로 다시 즐길 때
-  const host = (maze, again) => { const c = TEXT[maze]; return open(maze) && (again || !seen(maze + '.clear')) ? { id: c.host[0], g: c.host[1], guest: c.host[2] || 0 } : null; };
+  const host = (maze, again) => { const c = TEXT[maze]; return open(maze) && (again || !seen(maze + '.clear')) ? { id: c.host[0], g: c.host[1], guest: c.host[2] || 0, st: c.host[3] || 3 } : null; };
   const fresh = (id) => !!lines(id) && !seen(id) && (id === 'open' || open(id.split('.')[0]));
-  function mark(id) { const s = state(), [i, b] = at(id); s[i] |= b; mem[uid()] = s; try { localStorage.setItem(key(), 'mni:' + s.join(':')); } catch (e) { /* 무시 */ } }
+  function mark(id) { const s = state(), [i, b] = at(id); s[i] |= b; mem[uid()] = s; try { pack(s).forEach((v, k) => localStorage.setItem(key() + (k ? '.2' : ''), v)); } catch (e) { /* 무시 */ } }
   // 기록에 안 남는 작은 장면(파수꾼·구조한 대원)은 이 기기에서 한 번만
   function once(id) { if (!lines(id)) return false; const k = 'game2048.dunonce.' + uid(); try { const l = JSON.parse(localStorage.getItem(k) || '[]'); if (l.includes(id)) return false; localStorage.setItem(k, JSON.stringify([...l, id])); } catch (e) { /* 무시 */ } return true; }
   // 다 깬 선물(텅 빈 소년): 4장 끝을 보고 아직 안 받았으면 true. 받은 표시는 4장 칸의 128
   const PRIZE = 'absorber', prize = (owned) => { const v = state(owned)[4]; return !!(v & 64) && !(v & 128); };
   // 탐험을 마칠 때 같이 저장할 owned (dungeon.js claim)
-  const into = (owned, got) => { const s = state(owned); if (got) s[4] |= 128; return s.some(Boolean) ? [...owned.filter((x) => !RE.test(String(x))), 'mni:' + s.join(':')] : owned; };
+  const into = (owned, got) => { const s = state(owned); if (got) s[4] |= 128; return s.some(Boolean) ? [...owned.filter((x) => !RE.test(String(x)) && !RE2.test(String(x))), ...pack(s)] : owned; };
 
   // ============ 대사 화면 ============
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -295,12 +372,12 @@
       const n = m ? m + g : ''; if ((cast[k] ? cast[k].n : '') === n) return; if (cast[k]) cast[k].e.remove(); delete cast[k]; if (!m) return;
       const e = el('div', `dst__a dst__a--${k}`); e.appendChild(window.AppMonster.sprite(window.AppMonster.monOf(m), g, s, 'idle')); who.appendChild(e); cast[k] = { n, e };
     };
-    let foe = null, team = id !== 'open', down = false;
+    let foe = null, team = id !== 'open', down = false; const two = PART(id.split('.')[0]) === 2, crew = two ? ['f', 's', 'm', 'c'] : ['f', 's', 'm'];
     const stage = (q, w) => {
-      if (q.bg === 'sea') team = true; if (q.out) foe = null; const maze = id.split('.')[0]; if (w === 'b') foe = [(TEXT[maze].host || [''])[0], 3]; else if (w === 'c') foe = ['absorber', 1]; else if (q.m) foe = q.m;
+      if (q.bg === 'sea') team = true; if (q.out) foe = null; const maze = id.split('.')[0]; if (w === 'b') foe = q.m || foe || (id.endsWith('.scout') ? null : [(TEXT[maze].host || [''])[0], 3]); else if (w === 'c' && !two) foe = ['absorber', 1]; else if (q.m) foe = q.m;   // 말하는 이가 이미 서 있으면 그대로
       if (q.down) down = true; else if (w === 'f' || (q.f && q.f[0] === 'f')) down = false;
-      who.className = 'dst__who ' + (!team ? 'solo' : foe ? 'duel' : 'trio'); ['f', 's', 'm'].forEach((k) => put(k, team ? WHO[k][0] : '', 2, 1.25)); put('foe', foe && foe[0], foe && foe[1], 1.7);
-      const on = w === 'b' || w === 'c' ? 'foe' : w || (q.f && q.f[0]) || (q.m ? 'foe' : ''); Object.keys(cast).forEach((k) => { const c = cast[k].e.classList; c.toggle('on', k === on); c.toggle('off', !!on && on !== 'p' && k !== on); c.toggle('dark', k === 'foe' && !!q.m && !q.lit); c.toggle('down', k === 'f' && down); });
+      who.className = 'dst__who ' + (two ? 'four ' : '') + (!team ? 'solo' : foe ? 'duel' : 'trio'); crew.forEach((k) => put(k, team ? WHO[k][0] : '', k === 'c' ? 1 : 2, k === 'c' ? 2 : 1.25)); const huge = !!foe && foe[0] === 'gemdragon'; put('foe', foe && foe[0], foe && foe[1], huge ? 2.9 : 1.7); if (huge) cast.foe.e.classList.add('huge');   // 전설의 용은 뒤에서 모두를 내려다봐요
+      const on = w === 'b' || (w === 'c' && !two) ? 'foe' : w || (q.f && q.f[0]) || (q.m ? 'foe' : ''); Object.keys(cast).forEach((k) => { const c = cast[k].e.classList; c.toggle('on', k === on); c.toggle('off', !!on && on !== 'p' && k !== on); c.toggle('dark', k === 'foe' && !!q.m && !q.lit && !w); c.toggle('down', k === 'f' && down); });
     };
     const end = (ok) => { clearInterval(T); clearInterval(G); my.remove(); window.removeEventListener('keydown', key2, true); if (box === my) { box = null; close = null; document.documentElement.classList.remove('dun-tell'); } if (ok) { if (id === 'open' || id.split('.')[1] in BIT) mark(id); done(); } };
     const show = () => { clearInterval(T); T = 0; p.textContent = full; if (asking) { if (!tx.querySelector('.dst__ask')) tx.appendChild(asks(L[i].ask)); } else tx.classList.add('on'); };
@@ -331,5 +408,5 @@
     close = () => end(false); window.addEventListener('keydown', key2, true); box.addEventListener('click', go); sk.addEventListener('click', (e) => { e.stopPropagation(); sfx('click'); end(true); }); box.focus({ preventScroll: true }); go();
   }
   const stop = () => { if (close) close(); };   // 화면을 떠나면 안 본 걸로 두고 닫아요
-  window.DunStory = { play, stop, on: () => !!box, has: (id) => !!lines(id), seen, fresh, once, open, host, prize, PRIZE, into, state, TEXT, ORDER };
+  window.DunStory = { play, stop, on: () => !!box, has: (id) => !!lines(id), seen, fresh, once, open, host, prize, PRIZE, into, state, TEXT, ORDER, PART };
 })();

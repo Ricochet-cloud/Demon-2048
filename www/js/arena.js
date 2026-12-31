@@ -780,6 +780,7 @@
     if (r.merges) { sfx('merge', B.board.filter((t) => t && t.merged).map((t) => t.v)); gain(B.me, r.merges * BAL.gaugeMerge); }
     else sfx('move');
     B.board.forEach((t) => { if (t) delete t.merged; });
+    if (B.bs) { const my = B; DBS.move(dir); if (B !== my || B.over) return; }   // 왕의 명령: 막힌 쪽으로 밀면 아파요
     if (B.board.some((t) => t && t.v === B.pz.T)) { solved(); return; }
     if (B.moves >= B.pz.limit) setTimeout(() => { if (B && !B.over) resetPuzzle(true); }, 250);
     drawGoal(); drawHint();
@@ -2349,7 +2350,7 @@
   const SIG_V = 1, SIG_MS = 1250, SIG_ART = {};
   const SIG_AT = { song: 's', sunburst: 'o', gattai: 'o', genesis: 's', flies: 'o', heaven: 's', breath: 'o', eight: 'o', eclipse: 'o', storm: 's',
     pearl: 's', wish: 's', gallop: 'o', throne: 's', orbit: 's', tsunami: 'o', reboot: 'o', halo: 'o', duality: 'o', chrono: 's', bloodmoon: 'o', swordspirit: 'o',
-    absorb: 's', thunderrun: 'o', mountainlord: 'o', haetae: 's', redbloom: 'o', rainbow: 'o' };
+    absorb: 's', thunderrun: 'o', mountainlord: 'o', haetae: 's', redbloom: 'o', rainbow: 'o', collar: 'o' };
   const sigArt = (sk, f) => (sk.id === 'duality' ? (f && f.face ? 'duality-d' : 'duality-l') : sk.id);
   function sigLoad(list) {
     (list || []).forEach((f) => {
