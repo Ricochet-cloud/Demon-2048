@@ -2,13 +2,13 @@
 // - 모으기(31일 오전 6시 ~ 밤 11시 50분) → 카운트다운(~ 0시) → 종소리·폭죽·새해 선물(1월 3일 밤 12시까지). 시각은 모두 한국 시간이에요
 // - 세는 점수는 주간 순위(weekly.js)와 같아요: 일반·오늘의 도전·듀얼·토너먼트. 둘이서 한 판은 안 세요
 // - 내가 보탠 점수는 owned 의 'nyb:<점수>' 한 칸, 받은 선물은 'nyc:<선물 id>' (gold.js addBell·claimBell). 규칙·함수는 안 바꿔요
-// - 목표는 지난주(12/21~27) 모두의 하루 평균 점수의 2배예요. 모두 같은 기록으로 계산해서 누구 폰에서나 같아요. 목표의 1/3 마다 선물이 하나씩 열려요
+// - 목표는 GOAL.fixed 점이에요 (처음엔 지난주 하루 평균의 2배로 계산했는데 너무 높아서 12/31 저녁에 낮췄어요). 목표의 1/3 마다 선물이 하나씩 열려요
 // - 목표를 못 채워도 0시 종은 울리고, 채운 데까지의 선물을 받아요
 (() => {
   'use strict';
   const at = (s) => Date.parse(s + '+09:00');
   const T = { soon: at('2026-12-30T06:00:00'), make: at('2026-12-31T06:00:00'), count: at('2026-12-31T23:50:00'), zero: at('2027-01-01T00:00:00'), ring: at('2027-01-02T00:00:00'), end: at('2027-01-04T00:00:00') };
-  const GOAL = { week: '2026-12-21', times: 2, min: 90000, max: 900000, step: 30000 };   // 목표 계산 (step 은 3으로 나누어떨어지게)
+  const GOAL = { fixed: 150000, week: '2026-12-21', times: 2, min: 90000, max: 900000, step: 30000 };   // fixed 가 있으면 그 점수가 목표(12/31 저녁 51만 → 15만으로 낮춤), 0이면 지난주로 계산 (둘 다 3으로 나누어떨어지게)
   const TITLE = 'ny-bell', TITLE_NAME = '제야의 종지기';
   // need: 목표의 몇 분의 몇을 채우면 (0 = 모두에게). tk: 뽑기권 종류 (gold.js EGG_TK)
   const GIFTS = [
@@ -77,7 +77,7 @@
   function sum() {
     if (!users) return null;
     const week = users.reduce((a, u) => a + Math.max(0, window.AppWeekly.scoreOf(u, GOAL.week)), 0);
-    const goal = Math.min(GOAL.max, Math.max(GOAL.min, Math.round(week / 7 * GOAL.times / GOAL.step) * GOAL.step));
+    const goal = GOAL.fixed || Math.min(GOAL.max, Math.max(GOAL.min, Math.round(week / 7 * GOAL.times / GOAL.step) * GOAL.step));
     const list = users.map((u) => ({ uid: u.uid, name: u.nickname || '친구', me: u.uid === C.uid, s: u.uid === C.uid ? myScore() : bellOf(u.owned) }));
     if (!list.some((x) => x.me)) list.push({ uid: C.uid, name: C.nickname || '나', me: true, s: myScore() });
     list.sort((a, b) => b.s - a.s);
