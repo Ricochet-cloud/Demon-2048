@@ -393,6 +393,21 @@
     wslash(k) { const t = ctx.currentTime, h = 1 + (k || 0) * 0.08; osc('sine', 3400 * h, 900 * h, t, 0.16, 0.12, sfxBus, 0.002); osc('triangle', 1700 * h, 300 * h, t, 0.22, 0.16, sfxBus, 0.002); noise(t, 0.12, 0.4, 5200, 0.8, 'highpass'); osc('sine', 90, 48, t + 0.03, 0.3, 0.3, sfxBus, 0.01); },   // 서걱
     wrub(k) { const t = ctx.currentTime; for (let i = 0; i < 3; i++) noise(t + i * 0.065, 0.06, 0.34, 1100 + (i % 2) * 500 + (k || 0) * 60, 1.4); },   // 벅벅
     wcrumple() { const t = ctx.currentTime; for (let i = 0; i < 12; i++) noise(t + i * 0.026, 0.022, 0.16 + ((i * 7) % 5) * 0.07, 2400 + ((i * 11) % 7) * 420, 1.1); },   // 종이 구기기
+    wbiwa(k) {                                         // 비파 "띵!": 팽팽한 줄을 튕기는 소리 (k 가 클수록 높게)
+      const t = ctx.currentTime, f = [147, 196, 175, 220, 262][(k || 0) % 5]; noise(t, 0.025, 0.4, 2600, 1.2);
+      [[1, 0.34, 1], [2.01, 0.2, 0.7], [3.02, 0.12, 0.45], [4.05, 0.08, 0.3]].forEach(([m, p, d]) => osc(m < 2 ? 'triangle' : 'sine', f * m * 1.03, f * m, t, d, p, sfxBus, 0.002)); osc('sawtooth', f * 1.5, f * 1.49, t, 0.22, 0.05, sfxBus, 0.002);
+    },
+    wdoor() { const t = ctx.currentTime; for (let i = 0; i < 6; i++) noise(t + i * 0.026, 0.03, 0.3 + i * 0.03, 620 + (i % 2) * 260, 1.2); noise(t + 0.17, 0.05, 0.5, 900, 0.8, 'lowpass'); },   // 드르륵
+    wshut() { const t = ctx.currentTime; noise(t, 0.045, 0.6, 1300, 0.9); osc('triangle', 330, 150, t, 0.07, 0.36, sfxBus, 0.001); osc('sine', 120, 60, t, 0.12, 0.4, sfxBus, 0.002); },   // 탁!
+    wbeam() { const t = ctx.currentTime; osc('sine', 1400, 320, t, 0.42, 0.2, sfxBus, 0.03); osc('triangle', 1900, 430, t, 0.42, 0.1, sfxBus, 0.03); for (let i = 0; i < 6; i++) osc('sine', 1500 - i * 170, 1400 - i * 170, t + i * 0.06, 0.05, 0.1, sfxBus, 0.003); },   // 슈르륵 빨려 들어가기
+    wwob(k) { const t = ctx.currentTime, f = 300 + (k || 0) * 24; [0, 0.13].forEach((a, i) => { osc('triangle', f * (i ? 0.84 : 1), f * (i ? 0.7 : 0.84), t + a, 0.08, 0.34, sfxBus, 0.002); noise(t + a, 0.02, 0.2, 1500, 1); }); },   // 달그락
+    wcatch() { const t = ctx.currentTime; noise(t, 0.02, 0.5, 3200, 1.4); osc('square', 1200, 900, t, 0.03, 0.12, sfxBus, 0.001); [523, 659, 784, 1047].forEach((f, i) => pluck(f, t + 0.09 + i * 0.075, 0.13)); },   // 딸깍! 띠리링
+    wmotor(d) { const t = ctx.currentTime, n = d || 0.6; osc('sawtooth', 128, 142, t, n, 0.07, sfxBus, 0.04); osc('square', 257, 284, t, n, 0.025, sfxBus, 0.04); for (let i = 0; i * 0.06 < n; i++) noise(t + i * 0.06, 0.03, 0.05, 1900, 1.2); },   // 집게 내려오는 모터 (d 초)
+    wshotgun() { const t = ctx.currentTime; noise(t, 0.07, 0.9, 1700, 0.4); noise(t, 0.34, 0.8, 420, 0.6, 'lowpass'); osc('sine', 190, 38, t, 0.28, 0.6, sfxBus, 0.001); },   // 쾅
+    wsquirt() { const t = ctx.currentTime; noise(t, 0.2, 0.22, 3400, 1.1); osc('sine', 900, 1700, t, 0.12, 0.14, sfxBus, 0.005); },   // 물총 찍-
+    wslap(k) { const t = ctx.currentTime, n = Math.min(5, k || 0); noise(t, 0.022, 0.95, 2500, 0.5); noise(t, 0.09, 0.5 + n * 0.05, 1150, 0.7); osc('triangle', 430, 110, t, 0.07, 0.4, sfxBus, 0.001); osc('sine', 170, 54, t, 0.14 + n * 0.02, 0.4 + n * 0.05, sfxBus, 0.002); },   // 쫘악!
+    wstep(k) { const t = ctx.currentTime, p = 0.16 + Math.min(3, k || 0) * 0.08; noise(t, 0.03, p, 1100, 0.9); osc('triangle', 210, 90, t, 0.05, p, sfxBus, 0.001); },   // 슬리퍼 탁탁
+    wyell() { const t = ctx.currentTime; osc('sawtooth', 430, 620, t, 0.1, 0.17, sfxBus, 0.01); osc('sawtooth', 620, 360, t + 0.1, 0.24, 0.17, sfxBus, 0.01); osc('square', 865, 1240, t, 0.1, 0.05, sfxBus, 0.01); noise(t + 0.02, 0.28, 0.1, 1500, 0.8); },   // 야!!
     whop() { osc('sine', 260, 620, ctx.currentTime, 0.16, 0.34, sfxBus, 0.01); },   // 폴짝
     wsquash() {                                        // 찌부: 쿵 + 물컹 눌리는 소리
       const t = ctx.currentTime;

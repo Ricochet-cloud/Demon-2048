@@ -15,6 +15,10 @@
 .wf__eyes { width: 36px; height: 12px; margin: -6px 0 0 -18px; background: linear-gradient(90deg, #fff 0 12px, transparent 12px 24px, #fff 24px); }
 .wf__tile { border-radius: 6px; font-family: 'Galmuri', sans-serif; text-align: center; border: 2px solid #4a3006; box-sizing: border-box; box-shadow: inset 4px 4px 0 rgba(255, 255, 255, .45), inset -4px -5px 0 rgba(90, 55, 0, .38); text-shadow: 2px 2px 0 rgba(90, 55, 0, .55); }
 .wf__bowl { width: 0; height: 0; clip-path: path('M-160 -420 H160 V0 H51 A51 17 0 0 1 -51 0 H-160 Z'); }
+.wf__hatch, .wf__edge { width: 0; height: 0; }
+.wf__hatch { clip-path: path('M-60 -34 H60 L76 34 H-76 Z'); }   /* 바닥 미닫이문 구멍 모양 */
+.wf__edge { clip-path: path('M-220 -700 H220 V35 H-220 Z'); }   /* 앞 문틀 아래로는 안 보이게 */
+.wf__hatch > *, .wf__edge > * { position: absolute; left: 0; top: 0; }
 .wf__bowl > * { position: absolute; left: 0; top: 0; }
 .wf__beam { width: 150px; height: 178px; margin: 0 0 0 -75px; transform-origin: 50% 0; clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(230, 255, 160, .95), rgba(170, 255, 140, .35)); }
 .wf__inv { position: fixed; inset: 0; z-index: 94; pointer-events: none; background: #fff; mix-blend-mode: difference; }
