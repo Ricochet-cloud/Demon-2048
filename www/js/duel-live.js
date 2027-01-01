@@ -241,8 +241,9 @@
     if (img) el.style.setProperty('--img', `url("${new URL(img, document.baseURI).href}")`);
     else el.style.removeProperty('--img');
   }
-  function drawBoard(b, big) {
-    (big ? bigCells() : cellsOf()).forEach((el, i) => {
+  const drawBoard = (b, big) => paintInto(big ? bigCells() : cellsOf(), b);
+  function paintInto(els, b) {
+    els.forEach((el, i) => {
       const k = parseInt((b || '')[i] || '0', 36) || 0, v = k ? Math.pow(2, k) : 0;
       if (String(v) === el._v) return;
       el._v = String(v);
@@ -314,6 +315,7 @@
   window.AppDuelLive = {
     LOBBY_MS, LEAD_MS, RUN_MS,
     enter, lobby, ready, poke, say, leave, play, stop, watch, waiting,
+    paint: (tid, cid, b, fresh) => { const els = cellsOf(tid, cid); if (fresh) els.forEach((e) => { e._v = ''; e.hidden = true; }); paintInto(els, b); },   // 구경 화면의 두 보드 (duel-watch.js). fresh: 타일 그림이 바뀌었을 수 있으니 처음부터
     get active() { return S ? { id: S.d.id, phase: S.phase } : null },
     serverNow: now
   };

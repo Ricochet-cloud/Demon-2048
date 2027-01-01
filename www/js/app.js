@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'dungeon', 'dungeon2', 'roulette', 'nybell', 'coop', 'coopplay', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'duelwatch', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'dungeon', 'dungeon2', 'roulette', 'nybell', 'coop', 'coopplay', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -129,6 +129,7 @@
     if (!A.user) return 'login';
     if (name === 'admin' && !(window.AppAdmin && window.AppAdmin.isAdmin())) return 'home';   // 관리자 화면은 관리자만
     if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
+    if (name === 'duelwatch' && !(flagOn('duel') && window.AppDuelWatch && window.AppDuelWatch.active)) return flagOn('duel') ? 'duel' : 'home';   // 실시간 듀얼 구경은 보는 판이 있을 때만 (duel-watch.js)
     if ((name === 'coop' || name === 'coopplay') && !(C.enabled && flagOn('coop'))) return 'home';
     if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
     if ((name === 'mon' || name === 'mondex' || name === 'plaza' || name === 'trade' || name === 'dispatch') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
@@ -1000,6 +1001,12 @@
     if (id) { try { const d = window.WinFx.play(id, { host, win: winHost, box, crush, still: motionReduce() }); if (d) return d; } catch (e) { console.warn('승리 모션을 그리지 못했어요', e); } }
     return (crush ? crushAvatar : smashAvatar)(host, box);
   }
+
+  // 실시간 듀얼 구경(duel-watch.js)이 같이 쓰는 것: 결과 화면 프로필 칸, 승리 모션, 선수 카드에 그 사람의 배경·테두리 입히기
+  window.AppUI = Object.assign(window.AppUI || {}, {
+    duelProfile, playWin,
+    dressCard: (card, u) => { card.className += (bgCls(u.bg, u.owned) || ' dw__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : ''); MYBG.put(card, u.bg, u.owned); }
+  });
 
   function showReveal(x) {
     return new Promise((resolve) => {

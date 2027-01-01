@@ -66,6 +66,7 @@
   <link rel="stylesheet" href="./css/boss.css">
   <link rel="stylesheet" href="./css/champbook.css">
   <link rel="stylesheet" href="./css/duel-live.css">
+  <link rel="stylesheet" href="./css/duel-watch.css">
   <link rel="stylesheet" href="./css/arena-live.css">
   <link rel="stylesheet" href="./css/arena-pick.css">
   <link rel="stylesheet" href="./css/coop.css">
@@ -627,7 +628,7 @@
           <div class="rtp__av" id="rtAv"></div>
           <div class="rtp__txt">
             <div class="rtp__mon" id="rtMon" aria-hidden="true"></div>
-            <div class="rtp__who"><span>상대</span><i class="rtp__live" id="rtLive">LIVE</i><small class="rtp__gap" id="rtGap"></small></div>
+            <div class="rtp__who"><span>상대</span><i class="rtp__live" id="rtLive">LIVE</i><small class="rtp__eye" id="rtEye" hidden></small><small class="rtp__gap" id="rtGap"></small></div>
             <div class="rtp__name" id="rtName"></div>
             <div class="rtp__pt"><small id="rtPtLbl"></small><b id="rtOpp">0</b></div>
           </div>
@@ -778,6 +779,64 @@
     </div>
   </section>
 
+  <!-- 실시간 듀얼 구경: 두 사람의 보드를 나란히 (js/duel-watch.js, css/duel-watch.css). 왼쪽 a = 신청한 사람 · 오른쪽 b = 받은 사람 -->
+  <section class="screen screen--duel" data-screen="duelwatch">
+    <div class="topbar">
+      <button class="topbar__back" id="dwBack" data-back>뒤로</button>
+      <div class="topbar__title">듀얼 구경</div>
+      <button class="sound-btn" data-sound-toggle aria-label="소리 켜기 끄기"></button>
+    </div>
+    <div class="wrap dw" id="dwBody">
+      <div class="dw__top"><span class="dw__live">LIVE</span><span class="dw__eye" id="dwEye"></span><small>남은 시간</small><b id="dwTime">-:--</b></div>
+      <div class="dw__tug"><i id="dwTug"></i><span id="dwGap"></span></div>
+      <div class="dw__two">
+        <div class="dw__side dw__side--a">
+          <div class="dw__card dw__card--a" id="dwCard-a">
+            <div class="dw__av" id="dwAv-a"></div>
+            <div class="dw__txt"><div class="dw__nm" id="dwNm-a"></div><b class="dw__pt" id="dwPt-a">0</b></div>
+          </div>
+          <div class="board board--dw" id="dwBd-a">
+            <div class="board__inner">
+              <div class="board__cells" id="dwCells-a"></div>
+              <div class="board__tiles" id="dwTiles-a"></div>
+            </div>
+            <p class="dw__st" id="dwSt-a" hidden></p>
+          </div>
+          <div class="dw__ch" id="dwCh-a"></div>
+        </div>
+        <div class="dw__side dw__side--b">
+          <div class="dw__card dw__card--b" id="dwCard-b">
+            <div class="dw__av" id="dwAv-b"></div>
+            <div class="dw__txt"><div class="dw__nm" id="dwNm-b"></div><b class="dw__pt" id="dwPt-b">0</b></div>
+          </div>
+          <div class="board board--dw" id="dwBd-b">
+            <div class="board__inner">
+              <div class="board__cells" id="dwCells-b"></div>
+              <div class="board__tiles" id="dwTiles-b"></div>
+            </div>
+            <p class="dw__st" id="dwSt-b" hidden></p>
+          </div>
+          <div class="dw__ch" id="dwCh-b"></div>
+        </div>
+      </div>
+      <div class="dw__tug dw__tug--ch"><i id="dwCtug"></i><b id="dwCa">0</b><span>응원</span><b id="dwCb">0</b></div>
+      <div class="dw__feed" id="dwFeed" aria-label="중계"></div>
+      <button type="button" class="btn btn--sub dw__out" data-back>구경 그만하기</button>
+    </div>
+    <div class="duelrv" id="dwRes" hidden>
+      <div class="duelrv__box">
+        <p class="duelrv__head" id="dwHead"></p>
+        <div class="duelrv__row">
+          <div class="duelrv__side duelrv__side--l" id="dwR-a"></div>
+          <b class="duelrv__vs">VS</b>
+          <div class="duelrv__side duelrv__side--r" id="dwR-b"></div>
+        </div>
+        <p class="dw__note" id="dwNote"></p>
+        <button class="btn duelrv__ok" id="dwOk" type="button" data-back>나가기</button>
+      </div>
+    </div>
+  </section>
+
   <section class="screen screen--duel" data-screen="duel">
     <div class="topbar">
       <button class="topbar__back" data-back>뒤로</button>
@@ -790,6 +849,7 @@
         <div class="duelme__big"><b id="duelRating">1000</b><span id="duelRecord"></span></div>
         <p class="dex__note" id="duelMeNote"></p>
       </div>
+      <div class="card" id="duelNow" hidden><h2>👀 지금 실시간 듀얼 중</h2><div id="duelNowList"></div></div>
       <div class="card" id="duelIn" hidden><h2>받은 신청</h2><div id="duelInList"></div></div>
       <div class="card" id="duelPlay" hidden><h2>진행 중</h2><div id="duelPlayList"></div></div>
       <div class="card" id="duelOut" hidden><h2>보낸 신청</h2><div id="duelOutList"></div></div>
@@ -1825,6 +1885,7 @@
   <script src="./js/push.js"></script>
   <script src="./js/duel.js"></script>
   <script src="./js/duel-live.js"></script>
+  <script src="./js/duel-watch.js"></script>
   <script src="./js/coop-rules.js"></script>
   <script src="./js/coop.js"></script>
   <script src="./js/rival.js"></script>

@@ -1,0 +1,100 @@
+/* 실시간 듀얼 구경 (1/1, js/duel-watch.js) — 위쪽 띠 · 듀얼 화면 카드 · 구경 화면 · 두는 사람 화면의 응원. 주황 = a(왼쪽), 파랑 = b(오른쪽) */
+
+/* ---------- 위쪽 띠: 지금 친구들이 실시간 듀얼 중 ---------- */
+.dwbar { position: fixed; left: 50%; top: calc(var(--sat, 0px) + 8px); z-index: 57; display: flex; align-items: center; gap: 8px; width: min(94vw, 440px); padding: 7px 8px; translate: -50% 0; color: #fff; background: #5a160d; border: 2px solid #ff8a5a; box-shadow: 0 4px 0 rgba(0, 0, 0, .5), 0 0 18px rgba(255, 90, 40, .5); animation: dwIn .35s ease-out; }
+@keyframes dwIn { from { transform: translateY(-130%); } }
+.dwbar__ic { flex: none; font-size: 22px; font-style: normal; }
+.dwbar__t { flex: 1; min-width: 0; }
+.dwbar__t b, .dwbar__t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dwbar__t b { font-weight: 400; font-size: 13px; line-height: 1.35; color: #ffe08a; }
+.dwbar__t small { margin-top: 2px; font-size: 11px; color: #ffd8c8; }
+.dwbar .dwbar__go { flex: none; width: auto; margin: 0; padding: 8px 9px; font-size: 12px; }
+.dwbar__x { flex: none; width: 32px; height: 36px; padding: 0; font: inherit; color: #ffd8c8; background: none; border: 0; cursor: pointer; }
+
+/* ---------- 듀얼 화면 맨 위 카드 ---------- */
+.dwnow { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.dwnow + .dwnow { margin-top: 8px; }
+.dwnow .avatar { flex: none; width: 30px; height: 30px; font-size: 14px; }
+.dwnow b { min-width: 0; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.dwnow i { flex: none; font-style: normal; font-size: 11px; color: var(--lantern); }
+.dwnow .dwnow__go { flex: none; width: auto; min-height: 34px; margin: 0 0 0 auto; padding: 0 10px; font-size: 12px; }
+
+/* ---------- 구경 화면 ---------- */
+.dw { --a: #ff8a4a; --b: #4ab4ff; display: flex; flex-direction: column; gap: 10px; }
+.dw__top { display: flex; align-items: center; gap: 8px; height: 26px; font-size: 12px; }
+.dw__live { padding: 2px 6px; font-size: 11px; color: #fff; background: #d23a2a; }
+.dw__live::before { content: '● '; animation: rtLive 1.4s ease-in-out infinite; }
+.dw__eye { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffe0d0; }
+.dw__top small { font-size: 11px; color: var(--muted); }
+.dw__top b { font-size: 20px; color: var(--paper); white-space: nowrap; }
+.dw__top b.low { color: #ff6a4a; animation: rtLive .8s ease-in-out infinite; }
+
+/* 점수 줄다리기 · 응원 줄다리기 */
+.dw__tug { position: relative; display: flex; align-items: center; justify-content: center; height: 24px; overflow: hidden; font-size: 12px; color: #fff; background: linear-gradient(90deg, #2b7fc4, #5ac0ff); border: 2px solid #0c1626; }
+.dw__tug i { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #ff7a3a, #ffd27a); border-right: 3px solid #fff; transition: width .35s ease-out; }
+.dw__tug span { position: relative; padding: 1px 8px; background: rgba(20, 10, 16, .85); }
+.dw__tug span:empty { display: none; }
+.dw__tug--ch { justify-content: space-between; padding: 0 8px; background: #1f5a94; border-color: #ffcf4a; }
+.dw__tug--ch i { background: #b3402a; }
+.dw__tug--ch b { position: relative; font-weight: 400; font-size: 14px; text-shadow: 1px 1px 0 #000; }
+
+.dw__two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.dw__side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dw__card { position: relative; display: flex; align-items: center; gap: 8px; height: 58px; box-sizing: border-box; padding: 5px 6px; color: var(--paper); text-align: left; text-shadow: 0 1px 2px #000, 0 0 3px #000; outline: 2px solid var(--tc); }
+.dw__card--a, .dw__side--a { --tc: var(--a); } .dw__card--b, .dw__side--b { --tc: var(--b); }
+.dw__card--plain { background: linear-gradient(100deg, #7c2c14, #2c120c 85%); }
+.dw__card--b.dw__card--plain { background: linear-gradient(100deg, #17477c, #0c1f3a 85%); }
+.dw__card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .5), rgba(0, 0, 0, .3)); pointer-events: none; }
+.dw__card > * { position: relative; z-index: 1; }
+.dw__card.is-lead { outline: 3px solid #ffe08a; box-shadow: 0 0 16px 2px color-mix(in srgb, var(--tc) 80%, transparent); }
+.dw__card.is-lead .dw__av::after { content: '👑'; position: absolute; left: -5px; top: -12px; z-index: 5; font-size: 16px; rotate: -18deg; text-shadow: none; }
+.dw__av { position: relative; flex: none; }
+.dw__av .avatar { width: 44px; height: 44px; font-size: 20px; }
+.dw__txt { flex: 1; min-width: 0; }
+.dw__nm { height: 20px; margin: -2px; padding: 2px; overflow: hidden; }
+.dw__nm .pname { justify-content: flex-start; font-size: 13px; line-height: 18px; }
+.dw__nm .pname > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw__pt { display: block; font-size: 19px; line-height: 24px; color: #ffe9b0; font-variant-numeric: tabular-nums; }
+
+.board.board--dw { --gap: 4px; width: 100%; max-width: none; box-sizing: border-box; margin: 0; padding: 4px; border: 2px solid var(--tc); touch-action: auto; }
+.board--dw .tile { transition: none; }
+.board--dw .tile[hidden] { display: none; }
+.board--dw .tile span { font-size: 17px; border-width: 1px; box-shadow: 1px 1px 0 rgba(0, 0, 0, .45); }
+.board--dw .tile.long span { font-size: 13px; }
+.board--dw .tile.has-img[data-v] span { font-size: 11px; }
+.board--dw.flash { animation: rtFlash .9s ease-out; }
+.dw__st { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; margin: 0; font-size: 16px; color: #fff; text-shadow: 0 2px 0 #000; background: rgba(20, 8, 6, .6); }
+.dw__st[hidden] { display: none; }
+
+.dw__ch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.dw__ch button { min-width: 0; height: 42px; padding: 0; font-size: 20px; line-height: 1; background: #fff3d8; border: 2px solid #2a1a10; box-shadow: 0 3px 0 rgba(0, 0, 0, .5); cursor: pointer; touch-action: manipulation; }
+.dw__ch button:active { transform: translateY(3px); box-shadow: none; }
+.dw[data-cheer='off'] :is(.dw__ch, .dw__tug--ch, .dw__eye) { display: none; }
+.dw[data-cheer='off'] .dw__live { margin-right: auto; }
+
+.dw__feed { height: 88px; overflow: hidden; padding: 6px 8px; font-size: 12px; text-align: left; background: rgba(10, 6, 12, .66); border: 1px solid #6a2a1c; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.dw__feed p { display: flex; gap: 6px; margin: 0; line-height: 20px; color: #cdbb9f; }
+.dw__feed p:first-child { color: #fff; }
+.dw__feed p.new:first-child { animation: dwFeed .25s ease-out; }
+@keyframes dwFeed { from { opacity: 0; transform: translateY(-8px); } }
+.dw__feed b { flex: none; font-weight: 400; color: #ff9a7a; }
+.dw__feed .dw__f--b b { color: #8fd0ff; }
+.dw__feed span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw__out { width: 100%; margin: 0; }
+.dw__note { min-height: 20px; margin: 0; font-size: 13px; text-align: center; word-break: keep-all; color: #ffe0b0; }
+
+/* ---------- 떠오르는 응원 (구경 화면의 보드 위 · 두는 사람 화면의 상대 카드 줄 위) ---------- */
+.dwchr { position: absolute; left: calc(50% + var(--x)); bottom: 12%; z-index: 9; font-size: 26px; line-height: 1; text-align: center; translate: -50% 0; pointer-events: none; animation: dwChr 1.7s ease-out both; }
+.dwchr small { display: block; margin-top: 3px; padding: 1px 4px; font-size: 10px; line-height: 13px; white-space: nowrap; color: #fff; background: rgba(70, 20, 12, .88); }
+@keyframes dwChr { 0% { opacity: 0; transform: translateY(20px) scale(.5); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-58px); } }
+.rtp > .dwchr { bottom: 32px; font-size: 22px; }
+.rtp > .dwchr--a { left: calc(20% + var(--x)); } .rtp > .dwchr--b { left: calc(52% + var(--x)); }
+.rtp__eye { flex: none; padding: 0 4px; font-size: 11px; color: #fff; background: rgba(0, 0, 0, .55); }
+.rtp__eye[hidden] { display: none; }
+.dwcame { position: absolute; left: 50%; top: -12px; z-index: 9; padding: 3px 8px; font-size: 11px; white-space: nowrap; color: #fff; background: rgba(90, 22, 13, .95); border: 1px solid #ff8a5a; translate: -50% 0; pointer-events: none; }
+
+/* 동작 줄이기: 움직임 없이 */
+html[data-rm='1'] :is(.dwbar, .dw__top b.low, .dw__feed p.new, .dwchr) { animation: none; }
+html[data-rm='1'] .dw__live::before { animation: none; }
+html[data-rm='1'] .dw__tug i { transition: none; }
+html[data-rm='1'] .board--dw.flash { animation: none; outline: 2px solid #ffe08a; }

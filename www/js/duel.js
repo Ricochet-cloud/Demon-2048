@@ -294,6 +294,9 @@
     return { incoming: m.incoming.length, play, total: m.incoming.length + play };
   }
   const sideOf = (d) => (d.a === me() ? 'a' : 'b');
+  // 다른 두 사람이 지금 하고 있을 수 있는 실시간 대결: 둘 다 시작했고 둘 다 끝나지는 않은 것 (진짜 하는 중인지는 duel-watch.js 가 시작 시각으로 가려요)
+  const playing = () => cache.list.filter((d) => d.rt && d.st === 'a' && d.sa != null && d.sb != null && !(d.fa && d.fb) && d.a !== me() && d.b !== me());
+  const byId = (id) => cache.list.find((d) => d.id === id) || null;
 
   function patch(id, f) {
     const d = cache.list.find((x) => x.id === id);
@@ -406,7 +409,7 @@
     get failed() { return cache.failed; },
     get ready() { return !!cache.res; },
     PTS, DAY_CAP, OPP_CAP, awardOf: (id) => cache.awards.get(id) || 0,
-    stateOf, load, loadPrev, prevBoards, forgetPrev, settle, stat, vs, table, mine, openWith, todo, sideOf, leftText, flush,
+    stateOf, load, loadPrev, prevBoards, forgetPrev, settle, stat, vs, table, mine, playing, byId, openWith, todo, sideOf, leftText, flush,
     challenge, accept, decline, cancel, begin, finish,
     SAY_MAX, cleanSay, winnerOf, canSay, say, CRUSH, crushed
   };
