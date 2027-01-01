@@ -38,7 +38,7 @@
   const CELL = { chest: 0, trap: 2, gate: 4, key: 5, shop: 6, nest: 7, spore: 8, crack: 10, lava: 11, statue: 12, warp: 15, scout: 16, bridge: 18, plank: 19, lever: 20, beacon: 22 };
   const thing = (g, S, i, x, y, w) => g.drawImage(S, i % 8 * 28 * K, (i >> 3) * 28 * K, 28 * K, 28 * K, x, y, w || 28, w || 28);
   let H = null;   // { cv, mini, R(), typeOf(id), last }
-  let key = '', base = null, lights = [], marks = [], raf = 0, t0 = 0, K = 4, cam = null, walk = null, stride = 0, bump = null, fx = [], air = [], iris = null, flash = 0;
+  let key = '', base = null, lights = [], marks = [], raf = 0, t0 = 0, K = 4, cam = null, walk = null, stride = 0, rest = 0, bump = null, fx = [], air = [], iris = null, flash = 0;
   const alerts = new WeakMap(), glows = {};
   const now = () => performance.now(), wall = (R, x, y) => !R.g[y] || R.g[y][x] !== '.';
   const rnd = (R, x, y, k) => { let n = (x * 374761393 + y * 668265263 + k * 982451653 + R.f * 7919) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -198,7 +198,10 @@
       const go = walk && u < 1, st = (stride + (u * 2 | 0)) % 4, row = { d: 0, u: 1, r: 2, l: 2 }[R.dir], V = walker(R.mon), S = V || (WALK.includes(R.mon) ? null : pic('hero')); if (!S) return; let [X, Y] = at(mx, my);
       if (bump) { const q = (t - bump.t0) / 150; if (q < 1) { const a = Math.sin(q * Math.PI) * 3; X = snap(X + bump.a * a); Y = snap(Y + bump.b * a); } else bump = null; }
       shade(g, X + 12, Y + 21, V ? 10 : 8, 3); g.save(); g.translate(X + 12, Y + (V ? 24 - 44 : -7)); if (R.dir === 'l') g.scale(-1, 1);
-      if (V) { const w = 48 * K, h = 44 * K, f = go ? [1, 2, 3, 2][st] : 0;   /* 서 있을 때는 가만히 (1/1 사용자: 걷는 칸을 숨쉬기로 쓰면 제자리걸음처럼 보임) */ g.drawImage(V, f * w, row * h, w, h, -24, 0, 48, 44); }
+      if (V) { const w = 48 * K, h = 44 * K, f = go ? [1, 2, 3, 2][st] : 0;
+        // 서 있을 때 숨쉬기: 걷는 칸은 안 쓰고(들썩여 보임) 발은 붙인 채 몸만 2.6초에 한 번 살짝 커져요. 화면 점 단위로 맞춰서 도트가 안 떨려요
+        if (go || !rest) rest = t; const br = go || reduce() ? 0 : (1 - Math.cos((t - rest) / 2600 * 2 * Math.PI)) / 2, H2 = Math.round(h * 0.035 * br), W2 = Math.round(w * 0.008 * br) * 2;
+        g.drawImage(V, f * w, row * h, w, h, -24 - W2 / 2 / K, -H2 / K, 48 + W2 / K, 44 + H2 / K); }
       else g.drawImage(S, (go ? 2 + st : (t % 3400) < 130 ? 1 : 0) * 24, row * 30, 24, 30, -12, 0, 24, 30);
       g.restore();
     }]);
