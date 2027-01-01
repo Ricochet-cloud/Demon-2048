@@ -526,6 +526,9 @@
   document.addEventListener('keydown', (e) => { const k = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key]; if (!k || !on() || !R || R.end || fighting || ST().on()) return; e.preventDefault(); if (e.repeat) return; glide = false; held = k; step(k); });
   document.addEventListener('keyup', (e) => { const k = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key]; if (!k || k === held) held = ''; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) MAP().wake(); });
+  // 아이폰은 꾹 누르면 user-select·touch-callout 을 꺼도 글자 돋보기를 띄워요(iOS 15부터의 사파리 버그). 손가락이 닿을 때 막아야 안 떠요.
+  // 걷기는 pointer 로 받아서 그대로 되고, 키패드 밖의 버튼(쉬기·가방·포기)은 누르기가 막히지 않게 빼요
+  document.addEventListener('touchstart', (e) => { const t = e.target; if (!e.cancelable || !t.closest || !document.documentElement.classList.contains('dun-lock') || !t.closest('.dun-play')) return; if (t.closest('.dun-dp') || !t.closest('button, a, input')) e.preventDefault(); }, { passive: false });
   document.addEventListener('touchmove', (e) => { if (document.documentElement.classList.contains('dun-lock') && e.cancelable) e.preventDefault(); }, { passive: false });
   window.addEventListener('resize', () => { if (on() && R && !R.end) MAP().size(); });
   window.addEventListener('blur', () => { padOff(); held = ''; });
