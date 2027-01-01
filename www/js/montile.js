@@ -259,7 +259,7 @@
     tx.appendChild(r); box.append(pv, tx);
   }
 
-  window.AppMonTile = { face, clear, ofFriend, open, entry, refresh, cellsOf, _debug: { read, usable, AUTO, pool } };
+  window.AppMonTile = { face, clear, ofFriend, open, entry, refresh, cellsOf, cutOf, _debug: { read, usable, AUTO, pool } };
   window.addEventListener('gold:change', refresh);
   window.addEventListener('themechange', () => { if (T().get().id === 'mon') mine.forEach((k, i) => { if (k) make(k, i); }); });
   refresh();

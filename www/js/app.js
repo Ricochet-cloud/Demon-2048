@@ -39,6 +39,8 @@
   const NAMEFX = SHOP.nameFx;
   const bgOf = (id) => BGS.find((b) => b.id === id);
   const fxOf = (id) => NAMEFX.find((b) => b.id === id);
+  const MYBG = window.AppMyBg;   // 내가 만든 카드 배경 (js/mybg.js): bg 가 'my1'~'my3'
+  const bgCls = (bg, owned) => (bgOf(bg) ? ' bg-' + bg : MYBG.cls(bg, owned));
   const ownsBg = (b) => G.owns('bg:' + b.id) || b.id === C.bg;
   const ownsFx = (b) => G.owns('name:' + b.id) || b.id === C.nameFx;
   const frameOf = (id) => FRAMES.find((f) => f.id === id);
@@ -646,7 +648,8 @@
   function drawOpp(d, other, rt) {
     const u = duUser(other), me = duUser(C.uid), card = $('rtCard'), p = $('rtPanel');
     const put = (id, e) => { $(id).textContent = ''; if (e) $(id).appendChild(e); };
-    card.className = 'rtp__card' + (bgOf(u.bg) ? ' bg-' + u.bg : ' rtp__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : '');
+    card.className = 'rtp__card' + (bgCls(u.bg, u.owned) || ' rtp__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : '');
+    MYBG.put(card, u.bg, u.owned);
     put('rtAv', avatarEl(u.avatar, u.nickname, u.frame, u.photo));
     put('rtMyAv', avatarEl(me.avatar, me.nickname, me.frame, me.photo));
     put('rtName', nameLine(u, 'pname--big', rt));   // 실시간은 옆에 미니 보드가 있어서 등급 배지를 빼요
@@ -705,7 +708,7 @@
   // set('away'|'here'|'ok') 로 상태를 바꿔요. 진영 칸에 여러 장 넣어도 되게 따로 만들어요
   // au = 결투장 실시간 배틀(arena-live.js)이 넘기는 사람: 레이팅 줄 없이, 몬스터는 mon() 으로 골라 넣어요
   function lobbyCard(uid, tag, au) {
-    const u = au || duUser(uid), card = el('div', 'rtl__card' + (bgOf(u.bg) ? ' bg-' + u.bg : ' rtl__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : ''));
+    const u = au || duUser(uid), card = el('div', 'rtl__card' + (bgCls(u.bg, u.owned) || ' rtl__card--plain') + (window.AppEdges ? window.AppEdges.cls(u.owned || [], u.uid) : ''));
     card.appendChild(el('i', 'rtl__shade')); card.appendChild(el('span', 'rtl__tag', tag));
     const av = el('div', 'rtl__av'); av.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); card.appendChild(av);
     card.appendChild(nameLine(u, 'pname--big pname--duel', true));
@@ -717,7 +720,7 @@
     card.appendChild(stage);
     const act = (a) => { if (!p) mon.textContent = ''; else { mon.textContent = ''; mon.appendChild(window.AppMonster.sprite(p.m, p.stage, 1, a)); } };
     const bar = el('small', 'rtl__st', ''); card.appendChild(bar);
-    if (SETS) SETS.decoUser(card, u);
+    MYBG.put(card, u.bg, u.owned); if (SETS) SETS.decoUser(card, u);
     const once = (cls, ms) => { card.classList.remove(cls); void card.offsetWidth; card.classList.add(cls); clearTimeout(card['_' + cls]); card['_' + cls] = setTimeout(() => card.classList.remove(cls), ms); };
     const pop = (cls, text, ms) => { const e = el('span', cls, text); card.appendChild(e); setTimeout(() => e.remove(), ms); return e; };
     let state = '', bub = null, hopT = 0;
@@ -2375,8 +2378,8 @@ function drawEvent(ev, list, ideaList) {
     const t = kind === 'title' ? x : titleOf(C.title);
     $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
     $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio; BUB.paint($('tryBio'), G.ownedList());
-    $('tryCard').className = 'card trycard__me' + (bgOf(bg) ? ' bg-' + bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
-    if (SETS) SETS.decoUser($('tryCard'), { frame: pick(C.frame, 'frame'), bg, nameFx: fx });
+    $('tryCard').className = 'card trycard__me' + bgCls(bg, G.ownedList()) + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+    MYBG.put($('tryCard'), bg, G.ownedList()); if (SETS) SETS.decoUser($('tryCard'), { frame: pick(C.frame, 'frame'), bg, nameFx: fx });
 
     const own = k.owns(x), on = k.on(x), online = A.enabled && !!A.user && C.loaded;
     const act = $('tryAct'); act.hidden = false; act.disabled = false;
@@ -2464,6 +2467,7 @@ function drawEvent(ev, list, ideaList) {
     const t = titleOf(C.title); $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
     $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio; BUB.paint($('tryBio'), G.ownedList());
     $('tryCard').className = 'card trycard__me bg-' + s.bg + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+    MYBG.put($('tryCard'), s.bg, []);
     SETS.deco($('tryCard'), s);
     const online = A.enabled && !!A.user && C.loaded;
     const act = $('tryAct'); act.hidden = false; act.disabled = false;
@@ -2917,8 +2921,8 @@ function drawEvent(ev, list, ideaList) {
     const av = $('meAvatar'); av.textContent = ''; av.appendChild(avatarEl(C.avatar, C.nickname, C.frame, C.photo));
     $('meName').textContent = C.nickname || '이름 없음';
     $('meName').className = 'me__name' + (fxOf(C.nameFx) ? ' nm-' + C.nameFx : '');
-    $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
-    if (SETS) SETS.decoUser($('meCard'), { frame: C.frame, bg: C.bg, nameFx: C.nameFx });
+    $('meCard').className = 'card' + bgCls(C.bg, G.ownedList()) + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
+    MYBG.put($('meCard'), C.bg, G.ownedList()); if (SETS) SETS.decoUser($('meCard'), { frame: C.frame, bg: C.bg, nameFx: C.nameFx });
     const t = titleOf(C.title); $('meTitle').textContent = t ? t.name : ''; $('meTitle').hidden = !t;
     $('meBio').textContent = C.bio; $('meBio').hidden = !C.bio; BUB.paint($('meBio'), G.ownedList());
     renderMeRank(); renderMeEv(); renderMeDuel();
@@ -3054,7 +3058,7 @@ function drawEvent(ev, list, ideaList) {
   }
   function renderRoomGate(u, mine) {
     const gate = $('roomGate'); gate.textContent = '';
-    gate.className = 'card roomgate' + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned, u.uid) : '');
+    gate.className = 'card roomgate' + bgCls(u.bg, u.owned) + (window.AppEdges ? window.AppEdges.cls(u.owned, u.uid) : '');
     const av = el('div', 'roomgate__av'); av.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); gate.appendChild(av);
     gate.appendChild(nameLine(u, 'pname--room'));
     const t = titleOf(u.title); if (t) gate.appendChild(el('div', 'roomgate__title', t.name));
@@ -3069,7 +3073,7 @@ function drawEvent(ev, list, ideaList) {
       gate.appendChild(b);
       gate.appendChild(el('p', 'roomgate__hint', '친구들은 랭킹에서 내 줄을 눌러 이 방을 구경해요'));
     } else gate.appendChild(cheerRow(u, true));
-    if (SETS) SETS.decoUser(gate, u);
+    MYBG.put(gate, u.bg, u.owned); if (SETS) SETS.decoUser(gate, u);
     gate.hidden = false;
   }
   function renderRoomShelf(u) {
@@ -3200,7 +3204,7 @@ function drawEvent(ev, list, ideaList) {
     const val = (u) => (week ? W.scoreOf(u, wk) : chal ? window.AppChallenge.scoreOf(u, cd) : SE.bestOf(u));
     list.sort((a, b) => val(b) - val(a)).forEach((u, i) => {
       const item = document.createElement('div');
-      item.className = 'rank__item' + (u.uid === C.uid ? ' rank__item--me' : '') + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
+      item.className = 'rank__item' + (u.uid === C.uid ? ' rank__item--me' : '') + bgCls(u.bg, u.owned) + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
       const left = document.createElement('div');
       left.className = 'rank__who';
       const king = i === 0 && val(u) > 0;
@@ -3248,7 +3252,7 @@ function drawEvent(ev, list, ideaList) {
       right.appendChild(b); right.appendChild(document.createTextNode(week ? '이번 주' : chal ? (val(u) > 0 ? '오늘' : '아직 안 했어요') : `최고 타일 ${u.bestTile || '-'}`));
       if (!week && !chal && u.bestJk && SE.bestOf(u)) { const jm = document.createElement('small'); jm.className = 'jkmark'; jm.textContent = '조커 사용'; right.appendChild(jm); }
       item.appendChild(left); item.appendChild(right);
-      if (SETS) SETS.decoUser(item, u);
+      MYBG.put(item, u.bg, u.owned); if (SETS) SETS.decoUser(item, u);
       box.appendChild(item);
       if (!compact && u.uid !== C.uid) {   // 응원·듀얼 신청은 평소엔 접어 두고, 친구 줄을 누르면 펼쳐져요
         const panel = cheerRow(u); panel.hidden = true;
@@ -3322,6 +3326,7 @@ function drawEvent(ev, list, ideaList) {
     rvMenu();
     if (online) {
       renderMe(); renderFramePicker(); renderTitlePicker(); renderTilePicker(); renderEdgePicker();
+      MYBG.entry($('myBg'), refreshProfile);
       renderStylePicker('bgPick', BGS, ownsBg, C.bg, 'bg', true); renderStylePicker('namePick', NAMEFX, ownsFx, C.nameFx, 'fx', false);
       if (document.activeElement !== $('bioInput')) $('bioInput').value = C.bio;
       BUB.render();
@@ -3557,11 +3562,11 @@ function drawEvent(ev, list, ideaList) {
     return pvCache.list;
   }
   // 꾸몄는지 (프레임·배경·이름 효과·칭호·내 사진 중 하나라도 바꿨으면). 후보 순서를 정할 때만 써요
-  const pvDecorated = (u) => !!(u.photo || fxOf(u.nameFx) || bgOf(u.bg) || titleOf(u.title) || (frameOf(u.frame) && frameOf(u.frame).price));
+  const pvDecorated = (u) => !!(u.photo || fxOf(u.nameFx) || bgCls(u.bg, u.owned) || titleOf(u.title) || (frameOf(u.frame) && frameOf(u.frame).price));
 
   function pvCard(u, votes) {
     const item = document.createElement('div');
-    item.className = 'rank__item' + (bgOf(u.bg) ? ' bg-' + u.bg : '') + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
+    item.className = 'rank__item' + bgCls(u.bg, u.owned) + (window.AppEdges ? window.AppEdges.cls(u.owned) : '');
     const left = document.createElement('div'); left.className = 'rank__who';
     left.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo));
     const txt = document.createElement('div'); txt.className = 'rank__txt';
@@ -3574,7 +3579,7 @@ function drawEvent(ev, list, ideaList) {
     if (u.bio) { const e = document.createElement('span'); e.className = 'rank__bio'; e.textContent = u.bio; BUB.paint(e, u.owned); txt.appendChild(e); }
     left.appendChild(txt); item.appendChild(left);
     if (votes != null) { const r = document.createElement('div'); r.className = 'rank__score'; const b = document.createElement('b'); b.textContent = votes; r.appendChild(b); r.appendChild(document.createTextNode('표')); item.appendChild(r); }
-    if (SETS) SETS.decoUser(item, u);
+    MYBG.put(item, u.bg, u.owned); if (SETS) SETS.decoUser(item, u);
     return item;
   }
 

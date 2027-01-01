@@ -89,7 +89,7 @@
     row(info, '기록', `최고 ${nf(u.best)} · 최고 타일 ${nf(u.bestTile)} · ${nf(u.plays)}판`);
     const eqEdge = (owned.find((x) => /^eq:/.test(String(x))) || '').slice(3);
     row(info, '쓰는 중', [u.title && `칭호 ${itemName(kindOf('title'), u.title)}`, u.frame && `프레임 ${itemName(kindOf('frame'), u.frame)}`,
-      u.bg && `배경 ${itemName(kindOf('bg'), u.bg)}`, u.nameFx && `이름 ${itemName(kindOf('name'), u.nameFx)}`, eqEdge && `테두리 ${itemName(kindOf('edge'), eqEdge)}`].filter(Boolean).join(' · ') || '없음');
+      u.bg && `배경 ${/^my[1-3]$/.test(u.bg) ? '직접 만듦' : itemName(kindOf('bg'), u.bg)}`, u.nameFx && `이름 ${itemName(kindOf('name'), u.nameFx)}`, eqEdge && `테두리 ${itemName(kindOf('edge'), eqEdge)}`].filter(Boolean).join(' · ') || '없음');
     if (u.mod && u.mod.note) row(info, '마지막 알림', u.mod.note);
 
     // 가진 것 (회수 버튼)
