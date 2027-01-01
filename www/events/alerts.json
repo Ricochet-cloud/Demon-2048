@@ -1,6 +1,15 @@
 {
   "alerts": [
     {
+      "id": "dungeon2-open",
+      "type": "update",
+      "title": "탐험대 2부가 열렸어요!",
+      "on": true,
+      "text": "「일곱 빛깔의 왕」. 사라진 형을 찾아 하늘 위로 올라가요. 텅 빈 소년도 함께 싸워요. 1부를 다 깨면 들어갈 수 있고, 끝까지 깨면 전설 몬스터를 받아요!",
+      "go": "dungeon",
+      "btn": "하늘로 떠나기"
+    },
+    {
       "id": "dungeon-open",
       "type": "update",
       "title": "안개 섬 미로가 열렸어요!",

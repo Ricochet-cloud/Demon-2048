@@ -108,8 +108,8 @@
   // 몬스터 탐험대(js/dungeon.js, 미로 탐험): 관리자만 볼 때는 false 로
   const DUN_PUBLIC = true;   // 12/30 공개
   const DUN_OPEN = () => ARENA_OPEN() && !!window.AppDungeon && (DUN_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
-  // 탐험대 2부 (#dungeon2, 같은 화면을 같이 써요): 1부를 다 깬 사람만. 다 만들면 true 로
-  const DUN2_PUBLIC = false;
+  // 탐험대 2부 (#dungeon2, 같은 화면을 같이 써요): 1부를 다 깬 사람만. 관리자만 볼 때는 false 로
+  const DUN2_PUBLIC = true;   // 1/1 공개
   const DUN2_OPEN = () => DUN_OPEN() && (DUN2_PUBLIC || !!(window.AppAdmin && window.AppAdmin.isAdmin()));
   window.DUN2_OPEN = DUN2_OPEN;   // dungeon.js 가 1부 화면에 2부 입구를 보일지 볼 때
   window.ARENA_OPEN = ARENA_OPEN;   // monster.js 광장 게시판 '⚔️ 결투왕' 탭을 보일지 볼 때
