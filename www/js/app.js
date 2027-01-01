@@ -42,6 +42,7 @@
   const ownsBg = (b) => G.owns('bg:' + b.id) || b.id === C.bg;
   const ownsFx = (b) => G.owns('name:' + b.id) || b.id === C.nameFx;
   const frameOf = (id) => FRAMES.find((f) => f.id === id);
+  const BUB = window.AppBubble;   // 상태 메시지 말풍선 색 (js/bubble.js)
   const SETS = window.AppSets;   // 꾸미기 세트 (js/sets.js) — 프레임·배경·이름을 한 벌로 입으면 세트 문양·효과
   const titleOf = (id) => TITLES.find((t) => t.id === id);
   const SE = window.AppSeason;   // 시즌 (season.js)
@@ -2373,7 +2374,7 @@ function drawEvent(ev, list, ideaList) {
     $('tryName').className = 'me__name' + (fxOf(fx) ? ' nm-' + fx : '');
     const t = kind === 'title' ? x : titleOf(C.title);
     $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
-    $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio;
+    $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio; BUB.paint($('tryBio'), G.ownedList());
     $('tryCard').className = 'card trycard__me' + (bgOf(bg) ? ' bg-' + bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
     if (SETS) SETS.decoUser($('tryCard'), { frame: pick(C.frame, 'frame'), bg, nameFx: fx });
 
@@ -2461,7 +2462,7 @@ function drawEvent(ev, list, ideaList) {
     $('tryName').textContent = C.nickname || '닉네임';
     $('tryName').className = 'me__name nm-' + s.fx;
     const t = titleOf(C.title); $('tryTtl').textContent = t ? t.name : ''; $('tryTtl').hidden = !t;
-    $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio;
+    $('tryBio').textContent = C.bio || ''; $('tryBio').hidden = !C.bio; BUB.paint($('tryBio'), G.ownedList());
     $('tryCard').className = 'card trycard__me bg-' + s.bg + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
     SETS.deco($('tryCard'), s);
     const online = A.enabled && !!A.user && C.loaded;
@@ -2919,7 +2920,7 @@ function drawEvent(ev, list, ideaList) {
     $('meCard').className = 'card' + (bgOf(C.bg) ? ' bg-' + C.bg : '') + (window.AppEdges ? window.AppEdges.cls(G.ownedList()) : '');
     if (SETS) SETS.decoUser($('meCard'), { frame: C.frame, bg: C.bg, nameFx: C.nameFx });
     const t = titleOf(C.title); $('meTitle').textContent = t ? t.name : ''; $('meTitle').hidden = !t;
-    $('meBio').textContent = C.bio; $('meBio').hidden = !C.bio;
+    $('meBio').textContent = C.bio; $('meBio').hidden = !C.bio; BUB.paint($('meBio'), G.ownedList());
     renderMeRank(); renderMeEv(); renderMeDuel();
   }
 
@@ -3057,7 +3058,7 @@ function drawEvent(ev, list, ideaList) {
     const av = el('div', 'roomgate__av'); av.appendChild(avatarEl(u.avatar, u.nickname, u.frame, u.photo)); gate.appendChild(av);
     gate.appendChild(nameLine(u, 'pname--room'));
     const t = titleOf(u.title); if (t) gate.appendChild(el('div', 'roomgate__title', t.name));
-    if (u.bio) gate.appendChild(el('div', 'roomgate__bio', u.bio));
+    if (u.bio) gate.appendChild(BUB.paint(el('div', 'roomgate__bio', u.bio), u.owned));
     const seen = u.updatedAt && !mine ? ago(u.updatedAt) : '';
     gate.appendChild(el('div', 'roomgate__meta', `플레이 ${nfmt(u.plays)}회${seen ? ' · 마지막 접속 ' + seen : ''}`));
     const set = SETS ? SETS.match(u.frame, u.bg, u.nameFx) : null;
@@ -3234,7 +3235,7 @@ function drawEvent(ev, list, ideaList) {
       txt.appendChild(nm);
       const tt = titleOf(u.title);
       if (tt) { const e = document.createElement('span'); e.className = 'rank__title'; e.textContent = tt.name; txt.appendChild(e); }
-      if (u.bio) { const e = document.createElement('span'); e.className = 'rank__bio'; e.textContent = u.bio; txt.appendChild(e); }
+      if (u.bio) { const e = document.createElement('span'); e.className = 'rank__bio'; e.textContent = u.bio; BUB.paint(e, u.owned); txt.appendChild(e); }
       const es = window.AppBetting && window.AppBetting.stats ? window.AppBetting.stats(u.owned || []) : null;
       if (es && es.w + es.l) { const e = document.createElement('span'); e.className = 'rank__ev'; e.textContent = `이벤트 ${es.w}승 ${es.l}패` + (es.streak >= 2 ? ` · ${es.streak}연승` : ''); txt.appendChild(e); }
       const ds = !compact && D.ready && !D.failed ? D.stat(u.uid) : null;
@@ -3323,6 +3324,7 @@ function drawEvent(ev, list, ideaList) {
       renderMe(); renderFramePicker(); renderTitlePicker(); renderTilePicker(); renderEdgePicker();
       renderStylePicker('bgPick', BGS, ownsBg, C.bg, 'bg', true); renderStylePicker('namePick', NAMEFX, ownsFx, C.nameFx, 'fx', false);
       if (document.activeElement !== $('bioInput')) $('bioInput').value = C.bio;
+      BUB.render();
       renderAvatarPicker();
       if (document.activeElement !== $('nickInput')) $('nickInput').value = C.nickname;
       refreshRank();
@@ -3569,7 +3571,7 @@ function drawEvent(ev, list, ideaList) {
     txt.appendChild(nm);
     const tt = titleOf(u.title);
     if (tt) { const e = document.createElement('span'); e.className = 'rank__title'; e.textContent = tt.name; txt.appendChild(e); }
-    if (u.bio) { const e = document.createElement('span'); e.className = 'rank__bio'; e.textContent = u.bio; txt.appendChild(e); }
+    if (u.bio) { const e = document.createElement('span'); e.className = 'rank__bio'; e.textContent = u.bio; BUB.paint(e, u.owned); txt.appendChild(e); }
     left.appendChild(txt); item.appendChild(left);
     if (votes != null) { const r = document.createElement('div'); r.className = 'rank__score'; const b = document.createElement('b'); b.textContent = votes; r.appendChild(b); r.appendChild(document.createTextNode('표')); item.appendChild(r); }
     if (SETS) SETS.decoUser(item, u);

@@ -212,6 +212,22 @@
 .me__bio, .rank__bio { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; margin-top: 5px; padding: 3px 9px; font-size: 11px; line-height: 1.45; color: #f3ead6; word-break: break-all;
   background: rgba(14, 9, 7, .78); border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; text-shadow: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }   /* 화려한 배경 위에서도 읽히는 말풍선 상자 */
 .me__title[hidden], .me__bio[hidden] { display: none; }
+/* 말풍선 색을 고른 사람 (js/bubble.js 가 --bub 바탕, --bubt 글자색을 넣어요) */
+.me__bio.bubc, .rank__bio.bubc, .roomgate__bio.bubc { color: var(--bubt); background: var(--bub); }
+.me__bio.bubc, .rank__bio.bubc { border-color: rgba(0, 0, 0, .45); }
+/* 프로필 > 정보 탭의 말풍선 색 고르기 */
+.bubpick { margin-top: 18px; padding-top: 14px; border-top: 2px dashed rgba(240, 185, 90, .3); }
+.bubpick__h { margin: 0 0 10px; font-size: 13px; color: var(--gold); letter-spacing: 1px; }
+.bubpick__pv { display: flex; justify-content: center; margin-bottom: 12px; padding: 12px 10px; background: rgba(20, 12, 8, .45); }
+.bubpick__pv .rank__bio { margin: 0; font-size: 13px; }
+.bubpick__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.bubpick__c { height: 40px; padding: 0; font: 700 12px 'Galmuri', sans-serif; color: #f3ead6; cursor: pointer; background: var(--bub, rgba(14, 9, 7, .78)); border: 2px solid rgba(255, 255, 255, .22); border-radius: 10px; }
+.bubpick__c.on, .bubpick__own.on { border-color: var(--lantern); box-shadow: 0 0 0 2px var(--lantern); }
+.bubpick__c.on:not(.bubpick__c--def)::after { content: '✓'; font-size: 16px; color: var(--bubt); }
+.bubpick__own { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 10px 0; font-size: 13px; color: var(--paper); cursor: pointer; background: rgba(59, 42, 31, .8); border: 2px solid rgba(240, 185, 90, .4); border-radius: 10px; }
+.bubpick__own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.bubpick__dot { width: 20px; height: 20px; border: 2px solid rgba(255, 255, 255, .6); border-radius: 50%; background: conic-gradient(#ff6a6a, #ffd24a, #7ee07e, #5ac8ff, #a98bff, #ff7ac0, #ff6a6a); }
+.bubpick__dot.bubc { background: var(--bub); }
 
 /* 홈의 작은 '우리 기록' 카드 */
 .homerank { display: block; width: 100%; margin: 0 0 14px; padding: 10px 12px; text-align: left; cursor: pointer; color: inherit; font: inherit; }

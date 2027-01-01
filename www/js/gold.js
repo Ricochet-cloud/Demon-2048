@@ -540,6 +540,11 @@
         return Object.assign(cur, { owned });
       });
     },
+    // 상태 메시지 말풍선 색 (bubble.js): 색 6자리, 빈 값이면 기본 색으로
+    async setBubble(hex) {
+      if (hex && !/^[0-9a-f]{6}$/.test(hex)) throw userError('쓸 수 없는 색이에요.');
+      await update((cur) => Object.assign(cur, { owned: [...cur.owned.filter((x) => !/^bub:/.test(String(x))), ...(hex ? ['bub:' + hex] : [])] }));
+    },
     // 듀얼 승리 모션 (winfx.js): 골드로 사기 / 쓰기 (빈 값이면 기본 망치로)
     async buyWinFx(id) {
       const e = window.WinFx && window.WinFx.byId(id);
