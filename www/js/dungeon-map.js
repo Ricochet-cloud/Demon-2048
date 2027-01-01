@@ -198,7 +198,7 @@
       const go = walk && u < 1, st = (stride + (u * 2 | 0)) % 4, row = { d: 0, u: 1, r: 2, l: 2 }[R.dir], V = walker(R.mon), S = V || (WALK.includes(R.mon) ? null : pic('hero')); if (!S) return; let [X, Y] = at(mx, my);
       if (bump) { const q = (t - bump.t0) / 150; if (q < 1) { const a = Math.sin(q * Math.PI) * 3; X = snap(X + bump.a * a); Y = snap(Y + bump.b * a); } else bump = null; }
       shade(g, X + 12, Y + 21, V ? 10 : 8, 3); g.save(); g.translate(X + 12, Y + (V ? 24 - 44 : -7)); if (R.dir === 'l') g.scale(-1, 1);
-      if (V) { const w = 48 * K, h = 44 * K, f = go ? [1, 2, 3, 2][st] : !reduce() && (t % 1500) > 1120 ? 2 : 0; g.drawImage(V, f * w, row * h, w, h, -24, 0, 48, 44); }
+      if (V) { const w = 48 * K, h = 44 * K, f = go ? [1, 2, 3, 2][st] : 0;   /* 서 있을 때는 가만히 (1/1 사용자: 걷는 칸을 숨쉬기로 쓰면 제자리걸음처럼 보임) */ g.drawImage(V, f * w, row * h, w, h, -24, 0, 48, 44); }
       else g.drawImage(S, (go ? 2 + st : (t % 3400) < 130 ? 1 : 0) * 24, row * 30, 24, 30, -12, 0, 24, 30);
       g.restore();
     }]);
