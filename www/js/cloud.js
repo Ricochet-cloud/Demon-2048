@@ -26,6 +26,18 @@
   }
   const mine = () => store().collection(COL).doc(A.user.uid);
 
+  // 읽기: 내 저장이 아직 가는 중일 때 읽으면 Firestore 가 '방금 저장한 칸만 든' 반쪽 내 문서를 돌려줄 때가 있어요
+  // (1/2, 만든 배경으로 바꾼 직후 랭킹의 내 줄이 '이름 없음'). 그럴 땐 저장이 끝나기를 기다렸다가 다시 읽어요
+  async function readWhole(get, pending) {
+    let r = await get();
+    for (let i = 0; i < 3 && pending(r); i++) {
+      await Promise.race([store().waitForPendingWrites().catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))]);
+      r = await get();
+    }
+    return r;
+  }
+  const isPending = (d) => !!(d.metadata && d.metadata.hasPendingWrites);
+
   async function push(extra) {
     const r = G.records();
     await mine().set(Object.assign(
@@ -39,7 +51,7 @@
 
   // 로그인 직후: 클라우드 기록을 받아서 이 기기 기록과 합치고, 높은 쪽을 다시 올려요
   async function reconcile() {
-    const snap = await mine().get();
+    const snap = await readWhole(() => mine().get(), isPending);
     me = snap.exists ? snap.data() : {};
     const S = window.AppSeason, past = S.pastOf(me);
     // 클라우드 점수는 이번 시즌 것만 합쳐요 (지난 시즌 점수가 새 시즌으로 되돌아오지 않게)
@@ -193,7 +205,7 @@
       if (!force && allCache.list && Date.now() - allCache.t < ALL_MS) return allCache.list.map((u) => Object.assign({}, u));
       if (!allCache.inflight || force) {
         const p = (async () => {
-          const qs = await store().collection(COL).get();
+          const qs = await readWhole(() => store().collection(COL).get(), (q) => q.docs.some(isPending));
           allCache.list = qs.docs.map((d) => Object.assign({ uid: d.id }, d.data())); allCache.t = Date.now();
           return allCache.list;
         })();
