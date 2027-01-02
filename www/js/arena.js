@@ -413,7 +413,7 @@
   // 챔피언 팀: 정해진 몬스터들(챔피언마다 늘 같음, 타입이 겹치지 않게) + 마지막에 대표 몬스터
   function botTeam(i) {
     const b = tunedBot(i), A = M(), n = b.tn || TEAM_N[i] || 1, out = [], used = new Set(CHAMPS.map((c) => c.mon)), types = new Set([typeOf(b.mon)]);
-    const pool = A.MONS.filter((m) => m.art);
+    const pool = A.WILD.filter((m) => m.art);
     let h = hashOf(b.name + '#team#' + npcDay());   // 파트너 말고 나머지 팀원은 매일 오전 6시에 바뀌어요 (12/19 사용자). 같은 날엔 모두에게 같은 팀, 챔피언 파트너 14마리는 팀원으로 안 나와요
     for (let k = 1; k < n && pool.length; k++) {
       let m = null;
@@ -486,8 +486,8 @@
   function npcTeam(k) {
     const b = npcToday()[k], T = NPC_TIER[b.tier], A = M(), out = [];
     const n = Math.max(1, Math.min(T.n, myTeam().length || 1)), pw = Math.max(30, Math.round(myAvgPow() * T.mul));
-    let pool = A.MONS.filter((m) => m.art && T.g.includes(m.g) && (b.mix || typeOf(m.id) === b.t));
-    if (pool.length < n) pool = A.MONS.filter((m) => m.art && (b.mix || typeOf(m.id) === b.t));
+    let pool = A.WILD.filter((m) => m.art && T.g.includes(m.g) && (b.mix || typeOf(m.id) === b.t));
+    if (pool.length < n) pool = A.WILD.filter((m) => m.art && (b.mix || typeOf(m.id) === b.t));
     let h = hashOf(b.id + '#' + npcDay()); const used = new Set();
     for (let i = 0; i < n && pool.length; i++) {
       let m = null;
@@ -1846,7 +1846,7 @@
   const liveRec = () => myTeam().slice(0, 4).map(recOf);
   // 오늘의 무료 몬스터 (12/29 사용자 "매일매일 무료몬스터 로테이션"): 없어도 픽창에서 누구나 쓸 수 있는 8마리. 속성마다 한 마리씩 + 전설 한 마리, 매일 오전 6시에 바뀌고 모두에게 같아요
   function freeToday() {
-    const n = Math.floor((Date.now() + 3 * 3600e3) / 864e5), sort = (l) => l.sort((a, b) => hashOf('free#' + a.id) - hashOf('free#' + b.id) || (a.id < b.id ? -1 : 1)), all = M().MONS.filter((m) => m.art);
+    const n = Math.floor((Date.now() + 3 * 3600e3) / 864e5), sort = (l) => l.sort((a, b) => hashOf('free#' + a.id) - hashOf('free#' + b.id) || (a.id < b.id ? -1 : 1)), all = M().WILD.filter((m) => m.art);
     const out = Object.keys(TYPES).map((t) => { const l = sort(all.filter((m) => typeOf(m.id) === t)); return l[n % l.length]; }).filter(Boolean), lg = sort(all.filter((m) => m.g === 'l'));
     for (let i = 0; i < lg.length; i++) { const m = lg[(n + i) % lg.length]; if (!out.includes(m)) { out.unshift(m); break; } }
     return out;
@@ -3527,7 +3527,7 @@
   const raidRef = () => fsx().collection(RAID_COL).doc(RAID_ID);
   // 몬스터 순서: 도감 순서를 고정된 수로 섞어서 차례로 (몬스터가 늘면 순서도 바뀌어요)
   function raidMon(i) {
-    const ids = M().MONS.map((m) => m.id);
+    const ids = M().WILD.map((m) => m.id);
     const ord = ids.slice().sort((a, b) => hashOf(a) - hashOf(b));
     return M().monOf(ord[((i % ord.length) + ord.length) % ord.length]);
   }

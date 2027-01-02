@@ -40,7 +40,7 @@
     ['magic', '별빛 마법 학회', 'atk', '주문을 같이 외워요', 'boba ghostdoll cloudmonkey blackcat sage hellmage genie ironlord mudang gravqueen tigersage poisonking tsukuyomi nyarla'],
     ['heaven', '구름 위 합창단', 'regen', '노래로 기운을 줘요', 'pigeon paperbird cloudmonkey seraph hopebringer gateangel creator seraphant wishbell pearlshell mudang kirin haetae sansin gemdragon amaterasu'],
     ['devils', '마왕성 야근조', 'atk', '퇴근하려면 이겨야 해요', 'tarslime mimic yokaigran imp succubus batmask virus dokkaebi peachdevil fallknight flylord darkness bloodfiend mummy fleshwall redmoon absorber redlily blacklion izanami shuten reaper'],
-    ['fire', '모닥불 둘레', 'regen', '불 쬐면 피로가 풀려요', 'curry yamsanta firemonkey flamingo opalflame emberdeer lavadino phoenix pegasus dokfire shrimp amaterasu yatagarasu'],
+    ['fire', '모닥불 둘레', 'regen', '불 쬐면 피로가 풀려요', 'curry yamsanta firemonkey flamingo opalflame emberdeer lavadino phoenix pegasus dokfire shrimp amaterasu yatagarasu redsheep'],
     ['winter', '겨울 나라', 'def', '꽁꽁 얼어 단단해요', 'snowking icebear penguin icegolem frostarm yukionna'],
     ['space', '우주 정거장 승무원', 'hp', '우주복이 든든해요', 'puff spaceclimber gravgoat dreammoth sage maze starwhale earth chimera roo gravqueen eclipsequeen tsukuyomi yogsothoth'],
     ['puzzle', '퍼즐 동호회', 'hp', '조각이 딱 맞아요', 'slime64 coingent brickman golem citygolem maze stonefoot yogsothoth chess'],

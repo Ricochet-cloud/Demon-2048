@@ -35,7 +35,7 @@ window.AppBoss = (X) => {
   // ───────── 오늘의 대장 고르기 ─────────
   // 영웅·전설 3단 가운데 하나를 날짜로 (유리한 타입이 있어야 해서 코스믹은 빼요). 어제와 같은 몬스터는 안 나와요
   function pick(day) {
-    const L = M().MONS.filter((m) => (m.g === 'h' || m.g === 'l') && X.typeOf(m.id) !== 'cosmic').map((m) => m.id).sort((a, b) => X.hashOf('boss' + a) - X.hashOf('boss' + b));
+    const L = M().WILD.filter((m) => (m.g === 'h' || m.g === 'l') && X.typeOf(m.id) !== 'cosmic').map((m) => m.id).sort((a, b) => X.hashOf('boss' + a) - X.hashOf('boss' + b));
     return L[Math.floor(Date.parse(day + 'T00:00:00Z') / 864e5) % L.length];
   }
   // 다음 대장 체력: 잡으면 조금 세지고 못 잡으면 약해져요. 단, 가장 많이 때린 한 사람이 혼자서는 못 잡게

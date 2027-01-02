@@ -161,7 +161,8 @@
       uid: A.enabled && A.user && C.enabled ? A.user.uid : '',
       owns: (k) => G.owns(k),
       claim: (id, gold, item) => G.claimGift(id, gold, item),
-      done: (gold, item) => {
+      done: (gold, item, toMon) => {
+        if (/^mon:/.test(item || '') && item !== 'mon:l') { refreshHome(); if (toMon) go('mon'); return; }   // 한정 몬스터: 받기 창(gift.js)이 이미 알려 줬어요
         if (item === 'mon:l') {   // 전설 몬스터 선택권: 받자마자 몬스터 화면 맨 위 카드에서 고르게
           toastMsg(`선물! 🐉 전설 몬스터 선택권${gold ? `과 골드 ${gold.toLocaleString('ko-KR')}` : ''}을 받았어요. 원하는 전설 몬스터를 골라요!`);
           refreshHome(); go('mon'); return;

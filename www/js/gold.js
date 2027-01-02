@@ -293,7 +293,7 @@
     return n ? [...rest, `mne:${kind}:${n}`] : rest;
   }
   const eggItem = (v) => { const r = EGG_ITEM_RE.exec(String(v || '')); return r ? { kind: r[1], n: +r[2], name: `${EGG_TK[r[1]]} ${+r[2]}장` } : null; };
-  const GIFT_ITEM_RE = /^(title:[A-Za-z0-9_-]{1,40}|mon:l|egg:[enarhl]:[1-9]\d?)$/;   // 선물로 줄 수 있는 물건: 칭호 · 전설 몬스터 선택권(mon:l → owned 'mnv:l:<선물id>', monster.js 에서 골라 써요) · 몬스터 뽑기권(egg:<종류>:<장수>)
+  const GIFT_ITEM_RE = /^(title:[A-Za-z0-9_-]{1,40}|mon:[a-z0-9]{1,12}|egg:[enarhl]:[1-9]\d?)$/;   // 선물로 줄 수 있는 물건: 칭호 · 전설 몬스터 선택권(mon:l → owned 'mnv:l:<선물id>', monster.js 에서 골라 써요) · 몬스터 뽑기권(egg:<종류>:<장수>) · 한정 몬스터(mon:<몬스터 id>, 1/2)
 
   const CP_BIT = { 512: 1, 1024: 2, 2048: 4, 4096: 8 };
   const cpKey = (x) => `cp:${x.wk}:${String(x.who).slice(0, 10)}:`;
@@ -713,7 +713,9 @@
         let owned = [...cur.owned, mark];
         const egg = eggItem(it);
         if (egg) owned = withEggTk(owned, egg.kind, egg.n);
-        const key = egg ? '' : it === 'mon:l' ? 'mnv:l:' + (id.replace(/[^a-z0-9]/g, '').slice(0, 20) || 'gift') : it;   // 선택권은 선물마다 한 장씩
+        const mon = it !== 'mon:l' && /^mon:/.test(it);
+        if (mon) owned = window.AppMonster.giftMon(owned, it.slice(4));   // 한정 몬스터는 바로 몬스터 목록으로
+        const key = egg || mon ? '' : it === 'mon:l' ? 'mnv:l:' + (id.replace(/[^a-z0-9]/g, '').slice(0, 20) || 'gift') : it;   // 선택권은 선물마다 한 장씩
         if (key && !owned.includes(key)) owned.push(key);
         return Object.assign(cur, { gold: (cur.gold || 0) + amount, owned });
       });

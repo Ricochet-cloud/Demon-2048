@@ -142,7 +142,7 @@
   }
   // 그 미로의 타입 가운데 하나를 먼저 고르고(타입마다 같은 확률), 그 타입에서 한 마리. home 이 아니면 다른 타입에서
   function pickMon(g, maze, boss) {
-    const Z = MAZES[maze], home = boss || Math.random() < (Z.p || HOME_P), t = any(Z.t), all = M().MONS.filter((m) => m.art && m.g === g), ty = (m) => AR().typeOf(m.id), l = all.filter((m) => (home ? ty(m) === t : !Z.t.includes(ty(m))));
+    const Z = MAZES[maze], home = boss || Math.random() < (Z.p || HOME_P), t = any(Z.t), all = M().WILD.filter((m) => m.art && m.g === g), ty = (m) => AR().typeOf(m.id), l = all.filter((m) => (home ? ty(m) === t : !Z.t.includes(ty(m))));
     return any(l.length ? l : all).id;
   }
   function floor(f) {

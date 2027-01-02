@@ -72,7 +72,7 @@
   };
   const HIGH = ['h', 'l'];   // 천장에서 확정되는 등급
   // id 는 꼭 12자 안쪽 소문자·숫자 (넘으면 저장·결투가 안 돼요: MN_RE, 규칙, 함수)
-  // 몬스터 목록 244마리 (일반 50 · 고급 54 · 희귀 59 · 영웅 48 · 전설 33, 12/15 14마리 · 12/17 98마리 · 12/18 15+11마리 · 12/19 7마리 · 12/21 13마리 · 12/24 16마리 · 12/29 18마리 · 12/30 6마리 · 12/31 2+12+6+5마리 추가). names = 1·2·3단 이름, art = 그림 이름
+  // 몬스터 목록 245마리 (일반 50 · 고급 54 · 희귀 59 · 영웅 49 · 전설 33, 12/15 14마리 · 12/17 98마리 · 12/18 15+11마리 · 12/19 7마리 · 12/21 13마리 · 12/24 16마리 · 12/29 18마리 · 12/30 6마리 · 12/31 2+12+6+5마리 · 1/2 한정 1마리 추가). names = 1·2·3단 이름, art = 그림 이름
   // 그림: 직접 뽑은 3단 진화 그림(한 장에 1·2·3단) → 단계별로 잘라 도트로 줄이고(1단 키 40·2단 70·3단 최대 95, 폭 104 이하) dot-rig v2.6 whole 로 구움
   // 시트는 모두 오른쪽을 보게 맞춰 둠(걸을 때 왼쪽으로 가면 CSS 가 뒤집어요). 왼쪽을 보던 그림(퍼프 1~3단, 펭귄 1단, 불새 1단, 해골 2단, 버섯 2단, 임프 1~3단, 드래곤 1~3단, 수호자 2단, 은하 고래, 메카 3단, 애벌레, 떠돌이 무사 1단)은 칸마다 좌우 반전
   // 그림이 왼쪽을 보고 있으면 여기서 CSS 로 뒤집지 말고 node tools/monster-flip.js <그림>-<단계> 로 그림 자체를 뒤집을 것 (12/24 묵룡 3단 등 6장)
@@ -333,8 +333,11 @@
     { id: 'reaper', g: 'h', tr: 'ambush', t: 'dark', names: ['명부 든 아이', '저승사자', '저승 대차사'] },
     { id: 'chess', g: 'r', tr: 'puzzle', t: 'cosmic', names: ['꼬마 폰', '돌격하는 룩', '체크메이트 퀸'] },
     { id: 'otter', g: 'a', tr: 'thief', t: 'water', names: ['조약돌 수달', '낚시꾼 수달', '월척 수달 선장'] },
-    { id: 'powerstrip', g: 'n', tr: 'swarm', t: 'elec', names: ['외톨이 플러그', '3구 멀티탭', '문어발 콘센트왕'] }
+    { id: 'powerstrip', g: 'n', tr: 'swarm', t: 'elec', names: ['외톨이 플러그', '3구 멀티탭', '문어발 콘센트왕'] },
+    // 1/2 붉은 양의 해(2027) 기념 1마리 (사용자 그림, 원본 monster/split14/). only = 선물로만 주는 한정 몬스터: 알·뽑기권·조각·시즌 보상·탐험대·대장에서 안 나와요 (아래 WILD)
+    { id: 'redsheep', g: 'h', tr: 'guard', t: 'fire', only: '2027 붉은 양의 해 한정', names: ['불씨 아기 양', '붉은 뿔 숫양', '정미년의 붉은 양'] }
   ].map((m) => Object.assign({ art: m.id }, m));
+  const WILD = MONS.filter((m) => !m.only);   // 무작위로 나올 수 있는 몬스터 (한정 빼고). 새로 무작위로 고르는 곳은 MONS 말고 이걸 쓰기
   // 시트 정보 (dot-rig bake cell 112): 줄 번호와 칸 수
   // 4단계: 몬스터 방 배경 (그림 images/monsters/rooms/<id>.webp, 고르기 칸은 <id>-s.webp). 사면 owned 'mrb:<id>', 쓰는 배경 'mrs:<id>' (없으면 기본 방)
   // 방 빛 (12/18): fl = 그림에서 바닥이 시작하는 높이(위에서 0~1, 안개 띠·뒷줄 몬스터 자리), lc = 방 빛 색(몬스터 테두리 빛·바닥 웅덩이·안개), fx = 떠다니는 입자(roomFx)
@@ -407,7 +410,7 @@
   //   이 단계의 그림만 있어요. 화면에 보일 때 받아 오고, 받기 전이나 못 받으면 예전 그림 그대로
   const LIVE = [1, 2, 3], LIVE_V = 3;   // 그림을 고치면 LIVE_V 올리기
   // 3단이 2단보다 커 보이게 (12/28 사용자 "3단 갈 때 크기가 작아지는 게 별로"): 몬스터마다 3단을 키우는 배율 ×100. 손으로 고치지 말고 node tools/monster-size.js
-  const GROW_T = 'absorber:120 acorn:122 amaterasu:118 analogpc:140 appledragon:124 assassin:130 asura:107 bamboo:128 banana:101 batmask:140 bear:122 bee:124 beetle:130 blackcat:122 blackkoi:115 blacklion:115 blacktiger:110 bloodfiend:113 boarbandit:120 boba:119 bonedog:120 bonefish:110 bonerider:100 brickman:106 bunny:100 burger:132 butterfly:100 cactus:109 cake:109 camel:102 casinobunny:110 chandelier:103 cheonma:105 chess:120 chilibomber:105 chimera:109 chonkcat:126 citygolem:117 clawking:110 cloudmonkey:128 coconut:134 coingent:112 creator:118 crtghost:116 cthulhu:123 cupcat:100 curry:122 cursedsword:110 cybercrow:139 darkness:126 deathknight:128 dokfire:124 dokkaebi:117 dragon:100 dragonqueen:120 dreammoth:140 drillmole:120 droplet:115 dullahan:113 dumpling:102 eaglepilot:111 earth:123 eclipsequeen:124 emberdeer:128 emotion:117 fallknight:109 featherwar:124 filmghost:117 firemonkey:100 flamingo:118 fleshwall:127 flylord:120 fox:114 frostarm:126 gangster:102 gashadokuro:110 gateangel:118 gemdragon:122 gemturtle:118 genie:118 ghostdoll:100 glider:119 golem:115 gorilla:107 grandpa:115 gravgoat:120 gravqueen:102 guitarape:110 gumiho:126 haetae:139 hamsterdoc:117 hastur:124 hauntroom:122 hellmage:120 hopebringer:108 hotpot:122 hotrodrat:126 hyena:112 icebear:122 icegolem:124 imp:102 inkdragon:115 invisible:105 ironbrella:103 ironlord:118 izanami:126 jailgorilla:128 jangseung:120 jellydragon:113 jewelqueen:109 kappa:128 kirin:126 kusanagi:102 kushinada:128 ladybug:134 lavadino:124 lazysword:128 leviathan:115 lotus:128 maid:132 mannequin:128 manta:140 mantis:137 maskghost:105 matcha:110 maze:128 mermaid:107 mimic:113 mochi:117 mossknight:126 muaythai:117 mud:100 mudang:110 mummy:102 mushroom:100 neonhound:117 nyarla:122 obsidcrab:104 octomech:122 opalflame:130 orochi:126 ostrich:128 otter:115 paladin:124 panda:118 paperbird:128 peachdevil:113 peacock:130 pearlshell:118 pegasus:126 penguin:117 perfume:130 phoenix:128 pianogator:120 pierrot:106 pigeon:132 pinkgoblin:109 pirate:117 poisonking:122 powerstrip:113 princess:105 puff:103 rabbitcop:118 raccoon:117 raijin:118 ramen:118 ranger:109 reaper:118 redlily:128 redmoon:115 remotedog:108 robot:117 ronin:101 roo:100 rooster:118 sage:103 sandmuscle:110 sansin:126 sawshark:114 scarecrow:128 scorpion:110 scrapgenius:113 scrubtowel:110 seagod:100 seraph:109 seraphant:102 shrimp:100 shubnig:130 shuten:120 skewer:118 skull:107 skydragon:126 slime64:100 sneaker:122 snowking:118 soccerlizard:140 soldier:122 sonicdragon:128 spaceclimber:124 sparrows:140 speakermoth:140 stagsamurai:102 starfish:106 starwhale:132 steamdino:140 stickman:105 stitchgiant:118 stonefoot:109 succubus:106 sukiyaki:120 sunlion:123 sunyoyo:120 susanoo:117 swallow:127 talmask:113 tarslime:108 techgoblin:113 tengu:136 thiefant:117 tiger:122 tigersage:124 timecat:117 tindalos:100 tiresnail:124 tissue:111 toad:115 trueknight:109 tsukuyomi:118 virus:136 waffle:124 whitedragon:130 wildboy:100 windrhino:119 wishbell:140 wolf:120 wolfhunter:136 yamsanta:140 yarnling:132 yatagarasu:128 yogsothoth:126 yokaigran:126 yukionna:126 zebra:128 zombieshark:128';
+  const GROW_T = 'absorber:120 acorn:122 amaterasu:118 analogpc:140 appledragon:124 assassin:130 asura:107 bamboo:128 banana:101 batmask:140 bear:122 bee:124 beetle:130 blackcat:122 blackkoi:115 blacklion:115 blacktiger:110 bloodfiend:113 boarbandit:120 boba:119 bonedog:120 bonefish:110 bonerider:100 brickman:106 bunny:100 burger:132 butterfly:100 cactus:109 cake:109 camel:102 casinobunny:110 chandelier:103 cheonma:105 chess:120 chilibomber:105 chimera:109 chonkcat:126 citygolem:117 clawking:110 cloudmonkey:128 coconut:134 coingent:112 creator:118 crtghost:116 cthulhu:123 cupcat:100 curry:122 cursedsword:110 cybercrow:139 darkness:126 deathknight:128 dokfire:124 dokkaebi:117 dragon:100 dragonqueen:120 dreammoth:140 drillmole:120 droplet:115 dullahan:113 dumpling:102 eaglepilot:111 earth:123 eclipsequeen:124 emberdeer:128 emotion:117 fallknight:109 featherwar:124 filmghost:117 firemonkey:100 flamingo:118 fleshwall:127 flylord:120 fox:114 frostarm:126 gangster:102 gashadokuro:110 gateangel:118 gemdragon:122 gemturtle:118 genie:118 ghostdoll:100 glider:119 golem:115 gorilla:107 grandpa:115 gravgoat:120 gravqueen:102 guitarape:110 gumiho:126 haetae:139 hamsterdoc:117 hastur:124 hauntroom:122 hellmage:120 hopebringer:108 hotpot:122 hotrodrat:126 hyena:112 icebear:122 icegolem:124 imp:102 inkdragon:115 invisible:105 ironbrella:103 ironlord:118 izanami:126 jailgorilla:128 jangseung:120 jellydragon:113 jewelqueen:109 kappa:128 kirin:126 kusanagi:102 kushinada:128 ladybug:134 lavadino:124 lazysword:128 leviathan:115 lotus:128 maid:132 mannequin:128 manta:140 mantis:137 maskghost:105 matcha:110 maze:128 mermaid:107 mimic:113 mochi:117 mossknight:126 muaythai:117 mud:100 mudang:110 mummy:102 mushroom:100 neonhound:117 nyarla:122 obsidcrab:104 octomech:122 opalflame:130 orochi:126 ostrich:128 otter:115 paladin:124 panda:118 paperbird:128 peachdevil:113 peacock:130 pearlshell:118 pegasus:126 penguin:117 perfume:130 phoenix:128 pianogator:120 pierrot:106 pigeon:132 pinkgoblin:109 pirate:117 poisonking:122 powerstrip:113 princess:105 puff:103 rabbitcop:118 raccoon:117 raijin:118 ramen:118 ranger:109 reaper:118 redlily:128 redmoon:115 redsheep:102 remotedog:108 robot:117 ronin:101 roo:100 rooster:118 sage:103 sandmuscle:110 sansin:126 sawshark:114 scarecrow:128 scorpion:110 scrapgenius:113 scrubtowel:110 seagod:100 seraph:109 seraphant:102 shrimp:100 shubnig:130 shuten:120 skewer:118 skull:107 skydragon:126 slime64:100 sneaker:122 snowking:118 soccerlizard:140 soldier:122 sonicdragon:128 spaceclimber:124 sparrows:140 speakermoth:140 stagsamurai:102 starfish:106 starwhale:132 steamdino:140 stickman:105 stitchgiant:118 stonefoot:109 succubus:106 sukiyaki:120 sunlion:123 sunyoyo:120 susanoo:117 swallow:127 talmask:113 tarslime:108 techgoblin:113 tengu:136 thiefant:117 tiger:122 tigersage:124 timecat:117 tindalos:100 tiresnail:124 tissue:111 toad:115 trueknight:109 tsukuyomi:118 virus:136 waffle:124 whitedragon:130 wildboy:100 windrhino:119 wishbell:140 wolf:120 wolfhunter:136 yamsanta:140 yarnling:132 yatagarasu:128 yogsothoth:126 yokaigran:126 yukionna:126 zebra:128 zombieshark:128';
   const GROW = Object.fromEntries(GROW_T.split(' ').map((x) => { const [id, k] = x.split(':'); return [id, k / 100]; }));
   // 크기 맞추는 법 how: 'big' 3단을 키워요(넓은 화면) · 'fit' 3단은 그대로 두고 2단을 줄여요(좁은 칸, 3단이 잘리지 않게) · 'raw' 그림 그대로
   const growOf = (m, stage, how) => { const k = GROW[m.art] || 1.15; return how === 'big' && stage === 3 ? k : how === 'fit' && stage === 2 ? 1 / k : 1; };
@@ -493,7 +496,7 @@
     const sum = pool.reduce((a, g) => a + g.w, 0);
     let r = Math.random() * sum, g = pool[pool.length - 1];
     for (const x of pool) { if (r < x.w) { g = x; break; } r -= x.w; }
-    const list = MONS.filter((m) => m.g === g.id);
+    const list = WILD.filter((m) => m.g === g.id);
     return { m: list[Math.floor(Math.random() * list.length)], g, pityHit: pool !== GRADES };
   }
 
@@ -520,7 +523,7 @@
       if (gi < 0 || (st.frag[gid] || 0) < need) throw Object.assign(new Error('조각이 모자라요.'), { user: true });
       let m;
       if (top) { m = monOf(pickId); if (!m || m.g !== 'l') throw Object.assign(new Error('전설 몬스터를 골라 주세요.'), { user: true }); }
-      else { const list = MONS.filter((x) => x.g === GRADES[gi + 1].id); m = list[Math.floor(Math.random() * list.length)]; }
+      else { const list = WILD.filter((x) => x.g === GRADES[gi + 1].id); m = list[Math.floor(Math.random() * list.length)]; }
       st.frag[gid] -= need;
       res = Object.assign(give(st, m, false), { fuse: gid });
       cur.owned = [...cur.owned.filter((x) => !isMon(x)), ...pack(st)];
@@ -531,7 +534,7 @@
   // 결투 시즌 보상 (12/19): p.pick 이면 영웅까지 아직 없는 몬스터 1마리(pickId), 다 있으면 전설 조각 1개 + p.tk 뽑기권 (12/24, 참가 보상 포함)
   // 받은 표시 'mnr:<시즌>:<등수>' 를 몬스터와 같이 저장해서 두 번 못 받아요. 고른 몬스터 결과(없으면 null)를 돌려줘요
   const PRIZE_G = ['n', 'a', 'r', 'h'];
-  const prizeLeft = (st) => MONS.filter((m) => PRIZE_G.includes(m.g) && !(m.id in st.mons));
+  const prizeLeft = (st) => WILD.filter((m) => PRIZE_G.includes(m.g) && !(m.id in st.mons));
   async function prizeTx(p, pickId) {
     let out = null;
     await G().monTx((cur) => {
@@ -543,7 +546,7 @@
         if (!prizeLeft(st).length) st.frag.l = (st.frag.l || 0) + 1;
         else {
           const m = monOf(pickId);
-          if (!m || !PRIZE_G.includes(m.g)) throw monErr('영웅까지의 몬스터 중에서 골라 주세요.');
+          if (!m || m.only || !PRIZE_G.includes(m.g)) throw monErr('영웅까지의 몬스터 중에서 골라 주세요.');
           if (m.id in st.mons) throw monErr('이미 있는 몬스터예요. 다른 몬스터를 골라 주세요.');
           out = Object.assign(give(st, m, false), { prize: p.place });
         }
@@ -573,6 +576,13 @@
     });
     return res;
   }
+  // 한정 몬스터 선물 (1/2, gift.js item 'mon:<id>'): owned 에 1단으로 바로 넣은 새 owned 를 돌려줘요 (저장은 gold.js claimGift). 교환으로 이미 있으면 중복과 같아요
+  function giftMon(owned, id) {
+    const m = monOf(id);
+    if (!m || !m.only) throw monErr('받을 수 없는 선물이에요.');
+    const st = parse(owned); give(st, m, false);
+    return [...owned.filter((x) => !isMon(x)), ...pack(st)];
+  }
   // 뽑기권 쓰기 (12/23, owned 'mne:<종류>:<장수>' — gold.js EGG_TK): n 장을 한 번에 저장하고 결과 배열을 돌려줘요
   // e = 확률 그대로 (천장도 세고 천장 확정도 돼요), 등급 = 그 등급에서 무작위 (천장은 그대로). 뽑은 횟수·첫 알 무료는 안 건드려요
   const EGG_ONCE = 10;   // 한 번에 이어서 깔 수 있는 장수
@@ -581,7 +591,7 @@
     await G().monTx((cur) => {
       out = [];
       if (!(n >= 1 && n <= EGG_ONCE) || (G().eggTkOf(cur.owned)[kind] || 0) < n) throw monErr('뽑기권이 모자라요.');
-      const st = parse(cur.owned), list = MONS.filter((m) => m.g === kind);
+      const st = parse(cur.owned), list = WILD.filter((m) => m.g === kind);
       for (let i = 0; i < n; i++) {
         let m, pityHit = false;
         if (kind === 'e') { const r = roll(st.pity); st.pity = HIGH.includes(r.g.id) ? 0 : st.pity + 1; m = r.m; pityHit = r.pityHit; }
@@ -802,7 +812,7 @@
   function drawRates() {
     const box = $('monRates'); if (box.childElementCount) return;
     GRADES.forEach((g) => {
-      const n = MONS.filter((m) => m.g === g.id).length;
+      const n = WILD.filter((m) => m.g === g.id).length;
       const row = el('div', 'mrate mg-' + g.id);
       row.appendChild(el('b', '', g.name)); row.appendChild(el('span', '', g.w + '%'));
       row.appendChild(el('small', '', `${n}마리 · 한 마리 ${(g.w / n).toFixed(g.w / n < 1 ? 2 : 1)}%`));
@@ -1379,7 +1389,7 @@
     sc.appendChild(sprite(m, v, 2, 'idle'));
     if (tx) sc.appendChild(el('q', 'mbk__say', tx.say));
     pg.appendChild(sc);
-    if (!met) pg.appendChild(el('p', 'mbk__intro mbk__yet', `아직 못 만났어요 · ${g.name} 알에서 나와요`));
+    if (!met) pg.appendChild(el('p', 'mbk__intro mbk__yet', m.only ? `아직 못 만났어요 · ${m.only}, 선물로만 받을 수 있어요` : `아직 못 만났어요 · ${g.name} 알에서 나와요`));
     else if (met && !own) pg.appendChild(el('p', 'mbk__intro', '만난 적 있어요 · 지금은 친구에게 가 있어요.'));
     else if (own && st.from[m.id] && window.AppTrade) pg.appendChild(window.AppTrade.fromLine(st.from[m.id], 'mbk__intro'));
     const [pv, nx] = dexNear(st, m), foot = el('div', 'mbk__turn');
@@ -2653,7 +2663,7 @@ const pos = i || !f.me || town === 'camp' ? room.spot(null, f.stage, null, tagW(
   }
 
   window.AppMonster = {
-    GRADES, MONS, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, artSrc, sizeTo, monScene, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
+    GRADES, MONS, WILD, giftMon, typeChip, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, artSrc, sizeTo, monScene, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
     plazaTown(id) { if (reTown) reTown(id); },   // 동네 바꾸기 ('market' 등, 비우면 지금 동네를 다시 그려요)
     plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드
