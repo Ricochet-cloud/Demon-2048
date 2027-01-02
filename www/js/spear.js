@@ -1,8 +1,8 @@
 // 창 던지기 (1/2, 사용자 "창던지기 게임어때 … 서로 맞추는건데") — 마주 보고 번갈아 창을 던져 맞히는 1:1 대결. 화면 #spear
 // - 여기는 처음 화면·컴퓨터 연습·한 폰으로 둘이서·30초 2048·던지기 계산과 그림. 친구와 실시간은 js/spear-live.js, 배경은 js/spear-bg.js
 // - 체력 3, 몸 1 · 머리 2 (한 차례에 최대 2). 맞는 크기(HEAD·BODY)는 몬스터가 달라도 똑같아요: 그림에서 얼굴 자리를 찾아(faceOf) 얼굴 높이가 같아지게 키워요. 새 몬스터도 저절로 돼요
-// - 라운드마다 거리·바람·바위가 바뀌어요 (두 사람이 같은 조건으로 한 번씩). 값은 씨앗(S.seed)과 라운드 번호로만 정해요
-// - 언덕(2라운드부터, 높은 쪽이 번갈아 바뀌어요) · 공중 하트(3라운드부터, 다친 사람이 있을 때. 창으로 맞히면 체력 1칸) · 마지막 한 방 뒤에는 속성마다 다른 마무리(finish, 그림뿐이라 승부와 상관없어요)
+// - 3라운드마다 자리(거리·언덕·바위), 라운드마다 바람이 바뀌어요 (두 사람이 같은 조건으로 한 번씩). 값은 씨앗(S.seed)과 라운드 번호로만 정해요
+// - 언덕(둘째 자리부터, 높은 쪽이 번갈아 바뀌어요) · 공중 하트(3라운드부터, 다친 사람이 있을 때. 창으로 맞히면 체력 1칸) · 마지막 한 방 뒤에는 속성마다 다른 마무리(finish, 그림뿐이라 승부와 상관없어요)
 // - 화면은 두 칸: 위는 경기, 아래는 조준 패드(spPad). 세로 폰에서 손가락이 선수를 가리지 않고 길게 당길 수 있어요
 // - 두 폰이 똑같이 계산하게: 던진 창은 정수 글 '번호:앞으로 속도×10:위로 속도×10:창 종류' 로만 주고받고, 한 걸음(DT)이 늘 같고, 승부 계산에는 + - * / sqrt 만 써요
 //   (sin·cos·atan2·hypot 는 기기마다 끝자리가 달라요. 그리기와 컴퓨터 상대에만). 승부에 무작위가 필요하면 꼭 dice(라운드) 로
@@ -17,8 +17,9 @@
   const calm = () => document.documentElement.dataset.rm === '1';
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('game2048.' + k); localStorage.setItem('game2048.' + k, v); } catch (e) { /* 저장이 안 되면 그냥 기본값 */ } return null; };
 
-  const HEAD = { y: -56, r: 16 }, BODY = { y: -24, rx: 25, ry: 27 };   // 모두 같은 과녁
-  const G = 500, VMIN = 220, VMAX = 640, PW = 64, L = 80, WIND = 22, DT = 1 / 240, HAND = { x: 6, y: -82 };
+  const HEAD = { y: -56, r: 20 }, BODY = { y: -24, rx: 32, ry: 30 };   // 모두 같은 과녁
+  const G = 500, VMIN = 550, VMAX = 950, PW = 64, L = 80, WIND = 12, M1 = 10, STAGE = 3, DT = 1 / 240, HAND = { x: 6, y: -82 };
+  // 상대는 화면 밖에 멀리 있어요 (1/2 사용자 "엄청 멀리 … 보우마스터처럼"). M1: 화면 길이 10 = 1m. 같은 자리에서 STAGE 라운드를 던져야 지난번을 보고 고쳐 던질 수 있어요
   const COS5 = 0.9961946981, SIN5 = 0.0871557427;   // 세 갈래 창이 벌어지는 5도
   const SP = { t: ['세 갈래 창', '한 번에 세 자루가 날아가요'], h: ['바위 깨는 창', '가운데 바위를 뚫고 지나가요'], c: ['바람 없는 창', '바람에 밀리지 않아요'] };
   const KINDS = Object.keys(SP), TURN_S = 20;   // TURN_S: 친구와 할 때 한 번 던지는 시간
@@ -121,7 +122,10 @@
   const baseY = () => H * (PH ? 0.8 : 0.66);
   const hash = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
   const dice = (key) => { let h = hash(S.seed + key) || 1; return (a, b) => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return a + h % (b - a + 1); }; };   // 정수 a~b
-  function seeBoth() { const d = Math.abs(S.p[1].tx - S.p[0].tx); goal.x = (S.p[0].tx + S.p[1].tx) / 2; goal.y = 0; goal.z = clamp(W / (d + 104), 0.5, 1.5); }
+  function seeBoth() { const d = Math.abs(S.p[1].tx - S.p[0].tx); goal.x = (S.p[0].tx + S.p[1].tx) / 2; goal.y = 0; goal.z = clamp(W / (d + 104), 0.3, 1.5); }
+  // 겨눌 때: 던지는 선수를 화면 한쪽에 두고, 세게 당길수록 멀리 보여요
+  function seeAim(p) { const z = Math.min(1.15, W / 400) * lerp(1, 0.62, p.pull); goal.x = p.tx + p.f * W * 0.27 / z; goal.y = -p.h * 0.85; goal.z = z; }
+  function seeFoe(p, far) { goal.x = p.tx - p.f * (far || 0); goal.y = -p.h * 0.85 - 10; goal.z = Math.min(1.15, W / 400); }
   // o: { me, foe: { m, stage }, names, duo, first 먼저 던지는 쪽(0 나 · 1 상대), sp: [내 창, 상대 창], place, seed, mir(-1 이면 좌우를 뒤집어요: 둘 다 자기가 왼쪽), live }
   // live(친구와 실시간): { sent(글), aim(각도, 힘), end(이긴 쪽 0·1), quit() }
   function setup(o) {
@@ -139,21 +143,25 @@
   function say(t) { const b = $('spBan'); b.textContent = t; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
   const pop = (x, y, t, col, big) => texts.push({ x, y, t, col, big, t0: T });
   function newRound() {
-    S.r++; const d6 = dice('#' + S.r), M = S.mir, d = S.r === 1 ? 340 : d6(320, 560), m = d6(-60, 60) * M, wd = d6(-4, 4) * M, rock = d6(1, 10) <= 6, rx = d6(-20, 20) * M, rh = d6(60, 125);
-    S.p[0].tx = m - d / 2; S.p[1].tx = m + d / 2; S.wind = S.r === 1 ? 0 : wd || 0; S.wall = S.r > 2 && rock ? { x: m + rx, w: 34, h: rh, t: T } : null;
-    const hi = d6(35, 95), lo = d6(0, 20), up = (dice('#hill')(0, 1) + S.r) % 2, hx = d6(-40, 40) * M, hy = d6(150, 225), lucky = d6(1, 10) <= 5;   // up: 이번에 높은 쪽 (0 신청한 사람 · 1 상대)
-    S.p.forEach((p, i) => { const side = M < 0 ? 1 - i : i; p.h = S.r === 1 ? 0 : side === up ? hi : lo; });
-    S.heart = S.r > 2 && lucky && S.p.some((p) => p.hp < 3) ? { x: m + hx, y: -hy, t: T } : null;
-    S.ground = S.ground.filter((s) => s.flat && !(S.wall && Math.abs(s.x - S.wall.x) < 40) && S.p.every((p) => Math.abs(s.x - p.tx) > 70)).slice(-10); S.st = 'walk'; seeBoth();
+    S.r++; const n = Math.floor((S.r - 1) / STAGE), first = (S.r - 1) % STAGE === 0, d6 = dice('#' + S.r), M = S.mir;
+    if (first) {   // 새 자리: 거리 · 언덕 · 바위
+      const g = dice('#stage' + n), d = n ? g(900, 1400) : g(750, 900), m = g(-60, 60) * M, hi = g(50, 150), lo = g(0, 30), up = (dice('#hill')(0, 1) + n) % 2, rock = g(1, 10) <= 7, rx = g(-80, 80) * M, rh = Math.floor(d * g(13, 20) / 100);   // up: 이번에 높은 쪽 (0 신청한 사람 · 1 상대)
+      S.p[0].tx = m - d / 2; S.p[1].tx = m + d / 2; S.d = d; S.wall = n && rock ? { x: m + rx, w: 44, h: rh, t: T } : null; S.ground = [];
+      S.p.forEach((p, i) => { const side = M < 0 ? 1 - i : i; p.h = !n ? 0 : side === up ? hi : lo; p.x = p.tx - p.f * 46; p.vh = 0; p.trail = []; p.miss = null; });
+      const f = S.p[1 - S.turn]; seeFoe(f); cam.x = goal.x; cam.y = goal.y; cam.z = goal.z;   // 상대부터 보여 주고 던질 사람에게 가요
+    }
+    const wd = d6(-4, 4) * M, hx = d6(-120, 120) * M, hy = Math.floor(S.d * d6(20, 30) / 100) + 60, lucky = d6(1, 10) <= 5, mid = (S.p[0].tx + S.p[1].tx) / 2;
+    S.wind = S.r === 1 ? 0 : wd || 0; S.heart = S.r > 2 && lucky && S.p.some((p) => p.hp < 3) ? { x: mid + hx, y: -hy, t: T } : null; S.ground = S.ground.slice(-10); S.st = 'walk';
     $('spRound').textContent = S.r + '라운드'; const w = $('spWind'); w.className = S.wind ? (S.wind < 0 ? 'l' : '') : 'z'; w.querySelector('b').textContent = S.wind ? Math.abs(S.wind) : '바람 없음';
-    hint(''); say(S.r === 1 ? BG.PLACES[place].name : S.heart ? '하트가 떴다!' : S.wall ? '바위가 솟았다!' : '땅이 바뀌었다!'); after(1.35, turn);
+    hint(''); say(S.r === 1 ? `거리 ${meters(S.d)}m` : first ? `새 자리! ${meters(S.d)}m` : S.heart ? '하트가 떴다!' : '바람이 바뀌었다!'); after(first ? 1.7 : 0.7, turn);
   }
+  const meters = (v) => Math.round(Math.abs(v) / M1);
   // 그 자리의 땅 높이 (언덕: 가운데 80 은 평평하고 양옆 24 는 비탈)
   const landAt = (x) => { let h = 0; for (const p of S.p) { const d = Math.abs(x - p.tx), k = d < 40 ? 1 : d < 64 ? (64 - d) / 24 : 0; if (p.h * k > h) h = p.h * k; } return h; };
   const human = () => S.duo || S.turn === 0;
   function turn() {
     if (S.st === 'over') return;
-    S.st = 'aim'; S.use = false; seeBoth(); S.p.forEach((p, i) => { p.x = p.tx; $('spP' + i).classList.toggle('on', i === S.turn); });
+    S.st = 'aim'; S.use = false; S.p.forEach((p, i) => { p.x = p.tx; $('spP' + i).classList.toggle('on', i === S.turn); });
     const p = S.p[S.turn]; p.aimTo = null; S.tAt = Date.now(); S.due = S.live && S.turn === 0 ? Date.now() + TURN_S * 1000 : 0;
     if (human()) { hint(S.duo ? (S.turn ? '오른쪽 차례!' : '왼쪽 차례!') : '내 차례!'); if (S.live && p.n) sfx('tok', 4); }
     else { hint(S.live ? '상대가 겨누고 있어요' : '컴퓨터가 겨누고 있어요'); if (!S.live) bot(); }
@@ -169,7 +177,7 @@
   function step(s, dt, wind) { if (s.kind !== 'c') s.vx += wind * WIND * dt; s.vy += G * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.t += dt; s.n++; }
   const inHead = (p, x, y) => { const a = x - p.tx, b = y + p.h - HEAD.y; return a * a + b * b < HEAD.r * HEAD.r; };
   const inBody = (p, x, y) => { const a = (x - p.tx) / BODY.rx, b = (y + p.h - BODY.y) / BODY.ry; return a * a + b * b < 1; };
-  const nearHeart = (x, y) => { const a = x - S.heart.x, b = y - S.heart.y; return a * a + b * b < 18 * 18; };
+  const nearHeart = (x, y) => { const a = x - S.heart.x, b = y - S.heart.y; return a * a + b * b < 32 * 32; };
   function touch(s, foe, wall) {
     const [x, y] = tip(s);
     if (inHead(foe, x, y)) return 'head';
@@ -185,7 +193,7 @@
   }
   function fly(ev) {
     const [, a, b, k0] = ev.split(':'), p = S.p[S.turn], vf = +a / 10, vy = +b / 10, k = k0 && k0 === p.sp ? k0 : ''; if (k) p.sp = '';
-    S.st = 'fly'; S.acc = 0; S.dealt = 0; S.near = 1e9; S.due = 0; p.n++; p.trail = []; p.pull = 0; p.aimTo = null; p.auto = null; p.lunge = 1; p.ang = Math.atan2(vy, vf);
+    S.st = 'fly'; S.acc = 0; S.dealt = 0; S.near = 1e9; S.spot = null; S.due = 0; p.n++; p.trail = []; p.pull = 0; p.aimTo = null; p.auto = null; p.lunge = 1; p.ang = Math.atan2(vy, vf);
     $('spUse').hidden = true; $('spAim').hidden = true; hint('');
     S.flying = (k === 't' ? [0, 1, -1] : [0]).map((q) => shot(p, q ? vf * COS5 - vy * SIN5 * q : vf, q ? vy * COS5 + vf * SIN5 * q : vy, k)); sfx('spToss');
   }
@@ -193,25 +201,28 @@
   function remote(ev) { const i = +String(ev).split(':')[0]; if (S && S.live && i >= S.i && /^\d{1,3}:-?\d{1,4}:-?\d{1,4}:[thc]?$/.test(ev)) { S.inbox[i] = ev; take(); } }
   function take() { if (!S || !S.live || S.st !== 'aim' || S.turn !== 1 || !S.inbox[S.i]) return; const ev = S.inbox[S.i], s = S, i = S.i; delete S.inbox[S.i]; S.st = 'ready'; const q = ev.split(':'); S.p[1].aimTo = [Math.atan2(+q[2], +q[1]), clamp((Math.sqrt(q[1] * q[1] + q[2] * q[2]) / 10 - VMIN) / (VMAX - VMIN), 0.05, 1)]; after(0.35, () => { if (S === s && S.i === i) fly(ev); }); }
   function remoteAim(ang, pow) { if (S && S.live && S.st === 'aim' && S.turn === 1) S.p[1].aimTo = [clamp(ang, -10, 85) * D2R, clamp(pow, 0, 1)]; }
+  let BOT = [3.6, 2, 1.55];   // 살살 · 보통 · 매콤이 빗나가는 정도. 같은 자리에서는 던질수록 조금씩 정확해져요
   function bot() {
     const p = S.p[1], foe = S.p[0]; if (p.sp && S.r > 1 && Math.random() < 0.5) S.use = true;
     const kind = S.use ? p.sp : '', wall = kind === 'h' ? null : S.wall, best = { e: 1e9, a: 45, q: 0.4 }, ty = Math.random() < [0.05, 0.15, 0.4][lv] ? HEAD.y : BODY.y;
-    for (let a = 25; a < 72; a += 4) for (let q = 0; q <= 1; q += 0.025) {
+    for (let a = 30; a < 72; a += 5) for (let q = 0; q <= 1; q += 0.01) {
       const s = aimShot(p, a * D2R, q, kind); let e = 1e9, h = '', gift = 0;
       while (!h && s.t < 5) { step(s, 1 / 60, S.wind); const [x, y] = tip(s); e = Math.min(e, Math.hypot(x - foe.tx, y - ty + foe.h)); if (S.heart && p.hp < 3 && nearHeart(x, y)) gift = lv * 7; h = touch(s, foe, wall); }
       e += Math.random() * 9 + (h === 'wall' ? 200 : 0) - gift; if (e < best.e) Object.assign(best, { e, a, q });
     }
-    const k = [4.8, 2.35, 1.7][lv] * Math.pow(0.94, p.n), A = (best.a + rand(-4.5, 4.5) * k) * D2R, Q = clamp(best.q + rand(-0.065, 0.065) * k, 0.05, 1), t0 = T, du = rand(1.1, 1.8), a0 = p.ang;
+    const k = BOT[lv] * Math.pow(0.9, (S.r - 1) % STAGE), A = (best.a + rand(-2, 2) * k) * D2R, Q = clamp(best.q + rand(-0.05, 0.05) * k, 0.02, 1), t0 = T, du = rand(1.1, 1.8), a0 = p.ang;
     p.auto = () => { const x = clamp((T - t0) / du, 0, 1), e = x * x * (3 - 2 * x); p.ang = lerp(a0, A, e) + Math.sin(T * 5) * 0.05 * (1 - x); p.pull = Q * e; if (T - t0 > du + 0.25) launch(A, Q); };
   }
   function land(s, h) {
     const self = h.startsWith('self'), foe = self ? s.by : S.p[1 - S.turn], [x, y] = tip(s); s.done = true; s.a = Math.atan2(s.vy, s.vx);
     if (h === 'ground' || h === 'wall') {
       const k = h === 'wall' ? 8 : 12; s.x += Math.cos(s.a) * k; s.y += Math.sin(s.a) * k; s.w = T; s.flat = h === 'ground' && y > -3; S.ground.push(s);
+      if (s === S.flying[0]) { s.by.miss = { v: Math.round((x - foe.tx) * s.by.f), wall: h === 'wall' }; S.spot = [x, Math.min(y, 0)]; }
       if (h === 'wall') { sfx('smash'); pop(S.wall.x, -S.wall.h - 24, '깡!', '#fff1dc', 1); } else sfx('spDirt');
       burst(x, Math.min(y, 0), 10, h === 'wall' ? '#b9a6a0' : BG.PLACES[place].grass[1]); return;
     }
     const head = h.endsWith('head'), dmg = Math.min(head ? 2 : 1, 2 - S.dealt, foe.hp); if (!self) s.by.hit++;
+    if (s === S.flying[0]) s.by.miss = { v: 0 }; S.spot = null;
     foe.stuck.push({ dx: s.x - foe.tx + Math.cos(s.a) * 12, dy: s.y + foe.h + Math.sin(s.a) * 12, a: s.a, col: s.col, kind: s.kind, w: T }); if (foe.stuck.length > 5) foe.stuck.shift();
     foe.knock = (calm() ? 0.4 : 1) * Math.sign(s.vx) * (head ? 26 : 18); foe.hurt = 1; flash = calm() ? 0 : head ? 0.5 : 0.25; shake = calm() ? 0 : head ? 12 : 7; stop = head ? 0.16 : 0.09;
     sfx(head ? 'spHead' : 'hit'); buzz(head ? [40, 40, 90] : 45); burst(x, y, head ? 22 : 13, '#fff1dc'); burst(x, y, 10, s.col);
@@ -222,7 +233,8 @@
   function settle() {
     S.st = 'wait'; S.i++; const di = S.p.findIndex((p) => p.hp <= 0);
     if (di >= 0) { S.st = 'over'; const i = 1 - di; if (S.live) S.live.end(i); after(0.7, () => finish(i)); return; }
-    after(0.95, () => { if (S.turn !== S.first) { S.turn = S.first; newRound(); } else { S.turn = 1 - S.turn; turn(); } });
+    const q = S.p[1 - S.turn], sp = S.spot; if (!S.dealt && sp) { const d = Math.abs(sp[0] - q.tx); if (d < 620) { goal.x = (sp[0] + q.tx) / 2; goal.y = -q.h * 0.6; goal.z = clamp(W / (d + 190), 0.45, 1.1); } else { goal.x = sp[0]; goal.y = 0; } const m = S.p[S.turn].miss; if (m && !m.wall) pop(sp[0], -46, m.v < 0 ? `${meters(m.v)}m 모자라요` : `${meters(m.v)}m 넘었어요`, '#fff1dc'); }
+    after(S.dealt ? 1.05 : 1.45, () => { if (S.turn !== S.first) { S.turn = S.first; newRound(); } else { S.turn = 1 - S.turn; turn(); } });
   }
   function cheer(i) {
     const w = S.p[i], good = !i || S.duo; w.joy = 1; goal.x = w.tx; goal.z = Math.max(1.5, W / 330); goal.y = -w.h - 20; $('spTools').hidden = true; $('spEmo').textContent = '';
@@ -230,7 +242,7 @@
     for (let k = 0; k < (good ? (calm() ? 12 : 40) : 0); k++) bits.push({ x: w.tx + rand(-90, 90), y: rand(-230, -120), vx: rand(-20, 20), vy: rand(10, 60), g: 60, l: 3, c: ['#ffd27a', '#ff7a52', '#fff1dc', w.a.col][k % 4], s: 4 });
   }
   function ended(i) {
-    const me = S.p[0]; mode = 'end'; fit(); cam.y = goal.y = Math.max(0, baseY() - (H - 300)) / (goal.z * 0.9) - S.p[i].h; lock();
+    const me = S.p[0]; mode = 'end'; fit(); cam.y = goal.y = Math.max(0, baseY() - (H - 300)) / (goal.z * 0.9) - S.p[i].h; cam.x = goal.x = S.p[i].tx; lock();
     result(S.duo ? (i ? '오른쪽 승리' : '왼쪽 승리') : i ? '아깝게 졌어요' : '승리', S.duo ? `${S.r}라운드 만에 끝났어요` : `${S.r}라운드, 내 창 ${me.n}자루 가운데 ${me.hit}자루 명중`);
   }
   function result(t, sub, btns) {
@@ -249,7 +261,7 @@
       if (p.aimTo) { const k = 1 - Math.exp(-7 * dt); p.ang = lerp(p.ang, p.aimTo[0], k); p.pull = lerp(p.pull, p.aimTo[1], k); }
       p.lunge *= Math.exp(-7 * dt); p.hurt *= Math.exp(-5 * dt); p.knock *= Math.exp(-6 * dt);
     });
-    if (S.st === 'fly') flight(dt); else slow = 1; if (S.fin) finTick(dt);
+    if (S.st === 'fly') flight(dt); else slow = 1; if (S.fin) finTick(dt); if (S.st === 'aim' || S.st === 'ready') seeAim(S.p[S.turn]);
     // 바람에 날리는 풀잎·눈: 바람 방향과 세기가 보여요
     if (bits.length < 260 && Math.random() < (calm() ? 0.1 : place === 'snow' ? 0.8 : 0.22 + Math.abs(S.wind) * 0.08)) bits.push({ x: cam.x + rand(-1, 1) * W / cam.z * 0.8 - S.wind * 30, y: cam.y - rand(40, H * 0.6 / cam.z), vx: S.wind * 34 + rand(-10, 10), vy: rand(14, 44), g: 0, l: 5, c: BG.PLACES[place].bit, s: Math.floor(rand(1, 4)), air: 1 });
     bits = bits.filter((b) => { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.l -= dt; if (b.y > 0 && !b.air) { b.y = 0; b.vy *= -0.35; b.vx *= 0.6; } return b.l > 0 && b.y < 12; });
@@ -270,8 +282,8 @@
     }
     const f = S.flying.find((s) => !s.done);
     if (!f) { slow = 1; if (!S.dealt && S.near < HEAD.r + 22) pop(foe.tx, -100 - foe.h, '아깝다!', '#fff1dc', 1); settle(); return; }
-    f.a = Math.atan2(f.vy, f.vx); const d = Math.hypot(f.x - foe.tx, f.y + 36 + foe.h); goal.x = f.x; goal.y = Math.min(0, f.y + 70); goal.z = Math.max(1.05, W / 430); slow = d < 120 ? 0.32 : 1;
-    if (d < 120) { goal.x = lerp(f.x, foe.tx, 0.6); goal.z = Math.max(1.45, W / 330); }
+    f.a = Math.atan2(f.vy, f.vx); const d = Math.hypot(f.x - foe.tx, f.y + 36 + foe.h); goal.x = f.x; goal.y = Math.min(0, f.y + 70); goal.z = clamp(W / (430 + Math.max(0, -f.y) * 0.5), 0.5, 1.1); slow = d < 150 ? 0.3 : 1;
+    if (d < 150) { goal.x = lerp(f.x, foe.tx, 0.6); goal.z = Math.max(1.45, W / 330); }
     if (Math.random() < 0.6) bits.push({ x: f.x - Math.cos(f.a) * 30, y: f.y - Math.sin(f.a) * 30, vx: 0, vy: 0, g: 0, l: 0.35, c: f.col, s: 3 });
   }
   function catchHeart(p) {
@@ -286,7 +298,7 @@
   function finTick() {
     const f = S.fin, t = T - f.t, w = f.w, l = f.l;
     if (t < 0.95) { w.pull = Math.min(1, t / 0.8); w.ang = lerp(w.ang, 62 * D2R, 0.12); if (Math.random() < 0.5) { const a = rand(0, TAU); bits.push({ x: w.tx + Math.cos(a) * 60, y: -50 - w.h + Math.sin(a) * 60, vx: -Math.cos(a) * 110, vy: -Math.sin(a) * 110, g: 0, l: 0.45, c: w.a.col, s: 4, air: 1 }); } return; }
-    if (!f.go) { f.go = T; w.pull = 0; w.lunge = 1.6; sfx('spToss'); say(FIN[f.ty] || '마지막 창'); goal.x = l.tx; goal.y = -70 - l.h; goal.z = Math.max(1.15, W / 400); }
+    if (!f.go) { f.go = T; w.pull = 0; w.lunge = 1.6; sfx('spToss'); say(FIN[f.ty] || '마지막 창'); goal.x = l.tx; goal.y = -70 - l.h; f.pan = 1; goal.z = Math.max(1.15, W / 400); }
     if (!f.hit && T - f.go > 0.62) {
       f.hit = true; f.at = T; l.ko = T; l.dizzy = 0; l.stuck = []; flash = calm() ? 0 : 0.75; shake = calm() ? 0 : 20; stop = 0.14; sfx('boom'); sfx('spHead'); buzz([60, 40, 140]); l.hurt = 1;
       burst(l.tx, -20 - l.h, 46, w.a.col); burst(l.tx, -20 - l.h, 30, '#fff1dc'); const s = S; after(1.15, () => cheer(f.i)); after(2.7, () => { if (S === s) ended(f.i); });
@@ -316,7 +328,7 @@
     c.fillStyle = d[3]; c.fillRect(p.x - 42, -h - 2, 84, 4); c.fillStyle = d[4]; c.fillRect(p.x - 44, -h + 2, 88, 4); for (let i = -40; i < 40; i += 8) c.fillRect(p.x + i, -h + 6, 3, 2 + (i * i) % 5);
   }
   function drawHeart(h) {
-    const k = clamp((T - h.t - 0.4) / 0.3, 0, 1), y = h.y + (calm() ? 0 : Math.sin(T * 3) * 4), q = 4 * k; if (!k) return;
+    const k = clamp((T - h.t - 0.4) / 0.3, 0, 1), y = h.y + (calm() ? 0 : Math.sin(T * 3) * 4), q = 6.5 * k; if (!k) return;
     c.save(); c.translate(h.x - 5 * q, y - 4.5 * q); c.fillStyle = '#fff1dc'; c.globalAlpha = 0.35; c.fillRect(-q, -q, 12 * q, 11 * q); c.globalAlpha = 1;
     [[1, 0, 3], [6, 0, 3], [0, 1, 10], [0, 2, 10], [0, 3, 10], [1, 4, 8], [2, 5, 6], [3, 6, 4], [4, 7, 2]].forEach(([a, b, w]) => { c.fillStyle = '#4a0f22'; c.fillRect(a * q - 2, b * q - 2, w * q + 4, q + 4); });
     [[1, 0, 3], [6, 0, 3], [0, 1, 10], [0, 2, 10], [0, 3, 10], [1, 4, 8], [2, 5, 6], [3, 6, 4], [4, 7, 2]].forEach(([a, b, w]) => { c.fillStyle = '#ff5f6d'; c.fillRect(a * q, b * q, w * q, q + 0.5); }); c.fillStyle = '#ffd6d6'; c.fillRect(2 * q, q, q, q); c.fillRect(q, 2 * q, q, q); c.restore();
@@ -359,7 +371,14 @@
     bits.forEach((b) => { c.globalAlpha = Math.min(1, b.l * 2) * (b.air ? 0.75 : 1); c.fillStyle = b.c; c.fillRect(b.x, b.y, b.s + (b.air && place === 'dusk' ? 2 : 0), b.s); }); c.globalAlpha = 1;
     c.restore(); BG.drawFront(c, PL[place], W, H, cam, gy, by);
     texts.forEach((t) => { const a = T - t.t0, z = (t.big ? 30 : 24) * (a < 0.1 && !calm() ? 1.8 - a * 8 : 1); c.globalAlpha = clamp((1.5 - a) * 3, 0, 1); c.font = z + 'px Galmuri, sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.lineJoin = 'round'; c.strokeStyle = '#3a1020'; c.fillStyle = t.col; const hw = c.measureText(t.t).width / 2 + 8, x = clamp(W / 2 + (t.x - cam.x) * cam.z, hw, W - hw), y = Math.max(128, gy + t.y * cam.z - a * 22); c.strokeText(t.t, x, y); c.fillText(t.t, x, y); }); c.globalAlpha = 1;
+    if (S && mode === 'play' && (S.st === 'aim' || S.st === 'ready')) drawFar(S.p[S.turn], S.p[1 - S.turn], gy);
     if (flash > 0) { c.fillStyle = `rgba(255,250,235,${flash})`; c.fillRect(-20, -20, W + 40, H + 40); }
+  }
+  // 화면 밖에 있는 상대: 그쪽 가장자리에 얼굴과 거리
+  function drawFar(me, foe, gy) {
+    const X = W / 2 + (foe.tx - cam.x) * cam.z; if (X > 40 && X < W - 40) return; const r = X > W / 2, w = 74, x = r ? W - w - 6 : 6, y = Math.round(clamp(gy - (foe.h + 60) * cam.z - 40, 128, H - 110)), t = meters(S.d) + 'm', k = foe.pic || (foe.pic = facePic(foe.p, 88, foe.f < 0)), n = calm() ? 0 : Math.round(Math.sin(T * 5) * 2);
+    c.fillStyle = 'rgba(48,18,40,.9)'; c.fillRect(x, y, w, 76); c.strokeStyle = '#8d3f58'; c.lineWidth = 2; c.strokeRect(x, y, w, 76); c.drawImage(k, x + w / 2 - 22, y + 4, 44, 44);
+    c.fillStyle = '#ffd27a'; c.font = '17px Galmuri, sans-serif'; c.textAlign = 'center'; c.fillText(t, x + w / 2 + (r ? -6 : 6), y + 67); const ax = (r ? x + w - 13 : x + 13) + n, d = r ? 1 : -1; for (let i = 0; i < 4; i++) c.fillRect(ax + d * i * 2 - 1, y + 61 - (3 - i) * 2, 3, (3 - i) * 4 + 2);
   }
   // 아래 칸: 조준 패드. 지난번에 던진 자리를 동그라미로 남겨서 조금씩 고쳐 던질 수 있어요
   function drawPad() {
@@ -368,7 +387,7 @@
     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, h); g.globalAlpha = on ? 1 : 0.35; g.textAlign = 'center'; g.lineWidth = 2;
     [0.25, 0.5, 0.75, 1].forEach((q) => { const r = 14 + (R - 14) * q, x = ox - f * r; g.strokeStyle = q === 1 ? '#8d3f58' : '#6a2f4c'; ci(ox, oy, r, f > 0 ? Math.PI / 2 : 0.001, f > 0 ? Math.PI * 1.03 : Math.PI / 2); g.stroke(); g.fillStyle = '#b98089'; g.font = '13px Galmuri, sans-serif'; if (x > 14 && x < W - 14) g.fillText(q * 100, x, oy - 12); });
     [30, 45, 60].forEach((a) => { const C1 = Math.cos(a * D2R), S1 = Math.sin(a * D2R); g.strokeStyle = '#5a2743'; g.beginPath(); g.moveTo(ox - f * 30 * C1, oy + 30 * S1); g.lineTo(ox - f * R * C1, oy + R * S1); g.stroke(); });
-    if (on && p.last) { const [x, y] = spot(p.last[1], p.last[0]); g.strokeStyle = g.fillStyle = '#fff1dc'; g.setLineDash([3, 4]); ci(x, y, 11); g.stroke(); g.setLineDash([]); g.fillText('지난번', x, Math.min(h - 6, y + 27)); }
+    if (on && p.last) { const [x, y] = spot(p.last[1], p.last[0]); g.strokeStyle = g.fillStyle = '#fff1dc'; g.setLineDash([3, 4]); ci(x, y, 11); g.stroke(); g.setLineDash([]); g.fillText(p.miss && p.miss.v && !p.miss.wall ? `지난번 ${meters(p.miss.v)}m ${p.miss.v < 0 ? '모자람' : '넘음'}` : p.miss && p.miss.wall ? '지난번 바위에 막힘' : '지난번', clamp(x, 70, W - 70), Math.min(h - 6, y + 27)); }
     g.fillStyle = '#ffd27a'; g.fillRect(ox - 6, oy - 6, 12, 12);
     if (drag && drag.p) { const [x, y] = spot(drag.p, p.ang); g.strokeStyle = '#ffd27a'; g.lineWidth = 4; g.beginPath(); g.moveTo(ox, oy); g.lineTo(x, y); g.stroke(); g.fillStyle = '#ff7a52'; ci(x, y, 15); g.fill(); g.strokeStyle = '#fff1dc'; g.lineWidth = 3; g.stroke(); }
     else if (on) { g.fillStyle = '#fff1dc'; g.font = '16px Galmuri, sans-serif'; g.fillText(`아무 데나 짚고 ${f > 0 ? '왼쪽' : '오른쪽'} 아래로 당겨요`, W / 2, h * 0.52); }
@@ -377,7 +396,7 @@
   function frame(dt) {
     if (S && S.due) { const l = (S.due - Date.now()) / 1000; if (l <= 0) { const p = S.p[0], q = drag && drag.p; drag = null; launch(q ? p.ang : 45 * D2R, q || 0.3); } else if (l < 8 && !drag) hint(`${Math.ceil(l)}초 안에 던져요!`); }
     if (stop > 0) stop -= dt; else tick(dt * slow);
-    flash = Math.max(0, flash - dt * 2.4); shake *= Math.exp(-7 * dt); const k = 1 - Math.exp(-(S && S.st === 'fly' ? 7 : 4) * dt); cam.x = lerp(cam.x, goal.x, k); cam.y = lerp(cam.y, goal.y, k); cam.z = lerp(cam.z, goal.z, k);
+    flash = Math.max(0, flash - dt * 2.4); shake *= Math.exp(-7 * dt); const k = 1 - Math.exp(-(S && (S.st === 'fly' || (S.fin && S.fin.go && !S.fin.hit)) ? 10 : 4) * dt); cam.x = lerp(cam.x, goal.x, k); cam.y = lerp(cam.y, goal.y, k); cam.z = lerp(cam.z, goal.z, k);
     draw(); drawPad();
   }
   // 친구와 하는 판을 바로 끝내요 (포기·끊김). 결과 창의 버튼은 spear-live.js card()
@@ -487,5 +506,5 @@
     strip, pickMe, nameP, facePic, KINDS, say, get me() { return meP || pickMe(); },
     covered: () => (raf && document.documentElement.dataset.spear === 'play' ? 'play' : window.AppSpearLive ? window.AppSpearLive.covered() : ''),
     emo(side, t) { const b = $('spEmo'), e = el('span', side ? 'r' : '', t); b.querySelectorAll(side ? '.r' : ':not(.r)').forEach((x) => x.remove()); b.appendChild(e); setTimeout(() => e.remove(), 2200); },
-    _debug: { get S() { return S; }, get mode() { return mode; }, get B() { return B; }, launch, aimShot, step, touch, frame, faceOf, D2R, manual(v) { manual = v; }, lv(n) { lv = n; }, DT } };
+    _debug: { get S() { return S; }, get mode() { return mode; }, get cam() { return cam; }, bot(a) { BOT = a; }, get B() { return B; }, launch, aimShot, step, touch, frame, faceOf, D2R, manual(v) { manual = v; }, lv(n) { lv = n; }, DT } };
 })();

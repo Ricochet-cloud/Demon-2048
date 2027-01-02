@@ -47,7 +47,7 @@
     c.drawImage(pl.sky, 0, 0, W, baseY + 10);
     const px = 3 * Math.max(1, H / 900);
     const os = 80 * px * .95; c.drawImage(pl.orb, W * .5 - os / 2 - cam.x * .03, baseY * .5 - os * .18 + (gy - baseY) * .05, os, os);
-    const strip = (im, p, h0, y, k) => { const z = px * k * (1 + (cam.z - 1) * p * .6), w = TW * z; let x = -((cam.x * p * cam.z) % w) + W / 2 - w; while (x > 0) x -= w; for (; x < W; x += w) c.drawImage(im, Math.round(x), Math.round(y - h0 * z), Math.ceil(w) + 1, im.height * z); };
+    const strip = (im, p, h0, y, k) => { const z = px * k * (p === 1 ? cam.z : 1 + (cam.z - 1) * p * .6), w = TW * z; let x = -((cam.x * p * cam.z) % w) + W / 2 - w; while (x > 0) x -= w; for (; x < W; x += w) c.drawImage(im, Math.round(x), Math.round(y - h0 * z), Math.ceil(w) + 1, im.height * z); };
     const off = gy - baseY;
     strip(pl.far, .1, 78, baseY + off * .12 - 20, 1); strip(pl.mid, .25, 82, baseY + off * .25 - 6, 1); strip(pl.near, .5, 86, baseY + off * .5 + 4, 1);
     c.fillStyle = pl.P.soil; c.fillRect(0, gy + 30, W, H);

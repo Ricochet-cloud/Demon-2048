@@ -2,7 +2,7 @@
 // 친선전이라 점수·골드는 없고 맞대결 기록만 남아요. 틀은 실시간 몬스터 배틀(arena-live.js)과 같아요
 // - 방: game2048_spear/{판} { a 신청한 사람, b 받은 사람, at 서버 시각, st: 'p' 기다림·하는 중 | 'e' 끝 | 'x' 취소·무효, w: 'a'|'b' }. 끝난 방이 곧 맞대결 기록. 한 판 더는 번호만 +1
 // - 중계: game2048_spear_side/{판}_{a|b} — 각자 자기 문서만 써요 (규칙)
-//   { d 판, sd, u, t 마지막으로 쓴 서버 시각, w 있음(나가면 null), rd 준비 누른 서버 시각, tm 선수 '번호:단계', y 한마디·이모지 '번호:자리',
+//   { d 판, sd, u, t 마지막으로 쓴 서버 시각, w 있음(나가면 null), rd 준비 누른 서버 시각, tm 선수 '번호:단계:계산 버전', y 한마디·이모지 '번호:자리',
 //     mt 30초 2048 최고 타일(하는 중), mf 30초 2048 결과 '타일:점수', sp 고른 창 t|h|c (이긴 사람만), ev 내가 던진 창 글 차례대로, am 겨누는 모습 '차례:각도:힘', e 'q' 포기 | 'x' 무효 }
 // - 30초 2048 시작 = 둘의 rd 중 늦은 쪽 + 4초. 이긴 사람(큰 타일 → 점수 → 판 이름으로 정한 동전)이 먼저 던지고 창을 골라요
 // - 맞고 안 맞고는 두 폰이 같은 창 글(ev)로 똑같이 계산해요 (spear.js 맨 위 설명). 그래서 체력은 주고받지 않아요
@@ -90,13 +90,14 @@
     s.unsubs.push(col(COL).doc(r.id).onSnapshot((x) => { if (S !== s || !x.exists) return; s.room = x.data(); if (s.room.st !== 'p' && !s.roomAt) s.roomAt = Date.now(); if (s.phase === 'lobby' && s.room.st !== 'p') { const seen = s.seenOpp; closeLobby(true); toast(seen ? `${nameOf(op)}님이 대기실을 나갔어요` : `${nameOf(op)}님이 지금은 어렵대요`); } else tick(); }, er));
     s.beat = setInterval(() => put({}), BEAT); s.tickT = setInterval(tick, 250);
   }
-  const tmOf = (p) => p.m.id + ':' + p.stage;
+  const VER = '2';   // 던지기 계산이 바뀌면 올려요. 앱 버전이 다르면 두 화면의 결과가 달라지니 시작하지 않아요
+  const tmOf = (p) => p.m.id + ':' + p.stage + ':' + VER, oldApp = (o) => !!o && String(o.tm).split(':')[2] !== VER;
   const readTm = (t) => { const [id, st] = String(t || '').split(':'), m = MS.monOf(id); return m && m.art ? { m, stage: Math.max(1, Math.min(3, +st || 1)) } : { m: MS.monOf('acorn'), stage: 1 }; };
 
   // ============ 대기실 ============
   let L = null;
   const here = (o) => !!(o && tms(o.w) && now() - tms(o.w) < HERE_MS);
-  const goAt = () => { const a = S.me, b = S.opp, x = a && tms(a.rd), y = b && tms(b.rd); return S.want && x && y && here(b) ? Math.max(x, y) + LEAD_MS : 0; };
+  const goAt = () => { const a = S.me, b = S.opp, x = a && tms(a.rd), y = b && tms(b.rd); return S.want && x && y && here(b) && !oldApp(b) ? Math.max(x, y) + LEAD_MS : 0; };
   function showLobby() {
     hideLobby(); const s = S, box = el('div', 'rtlobby sp-lob'); box.id = 'spLobby'; box.dataset.me = 'here'; box.dataset.opp = 'away';
     const bg = el('div', 'rtl__bg'); bg.setAttribute('aria-hidden', 'true'); ['rtl__half rtl__half--a', 'rtl__half rtl__half--b', 'rtl__seam'].forEach((c) => bg.appendChild(el('i', c))); box.appendChild(bg);
@@ -124,8 +125,8 @@
     L.box.dataset.me = sm; L.box.dataset.opp = so; L.me.set(sm, sm === 'ok' ? '준비 완료!' : '대기실에 있어요'); L.opp.set(so, so === 'ok' ? '준비 완료!' : so === 'here' ? '대기실에 있어요' : '아직 안 왔어요');
     if (oh && o.tm !== L.tm) { L.tm = o.tm; const p = readTm(o.tm); L.opp.mon(p.m, p.stage); }
     if (o) { const [n, i] = String(o.y || '0:0').split(':').map(Number); if (s.oppY >= 0 && n > s.oppY && SAYS[i]) { L.opp.say(SAYS[i][1]); sfx('tok', 4); } s.oppY = n; }
-    L.rd.disabled = !s.made; L.rd.textContent = s.want ? '준비 취소' : '준비 완료'; L.rd.classList.toggle('btn--sub', s.want);
-    const m = !s.made ? '대기실에 들어가는 중이에요...' : !oh ? (s.seenOpp ? `${nm}님을 기다리는 중이에요.` : night() ? `밤이라 폰 알림은 안 가요. ${nm}님이 앱을 켜면 신청이 보여요.` : `${nm}님에게 알림을 보냈어요. 들어오면 같이 준비를 눌러요.`) : s.want ? (ok ? '곧 시작해요!' : `${nm}님이 준비를 누르면 바로 시작해요.`) : ok ? `${nm}님은 준비됐어요! 준비를 누르면 시작해요.` : '둘 다 준비하면 바로 시작해요.';
+    const old = oh && oldApp(o); if (old && s.want) { s.want = false; put({ rd: null }); } L.rd.disabled = !s.made || old; L.rd.textContent = s.want ? '준비 취소' : '준비 완료'; L.rd.classList.toggle('btn--sub', s.want);
+    const m = !s.made ? '대기실에 들어가는 중이에요...' : old ? `${nm}님과 앱 버전이 달라요. 둘 다 앱을 완전히 닫았다가 다시 켜 주세요.` : !oh ? (s.seenOpp ? `${nm}님을 기다리는 중이에요.` : night() ? `밤이라 폰 알림은 안 가요. ${nm}님이 앱을 켜면 신청이 보여요.` : `${nm}님에게 알림을 보냈어요. 들어오면 같이 준비를 눌러요.`) : s.want ? (ok ? '곧 시작해요!' : `${nm}님이 준비를 누르면 바로 시작해요.`) : ok ? `${nm}님은 준비됐어요! 준비를 누르면 시작해요.` : '둘 다 준비하면 바로 시작해요.';
     if (L.msg.textContent !== m) L.msg.textContent = m; const sec = Math.ceil(left / 1000); L.left.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} 뒤에 대기실이 닫혀요`; L.fuse.firstChild.style.width = (left / LOBBY_MS * 100) + '%'; L.fuse.classList.toggle('low', sec <= 60);
   }
 
