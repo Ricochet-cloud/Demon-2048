@@ -403,7 +403,7 @@
 
   const CELL = 112;
   const ART_V = 6;   // 몬스터 그림을 고치면 올리기 (아이폰 앱이 옛 그림을 계속 쓰지 않게)
-  const ART_FIX = { 'wildboy-3': 'b', 'sneaker-1': 'b', 'sneaker-2': 'b' };   // 한두 장만 고쳤을 때: 그 그림 번호 뒤에만 글자를 붙여 그것만 새로 받게 (12/31 들꼬마 3단 머리끝까지 나온 그림, 1/1 운동화 1·2단 흰 바탕 지움)
+  const ART_FIX = { 'wildboy-3': 'b', 'sneaker-1': 'c', 'sneaker-2': 'c', 'redsheep-1': 'b', 'redsheep-2': 'b', 'redsheep-3': 'b' };   // 한두 장만 고쳤을 때: 그 그림 번호 뒤에만 글자를 붙여 그것만 새로 받게 (12/31 들꼬마 3단 머리끝까지 나온 그림, 1/1 운동화 1·2단 흰 바탕 지움, 1/2 붉은 양·운동화 dot-rig 로 다시 구움)
   const artV = (v, m, stage) => v + (ART_FIX[m.art + '-' + stage] || '');
   const ROWS = { idle: [0, 6, 170], walk: [1, 8, 100], happy: [2, 8, 90], sleep: [3, 4, 380] };
   // 서 있는 동작만 따로 구운 그림 (12/23, 부위마다 따로 숨 쉬고 흔들려요): images/monsters/live/<그림>-<단계>.webp, 칸 128 × 24장.
