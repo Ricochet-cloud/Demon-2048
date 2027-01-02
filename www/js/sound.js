@@ -306,6 +306,11 @@
       osc('sine', 150 - n * 8, 50, t, 0.16, 0.5 + n * 0.04, sfxBus, 0.002);
       noise(t, 0.05, 0.32 + n * 0.03, 1300 - n * 120, 0.7, 'lowpass');
     },
+    // ----- 창 던지기 (spear.js) -----
+    spPull(n) { const t = ctx.currentTime, k = n || 0; osc('triangle', 150 + k * 9, 172 + k * 10, t, 0.05, 0.1, sfxBus, 0.004); noise(t, 0.03, 0.05, 900, 2); },   // 당길 때 나무가 휘는 "끽"
+    spToss() { const t = ctx.currentTime; noise(t, 0.34, 0.42, 1500, 1.6); noise(t + 0.05, 0.3, 0.22, 2800, 2); osc('sine', 230, 85, t, 0.16, 0.34, sfxBus, 0.004); },   // "휙"
+    spHead() { const t = ctx.currentTime; osc('sine', 190, 40, t, 0.35, 0.7, sfxBus, 0.002); osc('square', 1250, 1180, t, 0.34, 0.09, sfxBus, 0.002); osc('square', 1870, 1800, t, 0.28, 0.06, sfxBus, 0.002); noise(t, 0.13, 0.5, 1400, 0.7); },   // 머리 명중 "깡+퍽"
+    spDirt() { const t = ctx.currentTime; osc('sine', 120, 60, t, 0.14, 0.36, sfxBus, 0.002); noise(t, 0.1, 0.34, 420, 0.8, 'lowpass'); osc('triangle', 210, 190, t + 0.02, 0.22, 0.07, sfxBus, 0.004); },   // 땅에 "푹"
     // ----- 듀얼 승리 모션 (winfx.js) -----
     wslice(i) {                                        // 단두대 "댕강": 쇠 스치는 소리 + 쿵 + 쇠 울림
       const t = ctx.currentTime, n = Math.min(4, i || 0);

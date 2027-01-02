@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'duelwatch', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'dungeon', 'dungeon2', 'roulette', 'nybell', 'coop', 'coopplay', 'login'];
+  const SCREENS = ['home', 'modes', 'game', 'profile', 'dex', 'shop', 'settings', 'event', 'vote', 'pvote', 'board', 'tips', 'duel', 'duelwatch', 'tourney', 'cafe', 'rival', 'admin', 'install', 'pyramid', 'pyrplay', 'room', 'mon', 'mondex', 'plaza', 'arena', 'trade', 'dispatch', 'dungeon', 'dungeon2', 'roulette', 'nybell', 'coop', 'coopplay', 'spear', 'login'];
   // 상점 물건(프로필 사진·프레임·칭호·배경·이름·테마)의 이름과 가격은 js/shopdata.js 에서 바꿔요.
   // 프로필 사진은 images/avatars/<id>.webp, price 가 있으면 상점에서 골드로 사야 쓸 수 있어요 (없으면 처음부터 무료)
   const SHOP = window.SHOP;   // 상점 물건 목록은 js/shopdata.js
@@ -131,6 +131,7 @@
     if ((name === 'cafe' || name === 'duel' || name === 'tourney' || name === 'rival') && !flagOn(name)) return 'home';   // 관리자가 기능 스위치로 끈 곳
     if (name === 'duelwatch' && !(flagOn('duel') && window.AppDuelWatch && window.AppDuelWatch.active)) return flagOn('duel') ? 'duel' : 'home';   // 실시간 듀얼 구경은 보는 판이 있을 때만 (duel-watch.js)
     if ((name === 'coop' || name === 'coopplay') && !(C.enabled && flagOn('coop'))) return 'home';
+    if (name === 'spear' && !(C.enabled && flagOn('spear'))) return 'home';
     if ((name === 'pyramid' || name === 'pyrplay') && !PYR_OPEN()) return 'home';   // 무한의 피라미드는 아직 공개 전 (관리자만)
     if ((name === 'mon' || name === 'mondex' || name === 'plaza' || name === 'trade' || name === 'dispatch') && !MON_OPEN()) return 'home';   // 몬스터 키우기는 아직 공개 전 (관리자만)
     if ((name === 'dungeon' || name === 'dungeon2') && !DUN_OPEN()) return 'home';
@@ -3517,6 +3518,12 @@ function drawEvent(ev, list, ideaList) {
       start: () => go('coop')
     },
     {
+      id: 'spear', name: '창 던지기', cls: 'menu__btn--sp', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('spear'),   // 내 몬스터로 마주 보고 창 던지기 (js/spear.js)
+      sub: () => { const n = window.AppSpearLive.waiting(); return n ? `${n}님이 기다리고 있어요` : '내 몬스터로 친구와 실시간 1:1'; },
+      tag: () => (window.AppSpearLive.waiting() ? '신청' : ''),
+      start: () => go('spear')
+    },
+    {
       id: 'tourney', name: '토너먼트', cls: 'menu__btn--tn', show: () => !!(A.enabled && A.user && C.enabled) && flagOn('tourney'),
       sub: () => {
         const v = TN.failed ? null : TN.view();
@@ -3790,6 +3797,7 @@ function drawEvent(ev, list, ideaList) {
     if (name === 'nybell') window.AppBell.open({ go, toast: toastMsg, title: () => C.title, saveTitle: (id) => C.saveTitle(id) });
     if (name === 'trade') window.AppTrade.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
     if (name === 'coop' || name === 'coopplay') window.AppCoop.open(name, { go, avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
+    if (name === 'spear') window.AppSpear.open({ go, back, toast: toastMsg, avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) });
     if (name === 'arena') { $('arAdm').hidden = ARENA_PUBLIC || !(window.AppAdmin && window.AppAdmin.isAdmin()); window.AppArena.open({ avatar: (u) => avatarEl(u.avatar, u.nickname, u.frame, u.photo) }); }
     if (name === 'settings') refreshSettings();
     if (name === 'admin') window.AppAdmin.open();
@@ -3833,6 +3841,7 @@ function drawEvent(ev, list, ideaList) {
     // 실시간 몬스터 배틀 대기실·배틀 중에도 그 자리에 (arena-live.js)
     const lv = window.AppArenaLive ? window.AppArenaLive.covered() : '';
     if (lv && current() !== 'arena') { history.pushState({ app: 1 }, '', '#arena'); toastMsg(lv !== 'play' ? '나가려면 나가기 버튼을 눌러 주세요' : '배틀 중에는 밀어서 나갈 수 없어요. 그만하려면 포기 버튼을 눌러 주세요'); return; }
+    if (window.AppSpear && window.AppSpear.covered() && current() !== 'spear') { history.pushState({ app: 1 }, '', '#spear'); toastMsg(window.AppSpear.covered() === 'lobby' ? '나가려면 나가기 버튼을 눌러 주세요' : '던지는 중에는 밀어서 나갈 수 없어요. 그만하려면 그만하기 버튼을 눌러 주세요'); return; }   // 창 던지기 (spear.js)
     if (window.AppDungeon && window.AppDungeon.fighting() && current() !== window.AppDungeon.at()) { history.pushState({ app: 1 }, '', '#' + window.AppDungeon.at()); toastMsg('배틀 중에는 밀어서 나갈 수 없어요. 그만하려면 도망 버튼을 눌러 주세요'); return; }
     // 대기실이나 3·2·1 중이면 그 자리에 그대로 (대기실에서 나가려면 '나가기' 버튼)
     const here = starting || rtOpen ? (document.querySelector('.screen.active') || {}).dataset : null;
@@ -3868,10 +3877,12 @@ function drawEvent(ev, list, ideaList) {
   window.addEventListener('tourney:champ', () => { toastMsg('🏆 토너먼트 우승! 우승 트로피 테두리를 받았어요'); if (effective() === 'duel') drawEdgeShop(); });
   window.addEventListener('duel:change', () => { const n = effective(); if (n === 'duel') drawDuel(); if (n === 'home') { renderHomeDuel(); rvMenu(); } if (rvTabOpen()) renderHomeRival(); if (n === 'modes') refreshModes(); if (n === 'profile') renderMeDuel(); });
   window.addEventListener('coop:change', () => { const n = effective(); if (n === 'home') renderHomeCoop(); if (n === 'modes') refreshModes(); });
+  window.addEventListener('spear:change', () => { if (effective() === 'modes') refreshModes(); });
   window.addEventListener('game2048:exit', () => { if (effective() === 'game') back(); });
   // 앱을 켜 둔 채로 받은 알림은 화면 아래 안내로 보여줘요
   window.addEventListener('push:message', (e) => {
     const d = e.detail || {};
+    if (/^spear-/.test(d.tag)) return;   // 창 던지기 신청은 위쪽 띠로 (spear-live.js)
     if (/^arlive-/.test(d.tag)) return;   // 실시간 배틀 신청도 위쪽 띠로 (arena-live.js)
     if (d.tag === 'raid-call') return;   // 앱 안에서는 위쪽 띠·홈 카드로 보여요 (raid-call.js)
     if (d.title || d.body) toastMsg([d.title, d.body].filter(Boolean).join(' · '));

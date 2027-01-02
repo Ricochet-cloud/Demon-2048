@@ -746,6 +746,7 @@
   // 움직이는 몬스터 한 마리 (CSS steps 애니메이션). sc = 배율(정수), act = 동작
   // lazy = true (몬스터가 많이 나오는 목록): 화면에 들어올 때 그림을 받고, 화면 밖에서는 움직임을 멈춰요 (179마리를 한꺼번에 받고 움직이면 폰이 버벅여요)
   const artSrc = (m, stage) => `./images/monsters/${m.art}-${stage}.webp?v=${artV(ART_V, m, stage)}`;
+  const liveSrc = (m, stage) => `./images/monsters/live/${m.art}-${stage}.webp?v=${artV(LIVE_V, m, stage)}${LIVE_FIX[m.art + '-' + stage] || ''}`;   // 숨 쉬는 그림 (128 × 24장)
   function sprite(m, stage, sc, act, lazy) {
     const box = el('div', 'mspr');
     box.style.setProperty('--s', sc || 1); sizeTo(box, m, stage, sc > 1 ? 'big' : 'fit');   // 크게 그리면 3단을 키우고, 1배 이하(목록·작은 칸)면 2단을 줄여요
@@ -757,7 +758,7 @@
     const src = artSrc(m, stage);
     const show = () => {
       i.style.backgroundImage = `url(${src})`;
-      if (LIVE.includes(stage)) { i._lv = `./images/monsters/live/${m.art}-${stage}.webp?v=${artV(LIVE_V, m, stage)}${LIVE_FIX[m.art + '-' + stage] || ''}`; if (liveOn[i._lv]) liveSet(i); else if (liveIO) liveIO.observe(i); else liveLoad(i); }
+      if (LIVE.includes(stage)) { i._lv = liveSrc(m, stage); if (liveOn[i._lv]) liveSet(i); else if (liveIO) liveIO.observe(i); else liveLoad(i); }
     };
     if (lazy && nearIO) { if (near.has(src)) show(); else i._show = show; i._src = src; nearIO.observe(i); }   // 방금까지 보이던 그림은 바로 (목록을 다시 그릴 때 깜빡이지 않게)
     else show();
@@ -2665,7 +2666,7 @@ const pos = i || !f.me || town === 'camp' ? room.spot(null, f.stage, null, tagW(
   }
 
   window.AppMonster = {
-    GRADES, MONS, WILD, giftMon, typeChip, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, artSrc, sizeTo, monScene, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
+    GRADES, MONS, WILD, giftMon, typeChip, PRICE, PITY, ROOMS, roomsOf, parse, stageOf, nameOf, monOf, gradeOf, gradeBar, gradeTag, sprite, artSrc, liveSrc, sizeTo, monScene, actImg, powerOf,   // powerOf: 결투장(arena.js)이 3단 전투력을 볼 때
     plazaTown(id) { if (reTown) reTown(id); },   // 동네 바꾸기 ('market' 등, 비우면 지금 동네를 다시 그려요)
     plaza,      // 몬스터 광장(app.js refreshPlaza): plaza(친구 문서들, 내 uid, 방 열기, 사진 만들기) → 화면
     roomCard,   // 친구 방(app.js refreshRoom): roomCard(친구 문서, 내 방인지, 알뽑기로 가기) → 카드

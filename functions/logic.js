@@ -334,4 +334,12 @@ function arenaLiveMessage(before, after, id, nameOf, now) {
   return { to: after.b, from: after.a, title: '⚡ 실시간 몬스터 배틀 신청!', body: `${nameOf(after.a)}님이 대기실에서 기다려요. 지금 들어와요!`, tag: 'arlive-' + id, go: '#arlive', ttl: 300 };
 }
 
-module.exports = { arenaLiveMessage, raidCallMessage, tripMessage, coopMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };
+// 창 던지기(game2048_spear): 신청이 오면 받은 사람에게만 (실시간 몬스터 배틀과 같은 규칙: 5분 뒤엔 버리고, 밤 11시~아침 8시에는 보내지 않아요)
+function spearMessage(before, after, id, nameOf, now) {
+  if (before || !after || after.st !== 'p' || typeof after.b !== 'string') return null;
+  const h = new Date(now + 9 * 3600e3).getUTCHours();
+  if (h >= 23 || h < 8) return null;
+  return { to: after.b, from: after.a, title: '창 던지기 대결 신청!', body: `${nameOf(after.a)}님이 대기실에서 기다려요. 지금 들어와요!`, tag: 'spear-' + id, go: '#spear', ttl: 300 };
+}
+
+module.exports = { spearMessage, arenaLiveMessage, raidCallMessage, tripMessage, coopMessage, tradeApply, tradeMessage, weekGain, rivalPassMessage, rivalLinkMessage, RIVAL_DAY_MAX, duelMessages, duelLiveMessage, dailyMessage, dayKey, shiftDay, kindOf, tourneyMessages, tourneyState, statsSnapshot, announceMessage };

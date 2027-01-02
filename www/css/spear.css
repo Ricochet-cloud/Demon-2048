@@ -1,0 +1,77 @@
+/* 창 던지기 (1/2, js/spear.js · spear-live.js). 위는 경기(캔버스), 아래는 조준 패드. 색: 노을 들판 산호색 + 자두색 */
+.menu__btn--sp, #spBox, .sp-lob, .rcbar--spear { --si: #fff1dc; --sw: #3a1730; --sw2: #572443; --sl: #8d3f58; --sc: #ff7a52; --ss: #ffd27a; --sd: #e0b3ad; }
+.menu__btn.menu__btn--sp { overflow: hidden; border-color: #260c20; color: #fff; text-shadow: 1px 1px 0 #260c20, 0 0 8px rgba(38, 12, 32, .9);
+  background: linear-gradient(90deg, rgba(58, 23, 48, .8), rgba(58, 23, 48, .2) 55%, transparent 70%), #a83c62 url("../images/sp-btn.webp") right center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(20, 5, 16, .55), 0 4px 0 rgba(0, 0, 0, .5), 0 0 16px rgba(255, 122, 82, .35); image-rendering: pixelated; }
+.menu__btn.menu__btn--sp .menu__sub { color: #ffe3cf; }
+.menu__btn.menu__btn--sp::before { left: 12px; width: 22px; height: 22px; margin-top: -11px; border: 0; transform: none; background: url("../images/sp-icon.svg") center / contain no-repeat; }
+.menu__btn.menu__btn--sp .tag { color: #fff; border-color: #ffb37a; background: rgba(176, 54, 60, .75); }
+
+html.spear-on { overflow: hidden; }
+html[data-spear='play'] .rcbar:not(.rcbar--spear) { display: none; }   /* 던지는 동안 다른 신청 띠는 잠깐 숨겨요 */
+#spBox { position: fixed; z-index: 20; inset: var(--sat, 0px) 0 0; overflow: hidden; background: #3b1d4f; color: var(--si); font: 16px/1.45 'Galmuri', sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#spBox *, .sp-lob * { box-sizing: border-box; min-width: 0; }
+#spBox [hidden] { display: none !important; }
+#spCv { position: absolute; left: 0; top: 0; width: 100%; }
+#spBox h1, #spBox h2, #spBox p { margin: 0; font-weight: 400; letter-spacing: 0; }
+#spBox h1 { font-size: 42px; line-height: 1.1; color: var(--si); } #spBox h2 { font-size: 15px; color: var(--sd); }
+#spBox button:not(.sound-btn), .sp-lob .sp-pick button { font: inherit; color: var(--si); min-height: 44px; padding: 8px 12px; background: var(--sw2); border: 2px solid var(--sl); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .28); cursor: pointer; }
+#spBox button:not(.sound-btn):active { transform: translateY(2px); box-shadow: none; }
+#spBox button:focus-visible { outline: 3px solid var(--ss); outline-offset: 2px; }
+#spBox button.go { width: 100%; min-height: 54px; font-size: 19px; background: var(--sc); border-color: #ffb08a; color: #3a1020; }
+#spBox .on:not(.sp-pl):not(.sp-ban), .sp-lob .sp-pick .on { border-color: var(--ss); background: #8a3a4e; }
+
+.sp-pad { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; background: var(--sw); border-top: 4px solid #ffb37a; }
+.sp-pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.sp-hud { position: absolute; left: 0; right: 0; top: 0; display: grid; grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 6px; max-width: 760px; margin: auto; padding: 8px 8px 0; pointer-events: none; }
+.sp-pl, .sp-mid { background: rgba(48, 18, 40, .88); border: 2px solid var(--sl); }
+.sp-pl { display: flex; gap: 6px; align-items: center; padding: 5px; }
+.sp-pl.on { border-color: var(--ss); box-shadow: 0 0 0 2px rgba(255, 210, 122, .35); }
+.sp-pl > i { flex: none; line-height: 0; } .sp-pl canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+.sp-pl > div { flex: 1; } .sp-pl b { display: block; font-weight: 400; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-pl--r { flex-direction: row-reverse; text-align: right; }
+.sp-pl span { display: inline-flex; gap: 3px; margin-top: 3px; } .sp-pl svg { width: 20px; height: 18px; } .sp-pl .x { opacity: .28; filter: grayscale(1); } .sp-pl .pop { animation: spPop .5s; }
+@keyframes spPop { 30% { transform: scale(1.8); } }
+.sp-mid { text-align: center; padding: 4px; } .sp-mid small { font-size: 13px; color: var(--sd); }
+#spWind { display: flex; justify-content: center; align-items: center; gap: 5px; height: 28px; } #spWind b { font-weight: 400; font-size: 15px; white-space: nowrap; }
+#spWind i { width: 26px; height: 14px; background: var(--ss); clip-path: polygon(0 34%, 58% 34%, 58% 0, 100% 50%, 58% 100%, 58% 66%, 0 66%); } #spWind.l i { transform: scaleX(-1); } #spWind.z i { display: none; } #spWind.z b { font-size: 13px; }
+.sp-aim, .sp-hint { position: absolute; left: 50%; top: 76px; transform: translateX(-50%); background: rgba(48, 18, 40, .9); pointer-events: none; }
+.sp-aim { display: flex; gap: 10px; align-items: center; border: 2px solid var(--sl); padding: 6px 12px; }
+.sp-aim b { font-weight: 400; width: 46px; text-align: center; } .sp-aim div { position: relative; width: 150px; height: 14px; background: #1f0a19; border: 2px solid var(--sl); }
+.sp-aim i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--ss), var(--sc)); } .sp-aim u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: #fff; }
+.sp-hint { width: max-content; max-width: 94%; padding: 6px 12px; text-align: center; font-size: 15px; } .sp-hint:empty { display: none; }
+.sp-ban { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-size: 34px; line-height: 1.15; color: var(--ss); text-shadow: 0 3px 0 #4a1530, 0 0 12px rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; }
+.sp-ban.on { animation: spBan 1.3s both; } @keyframes spBan { 0% { opacity: 0; transform: scale(1.7); } 14% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+html[data-rm='1'] .sp-ban.on { animation-name: spBan2; } @keyframes spBan2 { 10%, 80% { opacity: 1; } }
+.sp-emo { position: absolute; left: 10px; right: 10px; top: 74px; max-width: 740px; margin: auto; pointer-events: none; }
+.sp-emo span { position: absolute; left: 0; padding: 4px 9px; font-size: 26px; background: #fff; border: 2px solid #3a1020; animation: spPop .4s; } .sp-emo .r { left: auto; right: 0; }
+.sp-tools { position: absolute; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; max-width: 760px; margin: auto; pointer-events: none; }
+.sp-tools > * { pointer-events: auto; } #spBox .sp-tools button:not(.sound-btn) { font-size: 13px; background: rgba(48, 18, 40, .85); white-space: nowrap; } .sp-tools .sound-btn { margin-left: auto; }
+#spBox .sp-tools #spUse { margin: 0 auto; border-color: var(--ss); } #spBox .sp-tools #spUse.on { background: var(--ss); color: #3a1020; } #spUse:not([hidden]) ~ .sound-btn { margin-left: 0; }
+.sp-react { position: absolute; left: 8px; display: flex; gap: 4px; transform: translateY(-100%); padding-bottom: 8px; } #spBox .sp-react button { padding: 4px 9px; font-size: 20px; background: rgba(48, 18, 40, .8); } .sp-react > div { display: flex; gap: 4px; }
+
+.sp-menu { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
+.sp-menu header { text-align: center; text-shadow: 0 3px 0 #5b1f3a; } .sp-menu header div { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; text-shadow: none; } .sp-menu header button { pointer-events: auto; }
+#spBox .sp-menu header div button:not(.sound-btn) { background: rgba(48, 18, 40, .8); font-size: 14px; }
+.sp-panel { display: grid; gap: 10px; width: min(430px, 100%); max-height: 100%; margin: 0 auto; padding: 14px; background: rgba(48, 18, 40, .95); border: 3px solid var(--sl); pointer-events: auto; }
+.sp-pick { display: flex; gap: 5px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; } .sp-pick::-webkit-scrollbar { display: none; }
+#spBox .sp-pick button, .sp-lob .sp-pick button { flex: none; width: 58px; height: 58px; min-height: 0; padding: 0; display: grid; place-items: center; overflow: hidden; } .sp-pick canvas { width: 46px; height: 46px; image-rendering: pixelated; }
+.sp-row { display: flex; align-items: center; gap: 6px; } .sp-row h2 { flex: 1; white-space: nowrap; } #spBox .sp-row button { font-size: 14px; }
+.sp-two { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; } #spBox .sp-two button { font-size: 13px; padding: 8px 4px; }
+.sp-list { display: grid; gap: 6px; max-height: 42vh; overflow-y: auto; touch-action: pan-y; } .sp-fr { display: flex; align-items: center; gap: 9px; padding: 6px 8px; background: #41193a; } .sp-fr .avatar { flex: none; width: 38px; height: 38px; font-size: 18px; } .sp-fr > div { flex: 1; } .sp-fr b { display: block; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sp-fr small { font-size: 12px; color: var(--sd); }
+#spBox .sp-fr button { font-size: 14px; } #spBox .sp-fr button.hot { background: var(--sc); color: #3a1020; border-color: #ffb08a; }
+.sp-over { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: rgba(30, 8, 24, .55); }
+.sp-over--end { place-items: end center; padding-bottom: calc(24px + env(safe-area-inset-bottom)); background: none; pointer-events: none; } .sp-over--end .sp-panel { text-align: center; } #spEndB { display: grid; gap: 8px; }
+.sp-vs { display: flex; justify-content: space-between; align-items: center; white-space: nowrap; } .sp-vs b { font-weight: 400; font-size: 24px; color: var(--ss); } .sp-vs strong { font-size: 32px; font-weight: 400; } .sp-vs q { quotes: none; display: inline-block; max-width: 84px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+#spGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; background: #2a0d1f; touch-action: none; } #spGrid div { aspect-ratio: 1; display: grid; place-items: center; font-size: 26px; background: #4b2039; }
+#spGrid .n { animation: spNew .14s; } @keyframes spNew { 0% { transform: scale(.4); } } #spGrid .m { animation: spMg .16s; } @keyframes spMg { 50% { transform: scale(1.14); } }
+#spBox #spMiniP { text-align: center; font-size: 14px; color: var(--sd); } #spGiftL { display: grid; gap: 8px; } #spGiftL button { text-align: left; } #spGiftL button.go { text-align: center; } #spGiftL b { display: block; font-weight: 400; color: var(--ss); }
+@media (max-height: 640px) { #spBox h1 { font-size: 30px; } .sp-menu header p { display: none; } .sp-ban { font-size: 28px; } }
+
+/* 친구 대기실 (실시간 듀얼 대기실 .rtlobby 틀 위에) · 신청 띠 */
+.sp-lob .rtl__head b::before, .sp-lob .rtl__head b::after { background-image: url("../images/sp-icon.svg"); }
+.sp-lob .rtl__av { height: 58px; } .sp-lob .rtl__av .avatar { width: 52px; height: 52px; font-size: 26px; } .sp-lob .rtl__card { padding-top: 20px; } .sp-lob .rtl__stage, .sp-lob .rtl__mon { height: 100px; } .sp-lob .rtl__team { cursor: default; } .sp-lob .rtlobby__msg { min-height: 0; }
+.sp-lob__me { width: 100%; max-width: 420px; padding: 8px; background: rgba(30, 10, 24, .8); } .sp-lob__me p { margin: 0 0 6px; font-size: 12px; color: #ffe6cf; }
+.rtlobby.sp-lob[data-opp='ok'] .sp-ready:not(.btn--sub) { animation: rtlCall 1s ease-in-out infinite alternate; } html[data-rm='1'] .rtlobby.sp-lob .sp-ready { animation: none !important; }
+@media (max-height: 700px) { .rtlobby.sp-lob { gap: 7px; } .sp-lob .rtl__stage, .sp-lob .rtl__mon { height: 78px; } } @media (max-height: 620px) { .sp-lob .rtl__says { display: none; } }
+.rcbar--spear { background: #572443; border-color: #ff9a6a; } .rcbar--spear .rc__t small { color: #ffe0cf; } .rcbar--spear > img { flex: none; width: 28px; height: 28px; image-rendering: pixelated; }

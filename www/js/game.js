@@ -644,7 +644,7 @@
     // 실시간 듀얼이 특히 심했어요: 시작이 누름이 아니라 3·2·1 타이머라, 아이폰이 바로 앞의 듀얼 화면을 건너뛰고 홈까지 돌아가요.
     // 판을 두는 화면에서는 끝에서 시작한 손짓을 아이폰에 넘기지 않아요 (touchstart 를 막아야 해요. 보드 밀기는 pointer 라 그대로 되고, 버튼 누르기도 그대로예요)
     // 대기실·3·2·1 화면도 똑같이 막아요: 카드를 두드리다가 뒤로 가기가 되면 홈으로 나갔다가 판이 열렸어요
-    const EDGE = 32, covered = () => ['rtLobby', 'duelVs'].some((id) => $(id) && !$(id).hidden) || !!(window.AppArenaLive && window.AppArenaLive.covered());
+    const EDGE = 32, covered = () => ['rtLobby', 'duelVs'].some((id) => $(id) && !$(id).hidden) || !!(window.AppArenaLive && window.AppArenaLive.covered()) || !!(window.AppSpear && window.AppSpear.covered());
     document.addEventListener('touchstart', (e) => {
       if (!e.cancelable || e.touches.length !== 1 || !(document.documentElement.classList.contains('lock-scroll') || covered())) return;
       const x = e.touches[0].clientX;
